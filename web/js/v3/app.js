@@ -2409,7 +2409,7 @@ function handleRootClick(event) {
     const result = takeDoor(state, data, doors, target.dataset.door, roadEvents);
     if (!result.ok) { logToast(result.reason === 'closed' ? 'That door closed at 22:00.' : result.reason); render(); return; }
     inspectAnchor(result.offer.anchor);
-    logToast(`${result.encounter.title}: travel to ${data.anchors.get(result.offer.anchor)?.label} to do it.`);
+    logToast(result.offer.anchor === state.selectedAnchor ? `${result.encounter.title}: it is here.` : `${result.encounter.title}: travel to ${data.anchors.get(result.offer.anchor)?.label} to do it.`);
     persist(); render();
   } else if (action === 'road-choose') {
     const result = resolveRoad(state, data, roadEvents, target.dataset.choice);

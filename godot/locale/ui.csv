@@ -377,6 +377,7 @@ door.open_n,%d DOORS OPEN,%d OVEA AUKI,開いた仕事 %d
 door.note,"Take one: it becomes this block's work, where it is, and the others close. Fights today: %d of %d.","Ota yksi: siitä tulee tämän jakson työ, siellä missä se on, ja muut sulkeutuvat. Tappeluita tänään: %d/%d.",一つ選べ。その場所で、この時間の仕事になる。残りは閉じる。今日の戦い: %d/%d。
 door.none,"Nothing is open. Rest, and let the block pass.",Mitään ei ole auki. Lepää ja anna jakson mennä.,開いている仕事はない。この時間を終えろ。
 door.pass,LET THE BLOCK PASS,ANNA JAKSON MENNÄ,この時間を終える
+door.here,%s: it is here.,%s: se on täällä.,%s: ここだ。
 door.taken,%s: travel to %s to do it.,%s: kulje paikkaan %s tehdäksesi sen.,%s: %sへ移動して行え。
 door.fights_full,already %d fights today,jo %d tappelua tänään,今日の戦いはもう%d
 chapter.goal_unmet,the chapter goal is not met,luvun tavoite ei ole täynnä,章の目標に届いていない

@@ -143,7 +143,7 @@ server.listen(0, '127.0.0.1', async () => {
       ok(`${name}: the brief says the job`, (await page.locator('#crew-content h2').first().innerText()) === 'Make them back off.');
       const facts = await page.locator('.brief-facts').innerText();
       // v4.96, the UI diet (design/UI_DIET.md step 2): the odds, not six names.
-      ok(`${name}: the odds, the way out and when the police come`, /sides\s*3 vs 3/i.test(facts) && !/Aatami|Reijo|Lan Ho|Thuy|Milena|Hodan/.test(facts) && /Withdraw any time/.test(facts) && new RegExp(`starts at ${kind === 'police' ? 5 : 0}`).test(facts), facts);
+      ok(`${name}: the odds, the way out and when the police come`, /sides\s*3 vs 3/i.test(facts) && !/Aatami|Reijo|Lan Ho|Thuy|Milena|Hodan/.test(facts) && /Pull out any time\. The job is lost/.test(facts) && new RegExp(`starts at ${kind === 'police' ? 5 : 0}`).test(facts), facts);
       ok(`${name}: no crew page`, !(await page.locator('.crew-card').count()) && !(await page.getByRole('button', { name: /Equip/ }).count()));
       ok(`${name}: the scene stays in view behind the brief`, await page.evaluate(() => document.getElementById('crew-screen').getBoundingClientRect().top > innerHeight * 0.3));
       ok(`${name}: no title, date, place or story; the way back to Kallio`, await page.locator('header h1').isHidden() && await page.locator('#crew-night').isHidden()

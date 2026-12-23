@@ -23,7 +23,7 @@
 - **The shipment** says who or what was lost only when somebody or something was.
 - **The board's prices** are named as the street's. Yours are beside them.
 - **The fight's help page** described another mode. An Act I fight has its own short one now.
-- The button after a scene says it ends the block.
+- The button after a scene says it ends the block. A message no longer covers the lit button, and taking a job where you already stand says so instead of "travel to".
 - Six meetings have their paintings instead of grey shapes, and the map credits OpenStreetMap and HSL.
 
 **Balance did not move:** the bot reaches €400 on day 3 trading hard, day 7 lean and day 5 saving, as before.

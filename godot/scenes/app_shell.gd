@@ -1368,8 +1368,10 @@ func _take_door(template_id: String) -> void:
 		return
 	var anchor := String(r["offer"].get("anchor", ""))
 	_city_map.select(anchor)
-	var said := _make_label(tr("door.taken") % [String(r["encounter"].get("title", "")),
-		String(ContentRegistry.anchor(anchor).get("label", anchor))], 13, PiritoriPalette.YOU)
+	var title := String(r["encounter"].get("title", ""))
+	var line := tr("door.here") % title if anchor == GameState.current_anchor_id \
+		else tr("door.taken") % [title, String(ContentRegistry.anchor(anchor).get("label", anchor))]
+	var said := _make_label(line, 13, PiritoriPalette.YOU)
 	said.name = "DoorTaken"
 	said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_rail_box.add_child(said)
