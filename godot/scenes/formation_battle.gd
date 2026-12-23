@@ -125,7 +125,7 @@ var _top_label: Label
 ## the port keeps it. Shown under the round line through the first round.
 var fight_log: PackedStringArray = []
 var _log_label: Label
-var _intent_box: HBoxContainer
+var _intent_box: VBoxContainer
 var _console: PanelContainer
 var _crew_col: VBoxContainer
 var _action_col: VBoxContainer
@@ -287,8 +287,14 @@ func _build() -> void:
 	_log_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_log_label.visible = false
 	top.add_child(_log_label)
-	_intent_box = HBoxContainer.new()
-	_intent_box.add_theme_constant_override("separation", 18)
+	# A COLUMN: what the fight costs, then one line per rival. It was one long
+	# row, so three rivals ran off the right edge and the wrapping forecast,
+	# which asks a row for no width of its own, became one letter wide and a
+	# screen tall. That height was the header's, and it left the battlefield
+	# none: from 67e3fb1 (6 September) to 23 December no fight in this build
+	# showed one, with every gate green.
+	_intent_box = VBoxContainer.new()
+	_intent_box.add_theme_constant_override("separation", 0)
 	top.add_child(_intent_box)
 	var tpad := MarginContainer.new()
 	for s in ["left", "right"]:
@@ -1193,13 +1199,17 @@ func _build_telegraphs() -> void:
 		if f == null:
 			continue
 		var name := f.display_name
-		_intent_box.add_child(_label(name, 12, MapStyle.METRO))
+		var line := HFlowContainer.new()
+		line.add_theme_constant_override("h_separation", 10)
+		line.add_theme_constant_override("v_separation", 0)
+		_intent_box.add_child(line)
+		line.add_child(_label(name, 12, MapStyle.METRO))
 
 		var motive := String(authored.get(String(rec.fighter_id), ""))
 		if motive != "":
-			_intent_box.add_child(_label("   " + motive, 11, PiritoriPalette.TEXT_DIM))
+			line.add_child(_label(motive, 11, PiritoriPalette.TEXT_DIM))
 
-		_intent_box.add_child(_label("   " + _telegraph_line(rec), 12,
+		line.add_child(_label(_telegraph_line(rec), 12,
 			_risk_colour(String(rec.risk_band))))
 		if int(rec.target_lane) < 0:
 			any_unclear = true

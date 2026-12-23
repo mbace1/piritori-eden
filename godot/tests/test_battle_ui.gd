@@ -80,9 +80,15 @@ func _ready() -> void:
 		check("and it sits inside the viewport",
 			console.global_position.y + console.size.y <= vp.y + 1.0,
 			"bottom=%.0f vp=%.0f" % [console.global_position.y + console.size.y, vp.y])
-	var board := _board_control()
-	check("the encounter has room above the console", board != null and board.size.y > 200.0,
-		"h=%.0f" % (board.size.y if board else -1.0))
+	# The battlefield itself, by name. This used to take the first plain Control
+	# taller than 100, which is the scene's own root: it passed for three months
+	# while the header's wrapping labels stood a screen tall and left the board
+	# no height at all.
+	var board: Control = _scene._board
+	check("the encounter has room above the console",
+		board.size.y > vp.y * 0.6 and board.size.x > vp.x * 0.9, "board=%s of %s" % [board.size, vp])
+	check("the round strip stays a strip", _scene._top_strip.size.y < vp.y * 0.25,
+		"h=%.0f of %.0f" % [_scene._top_strip.size.y, vp.y])
 
 	# core actions in the centre, automation and withdrawal on the right
 	# §12.5 requires the console to group: crew block, large labelled icon cards,
@@ -165,6 +171,24 @@ func _ready() -> void:
 			_scene.fight.result != FightManager.BattleResult.PENDING,
 			"result=%s" % _scene.fight.result)
 
+	# The biggest fight says the most: three rivals, each with a plan. Its
+	# header has to leave the battlefield its room and keep every plan on screen.
+	_scene.queue_free()
+	await get_tree().process_frame
+	_scene = preload("res://scenes/formation_battle.gd").new()
+	_scene.set_anchors_preset(Control.PRESET_FULL_RECT)
+	get_tree().root.add_child(_scene)
+	await get_tree().process_frame
+	crew.append(String(ContentRegistry.slice["crew"][2].get("id", "")))
+	errs = _scene.begin("battle-courtyard-3v3", crew, 4242)
+	check("the 3v3 opens with no errors", errs.is_empty(), str(errs))
+	for i in range(3): await get_tree().process_frame
+	check("the 3v3 leaves the battlefield its room", _scene._board.size.y > vp.y * 0.6,
+		"board=%s strip=%s" % [_scene._board.size, _scene._top_strip.size])
+	var off: Array = _all(_scene._top_strip).filter(func(n): return n is Label and n.visible \
+		and n.global_position.x + n.size.x > vp.x + 1.0).map(func(n): return n.text)
+	check("every rival's plan is on the screen", off.is_empty(), str(off))
+
 	print("\n%d passed, %d failed" % [_pass, _fail])
 	if _fail > 0: print("BATTLE UI FAIL"); get_tree().quit(1)
 	else: print("BATTLE UI OK: locked composition, forecast before commitment, withdrawal reachable."); get_tree().quit(0)
@@ -176,13 +200,6 @@ func _ready() -> void:
 func _console_panel() -> Control:
 	# Name the actual command band; hidden popup panels may extend offscreen.
 	return _scene.get_node_or_null("CommandConsole") as Control
-
-
-func _board_control() -> Control:
-	for n in _all(_scene):
-		if n is Control and n.get_class() == "Control" and (n as Control).size.y > 100.0:
-			return n
-	return null
 
 
 func _all(n: Node, o: Array = []) -> Array:
