@@ -30,7 +30,7 @@ command -v "$GODOT" >/dev/null 2>&1 || {
 }
 
 echo "== canon seams =="
-( cd "$PROJECT" && node tools/sync-data.mjs && node tools/build-map-geometry.mjs )
+( cd "$PROJECT" && node tools/sync-data.mjs && node tools/build-map-geometry.mjs && node tools/build-night-places.mjs )
 
 # The browser has no system fonts. If the bundled subset has fallen behind the
 # strings, the export is tofu and every gate is still green - so this runs

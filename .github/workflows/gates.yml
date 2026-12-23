@@ -46,12 +46,14 @@ jobs:
         run: |
           node tools/sync-data.mjs
           node tools/build-map-geometry.mjs
+          node tools/build-night-places.mjs
 
       - name: the canon seams have not drifted
         working-directory: godot
         run: |
           node tools/sync-data.mjs --check
           node tools/build-map-geometry.mjs --check
+          node tools/build-night-places.mjs --check
 
       # The road's roll and the board's prices are deterministic from the save,
       # and the port must match the web build to the number. This re-runs the
@@ -144,6 +146,25 @@ jobs:
       - name: Night Shift's fights play out as they do on the web
         working-directory: godot
         run: godot --headless --path . res://tests/test_night.tscn
+
+      # The people in it: every pose within half a millimetre of the web's.
+      - name: Night Shift's people move as they do on the web
+        working-directory: godot
+        run: |
+          node tools/night-actor-vectors.mjs --check
+          godot --headless --path . res://tests/test_night_actor.tscn
+
+      # The fight as it is played: whole fights through real pad, key, mouse and
+      # finger events, and every door's fight set up as the web sets it up.
+      - name: Night Shift can be played with a controller
+        working-directory: godot
+        run: godot --headless --path . res://tests/test_night_ui.tscn
+
+      # The set of a Night Shift fight: its runs, its cutaway and its camera
+      # against the web's own numbers. How it LOOKS is a picture's business.
+      - name: the four night places stand as the web's do
+        working-directory: godot
+        run: godot --headless --path . res://tests/test_night_place.tscn
 
   web-state:
     name: browser campaign state

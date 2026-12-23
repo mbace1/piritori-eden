@@ -14,6 +14,8 @@ node tools/sync-data.mjs               # copy canon -> data/
 node tools/sync-data.mjs --check       # gate: fail if data/ has drifted
 node tools/build-map-geometry.mjs      # structural SVG -> data/map-geometry.json
 node tools/build-map-geometry.mjs --check
+node tools/build-night-places.mjs      # web/crew-run/layouts.js -> data/night-places.json, and the kit it stands on
+node tools/build-night-places.mjs --check
 node tools/check-locale.mjs            # gate: locale coverage and drift
 ```
 
@@ -54,8 +56,10 @@ godot --headless --path . res://tests/test_battle.tscn       # combat model
 godot --headless --path . res://tests/test_battle_ui.tscn    # battle screen
 godot --headless --path . res://tests/test_playthrough.tscn  # the ten-day chapter
 godot --headless --path . res://tests/test_story.tscn        # road, board, story, cut, chapter turn, doors, standing vs the web
+godot --headless --path . res://tests/test_night_place.tscn # the four Night Shift places, their cutaway and camera
 node tools/web-reference.mjs --check                        # the web numbers test_story holds to
 godot --path . res://tools/capture_battle.tscn   # battle screenshot; PIRITORI_SHOT_BATTLE picks the battle id
+godot --path . res://tools/capture_night_place.tscn  # a Night Shift place; PIRITORI_SHOT_KIT and _ANGLE pick which and from where
 godot --path . res://tools/capture.tscn          # write screenshots (needs a GPU)
 ```
 
@@ -101,6 +105,9 @@ scenes/news_event.gd    the TV bulletin: CRT shell, lower third, source tiers
 scenes/kallio_street.gd the drawn street at night: the arrival and the road stand on it
 scenes/arrival.gd       the New-Game arrival (web v4.59/v4.61): any input skips it
 scenes/road_stage.gd    what happened on the road, on its card (web v4.58)
+scenes/night_place.gd   the set of a Night Shift fight, in 3D from data/night-places.json;
+                        it carries its own light, because the renderer tone-maps each
+                        shadowed lamp apart (night_place.gdshaderinc, night_tone.gdshaderinc)
 scenes/story_ledger.gd  MISSIONS: briefings and the case board (web v4.62)
 scripts/city/           road, market_model + board, toko, story, visits, chapter — the
                         rules the web keeps in web/js/v3/{road,board,toko,story,visits,chapter}.js
@@ -110,7 +117,7 @@ ui/
   map_style.gd          the map's authored treatment, from the SVG <style>
   icon.gd               command and stat icons, drawn in code
 tests/                  spine + interface gates
-tools/                  sync-data.mjs, build-map-geometry.mjs, capture.tscn,
+tools/                  sync-data.mjs, build-map-geometry.mjs, build-night-places.mjs, capture.tscn,
                         web-reference.mjs (runs the web modules for test_story),
                         capture_city_story.tscn (stills of the v4.58-v4.62 screens)
 ```
