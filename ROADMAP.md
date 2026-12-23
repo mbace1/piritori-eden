@@ -1,5 +1,15 @@
 # ROADMAP: the one plan for Act I (producer's cut)
 
+## Check-in, 23 December 2026: the 50% below counts one chapter of four
+
+**The whole game, form by form, is in [design/COMPLETE_GAME_PLAN.md](design/COMPLETE_GAME_PLAN.md). It is proposed; the owner has not read it yet.**
+
+- Act I is four chapters. Against all four it is **about 24%** done. Chapter 1 on its own is about 49%. The table below measured only the ten days that exist.
+- **Two items below were already answered on 9 November** and were asked again by mistake: the finale is "A choice, odds shown" (built on `g2/shipment-night`, not live), and "Keep €400". See `DESIGN_AUTHORITY.md`. §8 item 7 is closed.
+- **Next, in order:** the shipment night goes live; nobody loses a game; the first trade is shown and counts; you pick who goes; hurt people can heal; the pitch on careful fighting; a job every day.
+- **Godot has started again** (owner, 23 December: *"can you start godot version here too?"*). It follows the web; §6 below is updated.
+- A newcomer who follows only the lit button earns €0 of the €400 today. That is the first thing to fix after the finale.
+
 ## Act I completion — check-in, 8 November 2026
 
 **Working estimate: 50%** (38% on 27 October; 41% with v4.85, 42% with v4.86, 43% with v4.88, 44% with v4.89, 45% with v4.90, 46% with v4.91, 47% with v4.92, 48% with v4.93, 49% with v4.94, 50% with v4.99). This is a producer's judgment, not a count of code or a claim of player acceptance. The same 100-point rubric is used at each check-in, and a score is raised only with evidence.
@@ -14,7 +24,7 @@
 | Device validation and release | 0/10 | 1/10 | 1/10 | 1/10 | v4.85 is live on the hub with a receipt. Nobody has played it on a device. |
 
 **Next, in order (8 November).** The progress trailer (`web/tools/progress-trailer.cjs`, §7) shows where this stands.
-1. **Two answers from the owner, nothing to build first** (§8 item 7):
+1. ~~**Two answers from the owner, nothing to build first** (§8 item 7).~~ **Answered 9 November: "Keep €400" and "A choice, odds shown".** What was asked:
    - **How big is the €400?** The bot shows it now only asks whether you traded at all.
    - **What is the finale?** A crew-and-route choice with the risks shown (proposed), or a fight you play.
    - The bot also found that a chapter can be finished without a single fight. A played finale would be the one fight nobody skips.
@@ -90,7 +100,7 @@ Owner, 2026-10-25: *"Check all documentation to see if we are going with the pla
   - the two mission battles;
   - each in its own set: courtyard, yard, park, tram street, quay.
 - The old formation board is only the training fight and the no-3D fallback.
-- **Godot stopped at v4.71** and is paused (owner, 26 October).
+- **Godot stopped at v4.71** and was paused on 26 October. It started again on 23 December (§6).
 
 ## 2. The producer's verdict: built a lot, played very little
 
@@ -116,7 +126,7 @@ Owner, 2026-10-25: *"Check all documentation to see if we are going with the pla
 
 - **Play before build.** Every milestone ends with the owner playing it on the Pixel, and the receipt records it or says it is pending.
 - **Measure, then tune.** Fight numbers come from `web/tools/fight-balance.mjs`, never from one played opening. A tuning change ships with its before/after table.
-- **Chapter 1 is a game before anything gets bigger.** Chapter 2, the Godot catch-up, new places and new art wait until G4.
+- **Chapter 1 is a game before anything gets bigger.** Chapter 2, new places and new art wait until G4. (The Godot catch-up was on this list until the owner started it on 23 December.)
 - **Keep scope focused.** Arena cohesion and readability are authorized by the owner on 27 October; no new art pipelines or libraries. The trailer kit (§7) touches no game code.
 
 ## 4. The road (each step ships to the hub and is played before the next)
@@ -201,7 +211,7 @@ Today rows 8–9 look "fine" only because every fight ends before the police are
   - Keep the receipt.
   - Add two lines: "owner played: yes/pending", and the `fight-balance` table whenever a release touches fights.
   - Ship only bytes that CI saw green. v4.78 shipped with CI green on a later, test-only head; the bytes matched, but say so in the receipt.
-- **Godot: paused.** Owner, 2026-10-26: *"No Godot until later."* That is option (a): no ports until the web build has earned them (G4 at the earliest). Releases stop writing Port sections and say "Godot paused" instead.
+- **Godot: started again, 2026-12-23.** Owner: *"can you start godot version here too?"* This ends the pause of 26 October (*"No Godot until later"*). The web leads and Godot reproduces it. Releases write a `### Port` block again. Order: `design/COMPLETE_GAME_PLAN.md` 6.3.
 - **Hub reconcile.** `design/HUB_RELEASE.md` step 4 (reconcile `gh-pages` → Suds-Jack `main` with a game PR) has not been done since 2026-10-02. Either do one reconcile PR or drop the rule. Owner's call.
 - **Open PRs (16 on 29 October).**
   - #101 and #102 are folded in here: their still-live parts are G0, G4, P5 and P6.
@@ -255,12 +265,12 @@ GSAP is the candidate for the non-fight motion graphics (cut-ins, map, Toko), be
 
 1. The G1 targets (§5).
 2. The shot caller: the four questions at the end of `design/C19_SHOT_CALLER.md`.
-3. ~~Godot: pause or port now.~~ **Answered 2026-10-26: "No Godot until later."**
+3. ~~Godot: pause or port now.~~ **Answered 2026-10-26: "No Godot until later." Answered again 2026-12-23: start it.**
 4. Which stale PRs to close.
 5. Question 26: what makes Aatami step back. Three crew is provisional.
 6. ~~Should a fight have chance in it?~~ **Answered 2026-10-31: "Blows can miss, of course."** Shipped in v4.90 (§10).
 6. ~~D002: what travel and trades cost in time.~~ **Answered: "30%"** (§9 item 6). **Built in v4.98.** Trading alone now takes three blocks to reach the shipment's €400, not one (item 7).
-7. **The finale: a crew-and-route choice with the risks shown, or a fight you play?** (Proposed: the choice.) Its gate is €400 earned by selling by day 10: market sales, packs sent down a route, and since v4.93 the fence for what a won fight takes. *(Until v4.97 this item said only fence money counted, which made the gate look unreachable. That was wrong; see VERSIONS v4.97.)* **Measured 2026-11-07 with the game's own rule functions:** packs cost €45 at Piritori and sell for €68–90, and nothing limits trades in a block. Until v4.98 journeys cost no time either, so once the first buyer was known, three buy-walk-sell loops counted €408 inside one block. **v4.98 builds D002:** a trip or a seller visit is 30% of a block, and trading alone now takes three blocks. **The playthrough bot (v4.99, `design/G4_CHAPTER_BOT.md`)** found:
+7. ~~**The finale: a crew-and-route choice with the risks shown, or a fight you play?**~~ **Answered 9 November: "A choice, odds shown", and "Keep €400".** Built on `g2/shipment-night`, not live. Its gate is €400 earned by selling by day 10: market sales, packs sent down a route, and since v4.93 the fence for what a won fight takes. *(Until v4.97 this item said only fence money counted, which made the gate look unreachable. That was wrong; see VERSIONS v4.97.)* **Measured 2026-11-07 with the game's own rule functions:** packs cost €45 at Piritori and sell for €68–90, and nothing limits trades in a block. Until v4.98 journeys cost no time either, so once the first buyer was known, three buy-walk-sell loops counted €408 inside one block. **v4.98 builds D002:** a trip or a seller visit is 30% of a block, and trading alone now takes three blocks. **The playthrough bot (v4.99, `design/G4_CHAPTER_BOT.md`)** found:
    - the story alone counts €0;
    - a trader who uses routes meets €400 on day 3, a careful one on day 5;
    - for a trader, the shipment is then decided by the crew, not the money (three hands clean or messy about even, one hand lost two times in three).

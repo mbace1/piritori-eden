@@ -2,6 +2,34 @@
 
 > **Plan of record, 2026-10-25: [ROADMAP.md](ROADMAP.md).** Owner: *"Check all documentation to see if we are going with the plans, adjust pipeline roadmap and plan accordingly. Act as a super producer focused on gameplay."* The rulings below stand; the roadmap orders the work and names the decisions still open (its §8).
 
+## Owner direction, 2026-12-23 — Godot starts again
+
+*"can you start godot version here too?"* This ends the pause of 26 October (*"No Godot until later"*).
+
+- **The web still leads.** Godot reproduces what the web does and invents nothing (`PORTING.md`). "Here too" is read as beside the web work, not instead of it.
+- **Rules cross as vectors, not as code.** Night Shift is the first: `port/night-vectors.mjs`, whole fights replayed move by move.
+- **Order:** Night Shift first, then what v4.72 to v4.104 changed, then each new web release as it ships. Release notes carry a `### Port` block again.
+
+## Owner answers, 2026-11-08 and 2026-11-09 — copied from branches on 23 December
+
+These were given to agents and written only on unmerged branches, so later agents asked them again. The words in quotes are the owner's.
+
+- **The finale: "A choice, odds shown."** Who goes and which route, with clean / messy / lost shown before the €400 is paid. Not a played fight. Built on `g2/shipment-night`, not live yet.
+- **"Keep €400."**
+- **"There are 4 chapters in Act1 and another 4 in Act1. So maybe focus on those chapter ending that setup the next chapter."** Read as four in Act I and four in Act II. A chapter's ending is judged by what it sets up; the Pasila endings belong to the act, not to chapter 1.
+- **The look, 8 November: "Keep those three; replace the old UI and modular cast library."** The three are Jaska's cut-in, the selected young Aatami front/side sources and the approved paper Toko. A fixed 9:16 scene with the interface over it, at most half the screen, on desktop and landscape too. "Go, all 16" (9 November) approved building the meetings that way on `feat/meetings-scene-view`. **That branch says this is not permission to merge or deploy it.**
+- **9 November:** two characters in the portrait frame are too cluttered; show the one speaking.
+
+## Producer notes, 10 and 11 November 2026 — not yet read back by the owner
+
+From a producer agent's paraphrase in PR #135 (`docs/producer-design`), which asks not to be merged until the owner is happy with it. Use these as the working scope; one correction from the owner replaces them.
+
+- Act I is complete when all four chapters play in sequence, about ten day-and-night cycles each, the last about twelve. Beating chapter 4 opens Act II, in the same game and save.
+- Web leads, Godot follows. This corrects `ACT1_PLAN.md`, which says the reverse.
+- The route preview may show the mission goal, known dealers and unnamed "?" chances. This softens answer 6 ("surprise until we may add indicators").
+- A place is defined by what you can do there. Next pass: city and mission drama.
+- Piritori is a spin-off that links to Toko Move and stands alone when it is finished. Toko Move has none of Piritori's adult content, only a door (Suds-Jack PR #646, `toko-move/DESIGN.md` §9). **What is published first is the owner's own ruling, 24 October:** *"Toko Move is the thing we publish first"* (Suds-Jack `toko-move/ROADMAP.md`). The list "Toko Move, Piritori, Toko Drop, Eeri, Hyper Dagger" in PR #135 is the order the producer talks projects through with the owner, not an order of work.
+
 ## Owner answer, 2026-10-31 — blows can miss
 
 - **"Blows can miss, of course."** Asked after v4.88 measured every Act I fight as
@@ -11,7 +39,7 @@
 ## Owner answers, 2026-10-26 — Godot waits; simple UI
 
 - **"No Godot until later."** ROADMAP §6 option (a): no Godot ports until the web
-  build has earned them. Port notes stop; releases say "Godot paused".
+  build has earned them. Port notes stop; releases say "Godot paused". (Ended 2026-12-23, above.)
 - **"Too much text on those cards, simple UI is better."** Said of the playtest
   (v4.81). A test card says what to tap and nothing more.
 
@@ -54,7 +82,7 @@ Shipped in v4.80 (PR #107). In the owner's words:
 
 Asked the six open decisions of ROADMAP §8. Owner: *"1. What specifically 2. Please suggest 3. Pause 4. You suggest 5. Sure and after chapter 1 6. 30%"*. ROADMAP §9 records each one and what it moves.
 
-- **Godot is paused** ("Pause"; the same answer as *"No Godot until later"*, PR #110).
+- **Godot is paused** ("Pause"; the same answer as *"No Godot until later"*, PR #110). (Ended 2026-12-23, above.)
 - **Answer 26: Aatami steps back after chapter 1** ("Sure and after chapter 1").
   - He fights every chapter 1 fight.
   - After chapter 1 he steps back, at the first fight where three of his own can fight (`steps_back_at_crew`).
