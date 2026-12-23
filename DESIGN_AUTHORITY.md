@@ -9,6 +9,7 @@
 - **Read as:** keep Night Shift's rules, places and planning view (C.19); replace how the people and the fighting look and move.
 - **The 2 October ruling is not lifted.** The new people are a labelled trial behind `?people=new` (v4.105). Stand-ins stay the default in every version until the owner has seen the new ones on a phone and says yes; then the default moves in the web and Godot builds together.
 - **Waiting for the owner:** are these the people; is the ink look right; who stands in for Aatami, who has no 3D body.
+- **Later the same day: *"Go ahead with sound and the Godot version"*.** Read as: build the fight's sound, and bring the new people into Godot. It does not answer the three questions above, so in Godot too the new people are a labelled trial and the stand-ins stay the default.
 
 ## Owner direction, 2026-12-23 — Godot starts again
 

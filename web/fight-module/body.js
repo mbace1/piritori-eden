@@ -1,8 +1,8 @@
 import * as T from 'three';
 import {GLTFLoader} from '../vendor/jsm/loaders/GLTFLoader.js?v=1';
 import {sample,mix} from './body-poses.js?v=1';
-import {personMaterial,inkMaterial,hiddenMaterial} from './person-look.js?v=1';
-import {heightOf} from './people.js?v=1';
+import {personMaterial,inkMaterial,hiddenMaterial} from './person-look.js?v=2';
+import {heightOf,heldKind} from './people.js?v=2';
 
 // Real bodies for a fight. All of them share one 24-joint skeleton, so one set
 // of whole-body poses (body-poses.js) drives every one: a pose says where the
@@ -32,7 +32,6 @@ function prepare(gltf,name){
 function basis(dir,pole){const x=dir.clone().normalize(),z=pole.clone().addScaledVector(x,-pole.dot(x));if(z.lengthSq()<1e-6)z.set(0,0,1).addScaledVector(x,-x.z);z.normalize();return Q().setFromRotationMatrix(new T.Matrix4().makeBasis(x,z.clone().cross(x),z));}
 const euler=(yaw,pitch,roll)=>Q().setFromEuler(new T.Euler(pitch*D,yaw*D,roll*D,'YXZ'));
 
-export const heldKind=equipment=>{const e=equipment||'';return e.includes('handgun')?'gun':e==='folding-knife'?'knife':!e||/fist|unarmed|none/.test(e)?'fists':'bat';};
 function weaponMesh(kind){
   const g=new T.Group(),mat=(color,roughness=.6,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
   const add=(geo,m,x=0,y=0,z=0,rx=0)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.rotation.x=rx;o.castShadow=true;o.renderOrder=2;o.raycast=()=>{};g.add(o);};

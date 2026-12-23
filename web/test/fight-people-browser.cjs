@@ -23,6 +23,20 @@ const checks={
     assert.equal((await m(p)).characterProvider,'development stand-ins','the stand-ins play it');await tap(p.locator('#crew-deploy'));await idle(p);
     assert.equal(await p.evaluate(()=>crewRun.snapshot().phase),'battle');assert.deepEqual(errors,[]);await ctx.close();
   },
+  // For a whole release the line was pushed into the body and never seen.
+  async 'the ink line shows round them'(browser){
+    const {p,ctx,errors}=await open(browser,phone);
+    const [body,ink]=await p.evaluate(async()=>{
+      const T=await import('three'),{inkMaterial,personLight}=await import(new URL('../fight-module/person-look.js',location.href).href),size=128,r=new T.WebGLRenderer(),scene=new T.Scene(),view=new T.OrthographicCamera(-1,1,1,-1,.1,10),round=new T.SphereGeometry(.5,48,32),n=round.attributes.position.count,bone=new T.Bone();
+      // On a skeleton, as they are: the line is only drawn round a skinned body.
+      round.setAttribute('skinIndex',new T.Uint16BufferAttribute(new Array(n*4).fill(0),4));round.setAttribute('skinWeight',new T.Float32BufferAttribute(new Array(n*4).fill(0).map((_,i)=>i%4?0:1),4));
+      const ball=new T.SkinnedMesh(round);ball.add(bone);ball.bind(new T.Skeleton([bone]));
+      r.setPixelRatio(1);r.setSize(size,size);r.setClearColor(0xffffff,1);view.position.z=5;view.updateMatrixWorld();scene.add(ball);personLight.view.value.set(size,size);personLight.line.value=3;
+      const across=m=>{ball.material=m;r.render(scene,view);const gl=r.getContext(),row=new Uint8Array(size*4);gl.readPixels(0,size/2,size,1,gl.RGBA,gl.UNSIGNED_BYTE,row);let n=0;for(let i=0;i<size;i++)if(row[i*4]<250||row[i*4+1]<250||row[i*4+2]<250)n++;return n;};
+      const wide=[across(new T.MeshBasicMaterial({color:0})),across(inkMaterial('player',{value:0}))];r.dispose();r.forceContextLoss();return wide;
+    });
+    assert.ok(ink-body>=5&&ink-body<=7,`three pixels of ink on either side (${body} wide, ${ink} with the line)`);assert.deepEqual(errors,[]);await ctx.close();
+  },
   async 'one round by hand'(browser){
     const {p,ctx,errors,bodies,tap}=await open(browser,phone,'?people=new');
     let x=await m(p);assert.equal(x.characterProvider,'fight bodies');assert.equal(x.antialias,true);assert.equal(x.shadows,false,'no shadow maps on a phone');
@@ -59,8 +73,11 @@ const checks={
     const lying=async when=>{const [x,down]=await p.evaluate(()=>[fightModule.metrics().heads,fightModule.snapshot().units.filter(u=>!u.alive).map(u=>u.id)]);assert.ok(down.length>0);for(const id of down)assert.ok(x[id]<.6,`${id} is lying down ${when} (${x[id]} m)`);};
     await lying('behind the brief');await tap(p.locator('#crew-deploy'));await idle(p);await p.waitForFunction(()=>fightModule.metrics().renderedFrames>2);
     // The worst moment: in the middle of a turn that is being hurried.
-    await p.locator('#end').click();await p.waitForFunction(()=>fightModule.metrics().busy);const area=await p.locator('#arena').boundingBox();await p.mouse.click(area.x+area.width/2,area.y+area.height/2);
-    assert.equal((await m(p)).hurried,true,'a tap hurries the turn');
+    // Read in the page, straight after the tap: on a slow machine a hurried turn
+    // is over within a frame, before anybody outside could look.
+    const area=await p.locator('#arena').boundingBox();await p.evaluate(()=>{for(const kind of ['pointerup','click'])document.addEventListener(kind,e=>{if(e.target.id==='scene')window.sawHurry||=fightModule.metrics().busy&&fightModule.metrics().hurried;});});
+    await p.locator('#end').click();await p.waitForFunction(()=>fightModule.metrics().busy);await p.mouse.click(area.x+area.width/2,area.y+area.height/2);
+    assert.equal(await p.evaluate(()=>window.sawHurry),true,'a tap hurries the turn');
     const before=await p.evaluate(()=>{const g=document.querySelector('#arena canvas').getContext('webgl2');window.lost=g.getExtension('WEBGL_lose_context');lost.loseContext();return JSON.stringify(fightModule.snapshot());});
     await p.waitForFunction(()=>fightModule.metrics().graphicsLost);await p.waitForTimeout(300);await p.evaluate(()=>lost.restoreContext());await p.waitForFunction(()=>!fightModule.metrics().graphicsLost,null,{timeout:60000});await idle(p);
     let x=await m(p);assert.equal(x.characterProvider,'fight bodies');assert.equal(x.finite,true);assert.equal(await p.evaluate(()=>JSON.stringify(fightModule.snapshot())),before,'nobody lost a turn');await lying('after the repair');

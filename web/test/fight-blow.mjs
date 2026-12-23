@@ -19,7 +19,7 @@ function scene({kind='bat',people,cut=Infinity,focus=true}){
     group.add(a.prop);actors.set(id,a);
   }
   const units=[...actors.values()].map(a=>a.unit),fail=()=>{throw Error('graphics lost');};
-  const staging=createStaging({world:()=>world,actor:id=>actors.get(id),units:()=>units,calm:()=>false,stance:()=>{},coverPoint:()=>new T.Vector3(),
+  const staging=createStaging({world:()=>world,actor:id=>actors.get(id),units:()=>units,calm:()=>false,stance:()=>{},air:()=>()=>{},hear:()=>{},later:()=>{},coverPoint:()=>new T.Vector3(),
     async tween(seconds,fn){for(let i=1,n=Math.max(1,Math.round(seconds*30));i<=n;i++){await null;if(++steps>cut)fail();fn(i/n);for(const a of actors.values())a.elapsed+=1/30;staging.tick(1/30,open);}},
     async callout(){landed={me:facing(actors.get('me'),actors.get('them'))};await null;if(steps>=cut)fail();},async tracer(){},
     focus:{open(f){open=focus?{...f,strength:f.strength??0}:null;return ++serial;},async to(v){await null;if(open)open.strength=v;},close(){open=null;},quaternion:()=>new T.Quaternion()}});

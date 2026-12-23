@@ -297,6 +297,7 @@ jobs:
           node web/test/fight-module-recovery.mjs
           node web/test/fight-people.mjs
           node web/test/fight-blow.mjs
+          node web/test/fight-sound.mjs
           node web/test/bear-path.mjs
           node web/test/bear-path-police.mjs
           node web/test/frame-clock.mjs
@@ -339,6 +340,7 @@ jobs:
           node web/test/crew-gamepad.cjs
           node web/test/crew-run-browser.cjs
           node web/test/fight-people-browser.cjs
+          node web/test/fight-sound-browser.cjs
 
   campaign-outing:
     # outing-browser plays three whole fights through the software renderer:

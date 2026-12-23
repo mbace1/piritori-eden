@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {personLight} from './person-look.js?v=1';
+import {personLight} from './person-look.js?v=2';
 
 // How one swing or one shot is SHOWN with real bodies: turn to face, a close
 // view, a step in, contact, a held beat, the fall, and back to the board.
@@ -7,10 +7,12 @@ import {personLight} from './person-look.js?v=1';
 // file is told and acts it out.
 //
 // `at` is what main.js lends it: {world, actor, units, tween, focus:{open, to,
-// close}, stance, tracer, callout, calm}. What a blow did is said over the head
+// close}, stance, tracer, callout, calm, air, hear, later}. What a blow did is said over the head
 // of whoever took it, never in the panel: a new line there would resize the
 // picture on the very frame it lands.
 const REACH={bat:.98,knife:.86,fists:.80},SWING=.95,LANDS=.44,SHOT=.75,FIRES=.39;
+// How long a knockdown takes, and how far into it the paving is.
+const FALLS=1.05,GROUND=.62;
 // Seconds both bodies are held still when it lands, and how far a body is
 // shoved. A knockdown gets half as much again.
 const HELD={body:.13,guard:.07},SHOVED={body:.20,guard:.08},JOLT={body:.65,guard:.4};
@@ -44,9 +46,10 @@ export function createStaging(at){
   // Contact: the exact frame it lands on, held, with everything at once.
   async function land(a,b,e,kind,where,d,quaternion){
     const calm=at.calm(),there=b.group.position.clone(),big=e.down?1.35:1,held=calm?0:(HELD[kind]||0)*big,push=(SHOVED[kind]||0)*big;
-    if(kind==='body')b.play(e.down?'down':'hit',e.down?1.05:.62);
+    if(kind==='body')b.play(e.down?'down':'hit',e.down?FALLS:.62);
     if(kind!=='miss')burst(where.clone().addScaledVector(d,-.12),kind,(kind!=='body'?.20:a.kind==='gun'?.20:.28)*big,quaternion);
     a.stop(held);b.stop(held);if(!calm&&JOLT[kind])jolt={power:e.down?1:JOLT[kind],t:0};
+    if(e.down)at.later(held+FALLS*GROUND,()=>at.hear('fall',there));
     // (Waited for below; if the graphics go before that, nobody is left asking.)
     const words=Promise.resolve(at.callout(where,kind,b,e));words.catch(()=>{});await at.tween(held+.01,()=>{});
     const shoved=there.clone().addScaledVector(d,push);
@@ -67,10 +70,11 @@ export function createStaging(at){
     try{
       await Promise.all([at.focus.to(1,token,.34),faceOff(a,b,d)]);
       a.play('strike',SWING);sweeping=a;trail.length=0;if(kind==='guard')b.play('brace',.8);
-      let gone=false;await at.tween(SWING*LANDS,t=>{a.group.position.lerpVectors(home,step,swing(Math.max(0,(t-.35)/.65)));if(kind==='miss'&&t>.78&&!gone){gone=true;b.play('dodge',.7);}});
+      let gone=false,stepped=false;const air=at.air(a,SWING*LANDS);await at.tween(SWING*LANDS,t=>{air(t);if(t>.5&&!stepped){stepped=true;at.hear('step',a.group.position);}a.group.position.lerpVectors(home,step,swing(Math.max(0,(t-.35)/.65)));if(kind==='miss'&&t>.78&&!gone){gone=true;b.play('dodge',.7);}});
       a.at('strike',LANDS);
       const where=there.clone().addScaledVector(d,kind==='miss'?-.04:-.14).setY(b.height*(kind==='body'?.83:kind==='miss'?.94:.79));
       const after=await land(a,b,e,kind,where,d,at.focus.quaternion());
+      at.hear('step',a.group.position,.8);
       await Promise.all([at.focus.to(0,token,.34),at.tween(.34,t=>{const k=swing(t);a.group.position.lerpVectors(step,home,k);if(!e.down)b.group.position.lerpVectors(after.shoved,there,k);})]);
     }finally{sweeping=fighting=null;a.group.position.copy(home);if(!e.down)b.group.position.copy(there);at.focus.close(token);}
     settle(a,b,e);

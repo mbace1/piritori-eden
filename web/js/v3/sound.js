@@ -47,6 +47,16 @@ export function wake() {
   startBed();
 }
 
+/** Where anything else that makes a noise joins in (the fight's voice does), so
+ *  it goes through the same gain and the same switch. Null until there is one. */
+export function output() { return ctx && on ? { ctx, master } : null; }
+
+// A page nobody is looking at is quiet: a phone keeps playing a hidden tab.
+globalThis.document?.addEventListener?.('visibilitychange', () => {
+  if (!ctx) return;
+  if (document.hidden) ctx.suspend(); else if (on) ctx.resume();
+});
+
 /** The street: rain on a roof, the city's low hum, a far tram bell now and then. */
 function startBed() {
   const t = ctx.currentTime;

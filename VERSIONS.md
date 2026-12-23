@@ -1,3 +1,31 @@
+## v4.106 — 2026-12-23
+
+**A Night Shift fight can be heard** (owner, 2026-12-23: *"Go ahead with sound and the Godot version"*). In every fight, with the stand-ins as well as with the people on trial. The rules are untouched.
+
+- **What you hear** (`fight-module/fight-sounds.js`): the air a swing moves, the blow itself (bat, fists, knife and bullet are four different sounds), a guard that holds, a bullet on brick with the grit after it, a miss, the gun and the yard answering it, a reload, a body on the paving, footsteps, a coat, a bandage, and sirens two streets away when the police are called and nearer when they come.
+- **Each one hangs on the moment it is seen.** A swing is loudest as it arrives; the fall is heard when the body meets the ground, not when it starts to go; a foot is heard once a stride.
+- **Made, never recorded** (the house rule since v4.59). A sound is a few lines of numbers, worked out in the browser in a few milliseconds (`synth.js`). No files to fetch.
+- **Built for a phone's speaker:** the weight of a blow sits where a phone can play it. The order of loudness is a gate: the gun, then a hit, then a guard, then a swing, and steps under all of it.
+- **One switch.** VIEW, Sound: on or off. It is the same one as in Act I's pause menu and it is remembered. The city's rain and far tram go on over a fight.
+- **A page nobody is looking at is quiet**, in Act I too. Until now the rain went on playing in a hidden tab.
+- **A hurried turn** keeps its blows and shots and lets the footwork go by.
+- **The people on trial have their ink line now.** v4.105 said they had one; it was drawn inside the body, where nobody could see it (a sign the wrong way round in `person-look.js`). Found while bringing them to Godot. There is a check for it now.
+- **Nobody has listened to it on a phone yet.** It is measured, not heard. If something sounds wrong, say which.
+- **Gates:** `fight-sound.mjs` (loudness order, no clipping, no clicks, every sound asked for exists and the other way round) and `fight-sound-browser.cjs` (four rounds with each kind of body: one sound a blow, on the blow; the switch).
+- **Cache:** main v65, startup v40, blow v4, body v3, people v2, person-look v2, `sound.js` v2, app v73. The label is v4.106.
+- **Owner played: pending.**
+
+### Port
+
+- **RULES:** nothing.
+- **PRESENTATION, done in Godot the same day** (the owner asked for it: *"Go ahead with sound and the Godot version"*):
+  - **The same sounds** from the same table, played out beforehand by the web's own synth (`godot/tools/build-night-sounds.mjs`). `test_night_sound` measures them as they come out of the mixer.
+  - **The people of v4.105 with their close views, on trial there too.** Stand-ins stay the default in both builds until the owner says these are the people. `?people=new` turns them on, *Back to stand-ins* under VIEW turns them off. V on a keyboard or the right stick opens VIEW.
+  - Same bodies, same poses (every joint within 0.01 mm of the web's), same cameras, same staging of a blow. A whole fight ends exactly as it does with stand-ins; `test_night_people` plays one with each and compares.
+  - `sync-data.mjs` no longer copies the web's packed bodies, which Godot cannot open.
+  - **Known in both builds:** in cover their shoes sink up to 10 cm into the paving, and somebody lying down up to 22 cm.
+  - **Not in Godot:** the round holes in walls for the pair in a close view. The camera goes round the wall instead.
+
 ## v4.105 — 2026-12-23
 
 **Fights with real people in them, on trial** (owner, 2026-12-23: *"Can you overhaul fights with good 3d? … C19 was the latest battle … C19 looks awful"*). The rules, the places and the turn order of Night Shift are untouched. What changed is who you see and how a blow is shown.

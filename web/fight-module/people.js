@@ -44,3 +44,5 @@ export function castFight({crew=[],rivals=[],lead=null}){
   for(const r of [...rivals].sort((a,b)=>heavy(b)-heavy(a)))give(r.id,heavy(r)?[...turned(HEAVY.slice(0,2),hash(r.id)),...HEAVY.slice(2),...LIGHT]:[...turned(LIGHT.slice(0,2),hash(r.id)),...LIGHT.slice(2),...HEAVY,...CREW]);
   return cast;
 }
+// What somebody has in their hand, from the kit's name.
+export const heldKind=equipment=>{const e=equipment||'';return e.includes('handgun')?'gun':e==='folding-knife'?'knife':!e||/fist|unarmed|none/.test(e)?'fists':'bat';};

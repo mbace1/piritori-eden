@@ -60,7 +60,8 @@ export function inkMaterial(side,dim){
     s.vertexShader=s.vertexShader
       .replace('#include <common>','#include <common>\nuniform vec2 pView;uniform float pLine;uniform vec3 pKey;varying vec3 pAt;varying vec2 pOut;')
       .replace('#include <project_vertex>',`#include <project_vertex>
-  vec2 pDir=transformedNormal.xy;pDir/=max(1e-4,length(pDir));pAt=position;
+  // Turned inside out, so three has already turned the normal inwards: minus.
+  vec2 pDir=-transformedNormal.xy;pDir/=max(1e-4,length(pDir));pAt=position;
   pOut=vec2(pDir.x*sign((viewMatrix*vec4(pKey,0.)).x+.0001),pDir.y);
   gl_Position.xy+=pDir*pLine*2./pView*gl_Position.w;gl_Position.z+=.0006*gl_Position.w;`);
     s.fragmentShader=s.fragmentShader
@@ -70,7 +71,7 @@ export function inkMaterial(side,dim){
   outgoingLight=mix(outgoingLight,pPale,way*gap*pRim*(1.-.85*pDim));
 #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey=()=>'piritori-ink-1';return m;
+  m.customProgramCacheKey=()=>'piritori-ink-2';return m;
 }
 
 // Whatever hides a person, the hidden part still shows: printed dots in their
