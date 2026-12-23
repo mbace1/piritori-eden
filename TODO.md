@@ -13,17 +13,11 @@ The roadmaps, plans, briefs, queues and decisions in this repository and the 23 
 
 - [x] **1. Fights have sound** (web, v4.106). Live on the hub since 23 December. Nobody has listened to it on a phone yet (question B). *Yes, S*
 - [x] **2. Godot: the same sound, and the new 3D people on trial** (`?people=new`). Published on its own page since 23 December. Stand-ins stay the default in both builds until question A is answered. *Yes, S*
+- [x] **3. The game says only true things** (v4.107, web and Godot). Live on the hub since 23 December. About fifty choices, the job cards, Toko's tips and the fight's help page now say what happens, and 296 checks keep it so. *Mostly NEW, S*
+  - Left over, small: the minutes a meeting on the road names cost nothing; tram 3 is drawn through Piritori, where it does not run; LOOK AROUND says the same stock sentences in many places.
 
 ## Next: chapter 1 is fair, clear and winnable (web, in this order)
 
-- [ ] **3. The game says only true things.** One small release. *Mostly NEW, S*
-  - The title card says "Seven days". The chapter is ten.
-  - "Offer €10 and future work" (day 2, night) says somebody joins. No €10 is taken, and they never fight for you.
-  - The journey card says a walk does not turn the block. It does not say it uses one of the block's three trips.
-  - Toko's €6 tip names prices nobody pays, and can name a place that does not buy.
-  - Jaska is described at his old address, and Sörnäinen as "a distant teaser" though the chapter ends there.
-  - Six story meetings show grey shapes. Paintings of their places are already in the game's files, and Godot uses them.
-  - The map and tram data (OpenStreetMap, HSL) are not credited on screen. Their licences ask for it.
 - [ ] **4. Shipment night: pick who goes and which way, and see the odds before you pay.** Built on `g2/shipment-night`, never released. *Yes (9 November), M*
 - [ ] **5. Nobody loses a game.** BEGIN erases ten days without asking. The old "Night Shift C.19" card on the hub writes into the same save and can mark your crew missing. *M*
 - [ ] **6. The first trade counts.** Following only the lit button earns €0 of the €400. *M*
@@ -38,7 +32,7 @@ The roadmaps, plans, briefs, queues and decisions in this repository and the 23 
 ## Next: Godot, beside it
 
 - [ ] **14. It remembers your game.** It writes a save and never loads it, so every start is a new campaign. *NEW, M*
-- [ ] **15. It explains the €400 rightly.** It says market sales do not count. They do. With it, four faults the web has already fixed: Toko repeats himself, a family's demand can get lost, a removed road event stops all the others, and an arrested person can retire. *NEW, S*
+- [ ] **15. Three faults the web has already fixed.** A family's demand can get lost, a removed road event stops all the others, and an arrested person can retire. (It explains the €400 rightly since v4.107.) *NEW, S*
 - [ ] **16. Wounds last after a fight.** *M*
 - [ ] **17. The park as a place to fight in.** *M*
 - [ ] **18. Supply routes.** The web's best way to earn the €400 is missing. *NEW, L*
