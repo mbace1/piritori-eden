@@ -73,6 +73,8 @@ func _set_mode(m: Mode) -> void:
 		_title.visible = (m == Mode.CITY)
 	if _command_bar:
 		_command_bar.visible = not _is_committed()
+	if _status:
+		_status.visible = true
 	_refresh_status()
 
 var _root: VBoxContainer
@@ -2894,6 +2896,9 @@ func _show_night(battle_id: String, staged: Dictionary, fighters: Array, beat: S
 	var config := NightOuting.config(kind, key, staged, fighters, goal, str(GameState.seed_value))
 	config["outing"]["opening"] = beat
 	_rail.visible = false
+	# The fight has the whole screen, as it does on the web: a phone on its side
+	# has no height to spend on the day and the cash. `_set_mode` brings it back.
+	_status.visible = false
 	var scene := NightBattle.new()
 	scene.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scene.size_flags_vertical = Control.SIZE_EXPAND_FILL

@@ -83,9 +83,13 @@ var _heat_words: Label
 var _dock: PanelContainer
 var _face: Label
 var _face_line: Label
+var _top_words: BoxContainer
+var _dock_rows: BoxContainer
+var _tools: HFlowContainer
 var _say: Label
 var _buttons := {}             ## action -> NightButton
 var _modal: Control
+var _lines_box: ScrollContainer ## the open question's words
 var _s := 1.0
 
 
@@ -93,6 +97,9 @@ var _s := 1.0
 
 func begin(config: Dictionary) -> void:
 	outing = config["outing"]
+	# Nothing has been pressed yet: a phone is not told about its Enter key.
+	if DisplayServer.is_touchscreen_available():
+		_device = "touch"
 	fight = NightFight.new(config, String(ContentRegistry.protagonist().get("id", "aatami")))
 	_build_world()
 	_build_hud()
@@ -199,10 +206,12 @@ func _build_hud() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
 	_top.add_child(row)
-	var words := VBoxContainer.new()
+	var words := BoxContainer.new()
+	words.vertical = true
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.add_theme_constant_override("separation", 0)
 	row.add_child(words)
+	_top_words = words
 	_title = _label(words, 22, PiritoriPalette.TEXT, true)
 	_title.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -224,14 +233,17 @@ func _build_hud() -> void:
 	_dock = PanelContainer.new()
 	_dock.add_theme_stylebox_override("panel", PiritoriChrome.bar(true))
 	add_child(_dock)
-	var col := VBoxContainer.new()
+	var col := BoxContainer.new()
+	col.vertical = true
 	col.add_theme_constant_override("separation", 6)
 	_dock.add_child(col)
+	_dock_rows = col
 	# Who it is, then what the button would do: beside each other when there is
 	# the width, under each other when there is not.
 	var top := HFlowContainer.new()
 	top.add_theme_constant_override("h_separation", 22)
 	top.add_theme_constant_override("v_separation", 0)
+	top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_child(top)
 	var who := VBoxContainer.new()
 	who.add_theme_constant_override("separation", 0)
@@ -247,7 +259,9 @@ func _build_hud() -> void:
 	var tools := HFlowContainer.new()
 	tools.add_theme_constant_override("h_separation", 8)
 	tools.add_theme_constant_override("v_separation", 6)
+	tools.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	col.add_child(tools)
+	_tools = tools
 	for spec in [["do", tr("night.do"), true], ["brace", tr("night.brace"), false], ["extra", "", false],
 			["next", tr("night.next"), false], ["leave", tr("night.leave"), false], ["end", tr("night.end"), false]]:
 		var b := NightButton.new(spec[0], spec[1], spec[2])
@@ -291,16 +305,28 @@ func _layout() -> void:
 	_s = clampf(0.92 / maxf(css, 0.01), 1.0, 3.2)
 	_scale_text(self)
 	_heat.custom_minimum_size = Vector2(NightFight.POLICE_AT * 16.0, 10.0) * _s
+	# A phone on its side is short: its bars go side by side instead of on top of
+	# each other, and the height goes to the board.
+	var flat := size.y < 480.0 * _s and size.x > size.y * 1.4
+	_top_words.vertical = not flat
+	_top_words.add_theme_constant_override("separation", 16 if flat else 0)
+	_title.size_flags_horizontal = Control.SIZE_FILL if flat else Control.SIZE_EXPAND_FILL
+	_title.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING if flat else TextServer.OVERRUN_TRIM_ELLIPSIS
+	_job.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_job.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_dock_rows.vertical = not flat
+	_dock_rows.add_theme_constant_override("separation", 14 if flat else 6)
+	_face_line.visible = not flat
+	_tools.custom_minimum_size.x = minf(size.x * 0.62, 620.0 * _s) if flat else 0.0
 	# Two lines, always, so the board does not jump as the words change.
-	_say.custom_minimum_size = Vector2(minf(400.0 * _s, size.x - 24.0), 46.0 * _s)
+	_say.custom_minimum_size = Vector2(minf((250.0 if flat else 400.0) * _s, size.x - 24.0), 46.0 * _s)
 	for bar in [_top, _dock]:
 		bar.size = Vector2(size.x, 0)
 		bar.reset_size()
 		bar.size.x = size.x
 	_top.position = Vector2.ZERO
 	_place_bars()
-	if _modal != null:
-		_modal.size = size
+	_fit_ask()
 	# Drawn at the window's own pixels, up to a size a phone can still fill.
 	var pixels := size * (window.x / maxf(1.0, logical.x))
 	pixels *= minf(1.0, 1920.0 / maxf(pixels.x, pixels.y))
@@ -1065,10 +1091,17 @@ func _ask(title: String, lines: Array, answers: Array) -> void:
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", PiritoriChrome.margins(PiritoriChrome.panel(), 22, 18))
 	middle.add_child(card)
+	var all := VBoxContainer.new()
+	all.add_theme_constant_override("separation", 8)
+	card.add_child(all)
+	# The words may scroll; the answers may not, or a fight cannot begin.
+	_lines_box = ScrollContainer.new()
+	_lines_box.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	all.add_child(_lines_box)
 	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 8)
-	col.custom_minimum_size.x = minf(560.0 * _s, size.x - 70.0)
-	card.add_child(col)
+	_lines_box.add_child(col)
 	_label(col, 28, PiritoriPalette.TEXT, true).text = title
 	for l in lines:
 		if l is Array:
@@ -1081,11 +1114,32 @@ func _ask(title: String, lines: Array, answers: Array) -> void:
 		btn.focus_mode = Control.FOCUS_ALL
 		btn.show_as(a[0], true, "touch")
 		btn.pressed.connect(a[1])
-		col.add_child(btn)
+		all.add_child(btn)
 		if first == null:
 			first = btn
 	_scale_text(_modal)
 	first.grab_focus()
+	_fit_ask()
+
+
+## The question as wide as the screen has room for, and never taller than it.
+## Asked again whenever the screen changes: the first question is put before the
+## game around this one has said how big the fight is.
+func _fit_ask() -> void:
+	if _modal == null:
+		return
+	_modal.size = size
+	_lines_box.custom_minimum_size.x = minf(560.0 * _s, size.x - 70.0)
+	_lines_box.custom_minimum_size.y = 0.0
+	# Text knows its height once it has wrapped to that width.
+	for i in 2:
+		await get_tree().process_frame
+		if _modal == null:
+			return
+	var card: Control = _lines_box.get_parent().get_parent()
+	var words: float = (_lines_box.get_child(0) as Control).get_combined_minimum_size().y
+	var rest := card.get_combined_minimum_size().y - _lines_box.get_combined_minimum_size().y
+	_lines_box.custom_minimum_size.y = clampf(words, 40.0, maxf(40.0, size.y - rest - 24.0))
 
 
 func _close_ask() -> void:

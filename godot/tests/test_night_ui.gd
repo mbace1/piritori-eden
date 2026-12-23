@@ -38,9 +38,52 @@ func _ready() -> void:
 	await _test_board()
 	await _test_devices()
 	await _test_whole_fight()
-	check("every part of this test ran to its end", _done == 5, str(_done))
+	await _test_in_the_game()
+	check("every part of this test ran to its end", _done == 6, str(_done))
 	print("NIGHT UI %s: %d checks, %d failed." % ["OK" if _fail == 0 else "FAIL", _ok + _fail, _fail])
 	get_tree().quit(1 if _fail > 0 else 0)
+
+
+# ── inside the game ─────────────────────────────────────────────────────────
+
+## The fight as the game opens it, at the sizes it is played at. On its own it
+## has the whole window from its first frame; in the game it is handed its size
+## later, and the first question once stayed a strip with its button off screen.
+func _test_in_the_game() -> void:
+	var web := get_tree().root
+	for probe in [Vector2i(390, 844), Vector2i(844, 390), Vector2i(1366, 768), Vector2i(1920, 1080)]:
+		web.size = probe
+		GameState.new_campaign()
+		GameState.arrival_due = false
+		var shell: Control = load("res://scenes/app_shell.tscn").instantiate()
+		add_child(shell)
+		await get_tree().process_frame
+		shell._show_battle("battle-courtyard-3v3")
+		for i in 8:
+			await get_tree().process_frame
+		var found: Array = shell.find_children("*", "", true, false).filter(func(n): return n is NightBattle)
+		var name := "%dx%d" % [probe.x, probe.y]
+		check("%s: a real fight opens Night Shift" % name, found.size() == 1)
+		if found.size() == 1:
+			var night: NightBattle = found[0]
+			var room := night.get_global_rect()
+			var card: Rect2 = night._lines_box.get_parent().get_parent().get_global_rect()
+			check("%s: the first question is as wide as the screen allows" % name, card.size.x >= minf(room.size.x * 0.8, 500.0), "%s in %s" % [card, room])
+			check("%s: it fits on the screen" % name, room.grow(1.0).encloses(card), "%s in %s" % [card, room])
+			var go: Button = night._modal.find_children("*", "Button", true, false)[0]
+			check("%s: and so does the button that starts the fight" % name, room.encloses(go.get_global_rect()) and get_viewport().gui_get_focus_owner() == go, str(go.get_global_rect()))
+			check("%s: words are never squeezed to one line of room" % name, night._lines_box.size.y >= 60.0 * night._s, str(night._lines_box.size))
+			go.pressed.emit()
+			for i in 4:
+				await get_tree().process_frame
+			check("%s: the fight can be played" % name, night._modal == null and night._screen.size.y >= room.size.y * 0.55 and room.size.y > shell.size.y * 0.95, "%s of %s" % [night._screen.size, room.size])
+			for b in night._buttons.values():
+				if b.visible:
+					check("%s: %s is on the screen" % [name, b.text], room.grow(1.0).encloses(b.get_global_rect()), str(b.get_global_rect()))
+		shell.queue_free()
+		await get_tree().process_frame
+	web.size = Vector2i(1366, 768)
+	_done += 1
 
 
 # ── between the campaign and the fight ─────────────────────────────────────

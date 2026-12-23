@@ -11,13 +11,14 @@
   - **The places:** courtyard, yard, tram street and quay are built from the web's own `layouts.js`, so a wall that moves there moves here. **The park is not built yet:** a fight in Karhupuisto is staged in the courtyard.
   - **One cursor is the whole preview.** Point at a place or a person and the screen says what the main button would do, the odds, and who plans to hit you there. Nothing is committed until the button.
   - **Controller** (Xbox and PlayStation pictures on the buttons), **keys, mouse and finger** all do everything. English, Finnish and Japanese.
+  - **The fight has the whole screen.** Held upright, held sideways, or on a TV. The first build of today could not start a fight on a phone: the opening question was a 96-pixel strip with its button below the screen. The test ran the fight on its own; it now also opens it inside the game, at four screen sizes.
   - **What a fight does to the campaign:** hurt, carried, arrested and missing people, what is picked up, and what the place remembers.
 - **Rules Godot was missing:**
   - **Aatami fights all of chapter 1** (answer 26). Godot still sent him home at three hired.
   - **A trip or a trade takes 30% of a block** (v4.98). Three fit; the dots beside the clock show what is left.
   - **Selling at the market now counts towards the €400.** In Godot it never did: only the fence counted, so trading could not reach the goal.
 - **Not there yet:** the park, wounds that last after a fight, the job strip, the shot camera, the playtest notes, and rivals' and places' names in Finnish or Japanese.
-- **Gates:** `test_night`, `test_night_actor`, `test_night_ui` (62 checks, two whole fights on a pad, all 27 door fights set up as the web sets them up). `web-reference --check` no longer has an exception for Aatami.
+- **Gates:** `test_night`, `test_night_actor`, `test_night_ui` (106 checks, two whole fights on a pad, all 27 door fights set up as the web sets them up). `web-reference --check` no longer has an exception for Aatami.
 - **Owner played: pending.** The hub's Godot card still opens the August build; this one is on the repository's own page.
 
 ### Port
