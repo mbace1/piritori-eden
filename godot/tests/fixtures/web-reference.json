@@ -8242,6 +8242,7 @@
  ],
  "fighters": [
   {
+   "chapter": 1,
    "hired": [],
    "stepped": false,
    "aatami_fights": true,
@@ -8260,9 +8261,11 @@
    "beat": "",
    "fighters_after_beat": [
     "aatami"
-   ]
+   ],
+   "remembered": false
   },
   {
+   "chapter": 1,
    "hired": [
     "crew-slot-runner"
    ],
@@ -8288,9 +8291,11 @@
    "fighters_after_beat": [
     "aatami",
     "crew-slot-runner"
-   ]
+   ],
+   "remembered": false
   },
   {
+   "chapter": 1,
    "hired": [
     "crew-slot-runner",
     "crew-slot-muscle"
@@ -8323,9 +8328,235 @@
     "aatami",
     "crew-slot-runner",
     "crew-slot-muscle"
-   ]
+   ],
+   "remembered": false
   },
   {
+   "chapter": 1,
+   "hired": [
+    "crew-slot-runner",
+    "crew-slot-muscle",
+    "crew-slot-watcher"
+   ],
+   "stepped": false,
+   "aatami_fights": true,
+   "fighters": [
+    "aatami",
+    "crew-slot-runner",
+    "crew-slot-muscle",
+    "crew-slot-watcher"
+   ],
+   "requirements": {
+    "fighters>=2": true,
+    "fighters>=3": true,
+    "deployed-crew>=2": true
+   },
+   "lineups": {
+    "battle-karhupuisto-2v2": [
+     "aatami",
+     "crew-slot-runner"
+    ],
+    "battle-courtyard-3v3": [
+     "aatami",
+     "crew-slot-runner",
+     "crew-slot-muscle"
+    ]
+   },
+   "beat": "",
+   "fighters_after_beat": [
+    "aatami",
+    "crew-slot-runner",
+    "crew-slot-muscle",
+    "crew-slot-watcher"
+   ],
+   "remembered": false
+  },
+  {
+   "chapter": 1,
+   "hired": [
+    "crew-slot-runner",
+    "crew-slot-muscle",
+    "crew-slot-watcher",
+    "crew-slot-fixer"
+   ],
+   "stepped": false,
+   "aatami_fights": true,
+   "fighters": [
+    "aatami",
+    "crew-slot-runner",
+    "crew-slot-muscle",
+    "crew-slot-watcher"
+   ],
+   "requirements": {
+    "fighters>=2": true,
+    "fighters>=3": true,
+    "deployed-crew>=2": true
+   },
+   "lineups": {
+    "battle-karhupuisto-2v2": [
+     "aatami",
+     "crew-slot-runner"
+    ],
+    "battle-courtyard-3v3": [
+     "aatami",
+     "crew-slot-runner",
+     "crew-slot-muscle"
+    ]
+   },
+   "beat": "",
+   "fighters_after_beat": [
+    "aatami",
+    "crew-slot-runner",
+    "crew-slot-muscle",
+    "crew-slot-watcher"
+   ],
+   "remembered": false
+  },
+  {
+   "chapter": 1,
+   "hired": [
+    "crew-slot-runner"
+   ],
+   "stepped": true,
+   "aatami_fights": true,
+   "fighters": [
+    "aatami",
+    "crew-slot-runner"
+   ],
+   "requirements": {
+    "fighters>=2": true,
+    "fighters>=3": false,
+    "deployed-crew>=2": false
+   },
+   "lineups": {
+    "battle-karhupuisto-2v2": [
+     "aatami",
+     "crew-slot-runner"
+    ],
+    "battle-courtyard-3v3": null
+   },
+   "beat": "",
+   "fighters_after_beat": [
+    "aatami",
+    "crew-slot-runner"
+   ],
+   "remembered": false
+  },
+  {
+   "chapter": 1,
+   "hired": [],
+   "stepped": true,
+   "aatami_fights": true,
+   "fighters": [
+    "aatami"
+   ],
+   "requirements": {
+    "fighters>=2": false,
+    "fighters>=3": false,
+    "deployed-crew>=2": false
+   },
+   "lineups": {
+    "battle-karhupuisto-2v2": null,
+    "battle-courtyard-3v3": null
+   },
+   "beat": "",
+   "fighters_after_beat": [
+    "aatami"
+   ],
+   "remembered": false
+  },
+  {
+   "chapter": 2,
+   "hired": [],
+   "stepped": false,
+   "aatami_fights": true,
+   "fighters": [
+    "aatami"
+   ],
+   "requirements": {
+    "fighters>=2": false,
+    "fighters>=3": false,
+    "deployed-crew>=2": false
+   },
+   "lineups": {
+    "battle-karhupuisto-2v2": null,
+    "battle-courtyard-3v3": null
+   },
+   "beat": "",
+   "fighters_after_beat": [
+    "aatami"
+   ],
+   "remembered": false
+  },
+  {
+   "chapter": 2,
+   "hired": [
+    "crew-slot-runner"
+   ],
+   "stepped": false,
+   "aatami_fights": true,
+   "fighters": [
+    "aatami",
+    "crew-slot-runner"
+   ],
+   "requirements": {
+    "fighters>=2": true,
+    "fighters>=3": false,
+    "deployed-crew>=2": false
+   },
+   "lineups": {
+    "battle-karhupuisto-2v2": [
+     "aatami",
+     "crew-slot-runner"
+    ],
+    "battle-courtyard-3v3": null
+   },
+   "beat": "",
+   "fighters_after_beat": [
+    "aatami",
+    "crew-slot-runner"
+   ],
+   "remembered": false
+  },
+  {
+   "chapter": 2,
+   "hired": [
+    "crew-slot-runner",
+    "crew-slot-muscle"
+   ],
+   "stepped": false,
+   "aatami_fights": true,
+   "fighters": [
+    "aatami",
+    "crew-slot-runner",
+    "crew-slot-muscle"
+   ],
+   "requirements": {
+    "fighters>=2": true,
+    "fighters>=3": true,
+    "deployed-crew>=2": true
+   },
+   "lineups": {
+    "battle-karhupuisto-2v2": [
+     "aatami",
+     "crew-slot-runner"
+    ],
+    "battle-courtyard-3v3": [
+     "aatami",
+     "crew-slot-runner",
+     "crew-slot-muscle"
+    ]
+   },
+   "beat": "",
+   "fighters_after_beat": [
+    "aatami",
+    "crew-slot-runner",
+    "crew-slot-muscle"
+   ],
+   "remembered": false
+  },
+  {
+   "chapter": 2,
    "hired": [
     "crew-slot-runner",
     "crew-slot-muscle",
@@ -8359,9 +8590,11 @@
     "crew-slot-runner",
     "crew-slot-muscle",
     "crew-slot-watcher"
-   ]
+   ],
+   "remembered": true
   },
   {
+   "chapter": 2,
    "hired": [
     "crew-slot-runner",
     "crew-slot-muscle",
@@ -8396,9 +8629,11 @@
     "crew-slot-runner",
     "crew-slot-muscle",
     "crew-slot-watcher"
-   ]
+   ],
+   "remembered": true
   },
   {
+   "chapter": 2,
    "hired": [
     "crew-slot-runner"
    ],
@@ -8419,9 +8654,11 @@
    "beat": "",
    "fighters_after_beat": [
     "crew-slot-runner"
-   ]
+   ],
+   "remembered": true
   },
   {
+   "chapter": 2,
    "hired": [],
    "stepped": true,
    "aatami_fights": false,
@@ -8436,7 +8673,8 @@
     "battle-courtyard-3v3": null
    },
    "beat": "",
-   "fighters_after_beat": []
+   "fighters_after_beat": [],
+   "remembered": true
   }
  ],
  "chapter_walk": [
@@ -16365,6 +16603,261 @@
      "anchor": "karhupuisto"
     }
    ]
+  }
+ ],
+ "time": [
+  {
+   "act": "buy",
+   "arg": "offer-piritori-buy",
+   "ok": true,
+   "spent": 3,
+   "left": 2,
+   "late": false,
+   "cash": 115,
+   "stock": 1,
+   "earned": 0
+  },
+  {
+   "act": "buy",
+   "arg": "offer-piritori-buy",
+   "ok": true,
+   "spent": 3,
+   "left": 2,
+   "late": false,
+   "cash": 70,
+   "stock": 2,
+   "earned": 0
+  },
+  {
+   "act": "go",
+   "arg": "siltasaari",
+   "ok": true,
+   "spent": 6,
+   "left": 1,
+   "late": false,
+   "cash": 70,
+   "stock": 2,
+   "earned": 0
+  },
+  {
+   "act": "sell",
+   "arg": "offer-siltasaari-sell",
+   "ok": true,
+   "spent": 9,
+   "left": 0,
+   "late": false,
+   "cash": 138,
+   "stock": 1,
+   "earned": 68
+  },
+  {
+   "act": "sell",
+   "arg": "offer-siltasaari-sell",
+   "ok": true,
+   "spent": 9,
+   "left": 0,
+   "late": false,
+   "cash": 206,
+   "stock": 0,
+   "earned": 136
+  },
+  {
+   "act": "go",
+   "arg": "piritori",
+   "ok": true,
+   "spent": 12,
+   "left": 0,
+   "late": true,
+   "cash": 206,
+   "stock": 0,
+   "earned": 136
+  },
+  {
+   "act": "buy",
+   "arg": "offer-piritori-buy",
+   "ok": false,
+   "spent": 12,
+   "left": 0,
+   "late": true,
+   "cash": 206,
+   "stock": 0,
+   "earned": 136
+  },
+  {
+   "act": "find",
+   "arg": "pipe",
+   "ok": true,
+   "spent": 12,
+   "left": 0,
+   "late": true,
+   "cash": 206,
+   "stock": 0,
+   "earned": 136
+  },
+  {
+   "act": "fence",
+   "arg": "pipe",
+   "ok": false,
+   "spent": 12,
+   "left": 0,
+   "late": true,
+   "cash": 206,
+   "stock": 0,
+   "earned": 136
+  },
+  {
+   "act": "shop",
+   "arg": "folding-knife",
+   "ok": false,
+   "spent": 12,
+   "left": 0,
+   "late": true,
+   "cash": 206,
+   "stock": 0,
+   "earned": 136
+  },
+  {
+   "act": "go",
+   "arg": "karhupuisto",
+   "ok": true,
+   "spent": 15,
+   "left": 0,
+   "late": true,
+   "cash": 206,
+   "stock": 0,
+   "earned": 136
+  },
+  {
+   "act": "turn",
+   "arg": "",
+   "ok": true,
+   "spent": 0,
+   "left": 3,
+   "late": false,
+   "cash": 206,
+   "stock": 0,
+   "earned": 136
+  },
+  {
+   "act": "go",
+   "arg": "piritori",
+   "ok": true,
+   "spent": 3,
+   "left": 2,
+   "late": false,
+   "cash": 206,
+   "stock": 0,
+   "earned": 136
+  },
+  {
+   "act": "fence",
+   "arg": "pipe",
+   "ok": true,
+   "spent": 6,
+   "left": 1,
+   "late": false,
+   "cash": 216,
+   "stock": 0,
+   "earned": 146
+  },
+  {
+   "act": "buy",
+   "arg": "offer-piritori-buy",
+   "ok": true,
+   "spent": 6,
+   "left": 1,
+   "late": false,
+   "cash": 171,
+   "stock": 1,
+   "earned": 146
+  },
+  {
+   "act": "shop",
+   "arg": "folding-knife",
+   "ok": true,
+   "spent": 6,
+   "left": 1,
+   "late": false,
+   "cash": 139,
+   "stock": 1,
+   "earned": 146
+  },
+  {
+   "act": "go",
+   "arg": "siltasaari",
+   "ok": true,
+   "spent": 9,
+   "left": 0,
+   "late": true,
+   "cash": 139,
+   "stock": 1,
+   "earned": 146
+  },
+  {
+   "act": "sell",
+   "arg": "offer-siltasaari-sell",
+   "ok": false,
+   "spent": 9,
+   "left": 0,
+   "late": true,
+   "cash": 139,
+   "stock": 1,
+   "earned": 146
+  },
+  {
+   "act": "turn",
+   "arg": "",
+   "ok": true,
+   "spent": 0,
+   "left": 3,
+   "late": false,
+   "cash": 139,
+   "stock": 1,
+   "earned": 146
+  },
+  {
+   "act": "sell",
+   "arg": "offer-siltasaari-sell",
+   "ok": true,
+   "spent": 3,
+   "left": 2,
+   "late": false,
+   "cash": 207,
+   "stock": 0,
+   "earned": 214
+  },
+  {
+   "act": "go",
+   "arg": "piritori",
+   "ok": true,
+   "spent": 6,
+   "left": 1,
+   "late": false,
+   "cash": 207,
+   "stock": 0,
+   "earned": 214
+  },
+  {
+   "act": "buy",
+   "arg": "offer-piritori-buy",
+   "ok": true,
+   "spent": 9,
+   "left": 0,
+   "late": false,
+   "cash": 162,
+   "stock": 1,
+   "earned": 214
+  },
+  {
+   "act": "buy",
+   "arg": "offer-piritori-buy",
+   "ok": true,
+   "spent": 9,
+   "left": 0,
+   "late": false,
+   "cash": 117,
+   "stock": 2,
+   "earned": 214
   }
  ],
  "standing_nights": [

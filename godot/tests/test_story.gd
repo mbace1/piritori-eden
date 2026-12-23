@@ -80,6 +80,7 @@ func _ready() -> void:
 	_test_the_chapter_walk_is_the_webs()
 	# v4.66, mirroring web/test/aatami.mjs.
 	_test_aatami_fights_first()
+	_test_time_is_the_webs()
 	_test_the_lineup_is_the_webs()
 	# v4.67, mirroring web/test/standing.mjs.
 	_test_standing_canon()
@@ -908,7 +909,18 @@ func _test_aatami_fights_first() -> void:
 	eq("with one hire he does not step back", GameState.step_back_if_ready(), "")
 
 	GameState.roster = PackedStringArray(crew.slice(0, 3))
-	check("a crew of three: he could stay out", not GameState.aatami_fights())
+	check("three crew: he still fights in chapter 1 (answer 26)",
+		GameState.aatami_fights() and GameState.fighters()[0] == "aatami")
+	check("no early withdrawal beat",
+		GameState.step_back_if_ready() == "" and not GameState.has_flag("memory:aatami-stepped-back"))
+	GameState.apply_effect("memory:aatami-stepped-back")
+	GameState.apply_effect("memory:keep")
+	check("an old early memory cannot exclude him", GameState.aatami_fights())
+	GameState.from_dict(JSON.parse_string(JSON.stringify(GameState.to_dict())))
+	check("an old chapter 1 save loses only that memory",
+		not GameState.has_flag("memory:aatami-stepped-back") and GameState.has_flag("memory:keep"))
+	GameState.chapter = 2
+	check("chapter 2 with a crew of three: he could stay out", not GameState.aatami_fights())
 	var beat := GameState.step_back_if_ready()
 	check("the first time, he does, and it is a beat",
 		beat == String(aatami.get("step_back_beat", "")) and beat != ""
@@ -935,15 +947,14 @@ func _test_the_lineup_is_the_webs() -> void:
 	print("\nwho takes the board is the web's (answer 24)")
 	var rows: Array = _ref.get("fighters", [])
 	check("the web recorded lineups", rows.size() >= 6, str(rows.size()))
-	var slots: Array = ContentRegistry.slice.get("crew", []).map(func(c): return String(c["id"]))
 	var bad: Array = []
 	for w in rows:
 		_fresh()
+		GameState.chapter = int(w["chapter"])
 		if bool(w["stepped"]):
-			GameState.roster = PackedStringArray(slots.slice(0, 3))
-			GameState.step_back_if_ready()
+			GameState.apply_effect("memory:aatami-stepped-back")
 		GameState.roster = PackedStringArray(w["hired"])
-		var tag := "%d hired%s" % [(w["hired"] as Array).size(), ", stepped back" if bool(w["stepped"]) else ""]
+		var tag := "chapter %d, %d hired%s" % [GameState.chapter, (w["hired"] as Array).size(), ", stepped back" if bool(w["stepped"]) else ""]
 		if GameState.aatami_fights() != bool(w["aatami_fights"]):
 			bad.append("%s: aatami fights %s" % [tag, GameState.aatami_fights()])
 		if Array(GameState.fighters()) != Array(w["fighters"]):
@@ -964,7 +975,43 @@ func _test_the_lineup_is_the_webs() -> void:
 			bad.append("%s: beat '%s'" % [tag, beat])
 		if Array(GameState.fighters()) != Array(w["fighters_after_beat"]):
 			bad.append("%s: after the beat %s" % [tag, GameState.fighters()])
+		if GameState.has_flag("memory:aatami-stepped-back") != bool(w["remembered"]):
+			bad.append("%s: what is remembered" % tag)
 	check("every lineup, gate and beat matches (%d)" % rows.size(), bad.is_empty(), str(bad))
+
+
+## D002, web v4.98: a trip or a seller visit is 30% of a block. The same day,
+## walked step by step on both sides: what happened, what was left, the money.
+func _test_time_is_the_webs() -> void:
+	print("\na trip or a trade takes 30% of a block (D002)")
+	var rows: Array = _ref.get("time", [])
+	check("the web recorded a day of trips and trades", rows.size() >= 20, str(rows.size()))
+	_fresh()
+	var bad: Array = []
+	for i in rows.size():
+		var w: Dictionary = rows[i]
+		var arg := String(w["arg"])
+		var ok := true
+		match String(w["act"]):
+			"buy", "sell": ok = GameState.execute_offer(arg)
+			"go": ok = bool(GameState.commit_journey(GameState.preview_journey(arg))["ok"])
+			"find": GameState.add_equipment(arg)
+			"fence": ok = GameState.sell_loot(arg) > 0
+			"shop": ok = GameState.buy_equipment(arg)
+			"turn": GameState.block_index += 1
+		var got := {"ok": ok, "spent": GameState.time_spent(), "left": GameState.actions_left(),
+			"late": GameState.too_late_to_trade(), "cash": GameState.cash_eur,
+			"stock": int(GameState.stock.get("piri", 0)), "earned": GameState.chapter_earned}
+		for k in got:
+			if str(got[k]) != str(int(w[k]) if w[k] is float else w[k]):
+				bad.append("%d %s %s: %s %s, web %s" % [i, w["act"], arg, k, got[k], w[k]])
+	check("every step matches (%d)" % rows.size(), bad.is_empty(), "\n    ".join(bad.slice(0, 8)))
+	var saved: Variant = JSON.parse_string(JSON.stringify(GameState.to_dict()))
+	var spent := GameState.time_spent()
+	GameState.new_campaign()
+	check("a new campaign has the whole block", GameState.actions_left() == 3)
+	GameState.from_dict(saved)
+	check("a save remembers what the block has cost", GameState.time_spent() == spent and spent > 0)
 
 
 ## web/test/doors.mjs's escalation block, and the resolution that carries it.

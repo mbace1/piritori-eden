@@ -56,9 +56,13 @@ godot --headless --path . res://tests/test_battle.tscn       # combat model
 godot --headless --path . res://tests/test_battle_ui.tscn    # battle screen
 godot --headless --path . res://tests/test_playthrough.tscn  # the ten-day chapter
 godot --headless --path . res://tests/test_story.tscn        # road, board, story, cut, chapter turn, doors, standing vs the web
+godot --headless --path . res://tests/test_night.tscn       # Night Shift's rules, against whole fights from the web
+godot --headless --path . res://tests/test_night_actor.tscn # Night Shift's people: every pose, against the web's
+godot --headless --path . res://tests/test_night_ui.tscn    # Night Shift played with pad, keys, mouse and finger
 godot --headless --path . res://tests/test_night_place.tscn # the four Night Shift places, their cutaway and camera
 node tools/web-reference.mjs --check                        # the web numbers test_story holds to
 godot --path . res://tools/capture_battle.tscn   # battle screenshot; PIRITORI_SHOT_BATTLE picks the battle id
+godot --path . res://tools/capture_night.tscn  # a Night Shift fight, start to end; PIRITORI_SHOT_SIZE/LANG/KIT/GOAL/DEVICE
 godot --path . res://tools/capture_night_place.tscn  # a Night Shift place; PIRITORI_SHOT_KIT and _ANGLE pick which and from where
 godot --path . res://tools/capture.tscn          # write screenshots (needs a GPU)
 ```

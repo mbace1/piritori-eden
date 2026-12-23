@@ -50,7 +50,7 @@ const heroId = content.protagonist.id;
 const slim = p => ({ id: p.id, name: p.name, role: p.role, equipment: p.equipment, kit: p.kit, color: p.color, perks: p.perks ?? {}, appearanceSeed: p.appearanceSeed });
 function doorConfig(t, heat, nonce) {
   const anchor = t.anchors?.[0] ?? 'torkkelinmaki', state = createState(content);
-  state.scheduleIndex = 15; state.recruited = ['crew-slot-runner', 'crew-slot-muscle', 'crew-slot-wheels']; state.deployed = [...state.recruited]; state.pressure[anchor] = heat;
+  state.scheduleIndex = 15; state.recruited = ['crew-slot-runner', 'crew-slot-muscle']; state.deployed = [...state.recruited]; state.pressure[anchor] = heat;
   const encounter = { id: `door-15-${t.id}`, door: t.id, anchor_override_id: anchor }, team = fighters(state, crewData);
   const authored = content.battles.find(b => b.id === t.fight.battle);
   const staged = stageFight(authored, doorFightStage(encounter, t), places, team.map(m => m.name));

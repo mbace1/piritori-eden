@@ -400,3 +400,106 @@ standing.rung_retaliating,RETALIATING,KOSTAVA,報い
 standing.rung_vendetta,VENDETTA,VERIKOSTO,終わりなき戦い
 standing.ground,Their ground: %s,Heidän alueensa: %s,持ち場 · %s
 standing.police,"The police are not a family. They answer heat, not standing.","Poliisi ei ole suku. Se vastaa kuumuuteen, ei asemaan.",警察は一味ではない。立場ではなく、危険に応じて動く。
+night.somewhere,The fight,Tappelu,喧嘩
+night.do,Do it,Tee se,実行
+night.brace,Brace,Suojaudu,身構える
+night.next,Next one,Seuraava,次の仲間
+night.leave,Pull out,Peräänny,引き上げる
+night.end,End round,Päätä kierros,ラウンド終了
+night.round,ROUND %d,KIERROS %d,ラウンド %d
+night.heat,NOISE,MELU,騒ぎ
+night.job_fight,Make them back off. Standing: %d,Aja heidät pois. Pystyssä: %d,追い払え。立っている相手: %d
+night.job_getaway,Get everyone out by the near edge. Out: %d of %d,Kaikki ulos lähireunasta. Ulkona: %d / %d,手前の端から全員を逃がせ。脱出: %d / %d
+night.can_move,can move,voi liikkua,移動できる
+night.has_moved,has moved,liikkui jo,移動済み
+night.can_act,can act,voi toimia,行動できる
+night.has_acted,has acted,toimi jo,行動済み
+night.carries_it,carries it,kantaa saalista,荷物を持つ
+night.bat,Bat,Maila,バット
+night.knife,Knife,Puukko,ナイフ
+night.gun,Handgun,Pistooli,拳銃
+night.reload,Reload %d/%d,Lataa %d/%d,装填 %d/%d
+night.bandage,Bandage,Sido haava,包帯を巻く
+night.sprint,Move again,Liiku uudestaan,もう一度動く
+night.do_attack,Hit,Lyö,攻撃する
+night.do_move,Go there,Mene sinne,そこへ動く
+night.do_select,Take over,Ota ohjaus,交代する
+night.do_help,Get them up,Auta ylös,助け起こす
+night.do_aid,Treat,Hoida,手当てする
+night.do_extract,Get out,Ulos täältä,脱出する
+night.pick_someone,Pick someone who is still standing.,"Valitse joku, joka on vielä pystyssä.",まだ立っている仲間を選べ。
+night.acted,%s has already acted this round.,%s on jo toiminut tällä kierroksella.,%sはこのラウンドもう行動した。
+night.moved,%s has already moved this round.,%s on jo liikkunut tällä kierroksella.,%sはこのラウンドもう移動した。
+night.attack_say,%s on %s: %d%% to hit. Takes %d health and %d guard.,"%s, kohteena %s: osuu %d %%. Vie %d elämää ja %d suojaa.",%sで%sへ: 命中%d%%。体力%d、守り%dを削る。
+night.behind_wall,A low wall is in the way.,Matala muuri on välissä.,低い壁が邪魔をする。
+night.flanked,Their wall does not cover this side.,Muuri ei suojaa tältä puolelta.,壁はこちら側を守らない。
+night.why_range,too far to hit from here.,liian kaukana osuttavaksi.,ここからは届かない。
+night.why_blocked,something is in the way.,jokin on tiellä.,何かが遮っている。
+night.why_reload,reload first.,lataa ensin.,先に装填が要る。
+night.why_none,cannot be hit.,ei voi lyödä.,狙えない。
+night.extract_say,%s is at the edge and can get out now.,%s on reunalla ja pääsee nyt ulos.,%sは端にいる。今なら抜け出せる。
+night.your_move,%s is ready. Move the cursor to a place or a person.,%s on valmis. Vie osoitin paikkaan tai ihmiseen.,%sは準備できている。場所か人にカーソルを合わせろ。
+night.all_done,%s has nothing left to do this round.,%s on tehnyt kaiken tällä kierroksella.,%sはこのラウンドもうできることがない。
+night.aid_say,Treat %s: three health back. Works once.,Hoida %s: kolme elämää takaisin. Toimii kerran.,%sを手当てする: 体力が3戻る。一度きり。
+night.take_over,Take over %s.,Ota ohjaukseen %s.,%sに交代する。
+night.helped_once,%s cannot be got up a second time.,%s ei nouse enää toista kertaa.,%sはもう一度は起き上がれない。
+night.help_say,Get %s back up. They can move now and act next round.,Auta ylös: %s. Voi liikkua heti ja toimia ensi kierroksella.,%sを助け起こす。すぐ動け、行動は次のラウンドから。
+night.get_beside,%s is down. Stand beside them to get them up.,%s on maassa. Mene viereen auttamaan.,%sが倒れている。隣に立てば助け起こせる。
+night.solid,Nobody gets through or sees past this.,Tästä ei pääse eikä näe läpi.,通れず、向こうも見えない。
+night.too_far,%s cannot get there this round.,%s ei ehdi sinne tällä kierroksella.,%sはこのラウンドではそこへ行けない。
+night.steps,Steps: %d.,Askelia: %d.,歩数: %d。
+night.from_here,Can hit from there: %s.,Sieltä osuu: %s.,そこから狙える: %s。
+night.nobody_reaches,Nobody plans to hit you there.,Kukaan ei aio lyödä sinua siellä.,そこを狙う相手はいない。
+night.then_risk,At risk there: up to %d health and %d guard.,Vaarassa siellä: enintään %d elämää ja %d suojaa.,そこでの危険: 最大で体力%d、守り%d。
+night.end_anyway,Still able to act: %s. Press again to end the round.,"Voivat vielä toimia: %s. Paina uudestaan, niin kierros päättyy.",まだ行動できる: %s。もう一度押すとラウンド終了。
+night.they_act,…,… …,……
+night.f_brace,braces,suojautuu,身構える
+night.f_reload,reloads,lataa,装填
+night.f_hold,holds,odottaa,動かない
+night.f_guard,guard −%d,suoja −%d,守り −%d
+night.f_wall,wall,muuri,壁
+night.f_miss,miss,ohi,外れ
+night.f_down,down,maassa,倒れた
+night.t_down,down,maassa,倒れている
+night.t_may_fall,may fall,voi kaatua,倒れるかも
+night.t_risk,"risk −%d, guard −%d","vaara −%d, suoja −%d",危険 −%d、守り −%d
+night.p_cancelled,plan broken,aie rikki,狙いが外れた
+night.p_reload,will reload,aikoo ladata,装填する気だ
+night.brief_fight,Make them back off. Put enough of them down and the rest will run.,"Aja heidät pois. Kun tarpeeksi monta on maassa, loput juoksevat.",追い払え。何人か倒せば残りは逃げる。
+night.brief_getaway,Get out with it. Everyone leaves by the near edge.,Vie saalis ulos. Kaikki lähtevät lähireunasta.,荷物を持って逃げろ。全員が手前の端から抜ける。
+night.brief_us,You: %s,Te: %s,こちら: %s
+night.brief_them,Them: %s,He: %s,相手: %s
+night.brief_carrier,%s carries it and is slower. Keep the others in front.,%s kantaa saalista ja on hitaampi. Pidä muut edessä.,%sが荷物を持つので遅い。ほかの仲間を前に立たせろ。
+night.brief_heat,"Noise brings the police. Blows that put someone down, and time, are what they hear.",Melu tuo poliisin. He kuulevat kaatumiset ja ajan kulumisen.,騒げば警察が来る。誰かが倒れる音と、長引く時間が呼び寄せる。
+night.brief_hot,This place is already hot. The police will come early.,Paikka on jo kuuma. Poliisi tulee aikaisin.,ここはもう目を付けられている。警察は早く来る。
+night.brief_how,Everyone gets one move and one action a round. Their plans are shown over their heads: they keep them.,"Jokainen saa kierroksella yhden siirron ja yhden toiminnon. Heidän aikeensa näkyvät päiden päällä, ja he pitävät niistä kiinni.",一人につき移動一回と行動一回。相手の狙いは頭の上に出る。相手はそれを変えない。
+night.go,Go in,Mene sisään,踏み込む
+night.police_here,The police are here,Poliisi on täällä,警察が来た
+night.police_nobody_down,Nobody is down. Clear out before they reach anyone.,Kukaan ei ole maassa. Häivytään ennen kuin he ehtivät.,誰も倒れていない。捕まる前に散れ。
+night.police_clear,Clear out,Häivytään,散る
+night.police_back,Back off and they take: %s.,"Jos peräännyt, he vievät: %s.",引けば連れて行かれる: %s。
+night.police_help_free,Go back and everyone gets out. Saved: %s.,"Jos palaat auttamaan, kaikki pääsevät ulos. Pelastuu: %s.",助けに戻れば全員逃げられる。助かる: %s。
+night.police_help,Go back and you save: %s. They take instead: %s.,"Jos palaat auttamaan, pelastat: %s. He vievät tilalle: %s.",助けに戻れば助かる: %s。代わりに捕まる: %s。
+night.back_off,Back off,Peräänny nyt,引く
+night.help_friends,Help your friends,Auta ystäviäsi,仲間を助ける
+night.leave_title,Pull out?,Peräännytäänkö?,引き上げるか？
+night.leave_cost,Everyone still standing gets out. The job is lost.,Kaikki pystyssä olevat pääsevät ulos. Keikka menetetään.,立っている者は全員逃げられる。仕事は失敗になる。
+night.leave_behind,Left behind: %s.,Jää jälkeen: %s.,置き去りになる: %s。
+night.stay,Stay in it,Jäädään,踏みとどまる
+night.r_home,%s: home.,%s: kotona.,%s: 無事に帰った。
+night.r_hurt,"%s: home, hurt.","%s: kotona, loukkaantunut.",%s: 帰ったが怪我をした。
+night.r_carried,%s: went down and was carried out.,%s: kaatui ja kannettiin ulos.,%s: 倒れて担ぎ出された。
+night.r_missing,%s: left behind. Missing.,%s: jäi jälkeen. Kateissa.,%s: 置き去り。行方が分からない。
+night.r_arrested,%s: taken by the police.,%s: poliisi vei.,%s: 警察に連れて行かれた。
+night.done,Back to Kallio,Takaisin Kallioon,カッリオへ戻る
+night.end_down,They are down. The place is yours.,He ovat maassa. Paikka on sinun.,相手は倒れた。ここはお前のものだ。
+night.end_routed,They ran. The place is yours.,He juoksivat. Paikka on sinun.,相手は逃げた。ここはお前のものだ。
+night.end_getaway,Everyone got out.,Kaikki pääsivät ulos.,全員抜け出した。
+night.end_police,The police came.,Poliisi tuli.,警察が来た。
+night.end_withdraw,You pulled out. The job is lost.,Peräännyit. Keikka meni.,引き上げた。仕事は失敗だ。
+night.end_loss,Nobody got out.,Kukaan ei päässyt ulos.,誰も逃げられなかった。
+night.police_carried,"%s is down, but the others can carry them out. Clear out.","%s on maassa, mutta muut kantavat ulos. Häivytään.",%sは倒れたが、仲間が担いで逃げられる。散れ。
+night.police_due,POLICE AFTER ROUND %d,POLIISI KIERROKSEN %d JÄLKEEN,ラウンド%dの後に警察
+ui.no_time,no time left this block,aika loppui tältä jaksolta,この時間帯はもう無理
+ui.no_time_long,No time left to trade this block. It comes back when the block turns.,Tällä jaksolla ei enää ehdi kauppaan. Seuraavalla ehtii taas.,この時間帯はもう取引できない。次の時間帯になればまたできる。
+ui.actions_left,%d of 3 trips or trades left this block,Tällä jaksolla ehtii vielä: %d / 3 matkaa tai kauppaa,この時間帯に移動か取引はあと%d回（3回まで）

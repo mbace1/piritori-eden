@@ -30,7 +30,9 @@ const {
   createState, deterministicRoll, advanceSchedule, currentSchedule, currentEncounter, chooseEncounter,
   choiceStatus, recordFight, fightsToday, forecastEnding,
   aatamiFights, stepBackIfReady, fighters, requirementStatus,
+  timeSpent, actionsLeft, tradeBlocker, transactOffer, sellLoot, buyEquipment, addEquipment, chapterProgress,
 } = await mod('state.js');
+const { previewJourney, commitJourney } = await mod('journey.js');
 const { createBattleState } = await mod('battle.js');
 const { offerDoors, takeDoor, isDoorBlock, escalation } = await mod('doors.js');
 const { settleCut } = await mod('story.js');
@@ -192,22 +194,22 @@ for (const t of doorsCanon.templates) {
   }
 }
 
-// 6c. Who takes the board (answer 24, COMBAT.md §9.9.1): Aatami first while
-// he cannot field a crew of three, then the crew; the first fight he can stay
-// out of is a one-time beat, and after it he stays out even short-handed.
-// Each row: the hires, whether he has already stepped back, and what the web
+// 6c. Who takes the board (answers 24 and 26, COMBAT.md §9.9.1): Aatami fights
+// all of chapter 1. After it he steps back once a crew of three can fight; the
+// first fight he can stay out of is a one-time beat, and after it he stays out
+// even short-handed. "stepped" in chapter 1 is an old save from before answer
+// 26: the flag is there and must not count.
+// Each row: the chapter, the hires, whether he has stepped back, what the web
 // says — does he fight, who the fighters are, the fight requirements, the
 // beat a fight starting now would open on, and the lineup of both fights.
 ref.fighters = [];
-for (const [hired, stepped] of [[0, false], [1, false], [2, false], [3, false], [4, false], [1, true], [0, true]]) {
+for (const [chapter, hired, stepped] of [1, 2].flatMap(c => [[c, 0, false], [c, 1, false], [c, 2, false], [c, 3, false], [c, 4, false], [c, 1, true], [c, 0, true]])) {
   const f = createState(content);
-  if (stepped) {
-    f.recruited = content.crew.slice(0, 3).map(c => c.id); f.deployed = [...f.recruited];
-    stepBackIfReady(f, content);
-  }
+  f.chapter = chapter;
+  if (stepped) f.flags.push('memory:aatami-stepped-back');
   f.recruited = content.crew.slice(0, hired).map(c => c.id); f.deployed = [...f.recruited];
   const row = {
-    hired: f.recruited, stepped,
+    chapter, hired: f.recruited, stepped,
     aatami_fights: aatamiFights(f, content),
     fighters: fighters(f, data).map(x => x.id),
     requirements: Object.fromEntries(['fighters>=2', 'fighters>=3', 'deployed-crew>=2'].map(r => [r, requirementStatus(r, f, data).ok])),
@@ -220,6 +222,7 @@ for (const [hired, stepped] of [[0, false], [1, false], [2, false], [3, false], 
   }
   row.beat = stepBackIfReady(f, content);
   row.fighters_after_beat = fighters(f, data).map(x => x.id);
+  row.remembered = f.flags.includes('memory:aatami-stepped-back');
   ref.fighters.push(row);
 }
 
@@ -276,6 +279,26 @@ for (let seed = 0; seed < 10; seed += 1) {
     }
   }
 }
+// 11. Time (D002, web v4.98): a trip or a seller visit is 30% of a block, so
+// three fit; a walk always goes, a trade waits for the block to turn. One
+// walk through a day, every step with whether it happened and what was left.
+{
+  const walk = { ...data, map }, s = createState(content), offer = id => content.market_offers.find(o => o.id === id);
+  s.revealedOffers.push('offer-siltasaari-sell');
+  const did = {
+    buy: id => transactOffer(s, offer(id)).ok, sell: id => transactOffer(s, offer(id)).ok,
+    go: to => commitJourney(s, walk, previewJourney(s, walk, to)).ok,
+    find: id => { addEquipment(s, id); return true; }, fence: id => sellLoot(s, data, id) > 0,
+    shop: id => buyEquipment(s, data, id).ok, turn: () => { s.scheduleIndex += 1; return true; },
+  };
+  const B = 'offer-piritori-buy', S = 'offer-siltasaari-sell';
+  ref.time = [['buy', B], ['buy', B], ['go', 'siltasaari'], ['sell', S], ['sell', S], ['go', 'piritori'], ['buy', B],
+    ['find', 'pipe'], ['fence', 'pipe'], ['shop', 'folding-knife'], ['go', 'karhupuisto'], ['turn', ''], ['go', 'piritori'],
+    ['fence', 'pipe'], ['buy', B], ['shop', 'folding-knife'], ['go', 'siltasaari'], ['sell', S], ['turn', ''], ['sell', S],
+    ['go', 'piritori'], ['buy', B], ['buy', B]].map(([act, arg]) => ({ act, arg, ok: did[act](arg), spent: timeSpent(s),
+      left: actionsLeft(s), late: tradeBlocker(s, s.selectedAnchor) !== '', cash: s.cash, stock: s.stock.piri ?? 0,
+      earned: chapterProgress(s) }));
+}
 ref.standing_nights = [];
 for (const [name, nights] of [
   ['one family down the ladder', [[0, 0], [-1, 0], [-2, 0], [-2, 0], [-1, 0], [-2, 0], [-3, 0], [-3, 0], [-3, 0], [-3, 0], [-4, 0], [-4, 0], [-2, 0], [0, 0]]],
@@ -299,22 +322,10 @@ if (process.argv.includes('--check')) {
   let have = '';
   try { have = await readFile(out, 'utf8'); } catch { /* missing */ }
   if (have !== text) {
-    // Godot is paused by owner direction. Its existing fixture remains the
-    // port's baseline for the obsolete Aatami lineup rule; all other parity
-    // vectors must still match the live web. Remove this exception when the
-    // port implements the Chapter 1 rule and regenerate the whole fixture.
-    let expected;
-    try { expected = JSON.parse(have); } catch { expected = null; }
-    const currentOther = { ...ref }, expectedOther = expected && { ...expected };
-    delete currentOther.fighters;
-    if (expectedOther) delete expectedOther.fighters;
-    if (!expectedOther || JSON.stringify(expectedOther) !== JSON.stringify(currentOther)) {
-      console.error('WEB REFERENCE DRIFT outside the paused Godot Aatami lineup: regenerate and investigate.');
-      process.exit(1);
-    }
-    console.warn('KNOWN GODOT PARITY GAP: Aatami lineup is frozen while the port is paused; web rule is checked by web/test/aatami.mjs.');
+    console.error('WEB REFERENCE DRIFT: the web has changed. Run node tools/web-reference.mjs and make the Godot suites pass again.');
+    process.exit(1);
   }
-  console.log(`WEB REFERENCE: ${ref.road.length} journeys, ${ref.board.length} board rows, tip ${ref.tip}, ${ref.cut.length} nights of the cut, ${ref.chapter_plan.length} turn rows, ${ref.doors.length} door boards, ${ref.escalation.length} escalation rolls, ${ref.chapter_walk.length} blocks walked, ${ref.standing_doors.length} standing boards, ${ref.standing_nights.length} runs of nights.`);
+  console.log(`WEB REFERENCE: ${ref.road.length} journeys, ${ref.board.length} board rows, tip ${ref.tip}, ${ref.cut.length} nights of the cut, ${ref.chapter_plan.length} turn rows, ${ref.doors.length} door boards, ${ref.escalation.length} escalation rolls, ${ref.chapter_walk.length} blocks walked, ${ref.standing_doors.length} standing boards, ${ref.standing_nights.length} runs of nights, ${ref.time.length} steps of time.`);
 } else {
   await mkdir(dirname(out), { recursive: true });
   await writeFile(out, text);

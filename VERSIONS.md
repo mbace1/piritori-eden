@@ -1,3 +1,31 @@
+## v4.104 · Godot catches up, part 1 — 2026-12-23
+
+**Night Shift is playable in the Godot build, with a controller** (owner, 2026-12-23: *"can you start godot version here too?"*, which ends the pause of 26 October). The web game has not changed in this entry; its label stays v4.104.
+
+- **Two faults that were already there, both fixed:**
+  - **Every Godot fight since 6 September showed no battlefield.** The board was laid out at zero height, so there were buttons and an empty screen. No test looked; one does now.
+  - **A controller's A and B did nothing** in the whole Godot build. Godot's own "accept" and "cancel" are keyboard keys unless the project says otherwise.
+- **The fight:** door, road and mission fights open Night Shift, as they do on the web. The old formation board is only the training fight.
+  - **The rules are the web's, proved and not just copied.** `port/night-vectors.mjs` records 61 whole fights from the web (979 commands, refused ones included); Godot replays them and must have the same board after every command.
+  - **The people:** the web's stand-in figures, 117 poses within half a millimetre.
+  - **The places:** courtyard, yard, tram street and quay are built from the web's own `layouts.js`, so a wall that moves there moves here. **The park is not built yet:** a fight in Karhupuisto is staged in the courtyard.
+  - **One cursor is the whole preview.** Point at a place or a person and the screen says what the main button would do, the odds, and who plans to hit you there. Nothing is committed until the button.
+  - **Controller** (Xbox and PlayStation pictures on the buttons), **keys, mouse and finger** all do everything. English, Finnish and Japanese.
+  - **What a fight does to the campaign:** hurt, carried, arrested and missing people, what is picked up, and what the place remembers.
+- **Rules Godot was missing:**
+  - **Aatami fights all of chapter 1** (answer 26). Godot still sent him home at three hired.
+  - **A trip or a trade takes 30% of a block** (v4.98). Three fit; the dots beside the clock show what is left.
+  - **Selling at the market now counts towards the €400.** In Godot it never did: only the fence counted, so trading could not reach the goal.
+- **Not there yet:** the park, wounds that last after a fight, the job strip, the shot camera, the playtest notes, and rivals' and places' names in Finnish or Japanese.
+- **Gates:** `test_night`, `test_night_actor`, `test_night_ui` (62 checks, two whole fights on a pad, all 27 door fights set up as the web sets them up). `web-reference --check` no longer has an exception for Aatami.
+- **Owner played: pending.** The hub's Godot card still opens the August build; this one is on the repository's own page.
+
+### Port
+
+- **DATA:** `godot/data/night-places.json` and `godot/data/night/`, made by `godot/tools/build-night-places.mjs`.
+- **RULES:** `night` rev 1 (new).
+- **PRESENTATION:** Night Shift's dock, tags and panels are Godot's own. A change to the web's `ui.js` does not cross.
+
 ## v4.104 — 2026-11-09
 
 **Playtest notes now cover the fights** (owner, 2026-11-09: *"Continue"*). v4.103's notes went blind at the door of every fight: Night Shift is its own page, so the core of the game showed up only as a gap between leaving Kallio and coming back.

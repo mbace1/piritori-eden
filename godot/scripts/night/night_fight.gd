@@ -129,7 +129,8 @@ static func _rival_unit(r: Dictionary, i: int, cell: String) -> Dictionary:
 
 
 static func _unit(fields: Dictionary) -> Dictionary:
-	var u := {"kit": "", "color": 0, "items": [], "tough": false, "alive": true, "evacuated": false,
+	# No colour means "dress them by side", as on the web. 0 would mean black.
+	var u := {"kit": "", "color": null, "items": [], "tough": false, "alive": true, "evacuated": false,
 		"extracted": false, "home": false, "was_down": false, "taken": false, "fled": false,
 		"helped": false, "medical_used": false, "carrying": false, "reach": 4}
 	u.merge(fields, true)

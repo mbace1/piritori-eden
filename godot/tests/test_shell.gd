@@ -1447,21 +1447,32 @@ func _test_door_fight_through_ui() -> void:
 		_shell._door_battle == "hit-bear-debt" and not _shell._road_battle)
 	eq_("  and it counts toward today's two", GameState.fights_by_day.get(str(today), 0), 1)
 	# End it the way a thumb would: WITHDRAW, then let the round resolve.
-	var scene := _world_has("formation_battle.gd")
-	var wd := _live_button("Withdraw")
-	if scene == null or wd == null:
-		check("the battle can be withdrawn from", false)
+	var scene := _world_has("night_battle.gd")
+	check("  fought in Night Shift, where the door is", scene != null and scene.outing["kind"] == "door"
+		and scene.outing["anchor"] == "karhupuisto", str(scene.outing) if scene != null else "no scene")
+	if scene == null:
 		return
-	await _press(wd)
-	var guard := 0
-	# The aftermath takes the stage down once the fight settles.
-	while is_instance_valid(scene) and not scene.is_queued_for_deletion() \
-			and scene.fight.result == FightManager.BattleResult.PENDING and guard < 10:
-		guard += 1
-		scene.fight.confirm_commands()
+	var aged: int = int(GameState.fights_by_day.get(str(today), 0))
+	await _press(_live_button("Go in"))
+	await _press(_live_button("Pull out"))
+	check("  pulling out is asked about, with staying first", _live_button("Stay in it") != null)
+	await _press(scene._modal.find_children("*", "Button", true, false).back())
+	var done: Button = null
+	for i in 240:
 		await get_tree().process_frame
+		done = _live_button("Back to Kallio")
+		if done != null:
+			break
+	check("  and the end is said before the city", done != null and scene.fight.b["mission"]["end"] == "withdraw")
+	if done == null:
+		return
+	await _press(done)
 	await get_tree().process_frame
-	check("withdrawn, the fight is over and the city is back", _shell.mode == _shell.Mode.CITY)
+	check("withdrawn, the fight is over and the city is back", _shell.mode == _shell.Mode.CITY
+		and _world_has("night_battle.gd") == null)
+	check("  the rail says how it ended", _rail_named("NightHeadline") != null
+		and _rail_named("NightHeadline").text == tr("night.end_withdraw"))
+	eq_("  and it is still one fight today", GameState.fights_by_day.get(str(today), 0), aged)
 	eq_("  it paid the door's own stakes, not a mission's (a loss: McCormicks -1)",
 		int(GameState.relationships.get("mccormick_family", 0)), rel - 1)
 	check("  and settled no mission", GameState.mission_state == missions, str(GameState.mission_state))
@@ -1518,8 +1529,9 @@ func _test_door_fight_through_ui() -> void:
 ## web/test/aatami-browser.cjs (answer 24): the bear debt's two-a-side fight
 ## with one hire, with none, and with three. Fixtures set the block, who is
 ## hired and which door is on the board; the fight starts from a real press.
-func _aatami_at_the_bear(hired: int) -> Button:
+func _aatami_at_the_bear(hired: int, chapter := 1) -> Button:
 	await _fresh_city("karhupuisto")
+	GameState.chapter = chapter
 	var first := int(ContentRegistry.schedule().map(func(e): return bool(e.get("door", false))).find(true))
 	GameState.block_index = first
 	GameState.day = first / 2 + 1
@@ -1546,42 +1558,50 @@ func _aatami_at_the_bear(hired: int) -> Button:
 
 
 func _test_aatami_through_ui() -> void:
-	print("\nAatami fights first, then the crew does (answer 24), through the interface")
+	print("\nAatami fights all of chapter 1, then the crew does (answers 24 and 26), through the interface")
 	# One hire: Aatami makes the second fighter.
 	var lean := await _aatami_at_the_bear(1)
 	check("with one hire the fight is open (Aatami fights)", lean != null and not lean.disabled)
 	if lean == null:
 		return
 	await _press(lean)
-	var scene := _world_has("formation_battle.gd")
-	var players: Array = scene.fight.get_fighters(Fighter.Side.PLAYER) if scene != null else []
-	check("Aatami is on the board, in front", _shell.mode == _shell.Mode.BATTLE and players.size() == 2
-		and String(players[0].fighter_id) == "aatami" and String(players[0].display_name) == "Aatami"
-		and int(players[0].slot.y) == FightBoard.depth_of(0, true),
-		str(players.map(func(f): return "%s@%s" % [f.fighter_id, f.slot])))
+	var scene := _world_has("night_battle.gd")
+	var players: Array = scene.fight.b["players"] if scene != null else []
+	check("Aatami is in the fight, first", _shell.mode == _shell.Mode.BATTLE and players.size() == 2
+		and players[0]["id"] == "aatami" and players[0]["name"] == "Aatami"
+		and scene.fight.b["selected"] == "aatami", str(players.map(func(f): return f["id"])))
 	check("  and not stepped back", not GameState.has_flag("memory:aatami-stepped-back"))
-	check("  no beat opens a fight he stands in", scene != null and scene.fight_log.is_empty())
+	check("  no beat opens a fight he stands in", scene != null and scene.outing["opening"] == "")
 
 	# Nobody hired: the bear debt's fight is closed, and says why.
 	lean = await _aatami_at_the_bear(0)
 	check("alone he cannot take a two-a-side fight, and the card says so",
 		lean != null and lean.disabled and _rail_text().contains("needs 2 who can fight"), _rail_text())
 
-	# A crew of three: the first fight he stays out of is a beat.
+	# A crew of three: in chapter 1 he is still in it (answer 26).
 	lean = await _aatami_at_the_bear(3)
 	if lean == null:
 		return
 	await _press(lean)
-	scene = _world_has("formation_battle.gd")
-	players = scene.fight.get_fighters(Fighter.Side.PLAYER) if scene != null else []
-	check("with three hired he steps back", _shell.mode == _shell.Mode.BATTLE and players.size() == 2
-		and not players.any(func(f): return String(f.fighter_id) == "aatami")
+	scene = _world_has("night_battle.gd")
+	players = scene.fight.b["players"] if scene != null else []
+	check("with three hired he still goes in, first", _shell.mode == _shell.Mode.BATTLE and players.size() == 2
+		and players[0]["id"] == "aatami" and not GameState.has_flag("memory:aatami-stepped-back"),
+		str(players.map(func(f): return f["id"])))
+
+	# In chapter 2 the first fight he stays out of is a beat.
+	lean = await _aatami_at_the_bear(3, 2)
+	if lean == null:
+		return
+	await _press(lean)
+	scene = _world_has("night_battle.gd")
+	players = scene.fight.b["players"] if scene != null else []
+	check("in chapter 2, with three hired, he steps back", _shell.mode == _shell.Mode.BATTLE and players.size() == 2
+		and not players.any(func(f): return f["id"] == "aatami")
 		and GameState.has_flag("memory:aatami-stepped-back"))
 	var beat := String(ContentRegistry.protagonist().get("step_back_beat", ""))
-	var log_label: Label = scene.find_child("FightLog", true, false) if scene != null else null
-	check("  and the fight opens on that beat", scene != null and scene.fight_log.size() == 1
-		and scene.fight_log[0] == beat and beat.contains("edge of the board")
-		and log_label != null and log_label.visible and log_label.text.contains(beat))
+	check("  and the fight opens on that beat", scene != null and beat.contains("edge of the board")
+		and _all_nodes(scene).any(func(n): return n is Label and n.is_visible_in_tree() and n.text == beat))
 	_shell._show_city()
 	await get_tree().process_frame
 

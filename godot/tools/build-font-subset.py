@@ -144,7 +144,7 @@ def cached(url: str, name: str) -> str:
     return path
 
 
-def build(check_only: bool) -> int:
+def build(check_only: bool, static=None) -> int:
     from fontTools.ttLib import TTFont
     from fontTools import subset
     from fontTools.varLib import instancer
@@ -187,8 +187,11 @@ def build(check_only: bool) -> int:
                     os.path.basename(target), len(have)))
             continue
 
-        font = TTFont(cached(SRC_URL, "NotoSansJP-VF.ttf"))
-        font = instancer.instantiateVariableFont(font, {"wght": weight})
+        if static:
+            font = TTFont(static[0 if weight == 400 else 1])
+        else:
+            font = TTFont(cached(SRC_URL, "NotoSansJP-VF.ttf"))
+            font = instancer.instantiateVariableFont(font, {"wght": weight})
         opts = subset.Options()
         opts.layout_features = ["*"]
         opts.name_IDs = ["*"]
@@ -216,6 +219,12 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true",
                     help="verify the shipped subset covers every source codepoint")
+    # Google's own static cuts of the same release (2.004-H2), for a machine
+    # that cannot reach github.com/google/fonts. npm carries them as
+    # @expo-google-fonts/noto-sans-jp; every outline and width was compared with
+    # this subset's on 23 December 2026 and none differed.
+    ap.add_argument("--static", nargs=2, metavar=("REGULAR", "BOLD"),
+                    help="build from the two static .ttf files instead of fetching")
     a = ap.parse_args()
     sys.stderr.write("== font subset ==\n")
-    raise SystemExit(build(a.check))
+    raise SystemExit(build(a.check, a.static))

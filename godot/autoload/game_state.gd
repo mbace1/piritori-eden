@@ -427,6 +427,7 @@ func new_campaign(with_seed: int = 0) -> void:
 
 	day = 1
 	block_index = 0
+	time = {"block": -1, "spent": 0, "visit_at": ""}
 	blocks_per_day = PackedStringArray(campaign.get("blocks_per_day", ["day", "night"]))
 	total_blocks = int(campaign.get("total_player_blocks", ContentRegistry.schedule().size()))
 
@@ -502,6 +503,8 @@ func new_campaign(with_seed: int = 0) -> void:
 # ── the clock ──────────────────────────────────────────────────────────────
 	generated_crew = {}
 	arrested_crew = PackedStringArray()
+	missing_crew = PackedStringArray()
+	fought_places = {}
 	upgrades = PackedStringArray()
 	# A veteran's levels belong to the campaign they were earned in.
 	crew_aptitudes = {}
@@ -1148,6 +1151,7 @@ func commit_journey(preview: Dictionary) -> Dictionary:
 	if fresh["path"] != preview["path"]:
 		return {"ok": false, "reason": "stale"}
 	current_anchor_id = String(preview["destination"])
+	_charge_trip()
 	# Arriving is seeing (web journey.js `markSeen(destination)`).
 	mark_seen(current_anchor_id)
 	state_changed.emit()
@@ -1261,16 +1265,26 @@ func deployed_crew() -> PackedStringArray:
 	return out
 
 
-## COMBAT.md §9.9.1, owner answer 24 (web v4.66 `aatamiFights`): Aatami fights
-## the first battles, because he cannot afford a crew, then steps back for good.
-## He fights while the crew he can field is short of `steps_back_at_crew`, and
-## never again once `memory:aatami-stepped-back` is remembered. The roster holds
+## COMBAT.md §9.9.1, owner answers 24 and 26 (web `aatamiFights`): Aatami fights
+## all of chapter 1. After it he fights while the crew he can field is short of
+## `steps_back_at_crew`, then steps back for good: never again once
+## `memory:aatami-stepped-back` is remembered. The roster holds
 ## no one the police took, so its size is the web's recruited-not-missing count.
 func aatami_fights() -> bool:
 	var aatami := ContentRegistry.protagonist()
-	if aatami.is_empty() or has_flag("memory:aatami-stepped-back"):
+	if aatami.is_empty():
+		return false
+	if chapter == 1:
+		return true
+	if has_flag("memory:aatami-stepped-back"):
 		return false
 	return roster.size() < int(aatami.get("steps_back_at_crew", 3))
+
+
+func _forget(memory: String) -> void:
+	var i := memories.find(memory)
+	if i >= 0:
+		memories.remove_at(i)
 
 
 ## Called as a fight is about to start (web `stepBackIfReady`): the first time
@@ -1278,6 +1292,10 @@ func aatami_fights() -> bool:
 ## (canon story text), or "".
 func step_back_if_ready() -> String:
 	var aatami := ContentRegistry.protagonist()
+	if chapter == 1:
+		# A save from before answer 26 can remember it too early.
+		_forget("aatami-stepped-back")
+		return ""
 	if aatami.is_empty() or has_flag("memory:aatami-stepped-back") or aatami_fights():
 		return ""
 	apply_effect("memory:aatami-stepped-back")
@@ -1320,11 +1338,10 @@ func _read_value(token: String) -> int:
 		"fighters": return fighters().size()
 		"crew-critical": return open_critical_wounds()
 		"fights-today": return fights_today()
-		# v4.92's way home (web `requirementStatus`). Somebody the police took
-		# is on this list; nobody here is ever MISSING, because only the web's
-		# Night Shift getaways leave a body behind, so that door never opens.
+		# v4.92's way home (web `requirementStatus`): whoever the police took,
+		# and whoever was left behind when the rest got out.
 		"arrested-crew": return arrested_crew.size()
-		"missing-crew": return 0
+		"missing-crew": return missing_crew.size()
 		_:
 			if token.begins_with("stock:"):
 				return int(stock.get(token.substr(6), 0))
@@ -1449,10 +1466,14 @@ func apply_effect(effect: String) -> void:
 				if not memories.has("bailed:" + freed):
 					memories.append("bailed:" + freed)
 		"rescue":
-			# v4.92 (web `rescue:missing`). This build keeps no missing crew
-			# (see `missing-crew` above), so there is nobody to bring home and
-			# the door that pays this is never offered here.
-			pass
+			# v4.92 (web `rescue:missing`): the first one left behind comes home.
+			if not missing_crew.is_empty():
+				var found := missing_crew[0]
+				missing_crew.remove_at(0)
+				if not roster.has(found):
+					roster.append(found)
+				if not memories.has("recovered:" + found):
+					memories.append("recovered:" + found)
 		"resolve-critical-wound":
 			var idx := crew_outcomes.find("critical-wound-possible")
 			if idx >= 0:
@@ -1768,8 +1789,9 @@ func sell_loot(equipment_id: String) -> int:
 			continue
 		if i < 0 or int(equipment[k].get("cond", 0)) < int(equipment[i].get("cond", 0)):
 			i = k
-	if i < 0:
+	if i < 0 or too_late_to_trade():
 		return 0
+	_charge_trade(current_anchor_id)
 	var paid := resale_at(i)
 	equipment.remove_at(i)
 	cash_eur += paid
@@ -1811,8 +1833,9 @@ func buy_equipment(equipment_id: String) -> bool:
 	if e.is_empty():
 		return false
 	var price := buy_of(equipment_id)
-	if price <= 0 or cash_eur < price:
+	if price <= 0 or cash_eur < price or too_late_to_trade():
 		return false
+	_charge_trade(current_anchor_id)
 	cash_eur -= price
 	add_equipment(equipment_id, Condition.NEW)
 	# Buying is spending, not earning — no record_chapter_income. Loot/fence
@@ -1916,6 +1939,34 @@ func arrest(crew_id: String) -> void:
 
 
 
+## Left behind when the rest got out of a fight (web `moveCrew … 'lose'`). Not
+## arrested and not gone for good: the "missing-crew" door brings one home. The
+## web keeps them on the roster marked missing; the roster here is only who can
+## be fielded, so they wait in a list of their own.
+var missing_crew: PackedStringArray = []
+
+
+## What earlier fights left lying at a place, by the place's Night Shift set
+## (web `placeMarks`): {fights, police, hurt}. For the eye only.
+var fought_places: Dictionary = {}
+
+
+func mark_place(kit: String, police: bool, hurt: bool) -> void:
+	var m: Dictionary = fought_places.get(kit, {"fights": 0, "police": false, "hurt": false})
+	fought_places[kit] = {"fights": int(m["fights"]) + 1, "police": m["police"] or police, "hurt": m["hurt"] or hurt}
+
+
+func lose(crew_id: String) -> void:
+	var k := roster.find(crew_id)
+	if k < 0 or missing_crew.has(crew_id):
+		return
+	roster.remove_at(k)
+	missing_crew.append(crew_id)
+	if not memories.has("missing:" + crew_id):
+		memories.append("missing:" + crew_id)
+	state_changed.emit()
+
+
 ## They leave the crew and stay in the city (§7.4, decisions 7b + 7c): a name in
 ## a bar, someone who knows what you did — and someone who will start the next
 ## rookie ahead. Training is a service the CONTACT offers, so this is one
@@ -2012,7 +2063,8 @@ func at_offer(offer: Dictionary) -> bool:
 
 func can_sell(offer: Dictionary) -> bool:
 	var pid: String = offer.get("product_id", "")
-	return offer.get("side", "") == "sell" and int(stock.get(pid, 0)) > 0 and at_offer(offer)
+	return offer.get("side", "") == "sell" and int(stock.get(pid, 0)) > 0 and at_offer(offer) \
+		and not too_late_to_trade()
 
 
 func can_buy(offer: Dictionary) -> bool:
@@ -2021,7 +2073,8 @@ func can_buy(offer: Dictionary) -> bool:
 	return offer.get("side", "") == "buy" \
 		and cash_eur >= price \
 		and _total_stock() < capacity \
-		and at_offer(offer)
+		and at_offer(offer) \
+		and not too_late_to_trade()
 
 
 func _total_stock() -> int:
@@ -2033,8 +2086,8 @@ func _total_stock() -> int:
 
 ## Execute a market offer at its quoted price.
 ##
-## A trade costs no block (owner, DESIGN_AUTHORITY answer 21: "time keeps the
-## web rule" — the block turns only on a story beat, a door or nightfall).
+## A trade never turns the block (owner, DESIGN_AUTHORITY answer 21: "time keeps
+## the web rule"). It uses a seller visit's share of it (D002, above).
 func execute_offer(offer_id: String) -> bool:
 	var offer: Dictionary = ContentRegistry.offer(offer_id)
 	if offer.is_empty():
@@ -2047,12 +2100,15 @@ func execute_offer(offer_id: String) -> bool:
 			return false
 		stock[pid] = int(stock.get(pid, 0)) - 1
 		cash_eur += price
+		# Selling is how the chapter's money is made (web `transactOffer`).
+		record_chapter_income(price)
 	else:
 		if not can_buy(offer):
 			return false
 		stock[pid] = int(stock.get(pid, 0)) + 1
 		cash_eur -= price
 
+	_charge_trade(String(offer.get("anchor_id", "")))
 	if not market_history.has(offer.get("anchor_id", "")):
 		market_history.append(offer.get("anchor_id", ""))
 	# Your own footprint is the ONE side of the book saturation moves
@@ -2062,6 +2118,53 @@ func execute_offer(offer_id: String) -> bool:
 	mark_seen(aid)
 	state_changed.emit()
 	return true
+
+
+# ── time: D002 (owner, 2026-10-26: "30%"), web v4.98 `TIME` ───────────────
+# A trip, or a visit to a seller however much changes hands, uses 30% of a
+# block, so three fit. Trips always go: the block's scene may be at the far
+# end. Trading waits, once three are used, until the block turns.
+const TIME_BLOCK := 10
+const TIME_TRIP := 3
+const TIME_VISIT := 3
+## The block being spent, the tenths of it used, and whose counter he is at.
+var time := {"block": -1, "spent": 0, "visit_at": ""}
+
+
+func _clock() -> Dictionary:
+	if int(time["block"]) != block_index:
+		time = {"block": block_index, "spent": 0, "visit_at": ""}
+	return time
+
+
+func time_spent() -> int:
+	return int(time["spent"]) if int(time["block"]) == block_index else 0
+
+
+## How many more trips or seller visits fit in this block.
+func actions_left() -> int:
+	return maxi(0, (TIME_BLOCK - time_spent()) / TIME_TRIP)
+
+
+## True when a trade here has to wait for the block to turn. Nothing more is
+## charged within one visit.
+func too_late_to_trade(anchor_id: String = current_anchor_id) -> bool:
+	if int(time["block"]) == block_index and String(time["visit_at"]) == anchor_id:
+		return false
+	return time_spent() + TIME_VISIT > TIME_BLOCK
+
+
+func _charge_trade(anchor_id: String) -> void:
+	var c := _clock()
+	if String(c["visit_at"]) != anchor_id:
+		c["spent"] += TIME_VISIT
+		c["visit_at"] = anchor_id
+
+
+func _charge_trip() -> void:
+	var c := _clock()
+	c["spent"] += TIME_TRIP
+	c["visit_at"] = ""
 
 
 # ── serialisation (§8: schema version + content package + flags) ──────────
@@ -2077,6 +2180,8 @@ func to_dict() -> Dictionary:
 		"schema_version": SCHEMA_VERSION,
 		"generated_crew": generated_crew,
 		"arrested_crew": arrested_crew,
+		"missing_crew": missing_crew,
+		"fought_places": fought_places,
 		"upgrades": upgrades,
 		"crew_aptitudes": crew_aptitudes,
 		"crew_perks": crew_perks,
@@ -2094,6 +2199,7 @@ func to_dict() -> Dictionary:
 		"seed": seed_value,
 		"day": day,
 		"block_index": block_index,
+		"time": time.duplicate(),
 		"cash_eur": cash_eur,
 		"markka_mk": markka_mk,
 		"debt_eur": debt_eur,
@@ -2161,6 +2267,8 @@ func from_dict(d: Dictionary) -> bool:
 	_rng.seed = seed_value
 	day = int(d.get("day", 1))
 	block_index = int(d.get("block_index", 0))
+	var clock: Dictionary = d.get("time", {})
+	time = {"block": int(clock.get("block", -1)), "spent": int(clock.get("spent", 0)), "visit_at": String(clock.get("visit_at", ""))}
 	cash_eur = int(d.get("cash_eur", 0))
 	markka_mk = int(d.get("markka_mk", 0))
 	debt_eur = int(d.get("debt_eur", 0))
@@ -2234,12 +2342,16 @@ func from_dict(d: Dictionary) -> bool:
 	last_ending_outcome = String(d.get("last_ending_outcome", ""))
 	chapter_cleared = bool(d.get("chapter_cleared", false))
 	chapter = int(d.get("chapter", 1))
+	if chapter == 1:
+		_forget("aatami-stepped-back")  # web `restoreState`, owner answer 26
 	chapter_goal = d.get("chapter_goal", int(ChapterGoal.MONEY)) as ChapterGoal
 	chapter_threshold = int(d.get("chapter_threshold", 600))
 	chapter_earned = int(d.get("chapter_earned", 0))
 	chapter_loot_taken = int(d.get("chapter_loot_taken", 0))
 	chapter_fights_won = int(d.get("chapter_fights_won", 0))
 	arrested_crew = d.get("arrested_crew", PackedStringArray())
+	missing_crew = d.get("missing_crew", PackedStringArray())
+	fought_places = (d.get("fought_places", {}) as Dictionary).duplicate(true)
 	generated_crew = d.get("generated_crew", {})
 	_restore_generated_crew()
 	return true

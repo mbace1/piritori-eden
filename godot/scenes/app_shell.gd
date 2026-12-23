@@ -38,6 +38,31 @@ var mode: Mode = Mode.CITY
 ## Battle only for now. Location is committed too by the same clause and still
 ## shows its dock; that is a separate pass, filed in QUEUE.md, because the
 ## location screen's LEAVE affordance lives in its rail rather than the bar.
+## A pad or the arrow keys with nothing chosen yet: the first press picks up the
+## lit button (or the first one there is), and does not press it. Every screen
+## here is rebuilt as it changes, so this is also how focus comes back.
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion) \
+			or get_viewport().gui_get_focus_owner() != null or not event.is_pressed() or event.is_echo():
+		return
+	if not ["ui_accept", "ui_up", "ui_down", "ui_left", "ui_right", "ui_focus_next"].any(
+			func(a): return event.is_action_pressed(a)):
+		return
+	var first: Button = null
+	for n in find_children("*", "Button", true, false):
+		var b := n as Button
+		if b.disabled or not b.is_visible_in_tree() or b.focus_mode == Control.FOCUS_NONE or b.is_queued_for_deletion():
+			continue
+		if b.has_meta("next_step"):
+			first = b
+			break
+		if first == null and _rail != null and _rail.is_ancestor_of(b):
+			first = b
+	if first != null:
+		first.grab_focus()
+		get_viewport().set_input_as_handled()
+
+
 func _is_committed() -> bool:
 	return mode == Mode.BATTLE
 
@@ -754,8 +779,13 @@ func _refresh_status() -> void:
 	# The block's clock reads later once the road has spent minutes in it
 	# (web v4.58: DAY 2 · NIGHT · 21:00). Minutes never turn a block (D002).
 	var clock := PiritoriRoad.clock_label()
-	_add_stat(PiritoriIcon.Kind.END_DAY, MapStyle.TITLE_TEXT,
-		"%s · %s" % [tr("ui.day_n") % GameState.day, _block_word()] + (" · " + clock if clock != "" else ""))
+	# The dots are what is left of the block: three trips or trades (D002).
+	var left := GameState.actions_left()
+	var when := _add_stat(PiritoriIcon.Kind.END_DAY, MapStyle.TITLE_TEXT,
+		"%s · %s" % [tr("ui.day_n") % GameState.day, _block_word()] + (" · " + clock if clock != "" else "")
+		+ "  " + "•".repeat(left) + "·".repeat(3 - left))
+	when.tooltip_text = tr("ui.actions_left") % left
+	when.mouse_filter = Control.MOUSE_FILTER_STOP
 
 	# §3.4: committed context shows the time block, the cash and the scene —
 	# and nothing else. END DAY in particular must not be reachable mid-fight:
@@ -1911,6 +1941,7 @@ func _add_fence(refresh: Callable = _refresh_market_rail) -> void:
 		_rail_box.add_child(_make_label(tr("ui.fence_nothing"), 12, PiritoriPalette.TEXT_DIM))
 		return
 
+	_add_no_time()
 	# One row per INSTANCE, not per type. Two pipes in different states are two
 	# different things to sell at two different prices, and a list keyed on type
 	# would hide exactly the decision §8.4 is trying to create.
@@ -1926,6 +1957,7 @@ func _add_fence(refresh: Callable = _refresh_market_rail) -> void:
 			nm, tr(GameState.condition_word(cond))]
 		var b := _make_button(tr("ui.fence_sell") % [shown, paid],
 			PiritoriPalette.GOODS_MAGENTA)
+		b.disabled = GameState.too_late_to_trade()
 		b.pressed.connect(func():
 			GameState.sell_loot(eid)
 			refresh.call())
@@ -1939,6 +1971,15 @@ func _add_fence(refresh: Callable = _refresh_market_rail) -> void:
 			w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_rail_box.add_child(w)
 
+
+
+## Why every price here is out of reach: three trips or trades are gone.
+func _add_no_time() -> void:
+	if not GameState.too_late_to_trade():
+		return
+	var l := _make_label(tr("ui.no_time_long"), 13, PiritoriPalette.INTEL_MUSTARD)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rail_box.add_child(l)
 
 
 ## THE SHOP — market gear only, Piritori only (COMBAT.md §8).
@@ -1956,6 +1997,7 @@ func _add_shop(refresh: Callable = _refresh_market_rail) -> void:
 		_rail_box.add_child(l)
 		return
 
+	_add_no_time()
 	var listed := 0
 	for e in ContentRegistry.slice.get("equipment", []):
 		var eid := String(e.get("id", ""))
@@ -1968,7 +2010,7 @@ func _add_shop(refresh: Callable = _refresh_market_rail) -> void:
 		var nm := tr("equipment.%s" % eid)
 		if nm == "equipment.%s" % eid:
 			nm = eid
-		var affordable := GameState.cash_eur >= price
+		var affordable := GameState.cash_eur >= price and not GameState.too_late_to_trade()
 		var b := _make_button(tr("ui.shop_buy") % [nm, price],
 			PiritoriPalette.PLAYER_CYAN if affordable else PiritoriPalette.TEXT_DIM)
 		b.disabled = not affordable
@@ -2785,6 +2827,16 @@ func _show_battle(battle_id: String, road_fight: bool = false, door: String = ""
 	if not stage.is_empty():
 		staged = PiritoriPlaces.stage_fight(ContentRegistry.battle(battle_id), stage, _board_names(crew))
 
+	# A real fight is a Night Shift fight, as on the web (v4.74 doors, v4.77 the
+	# road, v4.79 missions). The formation board keeps the training bouts.
+	if not training:
+		if staged.is_empty():
+			staged = NightOuting.stage_mission(ContentRegistry.battle(battle_id))
+		if not staged.is_empty():
+			_show_night(battle_id, staged, crew.slice(0, need), beat, door,
+				door_encounter if door != "" else (road_event if road_event != "" else battle_id), road_event)
+			return
+
 	var scene := preload("res://scenes/formation_battle.gd").new()
 	scene.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scene.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -2831,6 +2883,62 @@ func _show_battle(battle_id: String, road_fight: bool = false, door: String = ""
 		var left := GameState.age_crew(deployed)
 		_show_aftermath(summary, spoils, left))
 	_rail.visible = false
+
+
+## A real fight: Night Shift, in the place it happens. The stakes are paid once,
+## here, when the fight is over; the fight itself never touches the campaign.
+func _show_night(battle_id: String, staged: Dictionary, fighters: Array, beat: String,
+		door: String, key: String, road_event: String) -> void:
+	var kind := "door" if door != "" else ("road" if _road_battle else "mission")
+	var goal := String(PiritoriDoors.template_of(door).get("fight", {}).get("goal", "fight")) if door != "" else "fight"
+	var config := NightOuting.config(kind, key, staged, fighters, goal, str(GameState.seed_value))
+	config["outing"]["opening"] = beat
+	_rail.visible = false
+	var scene := NightBattle.new()
+	scene.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scene.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_world_host.add_child(scene)
+	scene.begin(config)
+	scene.battle_finished.connect(func(fight: NightFight):
+		var outcome := NightOuting.outcome(fight)
+		if outcome == "win":
+			GameState.record_chapter_win()
+		# The people first (somebody the police took does not also come out of it
+		# one fight older), then what the fight was about, then their weapons.
+		var left := NightOuting.settle(fight, config["outing"])
+		if kind == "door":
+			GameState.apply_effects(PiritoriDoors.door_fight_effects(door, "win" if outcome == "win" else "lose"))
+		elif kind == "road":
+			GameState.apply_effects(PiritoriRoad.fight_effects(road_event, "win" if outcome == "win" else "lose"))
+		else:
+			GameState.settle_mission_battle(battle_id, outcome)
+		var spoils := GameState.take_loot(NightOuting.spoils(fight, config["outing"]))
+		_show_night_aftermath(fight, spoils, left))
+
+
+## Back in the city. The fight already said how it ended, so this keeps only
+## what is still true afterwards: who did not come home whole, what was taken
+## off them, and whose career is over.
+func _show_night_aftermath(fight: NightFight, spoils: PackedStringArray, left: PackedStringArray) -> void:
+	_show_city()
+	_clear_rail()
+	_rail.visible = true
+	if _door_escalated:
+		var bad := _make_label(tr("door.went_bad_fight"), 13, PiritoriPalette.DANGER_RED)
+		bad.name = "DealWentBad"
+		bad.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_rail_box.add_child(bad)
+	var head := _make_label(NightBattle.headline(fight), 19, MapStyle.TITLE_TEXT)
+	head.name = "NightHeadline"
+	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rail_box.add_child(head)
+	for c in NightOuting.changes(fight):
+		if c["effect"] == "home":
+			continue
+		var l := _make_label(tr(NightBattle.BECAME[c["effect"]]) % c["name"], 14, PiritoriPalette.TEXT)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_rail_box.add_child(l)
+	_add_aftermath_end(spoils, left)
 
 
 ## The names already on a board (v4.71): a generated rival never shares a
@@ -2933,6 +3041,12 @@ func _show_aftermath(summary: Dictionary, spoils: PackedStringArray,
 			tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_rail_box.add_child(tl)
 
+	_add_aftermath_end(spoils, left)
+
+
+## The end of either aftermath: what was taken, whose career is over, and the
+## way on.
+func _add_aftermath_end(spoils: PackedStringArray, left: PackedStringArray) -> void:
 	if not spoils.is_empty():
 		_rail_box.add_child(_separator())
 		_rail_box.add_child(_make_label(tr("loot.taken"), 15, MapStyle.TITLE_TEXT))

@@ -198,6 +198,13 @@ func arrival() -> void:
 	_play("bell", _cue("bell"), 1.0, 2.3)
 
 
+## A Night Shift fight: "hit", "miss", "guard", "shot", "reload", "down",
+## "siren". The web's fight is silent, so these are this build's own, made from
+## the same two voices as everything else here.
+func fight(what: String) -> void:
+	_play("fight-" + what, _cue("fight-" + what))
+
+
 # ── synthesis ─────────────────────────────────────────────────────────────
 
 var _noise_x := 0
@@ -296,6 +303,33 @@ func _cue(key: String) -> AudioStreamWAV:
 			_burst(buf, 0.0, 0.3, 0.12, 300.0, 1200.0)
 		"brakes":
 			buf = _brakes()
+		"fight-hit":
+			buf = _silence(0.35)
+			_burst(buf, 0.0, 0.10, 0.55, 90.0, 420.0)
+			_tone(buf, 74.0, 0.0, 0.16, 0.30, "sine")
+		"fight-miss":
+			buf = _silence(0.3)
+			_burst(buf, 0.0, 0.16, 0.16, 700.0, 1900.0)
+		"fight-guard":
+			buf = _silence(0.35)
+			_burst(buf, 0.0, 0.07, 0.35, 500.0, 1500.0)
+			_tone(buf, 196.0, 0.0, 0.14, 0.12, "triangle")
+		"fight-shot":
+			buf = _silence(0.6)
+			_burst(buf, 0.0, 0.05, 0.75, 900.0, 5200.0)
+			_burst(buf, 0.01, 0.40, 0.40, 80.0, 500.0)
+		"fight-reload":
+			buf = _silence(0.5)
+			_burst(buf, 0.0, 0.04, 0.24, 2200.0, 5000.0)
+			_burst(buf, 0.20, 0.05, 0.28, 1500.0, 3600.0)
+		"fight-down":
+			buf = _silence(0.7)
+			_burst(buf, 0.0, 0.22, 0.50, 60.0, 260.0)
+			_tone(buf, 55.0, 0.0, 0.35, 0.28, "sine")
+		"fight-siren":
+			buf = _silence(2.2)
+			for i in 4:
+				_tone(buf, 660.0 if i % 2 == 0 else 494.0, i * 0.5, 0.5, 0.05, "triangle")
 	_cache[key] = _wav(buf)
 	return _cache[key]
 
