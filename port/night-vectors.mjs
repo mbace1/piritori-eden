@@ -1,0 +1,206 @@
+#!/usr/bin/env node
+/**
+ * Night Shift vectors — what "the fight is ported" means, as a file.
+ *
+ *   node port/night-vectors.mjs                     write port/vectors/night.json
+ *   node port/night-vectors.mjs --check             fail if it is stale   <- the gate
+ *   node port/night-vectors.mjs --explain <run> <step>   the full state behind a row
+ *
+ * PORTING.md §4: a rule does not travel as code, it travels as rows of (input,
+ * what the web does). Here a row is ONE COMMAND in a whole fight, driven
+ * through the live web's own Night Shift (web/crew-run/run.js `makeMission`,
+ * an Act I outing), and what the board looked like after it. The port replays
+ * the commands and must arrive at the same board every time: the same dice,
+ * the same enemy plans, the same police, the same log.
+ *
+ * Refused commands are rows too. A port that allows a move the web refuses is
+ * as wrong as one that rolls a different die.
+ *
+ * Two things are hashed rather than written out, to keep the file small: the
+ * log lines a command added (`log`), and everything the player is SHOWN before
+ * committing (`shown`: reach, every forecast, the incoming totals). `--explain`
+ * prints both in full for a row that disagrees.
+ */
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join, resolve } from 'node:path';
+
+const here = dirname(fileURLToPath(import.meta.url)), repo = resolve(here, '..');
+const out = join(here, 'vectors', 'night.json');
+const read = p => JSON.parse(readFileSync(join(repo, p), 'utf8'));
+const store = new Map();
+globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
+globalThis.location = { search: '' };
+
+const content = read('content/era1-slice-v1.json'), places = read('content/places-v1.json'), doors = read('content/doors-v1.json');
+const { createState, fighters } = await import('../web/js/v3/state.js?v=16');
+const { stageFight, doorFightStage } = await import('../web/js/v3/places.js?v=1');
+const O = await import('../web/js/v3/outing.js?v=8');
+const R = await import('../web/crew-run/run.js?v=28');
+const T = await import('../web/fight-module/tactics.js?v=11');
+const { projectPerson } = await import('../web/crew-run/campaign-adapter.js?v=18');
+const { nameFrom } = await import('../people/roster.mjs?v=1');
+
+export const fnv = text => { let h = 2166136261 >>> 0; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619) >>> 0; return h.toString(16).padStart(8, '0'); };
+
+// ── the fights ─────────────────────────────────────────────────────────────
+// Real ones: every door's fight, with the campaign's own crew and rivals.
+const crewData = { content, crew: new Map(content.crew.map(c => [c.id, { ...c, name: c.name ?? nameFrom(c.id) }])) };
+const heroId = content.protagonist.id;
+const slim = p => ({ id: p.id, name: p.name, role: p.role, equipment: p.equipment, kit: p.kit, color: p.color, perks: p.perks ?? {}, appearanceSeed: p.appearanceSeed });
+function doorConfig(t, heat, nonce) {
+  const anchor = t.anchors?.[0] ?? 'torkkelinmaki', state = createState(content);
+  state.scheduleIndex = 15; state.recruited = ['crew-slot-runner', 'crew-slot-muscle', 'crew-slot-wheels']; state.deployed = [...state.recruited]; state.pressure[anchor] = heat;
+  const encounter = { id: `door-15-${t.id}`, door: t.id, anchor_override_id: anchor }, team = fighters(state, crewData);
+  const authored = content.battles.find(b => b.id === t.fight.battle);
+  const staged = stageFight(authored, doorFightStage(encounter, t), places, team.map(m => m.name));
+  const outing = O.doorOuting(state, encounter, staged, team.slice(0, authored.player_deployed).map(m => m.id), { nonce, goal: t.fight.goal });
+  return { id: outing.id, night: 16, objective: outing.goal, crew: outing.fighters.map(id => slim(projectPerson(state, content, id))), target: null, outing, site: 'north' };
+}
+// Made-up ones, for the corners no authored fight reaches yet: the kits, the
+// guns, the perks, two against three, a rival who names no row.
+const P = (id, name, equipment, kit, perks = {}, role = 'runner') => ({ id, name, role, equipment, kit, color: 0x4d8f85, perks, appearanceSeed: 7 });
+const V = (id, name, equipment, cell, tough = false, role = 'runner') => ({ id, name, role, cell, equipment, carries: equipment, tough });
+const bat = 'baseball-bat', knife = 'folding-knife', gun = 'first-handgun';
+const made = (id, goal, heat, crew, rivals, more = {}) => ({ id, night: 1, objective: goal, crew, target: null, site: 'north',
+  outing: { id, kind: 'door', goal, heat, kit: 'courtyard', place: 'The yard', wayOut: null, side: null, fighters: crew.map(p => p.id), rivals, ...more } });
+const hero = P(heroId, 'Aatami', bat, 'light', {}, 'muscle');
+const MADE = [
+  made('made-kits', 'fight', 1, [hero, P('medic', 'Sanna', knife, 'medical'), P('boots', 'Ile', gun, 'boots')], [V('a', 'Vex', bat, 'front-2', true), V('b', 'Kide', knife, 'middle-1'), V('c', 'Roope', gun, 'back-3')]),
+  made('made-guns', 'fight', 0, [P('g1', 'Pasi', gun, 'light'), P('g2', 'Mervi', gun, 'boots')], [V('a', 'Vex', gun, 'back-1'), V('b', 'Kide', gun, 'back-3'), V('c', 'Roope', gun, null)]),
+  made('made-run', 'getaway', 2, [hero, P('boots', 'Ile', knife, 'boots'), P('medic', 'Sanna', bat, 'medical', { toughness: 2, strength: 1 }, 'muscle')], [V('a', 'Vex', bat, 'front-2'), V('b', 'Kide', gun, 'middle-3', true)], { wayOut: 'by the tram stop' }),
+  made('made-hot', 'fight', 3, [hero, P('two', 'Oona', bat, 'light', { strength: 2 })], [V('a', 'Vex', bat, 'front-1', true), V('b', 'Kide', bat, 'front-2', true), V('c', 'Roope', bat, 'front-3')]),
+  made('made-strong', 'fight', 0, [P(heroId, 'Aatami', bat, 'light', { strength: 2, toughness: 3 }, 'muscle'), P('two', 'Oona', knife, 'boots', { strength: 1, toughness: 1 }), P('medic', 'Sanna', gun, 'medical', { toughness: 2 })], [V('a', 'Vex', bat, 'front-2', true), V('b', 'Kide', knife, 'middle-2'), V('c', 'Roope', bat, 'back-1')]),
+  made('made-hot-run', 'getaway', 3, [hero, P('two', 'Oona', knife, 'medical')], [V('a', 'Vex', bat, 'front-2', true), V('b', 'Kide', bat, 'front-2'), V('c', 'Roope', knife, 'nowhere')]),
+];
+
+// ── the players ────────────────────────────────────────────────────────────
+// Each style wants something different, so the fights end every way they can.
+// All of them also try things that must be refused.
+const STYLE = {
+  brawler: { attack: 9, near: 6, brace: 1, item: 2, reload: 5, help: 3, aid: 5, sprint: 2 },
+  runner: { extract: 12, south: 9, sprint: 5, brace: 1, help: 4, aid: 5, attack: 1, item: 1 },
+  wild: { attack: 3, move: 5, brace: 2, item: 2, reload: 2, help: 3, aid: 2, sprint: 3, extract: 2, end: 1, wrong: 6 },
+  frozen: { brace: 1, end: 9, wrong: 1 },
+  quitter: { attack: 6, near: 5, withdraw: 1 },
+};
+STYLE.leaver = { attack: 6, near: 5 };
+const xy = c => c.split(',').map(Number), far = (a, b) => { const [x, y] = xy(a), [u, v] = xy(b); return Math.abs(x - u) + Math.abs(y - v); };
+function driver(session, style, seed) {
+  let s = seed >>> 0;
+  const rnd = n => { s = (Math.imul(s, 1103515245) + 12345) >>> 0; return Math.floor(s / 4294967296 * n); };
+  const pick = list => list[rnd(list.length)];
+  const b = session.battle;
+  return () => {
+    if (b.mission.police.arrived && !b.mission.police.resolved) return rnd(4) ? ['police', pick(['BACK_OFF', 'HELP_FRIENDS'])] : pick([['end'], ['police', 'RUN'], ['brace']]);
+    // Walks out on whoever is down, before the police are even called.
+    if (style === 'leaver' && b.players.some(p => !p.alive && !p.evacuated)) return ['withdraw'];
+    // Everyone gets a turn before the round is handed over, as a player would.
+    const up = b.players.filter(p => p.alive), fresh = up.filter(p => !b.acted.includes(p.id)), u = b.players.find(p => p.id === b.selectedId);
+    if (!u?.alive || rnd(14) === 0) return ['select', rnd(6) ? pick(up).id : pick(b.players.concat(b.enemies)).id];
+    if (style !== 'frozen') { if (!fresh.length && rnd(5)) return ['end']; if (b.acted.includes(u.id)) return rnd(8) ? ['select', pick(fresh.length ? fresh : up).id] : pick([['brace'], ['reload'], ['attack', pick(b.enemies).id]]); }
+    const w = STYLE[style], bag = Object.entries(w).flatMap(([k, n]) => Array(n).fill(k)), foes = b.enemies.filter(e => e.alive);
+    for (let tries = 0; tries < 12; tries++) {
+      const want = pick(bag), cells = b.moved.includes(u.id) ? [] : [...T.routes(b, u).keys()].filter(c => c !== u.cell), acted = b.acted.includes(u.id);
+      if (want === 'attack' && !acted) { const t = foes.filter(e => T.forecast(b, u, e).valid); if (t.length) return ['attack', pick(t).id]; }
+      if (want === 'near' && cells.length && foes.length) return ['move', cells.sort((a, c) => Math.min(...foes.map(e => far(e.cell, a))) - Math.min(...foes.map(e => far(e.cell, c))))[0]];
+      if (want === 'south' && cells.length) return ['move', cells.sort((a, c) => xy(a)[1] - xy(c)[1])[0]];
+      if (want === 'move' && cells.length) return ['move', pick(cells)];
+      if (want === 'help') { const t = b.players.find(p => !p.alive && !p.evacuated && far(p.cell, u.cell) <= 1); if (t && !acted) return ['help', t.id]; const down = b.players.find(p => !p.alive && !p.evacuated && !p.helped); if (down && cells.length) return ['move', cells.sort((a, c) => far(a, down.cell) - far(c, down.cell))[0]]; }
+      if (want === 'aid' && u.kit === 'medical' && !acted) { const t = b.players.find(p => p.id !== u.id && p.alive && p.hp < p.maxHp && far(p.cell, u.cell) <= 1); if (t) return ['aid', t.id]; const hurt = b.players.find(p => p.id !== u.id && p.alive && p.hp < p.maxHp); if (hurt && cells.length) return ['move', cells.sort((a, c) => far(a, hurt.cell) - far(c, hurt.cell))[0]]; }
+      if (want === 'extract' && xy(u.cell)[1] === 0 && !acted) return ['extract'];
+      if (want === 'sprint' && u.kit === 'boots' && b.moved.includes(u.id) && !acted) return ['sprint'];
+      if (want === 'reload' && u.maxAmmo && u.ammo < u.maxAmmo && !acted) return ['reload'];
+      if (want === 'brace' && !acted) return ['brace'];
+      if (want === 'item' && u.itemIds.length && u.hp < u.maxHp && !acted) return ['item'];
+      if (want === 'withdraw') return ['withdraw'];
+      if (want === 'wrong') return pick([['attack', pick(b.enemies).id], ['move', `${rnd(6)},${rnd(8)}`], ['help', pick(b.players).id], ['aid', pick(b.players).id], ['extract'], ['sprint'], ['reload'], ['item'], ['brace'], ['talk'], ['auto'], ['police', 'BACK_OFF'], ['dance']]);
+      if (want === 'end') return ['end'];
+    }
+    return ['end'];
+  };
+}
+
+// ── what a row says ────────────────────────────────────────────────────────
+const FLAGS = [['alive', 'a'], ['evacuated', 'e'], ['extracted', 'x'], ['home', 'h'], ['wasDown', 'd'], ['taken', 't'], ['fled', 'f'], ['helped', 'u'], ['medicalUsed', 'm'], ['carrying', 'c']];
+const flags = u => FLAGS.filter(([k]) => u[k]).map(([, c]) => c).join('');
+const unit = u => [u.id, u.cell, u.hp, u.guard, u.ammo ?? '-', u.itemIds.length, flags(u)].join('|');
+const plan = p => [p.id, p.type, p.target ?? '-', p.path.join('>'), p.to].join('|');
+const mission = m => [m.heat, m.police.afterRound ?? '-', m.police.y ?? '-', m.police.cells.join('>'), m.police.arrived ? 1 : 0, m.police.posture ?? '-', m.police.taken.join('+'), m.police.saved.join('+'), m.routed ? 1 : 0, m.end ?? '-'].join('|');
+const board = b => ({
+  at: [b.status, b.result ?? '-', b.round, b.selectedId, b.rng, b.moved.join('+'), b.acted.join('+')].join('|'),
+  units: b.players.concat(b.enemies).map(unit).join(';'), plans: b.plans.map(plan).join(';'), mission: mission(b.mission),
+});
+const look = f => [f.valid ? 1 : 0, f.reason, f.chance, f.hpDamage, f.guardDamage, f.blocked ?? '-', f.cover ?? '-', f.flanked ? 1 : 0].join(',');
+const threat = t => Object.keys(t.totals).sort().map(id => `${id}:${t.totals[id].hp},${t.totals[id].guard},${t.totals[id].attacks}`).join(' ') + ' / ' + t.views.map(v => `${v.id}:${v.type},${v.valid ? 1 : 0},${v.reason},${v.to}`).join(' ');
+function shown(b) {
+  const u = b.players.find(p => p.id === b.selectedId), lines = [];
+  if (u) lines.push('reach ' + [...T.routes(b, u)].map(([c, p]) => `${c}=${p.length}`).sort().join(' '));
+  for (const a of b.players.concat(b.enemies).filter(v => v.alive)) for (const t of (a.side === 'player' ? b.enemies : b.players)) lines.push(`${a.id}>${t.id} ${look(T.forecast(b, a, t))}`);
+  lines.push('threat ' + threat(T.threats(b)));
+  if (u?.alive) { const cells = [...T.routes(b, u).keys()]; lines.push('if ' + threat(T.threats(b, { id: u.id, cell: cells.at(-1) }))); }
+  for (const posture of R.POSTURES) { const o = R.policeOutcome(b, posture); lines.push(`${posture} ${o.taken.join('+')}/${o.saved.join('+')}`); }
+  return lines;
+}
+
+const RUNS = [];
+for (const [i, t] of doors.templates.filter(t => t.fight).entries()) for (const [j, heat] of [0, 2, 3].entries()) RUNS.push([`door-${t.id}-h${heat}`, doorConfig(t, heat, `v${i}`), ['brawler', 'runner', 'wild'][(i + j) % 3], 11 + i * 7 + j]);
+for (const [i, c] of MADE.entries()) for (const [j, style] of Object.keys(STYLE).filter(s => s !== 'leaver').entries()) RUNS.push([`${c.id}-${style}`, { ...c, id: `${c.id}-${style}`, outing: { ...c.outing, id: `${c.id}-${style}` } }, style, 101 + i * 13 + j]);
+
+// Seeds found by trying them: one each for who is left lying, and when.
+for (const [i, seed, name] of [[MADE.findIndex(c => c.id === 'made-strong'), 9, 'left-crew-early'], [0, 9, 'left-crew-late'], [2, 13, 'left-hero-late']]) RUNS.push([name, MADE[i], 'leaver', seed]);
+{ const i = doors.templates.filter(t => t.fight).findIndex(t => t.id === 'pickup-yard-van'); RUNS.push(['left-hero-early', doorConfig(doors.templates.filter(t => t.fight)[i], 0, `v${i}`), 'leaver', 20]); }
+
+function play([name, config, style, seed], explain = -1) {
+  const session = R.makeMission(content, config), b = session.battle, next = driver(session, style, seed), rows = [];
+  let seen = b.log.length;
+  const start = { ...board(b), log: fnv([...b.log].reverse().join('\n')), shown: fnv(shown(b).join('\n')), objective: b.objective };
+  if (explain === 0) console.log(JSON.stringify(start, null, 1), '\n' + shown(b).join('\n') + '\n' + b.log.join('\n'));
+  for (let n = 1; n <= 90 && b.status === 'active'; n++) {
+    const [type, value] = next(), ok = !!session.command(type, value).ok, fresh = b.log.slice(0, b.log.length - seen).reverse(); seen = b.log.length;
+    const row = { do: value === undefined ? [type] : [type, value], ok: ok ? 1 : 0, ...board(b), log: fnv(fresh.join('\n')), shown: fnv(shown(b).join('\n')) };
+    if (explain === n) console.log(JSON.stringify(row, null, 1), '\n' + shown(b).join('\n') + '\nLOG\n' + fresh.join('\n'));
+    rows.push(row);
+  }
+  return { name, style, config, start, rows, end: [b.status, b.result ?? '-', b.mission.end ?? '-', b.mission.routed ? 'routed' : ''].join('|') };
+}
+
+const at = process.argv.indexOf('--explain');
+if (at > 0) { play(RUNS.find(r => r[0] === process.argv[at + 1]), Number(process.argv[at + 2])); process.exit(0); }
+
+// Only what the port needs of a config, and a row says only what changed.
+const runs = RUNS.map(r => play(r)).map(run => {
+  let last = run.start;
+  const rows = run.rows.map(row => { const o = { do: row.do, ok: row.ok }; for (const k of ['at', 'units', 'plans', 'mission', 'log', 'shown']) if (row[k] !== last[k]) o[k] = row[k]; last = row; return o; });
+  const { id, night, objective, crew, outing } = run.config;
+  return { ...run, config: { id, night, objective, crew, outing: { id: outing.id, goal: outing.goal, heat: outing.heat, place: outing.place, wayOut: outing.wayOut, side: outing.side, rivals: outing.rivals } }, rows };
+});
+
+// A set of fights that never reloads proves nothing about reloading.
+const did = new Set(runs.flatMap(r => r.rows.map(x => `${x.ok ? 'ok' : 'no'}:${x.do[0]}`))), ends = new Set(runs.map(r => r.end));
+const want = ['select', 'attack', 'move', 'brace', 'item', 'reload', 'help', 'aid', 'sprint', 'extract', 'end', 'withdraw', 'police'].map(k => 'ok:' + k)
+  .concat(['select', 'attack', 'move', 'brace', 'help', 'aid', 'extract', 'sprint', 'reload', 'item', 'end', 'talk', 'auto', 'police', 'dance'].map(k => 'no:' + k));
+const missing = want.filter(k => !did.has(k)).concat(['win', 'withdraw', 'loss', 'police'].filter(e => ![...ends].some(x => x.split('|')[2] === e)).map(e => 'end:' + e), [...ends].some(x => x.endsWith('routed')) ? [] : ['routed']);
+if (missing.length) { console.error('night vectors: nothing here exercises ' + missing.join(', ')); process.exit(1); }
+
+// Leaving someone behind costs differently before and after the sirens, and
+// the protagonist is never the one the police take.
+const left = new Set(runs.filter(r => r.rows.at(-1).do[0] === 'withdraw').map(r => r.rows.reduce((o, x) => ({ ...o, ...x }), r.start))
+  .flatMap(o => o.units.split(';').map(u => u.split('|')).filter(u => !u[0].startsWith('opp-') && !['a', 'b', 'c'].includes(u[0]) && !/[ex]/.test(u[6]))
+    .map(u => `${u[0] === heroId ? 'the protagonist' : 'one of the crew'} ${o.mission.split('|')[1] === '-' ? 'before' : 'after'} the sirens`)));
+const unleft = ['the protagonist', 'one of the crew'].flatMap(w => ['before', 'after'].map(t => `${w} ${t} the sirens`)).filter(k => !left.has(k));
+if (unleft.length) { console.error('night vectors: no fight leaves behind ' + unleft.join(', ')); process.exit(1); }
+
+const body = { protagonist: heroId, rules: 'c19-outing-v2', runs };
+const old = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : null;
+const same = old && JSON.stringify({ ...old, note: undefined, rev: undefined }) === JSON.stringify({ note: undefined, ...body, rev: undefined });
+const commands = runs.reduce((n, r) => n + r.rows.length, 0);
+if (process.argv.includes('--check')) {
+  if (!same) { console.error('night vectors: STALE. The web\'s Night Shift says something else now.\nRun node port/night-vectors.mjs, then make godot/scripts/night/ agree (godot/tests/test_night.tscn).'); process.exit(1); }
+  console.log(`night vectors: current (rev ${old.rev}, ${runs.length} fights, ${commands} commands).`);
+} else {
+  const rev = same ? old.rev : (old?.rev ?? 0) + 1;
+  const text = '{"note":"Generated by port/night-vectors.mjs from the web Night Shift. Do not hand-edit.",\n"rev":' + rev + ',"protagonist":' + JSON.stringify(heroId) + ',"rules":"c19-outing-v2","runs":[\n' + runs.map(r => JSON.stringify(r)).join(',\n') + '\n]}\n';
+  if (!same) writeFileSync(out, text);
+  console.log(`night vectors: ${same ? 'unchanged' : 'wrote'} rev ${rev}, ${runs.length} fights, ${commands} commands, ${Math.round(text.length / 1024)} KB. Ends: ${[...ends].join('  ')}`);
+}

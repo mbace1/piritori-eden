@@ -61,6 +61,17 @@ jobs:
         working-directory: godot
         run: node tools/web-reference.mjs --check
 
+      # PORTING.md section 4: a rule travels to Godot as rows of (input, what the
+      # web does). Until 2026-12-23 nothing in CI ran these, and one had been
+      # crashing unseen. night.json is whole Night Shift fights.
+      - name: the port vectors say what the web says
+        run: |
+          node port/vectors.mjs --check
+          node port/chrome-vectors.mjs --check
+          node port/rig-vectors.mjs --check
+          node port/stance-vectors.mjs --check
+          node port/night-vectors.mjs --check
+
       # Fails on a missing translation, on a fi/ja string identical to its
       # English source, on mismatched format specifiers, and on a stale key.
       - name: en / fi / ja are complete
@@ -127,6 +138,12 @@ jobs:
       - name: the road, the counter and the story match the web
         working-directory: godot
         run: godot --headless --path . res://tests/test_story.tscn
+
+      # Night Shift: every command of every fight in port/vectors/night.json,
+      # and the board after it must be the web's.
+      - name: Night Shift's fights play out as they do on the web
+        working-directory: godot
+        run: godot --headless --path . res://tests/test_night.tscn
 
   web-state:
     name: browser campaign state

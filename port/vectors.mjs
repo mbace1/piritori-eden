@@ -29,6 +29,7 @@ import { offer, exposure, nodeProfile, decay, INFO, BLOCKS } from '../market/mod
 import { cost, validate, fire } from '../missions/model.mjs';
 import { hireling } from '../people/roster.mjs?v=1';
 import { createBattleState, syncAlliesFor } from '../web/js/v3/battle.js?v=9';
+import { createState } from '../web/js/v3/state.js?v=16';
 import { parseCellFor, slotKey, ROWS } from '../web/js/v3/grid.js?v=2';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -178,8 +179,11 @@ function syncVectors() {
   const battleDef = slice.battles.find(b => b.id === 'battle-courtyard-3v3');
   const crew = slice.crew.slice(0, 3);
   const equipment = slice.equipment;
-  const state = { crewStatus: Object.fromEntries(crew.map(c => [c.id, { status: 'available' }])), battleOpeningNerve: 0 };
-  const dataForBattle = { equipment: new Map(equipment.map(item => [item.id, item])) };
+  // The game's own opening save, so a field the fight starts reading cannot be
+  // missing here (this crashed from the day crews could grow until 2026-12-23).
+  const state = createState(slice);
+  const byId = list => new Map(list.map(item => [item.id, item]));
+  const dataForBattle = { content: slice, equipment: byId(equipment), crew: byId(slice.crew) };
 
   // Authored "front-2" text -> a real `battle.js` cell (a grid.js slotKey),
   // for the given side — what `createBattleState` itself does when it reads

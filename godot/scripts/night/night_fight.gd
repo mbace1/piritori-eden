@@ -1,0 +1,508 @@
+class_name NightFight
+extends RefCounted
+## One Act I fight in Night Shift: the board, the commands, and everything that
+## happens because of them (web `web/crew-run/run.js` `makeOuting` over
+## `web/fight-module/tactics.js` `createTacticalSession`, rules c19-outing-v2).
+##
+## The door gives the fight its job (`goal`):
+##   fight    make them back off. Won when none of them is still standing,
+##            downed or run off; they break and run once two-thirds of their
+##            weight is down, and a tough one weighs two.
+##   getaway  get out with it. Won when everyone is out by the south edge.
+## Withdraw is there in both, and the job is lost. Pressure starts from how hot
+## the place already is and rises with every round, gunshot and body; at six the
+## police are announced at one end and walk in after the next enemy turn, and
+## the fight stops on a question: back off, or help your friends.
+##
+## `command()` is the only way the board changes. It answers {ok, events}: the
+## events are what a scene has to show, in order, and the board is already in
+## its final state when it returns. A refused command changes nothing.
+##
+## No clock, no scene, no randomness of its own: the dice are seeded from the
+## outing's id, so replaying the commands replays the fight. `port/vectors/
+## night.json` holds 57 fights the web played, and `tests/test_night.gd` holds
+## this file to every command in them.
+
+const POLICE_AT := 6
+const HEAT_START := [0, 1, 2, 5]
+const ROUT := 2.0 / 3.0
+const RIVAL_HARM := 1
+const CARRY_REACH := 3
+const ACCURACY := {"baseball-bat": 70, "folding-knife": 70}
+const POSTURES := ["BACK_OFF", "HELP_FRIENDS"]
+const RESCUE_REACH := 1
+
+const CREW_ROW := {"fight": 1, "getaway": 5}
+const RIVAL_ROWS := {"fight": {"front": 4, "middle": 5, "back": 6}, "getaway": {"front": 3, "middle": 2, "back": 1}}
+const RIVAL_LANE := {"1": 1, "2": 2, "3": 4}
+const SPARE := {"fight": ["1,5", "4,5", "3,4"], "getaway": ["1,2", "4,2", "2,3"]}
+const CREW_LANES := {2: [2, 3], 3: [1, 2, 3]}
+
+## One action a round each, beside one move.
+const ACTIONS := ["attack", "brace", "item", "reload", "help", "extract", "sprint", "aid"]
+
+var b: Dictionary = {}
+## Every command that was accepted, for a save: replayed on the same outing
+## they rebuild the same fight.
+var history: Array = []
+
+
+# ── the start ──────────────────────────────────────────────────────────────
+
+## `config` is an outing as the campaign wrote it: {id, crew, outing}. The crew
+## are the campaign's people; who fights, where and against whom is not chosen
+## here.
+func _init(config: Dictionary, protagonist: String = "aatami") -> void:
+	var outing: Dictionary = config["outing"]
+	var goal := "getaway" if outing.get("goal", "") == "getaway" else "fight"
+	var crew: Array = config["crew"]
+	var lanes: Array = CREW_LANES.get(crew.size(), CREW_LANES[3])
+	var players: Array = []
+	for i in crew.size():
+		players.append(_crew_unit(crew[i], i, "%d,%d" % [lanes[i], CREW_ROW[goal]]))
+	# A getaway is out WITH something: the first who is not the protagonist
+	# carries it and is slower, so the others have someone to screen.
+	if goal == "getaway":
+		for p in players:
+			if p["id"] != protagonist:
+				p["carrying"] = true
+				p["reach"] = CARRY_REACH
+				break
+	var enemies: Array = []
+	var taken := {}
+	for i in mini(3, outing["rivals"].size()):
+		var r: Dictionary = outing["rivals"][i]
+		var cell := _rival_cell(goal, r.get("cell"), i, taken)
+		taken[cell] = true
+		enemies.append(_rival_unit(r, i, cell))
+	var place := _text(outing, "place")
+	var where := place if place != "" else "The fight"
+	var way_out := _text(outing, "wayOut")
+	b = {
+		"players": players, "enemies": enemies, "cover": NightRules.board_cover(), "accuracy": ACCURACY,
+		"status": "active", "result": "", "round": 1, "selected": players[0]["id"],
+		"moved": [], "acted": [], "plans": [], "log": [], "rng": seed_of(String(config["id"])),
+		"objective": ("%s. Get everyone out %s: the south edge is the way out." % [where, way_out if way_out != "" else "by the south edge"])
+			if goal == "getaway" else "%s. Make them back off: put them down or make them run." % where,
+		"mission": {"id": config["id"], "goal": goal, "protagonist": protagonist,
+			"heat": HEAT_START[clampi(int(outing.get("heat", 0)), 0, 3)], "routed": false, "end": "",
+			"place": place, "way_out": way_out, "side": _text(outing, "side"),
+			"police": {"at": POLICE_AT, "after_round": -1, "y": -1, "cells": [], "arrived": false,
+				"resolved": false, "posture": "", "taken": [], "saved": []}},
+	}
+	if b["rng"] == 0:
+		b["rng"] = 104729
+	b["plans"] = NightRules.plan_round(b)
+	_log("Move + Act in either order. Rust follows its announced route until blocked and never changes targets.")
+
+
+static func _text(d: Dictionary, k: String) -> String:
+	return "" if d.get(k) == null else String(d[k])
+
+
+## FNV-1a, the web's `seedOf`.
+static func seed_of(text: String) -> int:
+	var h := 2166136261
+	for i in text.length():
+		h = ((h ^ text.unicode_at(i)) * 16777619) & 0xFFFFFFFF
+	return h
+
+
+static func _crew_unit(p: Dictionary, i: int, cell: String) -> Dictionary:
+	var perks: Dictionary = p.get("perks", {})
+	var hp := 5 + maxi(0, int(perks.get("toughness", 0)))
+	return _unit({"id": p["id"], "name": p["name"], "label": str(i + 1), "side": "player", "role": p["role"],
+		"equipment": p["equipment"], "kit": p["kit"], "color": int(p.get("color", 0)),
+		"appearance_seed": int(p.get("appearanceSeed", 0)), "hp": hp, "max_hp": hp,
+		"guard": 2 if p["equipment"] == "baseball-bat" else 1,
+		"harm_bonus": maxi(0, int(perks.get("strength", 0))), "cell": cell,
+		"items": ["training-bandage"] if p["kit"] == "light" else []})
+
+
+static func _rival_unit(r: Dictionary, i: int, cell: String) -> Dictionary:
+	var tough := bool(r.get("tough", false))
+	var hp := 5 if tough else 4
+	return _unit({"id": r["id"], "name": r["name"], "label": "R%d" % (i + 1), "side": "opponent",
+		"role": "muscle" if tough or r.get("role", "") in ["muscle", "enforcer"] else "runner",
+		"equipment": r["equipment"], "tough": tough, "appearance_seed": seed_of(String(r["id"])),
+		"hp": hp, "max_hp": hp, "guard": 2 if tough else 1, "harm_bonus": RIVAL_HARM, "cell": cell})
+
+
+static func _unit(fields: Dictionary) -> Dictionary:
+	var u := {"kit": "", "color": 0, "items": [], "tough": false, "alive": true, "evacuated": false,
+		"extracted": false, "home": false, "was_down": false, "taken": false, "fled": false,
+		"helped": false, "medical_used": false, "carrying": false, "reach": 4}
+	u.merge(fields, true)
+	u["max_ammo"] = NightRules.weapon(u)["magazine"]
+	u["ammo"] = u["max_ammo"]
+	return u
+
+
+## A rival stands where the fight's own formation puts them, or on a spare cell.
+static func _rival_cell(goal: String, formation: Variant, i: int, taken: Dictionary) -> String:
+	var parts := String(formation).split("-") if formation != null else PackedStringArray()
+	if parts.size() == 2 and RIVAL_ROWS[goal].has(parts[0]) and RIVAL_LANE.has(parts[1]):
+		var cell := "%d,%d" % [RIVAL_LANE[parts[1]], RIVAL_ROWS[goal][parts[0]]]
+		if not taken.has(cell):
+			return cell
+	for cell in SPARE[goal]:
+		if not taken.has(cell):
+			return cell
+	return SPARE[goal][i % 3]
+
+
+# ── reading the board ──────────────────────────────────────────────────────
+
+func active() -> bool:
+	return b["status"] == "active"
+
+
+func selected() -> Dictionary:
+	return NightRules.find(b["players"], b["selected"])
+
+
+## The fight has stopped for an answer to the police.
+func police_waiting() -> bool:
+	var p: Dictionary = b["mission"]["police"]
+	return active() and p["arrived"] and not p["resolved"]
+
+
+func forecast(u: Dictionary, target: Dictionary, from: String = "") -> Dictionary:
+	return NightRules.forecast(b, u, target, from)
+
+
+## Who each answer to the police costs, so the question can name them before it
+## is answered. Whoever goes back for the furthest-off friend is safe; whoever
+## goes back for one lying at the police's feet is taken in their place.
+func police_outcome(posture: String) -> Dictionary:
+	var m: Dictionary = b["mission"]
+	var y := maxi(0, m["police"]["y"])
+	var fallen: Array = b["players"].filter(func(p):
+		return not p["alive"] and not p["evacuated"] and not p["taken"] and p["id"] != m["protagonist"])
+	if posture != "HELP_FRIENDS":
+		return {"taken": fallen.map(func(p): return p["id"]), "saved": []}
+	var standing: Array = b["players"].filter(func(p): return p["alive"] and not p["evacuated"])
+	var near := func(p): return absi(NightRules.xy(p["cell"]).y - y)
+	# Nearest first, and equals keep the order they were dealt in:
+	# `sort_custom` does not promise that, and the web's sort does.
+	var order: Array = []
+	for f in fallen:
+		var at := order.size()
+		while at > 0 and near.call(order[at - 1]) > near.call(f):
+			at -= 1
+		order.insert(at, f)
+	var taken: Array = []
+	var saved: Array = []
+	for f in order:
+		if standing.is_empty():
+			taken.append(f["id"])
+			continue
+		var helper: Dictionary = standing.pop_back()
+		saved.append(f["id"])
+		if near.call(f) <= RESCUE_REACH:
+			taken.append(helper["id"])
+	return {"taken": taken, "saved": saved}
+
+
+# ── the one way anything happens ───────────────────────────────────────────
+
+func command(type: String, value: String = "") -> Dictionary:
+	var no := {"ok": false, "events": []}
+	if not active() or type in ["auto", "talk"] or (police_waiting() and type != "police"):
+		return no
+	if type == "select":
+		var next := NightRules.find(b["players"], value)
+		if next.is_empty() or not next["alive"]:
+			return no
+		b["selected"] = value
+		return {"ok": true, "events": []}
+	var u := selected()
+	var events: Array = []
+	if type == "police":
+		if not _answer_police(value, events):
+			return no
+		return _done(type, value, u, events)
+	var is_action := type in ACTIONS
+	if is_action and (u.is_empty() or not u["alive"] or b["acted"].has(u["id"])):
+		return no
+	var ok := false
+	match type:
+		"help", "extract", "sprint", "aid":
+			ok = _outing_action(u, type, value, events)
+		"move":
+			ok = _order_move(u, value, events)
+		"attack":
+			ok = _attack(u, NightRules.find(b["enemies"], value), events)
+		"brace":
+			ok = true
+			u["guard"] = mini(4, u["guard"] + 2)
+			events.append({"type": "brace", "id": u["id"]})
+			_log("%s braces: guard %d." % [u["label"], u["guard"]])
+		"reload":
+			ok = u["max_ammo"] > 0 and u["ammo"] < u["max_ammo"]
+			if ok:
+				u["ammo"] = u["max_ammo"]
+				events.append({"type": "reload", "id": u["id"]})
+				_log("%s reloads. Movement stays available." % u["label"])
+		"item":
+			ok = u["items"].has("training-bandage") and u["hp"] < u["max_hp"]
+			if ok:
+				u["hp"] = mini(u["max_hp"], u["hp"] + 2)
+				u["items"] = []
+				events.append({"type": "item", "id": u["id"]})
+				_log("%s bandages +2 HP." % u["label"])
+		"end":
+			_enemy_turn(events)
+			ok = true
+		"withdraw":
+			b["status"] = "complete"
+			b["result"] = "withdraw"
+			ok = true
+			_log("The crew pulls out. The job is lost.")
+	if not ok:
+		return no
+	if is_action:
+		b["acted"].append(u["id"])
+	return _done(type, value, u, events)
+
+
+func _done(type: String, value: String, u: Dictionary, events: Array) -> Dictionary:
+	_after(type, events)
+	_finish()
+	history.append({"type": type, "value": value, "actor": u.get("id", "")})
+	return {"ok": true, "events": events}
+
+
+func _log(line: String) -> void:
+	b["log"].push_front(line)
+
+
+func _order_move(u: Dictionary, to: String, events: Array) -> bool:
+	if u.is_empty() or not u["alive"] or b["moved"].has(u["id"]):
+		return false
+	var reach := NightRules.routes(b, u)
+	if not reach.has(to) or not _move(u, reach[to], events):
+		return false
+	b["moved"].append(u["id"])
+	_log("%s moved to %s. %s" % [u["label"], NightRules.coordinate(to),
+		"Action used." if b["acted"].has(u["id"]) else "Action ready."])
+	return true
+
+
+func _move(u: Dictionary, path: Array, events: Array) -> bool:
+	if path.is_empty() or not NightRules.legal_path(b, u, path):
+		return false
+	u["cell"] = path[-1]
+	events.append({"type": "move", "id": u["id"], "to": u["cell"], "path": path.duplicate()})
+	return true
+
+
+func _attack(u: Dictionary, target: Dictionary, events: Array) -> bool:
+	var f := NightRules.forecast(b, u, target)
+	if not f["valid"]:
+		return false
+	b["rng"] = (b["rng"] * 1664525 + 1013904223) & 0xFFFFFFFF
+	var roll: float = b["rng"] / 4294967296.0 * 100.0
+	var hit: bool = roll < f["chance"]
+	var impact := "miss"
+	if hit:
+		impact = "body" if f["hp"] > 0 else "guard"
+	elif f["cover"] == "partial" and roll < f["base"]:
+		impact = "cover"
+	if NightRules.weapon(u)["magazine"] > 0:
+		u["ammo"] -= 1
+	if hit:
+		target["hp"] -= f["hp"]
+		target["guard"] -= f["guard"]
+		target["alive"] = target["hp"] > 0
+	events.append({"type": "attack", "id": u["id"], "target": target["id"], "hit": hit, "impact": impact,
+		"forecast": f, "down": not target["alive"]})
+	_log("%s → %s: %s (%d%%)." % [u["label"], target["label"],
+		"%d HP, %d guard" % [f["hp"], f["guard"]] if hit
+			else ("wall stopped the shot" if impact == "cover" else "miss"), f["chance"]])
+	_finish()
+	return true
+
+
+## The rivals carry out what they announced, in order, and announce again.
+func _enemy_turn(events: Array) -> void:
+	for plan in b["plans"]:
+		if not active():
+			break
+		var u := NightRules.find(b["enemies"], plan["id"])
+		var v := NightRules.plan_view(b, plan)
+		if not v["valid"]:
+			if not u.is_empty() and u["alive"]:
+				_log("%s: %s; plan cancelled." % [u["label"], v["reason"]])
+				events.append({"type": "hold", "id": u["id"], "reason": v["reason"]})
+			continue
+		_move(u, v["path"], events)
+		if v["type"] == "attack":
+			_attack(u, NightRules.find(b["players"], plan["target"]), events)
+		if plan["type"] == "reload":
+			u["ammo"] = u["max_ammo"]
+			events.append({"type": "reload", "id": u["id"]})
+			_log("%s reloads." % u["label"])
+		if plan["type"] == "hold":
+			events.append({"type": "hold", "id": u["id"], "reason": "Holds position"})
+			_log("%s holds position." % u["label"])
+	if active():
+		b["round"] += 1
+		b["acted"] = []
+		b["moved"] = []
+		b["plans"] = NightRules.plan_round(b)
+		_log("Round %d: new enemy plans revealed." % b["round"])
+
+
+# ── the outing's own rules ─────────────────────────────────────────────────
+
+func _evacuate(p: Dictionary, events: Array) -> void:
+	p["was_down"] = not p["alive"]
+	p["evacuated"] = true
+	p["alive"] = false
+	events.append({"type": "extract", "id": p["id"]})
+
+
+func _outing_action(u: Dictionary, type: String, value: String, events: Array) -> bool:
+	if type == "extract":
+		if NightRules.xy(u["cell"]).y != 0:
+			return false
+		u["extracted"] = true
+		_evacuate(u, events)
+		_log("%s is out." % u["name"])
+		return true
+	if type == "sprint":
+		if u["kit"] != "boots" or not b["moved"].has(u["id"]):
+			return false
+		b["moved"].erase(u["id"])
+		events.append({"type": "brace", "id": u["id"]})
+		_log("%s spends Action for a second Move." % u["name"])
+		return true
+	var t := NightRules.find(b["players"], value)
+	if t.is_empty() or t["evacuated"] or t["id"] == u["id"] or NightRules.distance(u["cell"], t["cell"]) > 1:
+		return false
+	if type == "help" and not t["alive"] and not t["helped"]:
+		for v in NightRules.alive(b):
+			if v["cell"] == t["cell"]:
+				return false
+		t["hp"] = mini(t["max_hp"], 3 if u["kit"] == "medical" else 1)
+		t["alive"] = true
+		t["helped"] = true
+		b["acted"].append(t["id"])
+		events.append({"type": "help", "id": u["id"], "target": t["id"]})
+		_log("%s got %s up at %d HP. They can Move now; Action returns next round." % [u["name"], t["name"], t["hp"]])
+		return true
+	if type == "aid" and u["kit"] == "medical" and not u["medical_used"] and t["alive"] and t["hp"] < t["max_hp"]:
+		u["medical_used"] = true
+		t["hp"] = mini(t["max_hp"], t["hp"] + 3)
+		events.append({"type": "item", "id": u["id"]})
+		_log("%s treats %s: +3 HP. Field treatment spent." % [u["name"], t["name"]])
+		return true
+	return false
+
+
+func _answer_police(posture: String, events: Array) -> bool:
+	if not police_waiting() or not posture in POSTURES:
+		return false
+	var m: Dictionary = b["mission"]
+	var cost := police_outcome(posture)
+	for p in b["players"]:
+		if p["evacuated"]:
+			continue
+		if cost["taken"].has(p["id"]):
+			p["taken"] = true
+			p["alive"] = false
+		else:
+			_evacuate(p, events)
+	m["police"].merge({"resolved": true, "posture": posture, "taken": cost["taken"], "saved": cost["saved"]}, true)
+	m["end"] = "police"
+	b["status"] = "complete"
+	b["result"] = "withdraw"
+	var names: Array = cost["taken"].map(func(id): return NightRules.find(b["players"], id)["name"])
+	_log("The police take %s." % " and ".join(names) if not names.is_empty()
+		else "The crew clears out before the police reach anyone.")
+	return true
+
+
+static func _weight(u: Dictionary) -> int:
+	return 2 if u["tough"] else 1
+
+
+## What every command may set off: pressure, a rout, the sirens.
+func _after(type: String, events: Array) -> void:
+	var m: Dictionary = b["mission"]
+	var pol: Dictionary = m["police"]
+	for e in events:
+		if e["type"] == "attack":
+			if NightRules.weapon(NightRules.find(NightRules.units(b), e["id"]))["magazine"] > 0:
+				m["heat"] += 1
+			if e["down"]:
+				m["heat"] += 2
+	if type == "end":
+		m["heat"] += 1
+	if type == "withdraw":
+		# Pulling out leaves the downed. With the police already on the way,
+		# they are found.
+		for p in b["players"].filter(func(p): return p["alive"]):
+			_evacuate(p, events)
+		for p in b["players"]:
+			if not p["alive"] and not p["evacuated"] and pol["after_round"] >= 0 and p["id"] != m["protagonist"]:
+				p["taken"] = true
+		m["end"] = "withdraw"
+	if active() and not m["routed"]:
+		var total := 0
+		var down := 0
+		for e in b["enemies"]:
+			total += _weight(e)
+			if not e["alive"] and not e["fled"]:
+				down += _weight(e)
+		var up: Array = b["enemies"].filter(func(e): return e["alive"])
+		if not up.is_empty() and down >= total * ROUT:
+			for e in up:
+				e["alive"] = false
+				e["fled"] = true
+				e["evacuated"] = true
+				events.append({"type": "extract", "id": e["id"]})
+			m["routed"] = true
+			_log("The rest of them break and run.")
+	if active() and pol["after_round"] < 0 and m["heat"] >= pol["at"]:
+		var ours: int = b["players"].filter(func(p): return p["alive"]).size()
+		var theirs: int = b["enemies"].filter(func(e): return e["alive"]).size()
+		var crew_end := 7 if m["goal"] == "getaway" else 0
+		pol["y"] = crew_end if ours >= theirs else 7 - crew_end
+		pol["after_round"] = b["round"]
+		var cells: Array = []
+		for x in [2, 3, 1, 4, 0, 5]:
+			var c := "%d,%d" % [x, pol["y"]]
+			if not NightRules.is_wall(b, c):
+				cells.append(c)
+		pol["cells"] = cells.slice(0, mini(4, 2 + (m["heat"] - pol["at"]) / 3))
+		_log("Sirens. The police come in at the %s end after enemy turn %d." % ["south" if pol["y"] == 0 else "north", b["round"]])
+	if active() and type == "end" and pol["after_round"] >= 0 and not pol["arrived"] and b["round"] > pol["after_round"]:
+		pol["arrived"] = true
+		_log("The police are here. Back off, or help your friends." if not police_outcome("BACK_OFF")["taken"].is_empty()
+			else "The police are here. Nobody is down: clear out.")
+
+
+func _finish() -> void:
+	if not active():
+		return
+	var m: Dictionary = b["mission"]
+	if m["goal"] == "fight" and not b["enemies"].any(func(e): return e["alive"]):
+		b["status"] = "complete"
+		b["result"] = "win"
+		m["end"] = "win"
+		for p in b["players"]:
+			if not p["evacuated"]:
+				p["home"] = true
+				p["was_down"] = not p["alive"]
+		_log("They are gone. The place is yours." if m["routed"] else "None of them is standing. The place is yours.")
+		return
+	if b["players"].any(func(p): return p["alive"]):
+		return
+	b["status"] = "complete"
+	if m["goal"] == "getaway" and b["players"].all(func(p): return p["extracted"]):
+		b["result"] = "win"
+	else:
+		b["result"] = "withdraw" if b["players"].any(func(p): return p["evacuated"]) else "loss"
+	m["end"] = b["result"]
