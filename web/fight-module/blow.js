@@ -16,7 +16,7 @@ const REACH={bat:.98,knife:.86,fists:.80},SWING=.95,LANDS=.44,SHOT=.75,FIRES=.39
 const HELD={body:.13,guard:.07},SHOVED={body:.20,guard:.08},JOLT={body:.65,guard:.4};
 
 export function createStaging(at){
-  let jolt=null,sweeping=null,bursts=[];const trail=[];let ribbon=null;
+  let jolt=null,sweeping=null,fighting=null,bursts=[];const trail=[];let ribbon=null;
   const flat=v=>v.setY(0),facing=d=>Math.atan2(d.x,d.z),near=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
   const swing=t=>t*t*(3-2*t);
 
@@ -47,18 +47,22 @@ export function createStaging(at){
     if(kind==='body')b.play(e.down?'down':'hit',e.down?1.05:.62);
     if(kind!=='miss')burst(where.clone().addScaledVector(d,-.12),kind,(kind!=='body'?.20:a.kind==='gun'?.20:.28)*big,quaternion);
     a.stop(held);b.stop(held);if(!calm&&JOLT[kind])jolt={power:e.down?1:JOLT[kind],t:0};
-    const words=at.callout(where,kind,b,e);await at.tween(held+.01,()=>{});
+    // (Waited for below; if the graphics go before that, nobody is left asking.)
+    const words=Promise.resolve(at.callout(where,kind,b,e));words.catch(()=>{});await at.tween(held+.01,()=>{});
     const shoved=there.clone().addScaledVector(d,push);
     await Promise.all([words,at.tween(.42,t=>b.group.position.lerpVectors(there,shoved,1-(1-t)**3))]);
     if(e.down)await at.tween(.45,()=>{});
     return {there,shoved};
   }
   function settle(a,b,e){a.play('idle');at.stance(a,e.forecast.from);if(!e.down){b.play('idle');at.stance(b,e.forecast.to);}}
-  function faceOff(a,b,d,seconds=.34){const from=b.group.rotation.y,turn=near(from,facing(d.clone().negate()));a.group.rotation.y=facing(d);return b.down?null:at.tween(seconds,t=>{b.group.rotation.y=from+turn*swing(t);});}
+  function faceOff(a,b,d,seconds=.34){
+    const turn=(x,way)=>{const from=x.group.rotation.y,by=near(from,facing(way));return k=>{x.group.rotation.y=from+by*k;};},turns=[turn(a,d)];if(!b.down)turns.push(turn(b,d.clone().negate()));
+    return at.tween(seconds,t=>{for(const f of turns)f(swing(t));});
+  }
 
   async function blow(e){
     const a=at.actor(e.id),b=at.actor(e.target),home=a.group.position.clone(),there=b.group.position.clone(),d=flat(there.clone().sub(home)),gap=d.length(),kind=e.impact;d.normalize();
-    a.covered=b.covered=false;a.play('idle');const step=home.clone().addScaledVector(d,Math.max(0,gap-REACH[a.kind]));
+    fighting=[a.id,b.id];a.covered=b.covered=false;a.play('idle');const step=home.clone().addScaledVector(d,Math.max(0,gap-REACH[a.kind]));
     const token=at.focus.open({kind:'blow',id:e.id,target:e.target,from:step.clone(),to:there.clone(),fall:e.down?d.clone():null});
     try{
       await Promise.all([at.focus.to(1,token,.34),faceOff(a,b,d)]);
@@ -68,7 +72,7 @@ export function createStaging(at){
       const where=there.clone().addScaledVector(d,kind==='miss'?-.04:-.14).setY(b.height*(kind==='body'?.83:kind==='miss'?.94:.79));
       const after=await land(a,b,e,kind,where,d,at.focus.quaternion());
       await Promise.all([at.focus.to(0,token,.34),at.tween(.34,t=>{const k=swing(t);a.group.position.lerpVectors(step,home,k);if(!e.down)b.group.position.lerpVectors(after.shoved,there,k);})]);
-    }finally{sweeping=null;a.group.position.copy(home);if(!e.down)b.group.position.copy(there);at.focus.close(token);}
+    }finally{sweeping=fighting=null;a.group.position.copy(home);if(!e.down)b.group.position.copy(there);at.focus.close(token);}
     settle(a,b,e);
   }
 
@@ -77,11 +81,11 @@ export function createStaging(at){
   // both would make two dots of them.
   async function shot(e){
     const a=at.actor(e.id),b=at.actor(e.target),there=b.group.position.clone(),d=flat(there.clone().sub(a.group.position)).normalize(),kind=e.impact;
-    at.stance(a,e.forecast.from);at.stance(b,e.forecast.to);const hidden=a.covered;
+    fighting=[a.id,b.id];at.stance(a,e.forecast.from);at.stance(b,e.forecast.to);const hidden=a.covered;
     const view=(on,way,fall=null)=>({kind:'solo',id:e.id,target:e.target,subject:on.id,from:on.group.position.clone(),way,line:d,fall,strength:1});
     let token=at.focus.open(view(a,d));
     try{
-      a.play('grip',.3);a.group.rotation.y=facing(d);if(!b.covered)faceOff(a,b,d,.3);
+      a.play('grip',.3);a.group.rotation.y=facing(d);if(!b.covered)faceOff(a,b,d,.3).catch(()=>{});
       await at.tween(.42,t=>{if(hidden)a.peek=Math.max(a.peek,Math.min(1,t*2.2));});
       a.play('shoot',SHOT);await at.tween(SHOT*(FIRES-.12),()=>{});a.at('shoot',FIRES);
       const where=there.clone().addScaledVector(d,-.14).setY((kind==='miss'?.98:.72)*b.height-(b.duck||0));
@@ -91,7 +95,7 @@ export function createStaging(at){
       token=at.focus.open(view(b,d.clone().negate(),e.down?d.clone():null));
       const after=await land(a,b,e,kind,where,d,at.focus.quaternion());
       if(!e.down)await at.tween(.2,t=>b.group.position.lerpVectors(after.shoved,there,swing(t)));
-    }finally{a.peek=0;if(!e.down)b.group.position.copy(there);at.focus.close(token);}
+    }finally{fighting=null;a.peek=0;if(!e.down)b.group.position.copy(there);at.focus.close(token);}
     settle(a,b,e);
   }
 
@@ -103,7 +107,9 @@ export function createStaging(at){
       for(const u of units){const a=at.actor(u.id);if(!a?.real)continue;
         a.dim.value=T.MathUtils.damp(a.dim.value,pair&&!pair.includes(a.id)?1:0,16,dt);a.ring.visible=!pair;
         // Nobody stands with their back to a fight: turn to the nearest rival.
-        if(a.calm||a.mode!=='idle'||a.covered||a.down||pair?.includes(a.id))continue;
+        // The two in the blow keep facing each other: the rules have already
+        // counted whoever falls as fallen, so "nearest standing" is not them.
+        if(a.calm||a.mode!=='idle'||a.covered||a.down||fighting?.includes(a.id))continue;
         let best=null,far=Infinity;for(const v of seen){if(v.side===u.side)continue;const n=at.actor(v.id).group.position.distanceToSquared(a.group.position);if(n<far){far=n;best=at.actor(v.id);}}
         if(best){const now=a.group.rotation.y,to=facing(best.group.position.clone().sub(a.group.position));a.group.rotation.y=now+near(now,to)*(1-Math.exp(-6*dt));}
       }
@@ -119,6 +125,6 @@ export function createStaging(at){
       try{render();}finally{camera.position.copy(eye);}
     },
     /** The fight was replaced or the graphics went: drop whatever is mid-air. */
-    clear(){jolt=sweeping=null;trail.length=0;if(ribbon)ribbon.visible=false;for(const b of bursts)clear(b.g);bursts=[];},
+    clear(){jolt=sweeping=fighting=null;trail.length=0;if(ribbon)ribbon.visible=false;for(const b of bursts)clear(b.g);bursts=[];},
   };
 }

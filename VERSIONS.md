@@ -2,7 +2,7 @@
 
 **Fights with real people in them, on trial** (owner, 2026-12-23: *"Can you overhaul fights with good 3d? … C19 was the latest battle … C19 looks awful"*). The rules, the places and the turn order of Night Shift are untouched. What changed is who you see and how a blow is shown.
 
-**Nothing changes for anybody who does not ask for it.** The ruling of 2 October stands (*"Stand ins should be the only characters used until others are proven to work"*): stand-ins stay the default. `crew-run/?people=new` turns the new people on for that browser, in Act I's fights too; the header says TRIAL, and VIEW → *Back to stand-ins* turns them off.
+**Nothing changes for anybody who does not ask for it.** The ruling of 2 October stands (*"Stand ins should be the only characters used until others are proven to work"*): stand-ins stay the default. `crew-run/?people=new` turns the new people on for that browser, in Act I's fights too; the menu button then says VIEW · TRIAL, and *Back to stand-ins* in it turns them off.
 
 - **Ten bodies** (`art/v3/fight3d/`), built from the `cast3d` masters by `web/tools/build-fight-people.mjs`: metres, feet on the floor, fingers closed round what they hold, no seams of pale ground, 360–930 KB each. The masters are not changed.
   - Who looks like whom follows the **first aptitude**, as in Act I (`people.js`). Nobody shares a body while there is one left, and a crew member keeps theirs whoever they go out with.
@@ -19,9 +19,10 @@
 - **Pace: 1×, 1.5× or 2×** in VIEW, remembered. A tap on the board while a turn plays hurries it. FOCUS OFF turns the close views off.
 - **Sharp where the device can hold it** (`quality.js`): a phone starts low, steps up while it keeps 30 frames a second, steps down when it does not, and remembers. No shadow maps on a phone. Edges are smoothed by the canvas itself.
 - **If one body cannot be loaded, stand-ins play that fight.** Reduced motion: no shake, no held beat, cuts instead of moves.
+- **Reviewed before release, seven faults fixed.** The worst: when a swing felled somebody, the attacker turned to the next person standing and hit the air. `fight-blow.mjs` now plays every weapon, hit and fall and checks who is being faced.
 - **Gates:** `fight-people.mjs` (the switch, the casting, sharpness, 960 poses, the files against their masters and the register, one token a module) and `fight-people-browser.cjs` (off unless asked; a missing body; a round by hand on a phone; graphics lost and back; the park with reduced motion).
 - **Not there yet:** sound, bodies in Finnish winter coats, a face for Aatami, and the Godot side.
-- **Cache:** main v62, startup v37, ui v40, locations v12, portraits v3, park v13, development-look v7, framing v4, render-profile v4, actors, assets and presentation up by one; app v72. The label is v4.105.
+- **Cache:** main v63, startup v38, ui v40, locations v12, portraits v3, park v13, development-look v7, framing v4, render-profile v4, actors, assets and presentation up by one; app v72. The label is v4.105.
 - **Owner played: pending.** The question for the phone: *are these the people?*
 
 ### Port

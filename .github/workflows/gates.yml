@@ -296,6 +296,7 @@ jobs:
           node web/test/fight-module.mjs
           node web/test/fight-module-recovery.mjs
           node web/test/fight-people.mjs
+          node web/test/fight-blow.mjs
           node web/test/bear-path.mjs
           node web/test/bear-path-police.mjs
           node web/test/frame-clock.mjs

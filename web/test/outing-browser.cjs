@@ -9,6 +9,8 @@
 // (the arcade serves Act I from /piritori/ with Night Shift beside it):
 //   OUTING_ROOT=<site tree> OUTING_APP=/piritori/ node web/test/outing-browser.cjs
 //
+// OUTING_PEOPLE=new plays the same fights with the people on trial (v4.105).
+//
 // Fixtures only set the scene (the block, the crew, which doors are on the
 // board). Taking the door, the walk, the choice, the fight and the way home
 // are taps.
@@ -104,6 +106,7 @@ server.listen(0, '127.0.0.1', async () => {
     for (const [view, vp, touch, kind] of scenarios) {
       const name = `${view}/${kind}`;
       const ctx = await browser.newContext({ viewport: vp, hasTouch: touch, isMobile: touch });
+      if (process.env.OUTING_PEOPLE) await ctx.addInitScript(people => localStorage.setItem('piritori-people', people), process.env.OUTING_PEOPLE);
       // Leaving Night Shift destroys its WebGL2 context, and under
       // --use-angle=swiftshader that alone takes 13-38 s (measured v4.78:
       // 38 s for the 1280x800 courtyard, 79 ms on Chromium's default backend).

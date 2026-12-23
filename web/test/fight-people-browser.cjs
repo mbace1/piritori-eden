@@ -16,7 +16,7 @@ const checks={
   async 'stand-ins unless asked'(browser){
     const {p,ctx,errors,bodies}=await open(browser,phone);const x=await m(p);
     assert.equal(x.characterProvider,'development stand-ins');assert.equal(x.looks,undefined);assert.equal(bodies.size,0,'and not one new body is fetched');
-    assert.equal(await p.locator('#fight-pace,#people-old').count(),0);assert.doesNotMatch(await p.locator('header h1').innerText(),/TRIAL/);assert.deepEqual(errors,[]);await ctx.close();
+    assert.equal(await p.locator('#fight-pace,#people-old').count(),0);assert.doesNotMatch(await p.locator('#camera-menu').innerText(),/TRIAL/);assert.deepEqual(errors,[]);await ctx.close();
   },
   async 'a missing body never costs a fight'(browser){
     const {p,ctx,errors,tap}=await open(browser,phone,'?people=new',{fail:'**/fight3d/enforcer.glb'});
@@ -47,18 +47,25 @@ const checks={
     assert.ok(kinds.size===0||[...kinds].every(k=>['blow','solo','action'].includes(k)),`close views only (${[...kinds]})`);
     await p.screenshot({path:`${out}/round.png`});
     // The choice is kept, the page says it is a trial, and one tap goes back.
-    await p.goto(base);await idle(p);assert.equal((await m(p)).characterProvider,'fight bodies');assert.match(await p.locator('header h1').innerText(),/TRIAL/);
+    await p.goto(base);await idle(p);assert.equal((await m(p)).characterProvider,'fight bodies');assert.match(await p.locator('#camera-menu').innerText(),/TRIAL/);
     // (The fight was saved mid-way, so the page comes back to the board.)
     await tap(p.locator('#camera-menu'));await Promise.all([p.waitForNavigation(),tap(p.locator('#people-old'))]);await idle(p);
-    assert.equal((await m(p)).characterProvider,'development stand-ins');assert.doesNotMatch(await p.locator('header h1').innerText(),/TRIAL/);
+    assert.equal((await m(p)).characterProvider,'development stand-ins');assert.doesNotMatch(await p.locator('#camera-menu').innerText(),/TRIAL/);
     assert.deepEqual(errors,[]);await ctx.close();
   },
   async 'graphics lost and back'(browser){
-    const {p,ctx,errors,tap}=await open(browser,{width:1100,height:700},'?people=new');await tap(p.locator('#crew-deploy'));await idle(p);await p.waitForFunction(()=>fightModule.metrics().renderedFrames>2);
-    const before=await p.evaluate(()=>JSON.stringify(fightModule.snapshot()));
-    await p.evaluate(()=>{const g=document.querySelector('#arena canvas').getContext('webgl2');window.lost=g.getExtension('WEBGL_lose_context');lost.loseContext();});
+    const {p,ctx,errors,tap}=await open(browser,{width:1100,height:700},'?people=new');
+    // Whoever is waiting for help is lying down from the first picture on.
+    const lying=async when=>{const [x,down]=await p.evaluate(()=>[fightModule.metrics().heads,fightModule.snapshot().units.filter(u=>!u.alive).map(u=>u.id)]);assert.ok(down.length>0);for(const id of down)assert.ok(x[id]<.6,`${id} is lying down ${when} (${x[id]} m)`);};
+    await lying('behind the brief');await tap(p.locator('#crew-deploy'));await idle(p);await p.waitForFunction(()=>fightModule.metrics().renderedFrames>2);
+    // The worst moment: in the middle of a turn that is being hurried.
+    await p.locator('#end').click();await p.waitForFunction(()=>fightModule.metrics().busy);const area=await p.locator('#arena').boundingBox();await p.mouse.click(area.x+area.width/2,area.y+area.height/2);
+    assert.equal((await m(p)).hurried,true,'a tap hurries the turn');
+    const before=await p.evaluate(()=>{const g=document.querySelector('#arena canvas').getContext('webgl2');window.lost=g.getExtension('WEBGL_lose_context');lost.loseContext();return JSON.stringify(fightModule.snapshot());});
     await p.waitForFunction(()=>fightModule.metrics().graphicsLost);await p.waitForTimeout(300);await p.evaluate(()=>lost.restoreContext());await p.waitForFunction(()=>!fightModule.metrics().graphicsLost,null,{timeout:60000});await idle(p);
-    const x=await m(p);assert.equal(x.characterProvider,'fight bodies');assert.equal(x.finite,true);assert.equal(await p.evaluate(()=>JSON.stringify(fightModule.snapshot())),before,'nobody lost a turn');assert.deepEqual(errors,[]);await ctx.close();
+    let x=await m(p);assert.equal(x.characterProvider,'fight bodies');assert.equal(x.finite,true);assert.equal(await p.evaluate(()=>JSON.stringify(fightModule.snapshot())),before,'nobody lost a turn');await lying('after the repair');
+    await p.locator('#end').click();await p.waitForFunction(()=>fightModule.metrics().busy);x=await m(p);assert.equal(x.hurried,false,'the next turn is not hurried');await idle(p);
+    assert.deepEqual(errors,[]);await ctx.close();
   },
   async 'the park, and still for whoever asked for stillness'(browser){
     const {p,ctx,errors,tap}=await open(browser,phone,'?people=new&arena=park');await p.emulateMedia({reducedMotion:'reduce'});await tap(p.locator('#crew-deploy'));await idle(p);
