@@ -6,9 +6,12 @@
 // Owner, 2026-09-27: Tokon Ramen is on Vaasankatu (answer 16) and Toko can be
 // the first shop (the same day's message), so the counter opens on day one.
 //
-// A BOWL is the purchase: it buys what he heard, which is a RANGE (never a
-// quote) for the best place to sell that you have no range or quote for right
-// now. One bowl a block — he has other customers.
+// A BOWL is the purchase: it buys a BUYER you do not know yet, the best payer
+// first, and what they pay. Until v4.107 he read the price model
+// (`market/model.mjs`), which nobody in the city trades at yet: he could send
+// you to a place with no buyer, and quote a price no one would pay. Now he
+// names one of the slice's own `market_offers`, and the offer is yours from
+// then on. One bowl a block — he has other customers.
 //
 // EARLY WEAPONS (owner, 2026-09-27: "Slo-mo can sell early weapons as well"):
 // the purchasable melee gear, at the street price. The first handgun stays
@@ -16,8 +19,7 @@
 // gate); so do the fence and the rest of the gear.
 //
 // Pure: no DOM, no clock. The browser and bare node share this file.
-import { board, INFO } from './board.js?v=3';
-import { addEquipment, buyOf, isPurchasable, CONDITION } from './state.js?v=16';
+import { addEquipment, buyOf, isPurchasable, offerPrice, CONDITION } from './state.js?v=17';
 
 export const BOWL_EUR = 6;
 export const TOKO_ANCHOR = 'vaasankatu';
@@ -30,28 +32,25 @@ export function bowlBlocker(state) {
   return '';
 }
 
-/** The place Toko would talk about: the best sell price you do not know. */
+/** The buyer Toko would talk about: of those you do not know, the one who
+ *  pays best. An offer of `market_offers`, or null when you know them all. */
 export function tokoTip(state, data) {
-  const { rows } = board(state, data);
-  const unknown = rows.filter(r => !r.here && r.id !== TOKO_ANCHOR
-    && ![INFO.QUOTE, INFO.RANGE].includes(r.shown.level));
-  if (!unknown.length) return null;
-  unknown.sort((a, b) => b.truth.sell - a.truth.sell || a.id.localeCompare(b.id));
-  return unknown[0];
+  return data.content.market_offers
+    .filter(o => o.side === 'sell' && !state.revealedOffers.includes(o.id))
+    .sort((a, b) => offerPrice(b) - offerPrice(a) || a.id.localeCompare(b.id))[0] ?? null;
 }
 
-/** Buy a bowl and hear one range. Returns { ok, anchorId, reason }. */
+/** Buy a bowl and hear of one buyer. Returns { ok, anchorId, reason }. */
 export function buyBowl(state, data) {
   const reason = bowlBlocker(state);
   if (reason) return { ok: false, reason };
   const tip = tokoTip(state, data);
   state.cash = Math.round((state.cash - BOWL_EUR) * 100) / 100;
   state.tokoBowlAt = state.scheduleIndex;
-  state.tokoLine = { at: state.scheduleIndex, anchorId: tip?.id ?? null };
+  state.tokoLine = { at: state.scheduleIndex, anchorId: tip?.anchor_id ?? null };
   if (!tip) return { ok: true, anchorId: null };
-  state.heard = state.heard ?? {};
-  state.heard[tip.id] = state.scheduleIndex;
-  return { ok: true, anchorId: tip.id };
+  state.revealedOffers.push(tip.id);
+  return { ok: true, anchorId: tip.anchor_id };
 }
 
 /** What Toko said over this block's bowl: `bowl` whether there was one, and

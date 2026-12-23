@@ -29,9 +29,8 @@ const mod = (p) => import(pathToFileURL(resolve(repo, 'web/js/v3', p)).href);
 const {
   createState, deterministicRoll, advanceSchedule, currentSchedule, currentEncounter, chooseEncounter,
   choiceStatus, recordFight, fightsToday, forecastEnding,
-  aatamiFights, stepBackIfReady, fighters, requirementStatus,
-  timeSpent, actionsLeft, tradeBlocker, transactOffer, sellLoot, buyEquipment, addEquipment, chapterProgress,
-} = await mod('state.js');
+  aatamiFights, stepBackIfReady, fighters, requirementStatus, applyEffects,
+  timeSpent, actionsLeft, tradeBlocker, transactOffer, sellLoot, buyEquipment, addEquipment, chapterProgress, offerPrice } = await mod('state.js');
 const { previewJourney, commitJourney } = await mod('journey.js');
 const { createBattleState } = await mod('battle.js');
 const { offerDoors, takeDoor, isDoorBlock, escalation } = await mod('doors.js');
@@ -101,17 +100,16 @@ b.selectedAnchor = 'vaasankatu';
 b.seen = { piritori: 0, vaasankatu: 0 };
 ref.board = board(b, data).rows.map(r => ({ id: r.id, level: r.shown.level,
   buy: r.truth.buy, sell: r.truth.sell }));
-ref.tip = tokoTip(b, data).id;
-buyBowl(b, data);
-const row = board(b, data).rows.find(r => r.id === ref.tip);
-ref.heard = { id: row.id, level: row.shown.level, low_buy: row.shown.lowBuy, high_buy: row.shown.highBuy,
-  low_sell: row.shown.lowSell, high_sell: row.shown.highSell, heard: row.heard, visited: row.visited, age: row.age };
-b.scheduleIndex += 1;
-ref.second_tip = buyBowl(b, data).anchorId;
-b.scheduleIndex += 5;
-ref.after_six = board(b, data).rows.find(r => r.id === ref.tip).shown.level;
-b.scheduleIndex += 10;
-ref.after_sixteen = board(b, data).rows.find(r => r.id === ref.tip).shown.level;
+// Every bowl until he has nobody new: who he names, in order, and what they pay.
+ref.tips = [];
+for (;;) {
+  const tip = tokoTip(b, data);
+  const got = buyBowl(b, data);
+  if (got.anchorId !== (tip?.anchor_id ?? null)) throw new Error('the bowl and the tip disagree');
+  if (!tip) break;
+  ref.tips.push({ offer: tip.id, anchor: tip.anchor_id, price: offerPrice(tip) });
+  b.scheduleIndex += 1; b.cash = 100;
+}
 
 // 4. Kello's cut (v4.63): taken on day one and never ended, the whole slice
 // walked block by block the way `advanceAndSettle` walks it — the cut settles
@@ -192,6 +190,33 @@ for (const t of doorsCanon.templates) {
       }
     }
   }
+}
+
+// 6b2. The two choices that are a gamble (v4.107): Toko's wager and the fixer.
+// Godot had neither roll, so both choices did nothing there.
+ref.gambles = [];
+for (const [enc, choice] of [['enc-toko-quiet-voice', 'risk-sabotage'], ['enc-bear-path', 'send-fixer']]) {
+  const effects = content.encounters.find(e => e.id === enc).choices.find(c => c.id === choice).effects;
+  for (let seed = 0; seed < 8; seed += 1) {
+    for (const intel of [0, 1, 4]) {
+      const g = createState(content);
+      g.contentId = contentIdOf(seed); g.intel = intel; g.cash = 500;
+      const r = applyEffects(g, effects, data, `${enc}:${choice}`);
+      ref.gambles.push({ content_id: g.contentId, encounter: enc, choice, intel, cash: g.cash, intel_after: g.intel,
+        toko: g.relationships.toko ?? 0, heat: g.pressure.vaasankatu ?? 0, battle: r.startBattle ?? '',
+        bear_path: g.missionStatus['mission-bear-path'] ?? '' });
+    }
+  }
+}
+
+// 6b3. A night's bill (v4.107): interest, wages, and what cannot be paid.
+// Each row is one night turned with that roster and that cash.
+ref.night_bill = [];
+for (const [cash, hired, oneJob] of [[160, 0, 0], [160, 1, 0], [160, 3, 0], [20, 3, 0], [0, 2, 0], [160, 2, 1]]) {
+  const n = createState(content);
+  n.scheduleIndex = 1; n.cash = cash; n.recruited = crew3.slice(0, hired); n.temporaryCrew = crew3.slice(0, oneJob);
+  advanceSchedule(n, data);
+  ref.night_bill.push({ cash, crew: crew3.slice(0, hired), one_job: crew3.slice(0, oneJob), cash_after: n.cash, debt_after: n.debt });
 }
 
 // 6c. Who takes the board (answers 24 and 26, COMBAT.md §9.9.1): Aatami fights
@@ -325,7 +350,7 @@ if (process.argv.includes('--check')) {
     console.error('WEB REFERENCE DRIFT: the web has changed. Run node tools/web-reference.mjs and make the Godot suites pass again.');
     process.exit(1);
   }
-  console.log(`WEB REFERENCE: ${ref.road.length} journeys, ${ref.board.length} board rows, tip ${ref.tip}, ${ref.cut.length} nights of the cut, ${ref.chapter_plan.length} turn rows, ${ref.doors.length} door boards, ${ref.escalation.length} escalation rolls, ${ref.chapter_walk.length} blocks walked, ${ref.standing_doors.length} standing boards, ${ref.standing_nights.length} runs of nights, ${ref.time.length} steps of time.`);
+  console.log(`WEB REFERENCE: ${ref.road.length} journeys, ${ref.board.length} board rows, ${ref.tips.length} tips, ${ref.gambles.length} gambles, ${ref.night_bill.length} nights' bills, ${ref.cut.length} nights of the cut, ${ref.chapter_plan.length} turn rows, ${ref.doors.length} door boards, ${ref.escalation.length} escalation rolls, ${ref.chapter_walk.length} blocks walked, ${ref.standing_doors.length} standing boards, ${ref.standing_nights.length} runs of nights, ${ref.time.length} steps of time.`);
 } else {
   await mkdir(dirname(out), { recursive: true });
   await writeFile(out, text);

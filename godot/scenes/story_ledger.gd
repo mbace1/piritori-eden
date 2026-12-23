@@ -140,11 +140,12 @@ func _mission_card(b: Dictionary, st: String) -> Control:
 	col.add_child(row)
 
 	var dl: Dictionary = b.get("deadline", {})
-	var meta := tr("story.family_%s" % String(b["family"]).replace("-", "_")) + "  ·  " + tr("story.by_day") % [
-		int(dl.get("day", 0)),
-		tr("ui.block.night") if String(dl.get("block", "")) == "night" else tr("ui.block.day")]
+	var meta := tr("story.family_%s" % String(b["family"]).replace("-", "_"))
 	if String(b["battle_id"]) != "":
-		meta += "  ·  " + (tr("story.fight_avoidable") if bool(b["avoidable"]) else tr("story.fight_forced"))
+		meta += "  ·  " + tr("story.on_day") % [
+			int(dl.get("day", 0)),
+			tr("ui.block.night") if String(dl.get("block", "")) == "night" else tr("ui.block.day")]
+		meta += "  ·  " + tr("story.fight_avoidable")
 	col.add_child(_label(meta, 13, PiritoriPalette.TEXT_DIM))
 
 	if not open:
@@ -159,13 +160,13 @@ func _mission_card(b: Dictionary, st: String) -> Control:
 		var line := "%d. %s  %s" % [n, String(s.get("verb", "")),
 			String(place.get("label", s.get("anchor", "")))]
 		col.add_child(_label(line, 14, PiritoriPalette.TEXT))
-		var alts: Array = s.get("alternatives", [])
-		if not alts.is_empty():
-			col.add_child(_label("     " + tr("story.or_alt") % String(alts[0]), 13, PiritoriPalette.TEXT_DIM))
 		n += 1
-	for stake in [["story.stake_clean", "success", PiritoriPalette.CASH_UP],
+	# What a fight pays, for the missions that can become one, while they are
+	# open: that is the only way these are ever paid (web `renderMissions`).
+	var stakes := [["story.stake_clean", "success", PiritoriPalette.CASH_UP],
 			["story.stake_partly", "partial", PiritoriPalette.INTEL_MUSTARD],
-			["story.stake_lost", "failure", PiritoriPalette.CASH_DOWN]]:
+			["story.stake_lost", "failure", PiritoriPalette.CASH_DOWN]]
+	for stake in (stakes if String(b["battle_id"]) != "" and st == "open" else []):
 		var l := _label("%s  %s" % [tr(stake[0]), PiritoriStory.effect_words(b.get(stake[1], []))], 13, stake[2])
 		col.add_child(l)
 	if String(b["plants"]) != "":

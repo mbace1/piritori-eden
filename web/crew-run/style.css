@@ -81,5 +81,6 @@ body.police-asking #mission-actions [data-police]{white-space:normal;line-height
 /* v4.96, the UI diet (design/UI_DIET.md step 2): an Act I outing (body.outing)
    keeps the job, the odds, the way out and the police. No title, no date, no
    fighter card, no action costs, and the rivals' plans are on the board. */
+body:not(.outing) .outing-help,.outing .general-help{display:none}
 .outing header h1,.outing header small,.outing #crew-night,.outing #selected-unit .unit-portrait,.outing #selected-unit h2,.outing .enemy-plan{display:none}
 .threat-badge{display:block;margin-top:2px;padding:1px 5px;border-radius:3px;background:#b8483a;color:#fff4ee;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.02em;white-space:nowrap}

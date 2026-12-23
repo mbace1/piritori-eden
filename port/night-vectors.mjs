@@ -33,12 +33,12 @@ globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) 
 globalThis.location = { search: '' };
 
 const content = read('content/era1-slice-v1.json'), places = read('content/places-v1.json'), doors = read('content/doors-v1.json');
-const { createState, fighters } = await import('../web/js/v3/state.js?v=16');
+const { createState, fighters } = await import('../web/js/v3/state.js?v=17');
 const { stageFight, doorFightStage } = await import('../web/js/v3/places.js?v=1');
-const O = await import('../web/js/v3/outing.js?v=8');
-const R = await import('../web/crew-run/run.js?v=28');
+const O = await import('../web/js/v3/outing.js?v=9');
+const R = await import('../web/crew-run/run.js?v=29');
 const T = await import('../web/fight-module/tactics.js?v=11');
-const { projectPerson } = await import('../web/crew-run/campaign-adapter.js?v=18');
+const { projectPerson } = await import('../web/crew-run/campaign-adapter.js?v=19');
 const { nameFrom } = await import('../people/roster.mjs?v=1');
 
 export const fnv = text => { let h = 2166136261 >>> 0; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619) >>> 0; return h.toString(16).padStart(8, '0'); };

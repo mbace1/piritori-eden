@@ -171,7 +171,7 @@ server.listen(0, '127.0.0.1', async () => {
       await page.locator('[data-action="next-step"][data-step="enter"]').click();
       await page.locator('[data-action="choose"][data-choice="sell-two"]').click();
       s = await S(page);
-      ok(`${name}: alone, it goes bad without a fight and costs the door`, !s.battle && /nobody was standing/.test(await page.locator('.outcome-card').innerText()));
+      ok(`${name}: alone, it goes bad without a fight and costs the door`, !s.battle && /too few of you/.test(await page.locator('.outcome-card').innerText()));
       ok(`${name}: no overflow`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       const e = errors();
       ok(`${name}: no errors`, e.length === 0, e.join(' | '));

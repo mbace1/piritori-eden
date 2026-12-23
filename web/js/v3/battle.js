@@ -7,7 +7,7 @@ import {
 import { weaponsFrom, itemsFrom, UNARMED, ROW_FRONT } from './equipment.js?v=2';
 import {
   perkValue, skillsOf, hasAptitude,
-} from './state.js?v=16';
+} from './state.js?v=17';
 
 const ROLE_PARTS = {
   runner: ['torso-runner-v03', 'legs-runner-v03'],
@@ -162,12 +162,8 @@ export function battleEntryForecast(definition) {
   const ct = definition.casualty_table || {};
   const tel = String(ct.telegraph || '').trim();
   if (tel) parts.push(tel);
-  const death = String(ct.death || '').trim();
-  if (death && death !== 'not-eligible-in-this-battle') {
-    parts.push(`Death risk: ${death}`);
-  } else if (death === 'not-eligible-in-this-battle') {
-    parts.push('Death not eligible in this fight.');
-  }
+  // Nobody dies in this build, whatever `casualty_table.death` allows (TODO.md 28).
+  parts.push('Nobody dies in this fight.');
   return parts.join(' ');
 }
 

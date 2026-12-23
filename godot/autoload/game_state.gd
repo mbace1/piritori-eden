@@ -384,9 +384,6 @@ var road: Dictionary = {}
 var seen: Dictionary = {}
 ## anchor -> your own net footprint there (+ sold, − bought): saturation.
 var footprint: Dictionary = {}
-## anchor -> the block Toko TOLD you about it (web v4.61). A range at best,
-## ageing like anything seen, and never a visit.
-var heard: Dictionary = {}
 ## The block of the last bowl at Toko's (one a block), or -1.
 var toko_bowl_at: int = -1
 
@@ -471,7 +468,6 @@ func new_campaign(with_seed: int = 0) -> void:
 	road = {}
 	seen = {}
 	footprint = {}
-	heard = {}
 	toko_bowl_at = -1
 	cut = {}
 	cut_paid_block = -1
@@ -746,6 +742,9 @@ var chapter_cleared: bool = false
 
 ## How the last operation went. "clean", "messy" or "lost".
 var last_ending_outcome: String = ""
+## What it cost: the name of whoever was lost, or the id of the piece of gear
+## left behind; "" when there was nothing to lose (web `lastEndingCost`).
+var last_ending_cost: String = ""
 
 ## How many hands it takes for a container to move quietly.
 const OPERATION_IDEAL_CREW := 3
@@ -784,12 +783,14 @@ func _resolve_operation(ending: Dictionary) -> String:
 	if score >= 0.5:
 		# Something had to be left behind.
 		if not equipment.is_empty():
+			last_ending_cost = String(equipment[equipment.size() - 1].get("id", ""))
 			equipment.remove_at(equipment.size() - 1)
 		return "messy"
 	# Somebody did not come back. Costs a person, which is the only currency
 	# that still means anything at a chapter boundary.
 	for id in roster:
 		if not is_named(String(id)):
+			last_ending_cost = String(ContentRegistry.crew_member(String(id)).get("name", id))
 			arrest(String(id))
 			break
 	return "lost"
@@ -815,6 +816,7 @@ func attempt_chapter_ending() -> String:
 
 	cash_eur -= stake
 	chapter_cleared = true
+	last_ending_cost = ""
 	last_ending_outcome = _resolve_operation(ending)
 	# A chapter you finished is a thing the city remembers, and §9.8 makes
 	# memories the seam every later system reads.
@@ -877,12 +879,11 @@ func advance_block() -> void:
 	# What the night owes is settled once the night is over (web
 	# `advanceAndSettle`), before anything reads the new block.
 	if ended == "night":
+		_apply_nightly_settlement()
 		_settle_cut()
 		_settle_standing()
 
 	if not is_slice_complete():
-		if current_block() == "night":
-			_apply_nightly_settlement()
 		_reveal_scheduled_block(day, current_block())
 		block_advanced.emit(day, current_block())
 	else:
@@ -941,11 +942,20 @@ func open_critical_wounds() -> int:
 	return n
 
 
+## The night's bill (web `settleNight`): the debt grows, then everybody on the
+## roster is paid, except whoever was hired for one job and paid for it then.
+## What cannot be paid goes on the debt. Until v4.107 this build charged no
+## wages at all while the crew screen quoted them.
 func _apply_nightly_settlement() -> void:
 	var settlement: Dictionary = ContentRegistry.campaign().get("settlement", {})
-	var interest := int(settlement.get("nightly_interest_eur", 0))
-	if interest != 0:
-		debt_eur += interest
+	debt_eur += int(settlement.get("nightly_interest_eur", 0))
+	var wages := 0
+	for id in roster:
+		if not for_one_job(String(id)):
+			wages += int(ContentRegistry.crew_member(String(id)).get("wage_eur", 0))
+	var paid := mini(maxi(cash_eur, 0), wages)
+	cash_eur -= paid
+	debt_eur += wages - paid
 
 
 ## Reveal the encounter the slice schedules for this block, and its site.
@@ -1214,6 +1224,9 @@ func meets_all(reqs: Array) -> bool:
 ## refused, never hidden).
 func requirement_status(req: String) -> Dictionary:
 	var s := req.strip_edges()
+	if s.begins_with("no-flag:"):
+		var nid := s.substr(8)
+		return {"ok": not has_flag(nid), "req": s, "kind": "no-flag", "id": nid}
 	if s.begins_with("flag:"):
 		var fid := s.substr(5)
 		return {"ok": has_flag(fid), "req": s, "kind": "flag", "id": fid}
@@ -1254,14 +1267,15 @@ func has_flag(id: String) -> bool:
 
 
 ## Who goes out with Aatami: the roster, three at most (web `deployedCrew`).
-## Arrested and retired crew are already off the roster; temporary crew are
-## lent for one job and are not deployed on the road.
+## Arrested, missing and retired crew are already off the roster. Whoever was
+## hired for one job is on it until that job, a fight, is done, and goes first:
+## the next fight is what they were hired for.
 func deployed_crew() -> PackedStringArray:
 	var out := PackedStringArray()
-	for id in roster:
-		if out.size() >= 3:
-			break
-		out.append(String(id))
+	for lent in [true, false]:
+		for id in roster:
+			if out.size() < 3 and for_one_job(String(id)) == lent:
+				out.append(String(id))
 	return out
 
 
@@ -1419,12 +1433,20 @@ func apply_effect(effect: String) -> void:
 				# Authored grants may repeat: a second pipe is a second pipe.
 				add_equipment(eq)
 		"recruit":
-			if parts.size() >= 2 and not roster.has(parts[1]):
-				roster.append(parts[1])
+			if parts.size() >= 2:
+				_forget_job(parts[1])
+				if not roster.has(parts[1]):
+					roster.append(parts[1])
 				revealed[parts[1]] = true
 		"recruit-temporary":
-			if parts.size() >= 2 and not temporary_crew.has(parts[1]):
-				temporary_crew.append(parts[1])
+			# On the roster like anyone else until the one job is done (web
+			# v4.107 `finishJobs`): this used to write only `temporary_crew`,
+			# which no fight reads, so the person said yes and never came.
+			if parts.size() >= 2:
+				if not roster.has(parts[1]):
+					roster.append(parts[1])
+					if not temporary_crew.has(parts[1]):
+						temporary_crew.append(parts[1])
 				revealed[parts[1]] = true
 		"complete", "partial", "fail":
 			if parts.size() >= 2:
@@ -1443,6 +1465,9 @@ func apply_effect(effect: String) -> void:
 				if amount > 0:
 					markka_mk -= amount
 					cash_eur += int(floor(float(amount) / MARKKA_PER_EURO))
+		"obligations":
+			# Everything owed is settled at once (web `obligations:settled`).
+			obligations = {}
 		"obligation":
 			if parts.size() >= 3:
 				obligations[parts[1]] = int(obligations.get(parts[1], 0)) + _delta(parts, 2)
@@ -1483,9 +1508,17 @@ func apply_effect(effect: String) -> void:
 				flags["pending-battle"] = parts[1]
 				battle_requested.emit(parts[1], head == "start-negotiation")
 		"battle-on-failure":
-			# Armed, not fired: the mission's failure path asks for it.
+			# The fixer talks first (web): 35% to settle it, 15% more for each
+			# intel held, 80% at most. If it does not take, it is the fight.
+			# This only wrote a flag nothing read until v4.107.
 			if parts.size() >= 2:
-				flags["battle-on-failure:" + parts[1]] = true
+				var chance := clampf(0.35 + float(intel) * 0.15, 0.35, 0.8)
+				if deterministic_roll(_choice_label + ":fixer") < chance:
+					mission_state["mission-bear-path"] = "complete"
+					cash_eur += 70
+					last_roll = "fixer_won"
+				else:
+					apply_effect("start-battle:" + parts[1])
 		"battle":
 			if parts.size() >= 2:
 				flags["battle-" + parts[1]] = true
@@ -1496,7 +1529,18 @@ func apply_effect(effect: String) -> void:
 				mods["opponent_nerve"] = int(mods.get("opponent_nerve", 0)) + _delta(parts, 1)
 				battle_modifiers[pending] = mods
 		"resolve":
-			if parts.size() >= 2:
+			if parts.size() >= 2 and parts[1] == "sabotage-wager-45":
+				# Toko's wager, rolled as the web rolls it. Neither side of it
+				# had ever happened here before v4.107.
+				if deterministic_roll(_choice_label + ":sabotage") < 0.45:
+					flags["toko-sabotage-succeeded"] = true
+					intel += 1
+					last_roll = "wager_won"
+				else:
+					relationships["toko"] = int(relationships.get("toko", 0)) - 1
+					local_pressure["vaasankatu"] = _step_pressure(String(local_pressure.get("vaasankatu", "low")), 1)
+					last_roll = "wager_lost"
+			elif parts.size() >= 2:
 				flags["resolved:" + parts[1]] = true
 		"label":
 			# News applies a lasting label to a thing — "markka-dead-money".
@@ -1583,6 +1627,8 @@ func resolve_encounter(encounter_id: String, choice_id: String) -> bool:
 		# Cleared before the effects: a fight the choice itself starts is
 		# asked for inside them, and must not read the last choice's deal.
 		last_escalation = {}
+		last_roll = ""
+		_choice_label = "%s:%s" % [encounter_id, choice_id]
 		apply_effects(choice.get("effects", []))
 		resolved_encounters[encounter_id] = choice_id
 		_escalate(enc, choice)
@@ -1597,6 +1643,11 @@ func resolve_encounter(encounter_id: String, choice_id: String) -> bool:
 ## asks after the choice and before its block turns — and remembered for the
 ## screen in `last_escalation` (presentation only, never saved).
 var last_escalation: Dictionary = {}
+## How a choice that was a gamble came out ("wager_won", "wager_lost",
+## "fixer_won"), for the screen after it; and the label the web rolls it under.
+## Presentation only, never saved.
+var last_roll: String = ""
+var _choice_label: String = ""
 
 func _escalate(enc: Dictionary, choice: Dictionary) -> void:
 	if not enc.has("door"):
@@ -1780,11 +1831,14 @@ func can_fence_here() -> bool:
 ## Loot converts DOWN into money. Deliberately one-way and deliberately poor:
 ## selling a thing you can only get by taking it should feel like a waste, which
 ## is what stops the asymmetry collapsing into "everything is money eventually".
-func sell_loot(equipment_id: String) -> int:
-	# Sells the BEST one you have, because that is what somebody selling would
-	# do, and it leaves the worn one to keep using or to lose.
+func sell_loot(equipment_id: String, index: int = -1) -> int:
+	# The rail lists every piece with its own price, so its button sells the
+	# piece it names. Asked for only by kind, it sells the BEST one you have,
+	# because that is what somebody selling would do.
 	var i := -1
-	for k in equipment.size():
+	if index >= 0 and index < equipment.size() and String(equipment[index].get("id", "")) == equipment_id:
+		i = index
+	for k in (0 if i >= 0 else equipment.size()):
 		if String(equipment[k].get("id", "")) != equipment_id:
 			continue
 		if i < 0 or int(equipment[k].get("cond", 0)) < int(equipment[i].get("cond", 0)):
@@ -1907,9 +1961,33 @@ func age_crew(deployed: PackedStringArray) -> PackedStringArray:
 		if fights_of(cid) >= CAREER_FIGHTS:
 			retire(cid)
 			left.append(cid)
+	_finish_jobs(deployed)
 	if not left.is_empty():
 		state_changed.emit()
 	return left
+
+
+## Hired for one job (`recruit-temporary:`), and on the roster for it.
+func for_one_job(crew_id: String) -> bool:
+	return temporary_crew.has(crew_id) and roster.has(crew_id)
+
+
+func _forget_job(crew_id: String) -> void:
+	var i := temporary_crew.find(crew_id)
+	if i >= 0:
+		temporary_crew.remove_at(i)
+
+
+## The one job is a fight: whoever was hired for it leaves when it is over (web
+## `finishJobs`). Someone taken or left behind is off the roster already, so
+## their job ends with the next fight they come out of.
+func _finish_jobs(deployed: PackedStringArray) -> void:
+	for id in deployed:
+		if not for_one_job(String(id)):
+			continue
+		_forget_job(String(id))
+		roster.remove_at(roster.find(String(id)))
+		state_changed.emit()
 
 
 ## Everyone the police took (COMBAT.md §9.5.3).
@@ -2055,6 +2133,17 @@ func visible_offers() -> Array:
 	return out
 
 
+## What an offer really pays or costs (web `offerPrice`): the exact price, or
+## the middle of the band it was told in. Three of the four buyers are told as
+## a band, and until web v4.107 the port read only the exact price, so they
+## said €0 and paid €0.
+func offer_price(offer: Dictionary) -> int:
+	var q: Dictionary = offer.get("quote", {})
+	if q.has("eur"):
+		return int(q["eur"])
+	return int(floor((float(q.get("min_eur", 0)) + float(q.get("max_eur", 0))) / 2.0 + 0.5))
+
+
 ## You trade where you stand (MARKET.md §5/§8): the ledger records, it does
 ## not reach across the city.
 func at_offer(offer: Dictionary) -> bool:
@@ -2068,7 +2157,7 @@ func can_sell(offer: Dictionary) -> bool:
 
 
 func can_buy(offer: Dictionary) -> bool:
-	var price := int(offer.get("quote", {}).get("eur", 0))
+	var price := offer_price(offer)
 	var pid: String = offer.get("product_id", "")
 	return offer.get("side", "") == "buy" \
 		and cash_eur >= price \
@@ -2092,7 +2181,7 @@ func execute_offer(offer_id: String) -> bool:
 	var offer: Dictionary = ContentRegistry.offer(offer_id)
 	if offer.is_empty():
 		return false
-	var price := int(offer.get("quote", {}).get("eur", 0))
+	var price := offer_price(offer)
 	var pid: String = offer.get("product_id", "")
 
 	if offer.get("side", "") == "sell":
@@ -2107,6 +2196,8 @@ func execute_offer(offer_id: String) -> bool:
 			return false
 		stock[pid] = int(stock.get(pid, 0)) + 1
 		cash_eur -= price
+		if pid == "piri":
+			flags["first-purchase-made"] = true
 
 	_charge_trade(String(offer.get("anchor_id", "")))
 	if not market_history.has(offer.get("anchor_id", "")):
@@ -2190,6 +2281,7 @@ func to_dict() -> Dictionary:
 		"chapter": chapter,
 		"chapter_cleared": chapter_cleared,
 		"last_ending_outcome": last_ending_outcome,
+		"last_ending_cost": last_ending_cost,
 		"chapter_goal": int(chapter_goal),
 		"chapter_threshold": chapter_threshold,
 		"chapter_earned": chapter_earned,
@@ -2234,7 +2326,6 @@ func to_dict() -> Dictionary:
 		"road": road,
 		"seen": seen,
 		"footprint": footprint,
-		"heard": heard,
 		"tokoBowlAt": toko_bowl_at,
 		"cut": cut,
 		# Act I v4.65, under the web save's own keys.
@@ -2290,6 +2381,11 @@ func from_dict(d: Dictionary) -> bool:
 	retired_crew = PackedStringArray(d.get("retired_crew", []))
 	trained_crew = PackedStringArray(d.get("trained_crew", []))
 	temporary_crew = PackedStringArray(d.get("temporary_crew", []))
+	# Hired for one job before web v4.107: named here, never on the roster.
+	for id in temporary_crew:
+		if not roster.has(id) and not PackedStringArray(d.get("arrested_crew", [])).has(id) \
+				and not PackedStringArray(d.get("missing_crew", [])).has(id) and not retired_crew.has(id):
+			roster.append(id)
 	equipment.clear()
 	for e in d.get("equipment", []):
 		equipment.append({"id": String((e as Dictionary).get("id", "")),
@@ -2302,12 +2398,16 @@ func from_dict(d: Dictionary) -> bool:
 	battle_modifiers = (d.get("battle_modifiers", {}) as Dictionary).duplicate(true)
 	ending_id = String(d.get("ending_id", ""))
 	crew_deaths = int(d.get("crew_deaths", 0))
-	# A save from before v4.58 simply has none of these: nothing heard, no
-	# journeys counted, and the road starts fresh.
+	# A save from before v4.58 simply has none of these: no journeys counted,
+	# and the road starts fresh.
 	road = PiritoriRoad.normalised(d.get("road", {}))
 	seen = _int_values(d.get("seen", {}))
 	footprint = _int_values(d.get("footprint", {}))
-	heard = _int_values(d.get("heard", {}))
+	# Before web v4.107 a bowl at Toko's named a place (`heard`), with a buyer
+	# or without one. Whoever paid for it is owed the buyer.
+	for o in ContentRegistry.all_offers():
+		if String(o.get("side", "")) == "sell" and (d.get("heard", {}) as Dictionary).has(String(o.get("anchor_id", ""))):
+			revealed[String(o["id"])] = true
 	toko_bowl_at = int(d.get("tokoBowlAt", -1))
 	cut = {}
 	if typeof(d.get("cut", null)) == TYPE_DICTIONARY:
@@ -2340,6 +2440,7 @@ func from_dict(d: Dictionary) -> bool:
 	crew_perk_points = d.get("crew_perk_points", {})
 	upgrades = d.get("upgrades", PackedStringArray())
 	last_ending_outcome = String(d.get("last_ending_outcome", ""))
+	last_ending_cost = String(d.get("last_ending_cost", ""))
 	chapter_cleared = bool(d.get("chapter_cleared", false))
 	chapter = int(d.get("chapter", 1))
 	if chapter == 1:

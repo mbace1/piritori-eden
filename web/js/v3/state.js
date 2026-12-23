@@ -133,6 +133,10 @@ export function createState(content) {
 export function restoreState(raw, content) {
   if (!raw || raw.version !== STATE_VERSION || raw.contentId !== content.id) return createState(content);
   const fresh = createState(content);
+  // Before v4.107 a bowl at Toko's named a place (`heard`), with a buyer or
+  // without one. Whoever paid for it is owed the buyer.
+  const told = content.market_offers
+    .filter(o => o.side === 'sell' && Number.isInteger(raw.heard?.[o.anchor_id])).map(o => o.id);
   return settleCrew({
     ...fresh,
     ...raw,
@@ -140,6 +144,7 @@ export function restoreState(raw, content) {
     // never valid under the owner's Chapter 1 rule; keep all other memories.
     flags: (raw.flags ?? fresh.flags).filter(flag => (raw.chapter ?? 1) !== 1 || flag !== 'memory:aatami-stepped-back'),
     battle: restoreBattle(raw.battle),
+    revealedOffers: [...new Set([...(raw.revealedOffers ?? fresh.revealedOffers), ...told])],
     stock: { ...fresh.stock, ...(raw.stock ?? {}) },
     relationships: { ...fresh.relationships, ...(raw.relationships ?? {}) },
     pressure: { ...fresh.pressure, ...(raw.pressure ?? {}) },
@@ -259,7 +264,9 @@ export function stepBackIfReady(state, content) {
   return aatami.step_back_beat;
 }
 
-/** Who takes the board: Aatami first while he still fights, then the crew. */
+/** Who takes the board: Aatami first while he still fights, then whoever was
+ *  hired for one job, since the next fight is what they were hired for, then
+ *  the crew. */
 export function fighters(state, data) {
   const crew = deployedCrew(state, data);
   const aatami = data.content?.protagonist;
@@ -269,7 +276,8 @@ export function fighters(state, data) {
 export function deployedCrew(state, data) {
   const available = state.recruited.filter(id => state.crewStatus[id]?.status !== 'missing');
   const chosen = state.deployed.filter(id => available.includes(id));
-  const merged = [...chosen, ...available.filter(id => !chosen.includes(id))];
+  const merged = [...chosen, ...available.filter(id => !chosen.includes(id))]
+    .sort((a, b) => forOneJob(state, b) - forOneJob(state, a));
   return merged.slice(0, 3).map(id => crewRecord(state, data, id)).filter(Boolean);
 }
 
@@ -314,6 +322,27 @@ function retireCrew(state, data, id) {
   addLog(state, `${crewRecord(state, data, id)?.name ?? id} has done enough fights. They retire, alive.`);
 }
 
+/** Hired for one job (`recruit-temporary:`), and on the roster for it. */
+export function forOneJob(state, id) {
+  return Boolean(state.temporaryCrew?.includes(id) && state.recruited?.includes(id));
+}
+
+/** The one job is a fight: whoever was hired for it leaves when it is over.
+ *  Someone left behind, taken or critical is still owed a way home first, so
+ *  their job ends with the next fight they come out of. */
+export function finishJobs(state, data, deployedIds) {
+  const left = [];
+  for (const id of deployedIds) {
+    if (!forOneJob(state, id) || !['available', 'wounded'].includes(crewState(state, id))) continue;
+    state.temporaryCrew = state.temporaryCrew.filter(x => x !== id);
+    state.recruited = state.recruited.filter(x => x !== id);
+    state.deployed = state.deployed.filter(x => x !== id);
+    addLog(state, `${crewRecord(state, data, id)?.name ?? id} did the one job, and is gone from the roster.`);
+    left.push(id);
+  }
+  return left;
+}
+
 /** Everyone who was deployed comes out one fight older — called once when a
  *  battle settles (`age_crew()`), never per round. Returns the ids who
  *  reached the ceiling and left this call: RETIRED, not dead.
@@ -337,6 +366,7 @@ export function ageCrew(state, data, deployedIds) {
     if (levelOf(state, id) > beforeLevel) grantLevel(state, id);
     if (fightsOf(state, id) >= CAREER_FIGHTS && moveCrew(state, data, id, 'retire').ok) left.push(id);
   }
+  finishJobs(state, data, deployedIds);
   return left;
 }
 
@@ -620,8 +650,11 @@ export function canFenceHere(state) {
 /** Sells the BEST one you have — what somebody selling would do, leaving
  *  the worn one to keep using or lose. Deliberately one-way and
  *  deliberately poor: loot only ever converts down into money. */
-export function sellLoot(state, data, equipmentId) {
-  let best = -1;
+export function sellLoot(state, data, equipmentId, index = -1) {
+  // The ledger lists every piece with its own price, so its button sells the
+  // piece it names (v4.107: the worn one's button used to sell the good one).
+  let best = state.equipment[index]?.id === equipmentId ? index : -1;
+  if (best < 0)
   for (let i = 0; i < state.equipment.length; i++) {
     if (state.equipment[i].id !== equipmentId) continue;
     if (best < 0 || state.equipment[i].cond < state.equipment[best].cond) best = i;
@@ -850,6 +883,10 @@ export function battleCrew(state, data, { injured = [], taken = [], maim = false
 /** A save written before v4.101 can hold the states the machine no longer
  *  makes; this puts each back on a row of `CREW` as it loads. */
 export function settleCrew(state) {
+  // Hired for one job before v4.107: named here, never put on the roster.
+  for (const id of state.temporaryCrew ?? []) {
+    if (!state.arrestedCrew?.includes(id) && !state.retiredCrew?.includes(id)) addUnique(state.recruited, id);
+  }
   for (const [id, s] of Object.entries(state.crewStatus ?? {})) {
     const arrested = state.arrestedCrew?.includes(id);
     if (arrested) { s.critical = false; s.status = 'missing'; }
@@ -888,14 +925,25 @@ function resolveOperation(state, data, ending) {
   if (score >= 0.5) {
     // Something had to be left behind — the LAST thing in the stash, not
     // the worst; `equipment.remove_at(equipment.size() - 1)` in Godot.
-    if (state.equipment.length) state.equipment.pop();
+    const left = state.equipment.pop();
+    if (left) state.lastEndingCost = data.equipment?.get?.(left.id)?.label ?? left.id.replaceAll('-', ' ');
     return 'messy';
   }
   // Somebody did not come back. Costs a person — the only currency that
   // still means anything at a chapter boundary.
   const target = state.recruited.find(id => !isNamed(state, data, id));
-  if (target) arrestCrew(state, data, target);
+  if (target) {
+    state.lastEndingCost = crewRecord(state, data, target)?.name ?? target;
+    arrestCrew(state, data, target);
+  }
   return 'lost';
+}
+
+/** A mission that was fought is over: a win completes it, pulling out leaves it
+ *  part done, a loss fails it. Its card said OPEN for good until v4.107. */
+export function settleMission(state, missionId, result) {
+  if (!missionId) return;
+  state.missionStatus[missionId] = result === 'win' ? 'complete' : ['withdraw', 'partial'].includes(result) ? 'partial' : 'fail';
 }
 
 /** Run the ending, and turn the chapter over. An OPERATION rather than a
@@ -912,6 +960,7 @@ export function attemptChapterEnding(state, data) {
 
   state.cash -= stake;
   state.chapterCleared = true;
+  state.lastEndingCost = '';
   state.lastEndingOutcome = resolveOperation(state, data, ending);
   // A chapter you finished is a thing the city remembers (§9.8: memories
   // are the seam every later system reads) — the same `memory:` convention
@@ -1010,6 +1059,10 @@ export function requirementStatus(requirement, state, data) {
   if (match) {
     const value = state.obligations[relKey(match[1])] ?? 0;
     return numeric(`obligation:${match[1]}`, value);
+  }
+  if (requirement.startsWith('no-flag:')) {
+    const id = requirement.slice(8);
+    return { ok: !state.flags.includes(id), reason: `not after ${id.replaceAll('-', ' ')}` };
   }
   if (requirement.startsWith('flag:')) {
     const id = requirement.slice(5);
@@ -1136,7 +1189,12 @@ export function applyEffects(state, effects, data, label = 'choice') {
     if (effect.startsWith('recruit:') || effect.startsWith('recruit-temporary:')) {
       const temporary = effect.startsWith('recruit-temporary:');
       const id = effect.slice(temporary ? 18 : 8);
-      addUnique(temporary ? state.temporaryCrew : state.recruited, id);
+      // Help for one job is on the roster like anyone else until the job is
+      // done (`finishJobs`). Until v4.107 this wrote only `temporaryCrew`,
+      // which no fight reads: the person said yes and never came.
+      if (!state.recruited.includes(id) && temporary) addUnique(state.temporaryCrew, id);
+      if (!temporary) state.temporaryCrew = state.temporaryCrew.filter(x => x !== id);
+      addUnique(state.recruited, id);
       addUnique(state.deployed, id);
       message(`${data.crew.get(id)?.name ?? id} joins the working roster${temporary ? ' for one job' : ''}.`);
       continue;
@@ -1175,7 +1233,7 @@ export function applyEffects(state, effects, data, label = 'choice') {
       if (deterministicRoll(state, `${label}:sabotage`) < 0.45) {
         addUnique(state.flags, 'toko-sabotage-succeeded');
         adjustNumber(state, 'intel', 1);
-        message('The wager lands. One competing route goes quiet for a night.');
+        message('The wager lands. Aatami learns something worth knowing.');
       } else {
         state.relationships.toko = (state.relationships.toko ?? 0) - 1;
         state.pressure.vaasankatu = clamp((state.pressure.vaasankatu ?? 0) + 1, 0, 3);
@@ -1212,6 +1270,7 @@ export function applyEffects(state, effects, data, label = 'choice') {
       }
       continue;
     }
+    if (effect === 'obligations:settled') { state.obligations = {}; continue; }
     if (effect === 'battle:avoided') { addUnique(state.flags, 'battle-karhupuisto-avoided'); continue; }
     if (effect.startsWith('opponent-nerve:')) {
       state.battleOpeningNerve = Number(effect.split(':')[1]);
@@ -1242,6 +1301,7 @@ function settleNight(state, content, day) {
   const settlement = content.campaign.settlement;
   state.debt += settlement.nightly_interest_eur;
   const wages = state.recruited.reduce((sum, id) => {
+    if (forOneJob(state, id)) return sum;   // paid once, when they said yes
     const member = content.crew.find(item => item.id === id) ?? state.hiredCrew[id];
     return sum + (member?.wage_eur ?? 0);
   }, 0);
@@ -1250,12 +1310,14 @@ function settleNight(state, content, day) {
   if (paid < wages) {
     state.debt += wages - paid;
     addUnique(state.flags, `wages-short-day-${day}`);
-    addLog(state, `Night ${day}: €${wages - paid} in unpaid wages becomes a visible obligation.`);
+    addLog(state, `Night ${day}: €${wages - paid} in unpaid wages goes on the debt.`);
   } else if (wages) {
     addLog(state, `Night ${day}: €${wages} settles the crew wages.`);
   }
-  const due = settlement.required_payments.find(item => item.day === day);
-  if (due) addLog(state, `A debt demand of €${due.amount_eur} is now due; it does not end the game invisibly.`);
+  // `required_payments` says a payment is due on days 4 and 7, and nobody comes
+  // for either (TODO.md item 11). Until somebody does, the game says what the
+  // debt really does.
+  addLog(state, `Night ${day}: the debt grows by €${settlement.nightly_interest_eur}, to €${state.debt}.`);
 }
 
 export function advanceSchedule(state, data) {
@@ -1288,6 +1350,7 @@ export function transactOffer(state, offer, side = offer.side) {
     chargeTrade(state, offer.anchor_id);
     state.cash -= price;
     state.stock.piri = (state.stock.piri ?? 0) + 1;
+    addUnique(state.flags, 'first-purchase-made');
     addLog(state, `Ledger: bought one abstract pack at ${offer.anchor_id} for €${price}.`);
     return { ok: true, message: `One pack added for €${price}.` };
   }

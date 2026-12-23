@@ -1487,9 +1487,14 @@ func _ask_police() -> void:
 
 func _ask_leave() -> void:
 	var down: Array = fight.b["players"].filter(func(p): return not p["alive"] and not p["evacuated"])
-	var lines: Array = [tr("night.leave_cost")]
-	if not down.is_empty():
-		lines.append([tr("night.leave_behind") % ", ".join(down.map(func(p): return p["name"])), DANGER])
+	var lines: Array = [(tr("night.leave_cost") + " " + pullout_cost(String(outing.get("kind", "")))).strip_edges()]
+	# Aatami is never left behind: he is carried out, hurt (`NightOuting.changes`).
+	var hero := String(fight.b["mission"]["protagonist"])
+	var behind: Array = down.filter(func(p): return p["id"] != hero)
+	if not behind.is_empty():
+		lines.append([tr("night.leave_behind") % ", ".join(behind.map(func(p): return p["name"])), DANGER])
+	for p in down.filter(func(v): return v["id"] == hero):
+		lines.append([tr("night.carried_out") % p["name"], DANGER])
 	_ask(tr("night.leave_title"), lines, [[tr("night.stay"), _close_ask],
 		[tr("night.leave"), func():
 			_close_ask()
@@ -1564,6 +1569,15 @@ func _ask_result() -> void:
 	_ask(headline(fight), lines, [[tr("night.done"), func():
 		_close_ask()
 		battle_finished.emit(fight)]])
+
+
+## What pulling out does to the job (web `pulloutCost`): a door's is lost, a
+## mission pays its half, and a fight on the road never was one.
+static func pullout_cost(kind: String) -> String:
+	match kind:
+		"door": return TranslationServer.translate(&"night.cost_door")
+		"mission": return TranslationServer.translate(&"night.cost_mission")
+	return ""
 
 
 ## How it ended, in one line. The city says the same afterwards.

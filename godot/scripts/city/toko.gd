@@ -8,10 +8,11 @@ extends RefCounted
 ## purchases." Owner, 2026-09-27: Tokon Ramen is on Vaasankatu (answer 16) and
 ## Toko can be the first shop, so the counter is open from day one.
 ##
-## A BOWL is the purchase: €6, one a block, and it buys what he heard — a RANGE
-## (never a quote) for the best place to sell that you have no range or quote
-## for right now. Saved as `heard[anchor] = block` and `tokoBowlAt`; it never
-## marks the place seen.
+## A BOWL is the purchase: €6, one a block, and it buys a BUYER you do not know
+## yet, the best payer first, and what they pay (web v4.107). He used to read
+## the price model, which nobody trades at, so he could name a place with no
+## buyer. Saved as the offer, revealed, and `tokoBowlAt`; it never marks the
+## place seen.
 ##
 ## EARLY WEAPONS (owner: "Slo-mo can sell early weapons as well"): purchasable
 ## weapon gear that is not a firearm, at the street price. The first handgun,
@@ -32,28 +33,26 @@ static func bowl_blocker() -> String:
 	return ""
 
 
-## The place he would talk about: the best sell price you do not know.
+## The buyer he would talk about: of those you do not know, the best payer.
+## One of the slice's `market_offers`, or {} when you know them all.
 static func tip() -> Dictionary:
+	var known := GameState.visible_offers().map(func(o): return String(o["id"]))
 	var unknown: Array = []
-	for r in PiritoriBoard.rows():
-		var lv := String(r["shown"]["level"])
-		if bool(r["here"]) or String(r["id"]) == ANCHOR:
-			continue
-		if lv == PiritoriMarket.INFO_QUOTE or lv == PiritoriMarket.INFO_RANGE:
-			continue
-		unknown.append(r)
+	for o in ContentRegistry.all_offers():
+		if String(o.get("side", "")) == "sell" and not known.has(String(o["id"])):
+			unknown.append(o)
 	if unknown.is_empty():
 		return {}
 	unknown.sort_custom(func(a, b):
-		var sa := float(a["truth"]["sell"])
-		var sb := float(b["truth"]["sell"])
-		if sa != sb:
-			return sa > sb
+		var pa := GameState.offer_price(a)
+		var pb := GameState.offer_price(b)
+		if pa != pb:
+			return pa > pb
 		return String(a["id"]) < String(b["id"]))
 	return unknown[0]
 
 
-## Buy a bowl and hear one range. {ok, anchor_id, reason}
+## Buy a bowl and hear of one buyer. {ok, anchor_id, reason}
 static func buy_bowl() -> Dictionary:
 	var reason := bowl_blocker()
 	if reason != "":
@@ -63,8 +62,8 @@ static func buy_bowl() -> Dictionary:
 	GameState.toko_bowl_at = GameState.block_index
 	var told := ""
 	if not t.is_empty():
-		told = String(t["id"])
-		GameState.heard[told] = GameState.block_index
+		told = String(t["anchor_id"])
+		GameState.revealed[String(t["id"])] = true
 	GameState.decision_recorded.emit("toko-bowl", ANCHOR, told)
 	GameState.state_changed.emit()
 	return {"ok": true, "anchor_id": told, "reason": ""}

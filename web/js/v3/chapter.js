@@ -71,6 +71,9 @@ export function turnChapter(state, content) {
   if (r.exit_fund === 'reset') state.exitFund = 0;
   if (r.mission_unlocks === 'reset') state.revealedMissions = [];
   // Help hired for one job does not follow you into the next chapter.
+  const lent = new Set(state.temporaryCrew ?? []);
+  state.recruited = state.recruited.filter(id => !lent.has(id));
+  state.deployed = state.deployed.filter(id => !lent.has(id));
   state.temporaryCrew = [];
 
   const from = state.chapter;

@@ -831,7 +831,7 @@
       },
       "withdrawal": {
         "available_from_round": 1,
-        "known_cost": "lose the handover; protect the crew"
+        "known_cost": "half the money, and the crew goes home"
       },
       "casualty_table": {
         "zero_condition": [
@@ -926,7 +926,7 @@
       },
       "withdrawal": {
         "available_from_round": 1,
-        "known_cost": "leave the receipts; critical wounds remain treatable before settlement"
+        "known_cost": "half the money, Jaska trusts you a little less, and the crew goes home"
       },
       "casualty_table": {
         "zero_condition": [
@@ -1148,7 +1148,7 @@
           "requirements": [
             "cash>=45"
           ],
-          "forecast": "Gain stock and the €68 Siltasaari demand lead; become a known customer.",
+          "forecast": "One pack, and a buyer at Siltasaari tonight who pays €68.",
           "effects": [
             "cash:-45",
             "stock:piri:+1",
@@ -1173,7 +1173,7 @@
           "id": "walk",
           "label": "Walk away",
           "requirements": [],
-          "forecast": "Preserve cash. The offer returns at night with a colder reception.",
+          "forecast": "Keep your cash. The seller is here any day, at the same price.",
           "effects": [
             "flag:first-purchase-deferred",
             "relationship:piritori_independents:-1"
@@ -1204,7 +1204,7 @@
           "id": "ask-envelope",
           "label": "Ask before taking the envelope",
           "requirements": [],
-          "forecast": "Gain dead money and preserve trust.",
+          "forecast": "300 mk in old money, and Jaska trusts you a little more.",
           "effects": [
             "markka:+300",
             "relationship:jaska:+1",
@@ -1215,7 +1215,7 @@
           "id": "take-envelope",
           "label": "Call it family money",
           "requirements": [],
-          "forecast": "Gain dead money; Jaska remembers the wording.",
+          "forecast": "300 mk in old money, and Jaska trusts you a little less.",
           "effects": [
             "markka:+300",
             "relationship:jaska:-1",
@@ -1226,7 +1226,7 @@
           "id": "leave-it",
           "label": "Leave the old money under the map",
           "requirements": [],
-          "forecast": "Lose a bank opportunity; deepen trust.",
+          "forecast": "No money. Jaska trusts you more.",
           "effects": [
             "relationship:jaska:+2",
             "flag:markka-left-with-jaska"
@@ -1246,6 +1246,7 @@
         "buyer-leena"
       ],
       "source_status": "fiction",
+      "scene_asset_id": "scene-bank-counter-v01",
       "opening": "The buyer waits outside the legitimate queue, annoyed that Aatami arrived before she invented a reason to be there.",
       "inspectables": [
         "bank queue",
@@ -1259,7 +1260,7 @@
           "requirements": [
             "stock:piri>=1"
           ],
-          "forecast": "Gain €68 and price history; the route becomes visible.",
+          "forecast": "€68, and the buyer is in your paper book from now on.",
           "effects": [
             "cash:+68",
             "stock:piri:-1",
@@ -1273,22 +1274,26 @@
           "requirements": [
             "stock:piri>=1"
           ],
-          "forecast": "Gain €55 and the first runner lead.",
+          "forecast": "€55, the buyer in your paper book, and one thing worth knowing: a runner works the tram stop.",
           "effects": [
             "cash:+55",
             "stock:piri:-1",
             "reveal:enc-runner-at-tram-stop",
-            "flag:first-sale-introduction"
+            "flag:first-sale-introduction",
+            "complete:mission-paper-bag",
+            "reveal:offer-siltasaari-sell",
+            "intel:+1"
           ]
         },
         {
           "id": "abort",
           "label": "Keep walking with the queue",
           "requirements": [],
-          "forecast": "Preserve stock; lose the current quote.",
+          "forecast": "Keep the pack. The buyer does not go in your paper book.",
           "effects": [
             "pressure:siltasaari:-1",
-            "flag:first-sale-deferred"
+            "flag:first-sale-deferred",
+            "fail:mission-paper-bag"
           ]
         }
       ]
@@ -1303,7 +1308,8 @@
         "crew-slot-runner"
       ],
       "source_status": "fiction",
-      "opening": "The runner has already read the timetable, and read Aatami. She asks which one of them is more reliable.",
+      "scene_asset_id": "scene-harju-pitch-v01",
+      "opening": "The runner has already read the timetable, and read Aatami, and asks which one of them is more reliable.",
       "inspectables": [
         "creased paper timetable",
         "repair tape on messenger bag",
@@ -1316,7 +1322,7 @@
           "requirements": [
             "cash>=18"
           ],
-          "forecast": "Recruit her with a clear wage and a promise she will remember.",
+          "forecast": "€18 every night. The runner joins the crew.",
           "effects": [
             "recruit:crew-slot-runner",
             "flag:promise-no-waiting"
@@ -1328,8 +1334,9 @@
           "requirements": [
             "cash>=10"
           ],
-          "forecast": "She joins for one job; loyalty starts low.",
+          "forecast": "€10, once. The runner comes to your next fight, then is gone.",
           "effects": [
+            "cash:-10",
             "recruit-temporary:crew-slot-runner",
             "relationship:mira:-1"
           ]
@@ -1340,7 +1347,7 @@
           "requirements": [
             "cash>=8"
           ],
-          "forecast": "Gain intel without recruiting.",
+          "forecast": "One thing worth knowing. Nobody joins.",
           "effects": [
             "cash:-8",
             "intel:+1",
@@ -1361,6 +1368,7 @@
       "source_status": "mixed",
       "documented_fact": "Markka ceased to be legal tender after February 2002 and the fixed conversion rate is 5.94573 markka per euro.",
       "fiction": "This particular staffed counter provides the slice's exchange service.",
+      "scene_asset_id": "scene-bank-counter-v01",
       "opening": "A paper clock marks the queue. The teller explains that nostalgia has no exchange-rate bonus.",
       "inspectables": [
         "number ticket",
@@ -1374,7 +1382,7 @@
           "requirements": [
             "markka>0"
           ],
-          "forecast": "Receive the fixed euro equivalent; the block and visible visit are the cost.",
+          "forecast": "All of it becomes euros at the fixed rate: 100 mk is €16.81.",
           "effects": [
             "convert-markka:all",
             "flag:bank-visit-visible"
@@ -1386,7 +1394,7 @@
           "requirements": [
             "markka>=120"
           ],
-          "forecast": "Keep some dead money for a later family choice.",
+          "forecast": "€20.18. The rest stays old money: this is the only time the counter is open to you.",
           "effects": [
             "convert-markka:120",
             "flag:bank-visit-visible"
@@ -1396,7 +1404,7 @@
           "id": "leave-queue",
           "label": "Leave before your number",
           "requirements": [],
-          "forecast": "Keep the old cash and preserve the block's legitimacy cover only in memory.",
+          "forecast": "Keep the old money. The counter is not open to you again.",
           "effects": [
             "flag:bank-visit-aborted"
           ]
@@ -1427,12 +1435,13 @@
           "requirements": [
             "cash>=120"
           ],
-          "forecast": "Confirm a safe description and unlock the Harju range.",
+          "forecast": "You learn which van is empty, and a buyer at Harju.",
           "effects": [
             "cash:-120",
             "intel:+2",
             "flag:toko-van-pattern",
-            "reveal:offer-harju-sell"
+            "reveal:offer-harju-sell",
+            "complete:mission-three-vans"
           ]
         },
         {
@@ -1442,31 +1451,34 @@
             "cash>=300",
             "relationship:toko>=1"
           ],
-          "forecast": "45% success is visible. Failure costs trust and may close a route.",
+          "forecast": "45%: you learn something worth knowing. Otherwise Toko trusts you less and Vaasankatu gets hotter. The €300 is gone either way.",
           "effects": [
             "cash:-300",
             "resolve:sabotage-wager-45",
-            "flag:toko-sabotage-wagered"
+            "flag:toko-sabotage-wagered",
+            "fail:mission-three-vans"
           ]
         },
         {
           "id": "eat-and-listen",
           "label": "Eat, listen, owe a favour",
           "requirements": [],
-          "forecast": "Gain a direction rather than a quote; Toko records the favour.",
+          "forecast": "One thing worth knowing, and a favour owed to Toko.",
           "effects": [
             "intel:+1",
             "obligation:toko:+1",
-            "flag:van-pattern-incomplete"
+            "flag:van-pattern-incomplete",
+            "partial:mission-three-vans"
           ]
         },
         {
           "id": "leave",
           "label": "Leave",
           "requirements": [],
-          "forecast": "Keep cash; the uncertain mission remains available.",
+          "forecast": "Keep your cash. You do not learn which van is empty.",
           "effects": [
-            "flag:toko-info-declined"
+            "flag:toko-info-declined",
+            "fail:mission-three-vans"
           ]
         }
       ]
@@ -1496,7 +1508,7 @@
           "requirements": [
             "cash>=24"
           ],
-          "forecast": "Recruit a watcher and reveal intent more clearly in the coming mission.",
+          "forecast": "€24 every night. The watcher joins the crew, and knows a buyer in the park.",
           "effects": [
             "recruit:crew-slot-watcher",
             "reveal:offer-karhupuisto-sell"
@@ -1508,7 +1520,7 @@
           "requirements": [
             "cash>=10"
           ],
-          "forecast": "Gain one-use intent clarity without a wage.",
+          "forecast": "One thing worth knowing. Nobody joins.",
           "effects": [
             "cash:-10",
             "intel:+1",
@@ -1519,7 +1531,7 @@
           "id": "ignore-pattern",
           "label": "Watch the dog instead",
           "requirements": [],
-          "forecast": "Lower immediate pressure; enter the mission with poorer information.",
+          "forecast": "Free, and you learn nothing. Any heat in the park drops by one.",
           "effects": [
             "pressure:karhupuisto:-1",
             "flag:park-pattern-missed"
@@ -1551,7 +1563,7 @@
           "requirements": [
             "cash>=28"
           ],
-          "forecast": "Recruit muscle; owe the family no extra favour.",
+          "forecast": "€28 every night. The muscle joins the crew, and the McCormicks like you a little more.",
           "effects": [
             "recruit:crew-slot-muscle",
             "relationship:mccormick_family:+1"
@@ -1563,7 +1575,7 @@
           "requirements": [
             "cash>=35"
           ],
-          "forecast": "Unlock two-handed close pressure.",
+          "forecast": "A baseball bat for your gear.",
           "effects": [
             "cash:-35",
             "equipment:+baseball-bat"
@@ -1573,7 +1585,7 @@
           "id": "accept-favour",
           "label": "Take gear against a future favour",
           "requirements": [],
-          "forecast": "Gain a bat and pipe; the family chooses a later obligation.",
+          "forecast": "A bat and a pipe for your gear, and a favour owed to the McCormicks.",
           "effects": [
             "equipment:+baseball-bat",
             "equipment:+pipe",
@@ -1584,7 +1596,7 @@
           "id": "leave-public",
           "label": "Keep the relationship in the public room",
           "requirements": [],
-          "forecast": "No equipment; lower faction entanglement.",
+          "forecast": "Nothing gained, nothing owed.",
           "effects": [
             "relationship:mccormick_family:0",
             "flag:mccormick-distance"
@@ -1617,7 +1629,7 @@
           "requirements": [
             "flag:toko-van-pattern"
           ],
-          "forecast": "Avoid battle and complete a controlled handover. The McCormicks learn they were sold air.",
+          "forecast": "No fight and no money. The McCormicks learn they were sold air, and Toko trusts you a little more.",
           "effects": [
             "complete:mission-bear-path",
             "battle:avoided",
@@ -1631,7 +1643,7 @@
           "requirements": [
             "crew-role:fixer"
           ],
-          "forecast": "A readable negotiation check; failure starts the 2v2 with neutral formation.",
+          "forecast": "35% to settle it with €70 and no fight, 15% more for each intel you hold, 80% at most. Otherwise it is the 2v2.",
           "effects": [
             "resolve:fixer-negotiation",
             "battle-on-failure:battle-karhupuisto-2v2"
@@ -1650,11 +1662,11 @@
         },
         {
           "id": "withdraw",
-          "label": "Leave with the package",
+          "label": "Walk away from it",
           "requirements": [],
-          "forecast": "Fail safely; lose the contact for one day.",
+          "forecast": "No fight and no money.",
           "effects": [
-            "partial:mission-bear-path",
+            "fail:mission-bear-path",
             "service:park-contact:closed-one-day"
           ]
         }
@@ -1685,7 +1697,7 @@
             "cash>=180",
             "flag:first-purchase-made"
           ],
-          "forecast": "Unlock armed loadouts and raise Piritori pressure. It is not required to finish the slice.",
+          "forecast": "A handgun for your gear, and Piritori gets much hotter. You do not need one to finish the chapter.",
           "effects": [
             "cash:-180",
             "equipment:+first-handgun",
@@ -1699,7 +1711,7 @@
           "requirements": [
             "obligation:mccormick_family>=1"
           ],
-          "forecast": "Gain the weapon; transfer the obligation into family leverage.",
+          "forecast": "The handgun, and you owe the McCormicks one more favour.",
           "effects": [
             "equipment:+first-handgun",
             "flag:battle-capable",
@@ -1710,7 +1722,7 @@
           "id": "refuse",
           "label": "Refuse the weapon",
           "requirements": [],
-          "forecast": "Keep the money. Battle-capable means crew and preparation, not mandatory gun ownership.",
+          "forecast": "Keep the money. Jaska thinks a little better of you.",
           "effects": [
             "flag:first-firearm-refused",
             "relationship:jaska:+1"
@@ -1730,6 +1742,7 @@
         "lunch-crowd"
       ],
       "source_status": "fiction",
+      "scene_asset_id": "scene-jade-lantern-front-v01",
       "opening": "Mei Lan serves the lunch queue before acknowledging Aatami. The restaurant is a workplace first and a faction door only if she opens it.",
       "inspectables": [
         "ordinary lunch rush",
@@ -1743,7 +1756,7 @@
           "requirements": [
             "intel>=2"
           ],
-          "forecast": "Reveal the courtyard recovery mission without accusing the staff.",
+          "forecast": "You learn about the courtyard, and a buyer at Hakaniemi. The Jade Lantern likes you a little more.",
           "effects": [
             "reveal:mission-courtyard-receipts",
             "relationship:jade_lantern_network:+1",
@@ -1757,7 +1770,7 @@
           "requirements": [
             "cash>=12"
           ],
-          "forecast": "Spend €12; gain a rumour and preserve the relationship.",
+          "forecast": "€12, and one thing worth knowing.",
           "effects": [
             "cash:-12",
             "intel:+1",
@@ -1768,7 +1781,7 @@
           "id": "push-door",
           "label": "Push for the back room",
           "requirements": [],
-          "forecast": "Open the mission faster; begin with faction distrust.",
+          "forecast": "You learn about the courtyard. The Jade Lantern likes you less, and Hakaniemi gets hotter.",
           "effects": [
             "reveal:mission-courtyard-receipts",
             "relationship:jade_lantern_network:-2",
@@ -1780,7 +1793,7 @@
           "id": "leave",
           "label": "Leave with the lunch crowd",
           "requirements": [],
-          "forecast": "Keep the teaser unresolved; the courtyard signal arrives by SMS.",
+          "forecast": "You ask nothing and learn nothing. The courtyard is tonight all the same.",
           "effects": [
             "flag:jade-front-respected"
           ]
@@ -1800,6 +1813,7 @@
       ],
       "source_status": "fiction",
       "mission_id": "mission-courtyard-receipts",
+      "scene_asset_id": "scene-courtyard-prototype-v05",
       "opening": "The envelope of receipts, in Kello's handwriting, lies inside the porttikongi. Warm windows turn off one by one as both teams decide who will make the courtyard remember them.",
       "inspectables": [
         "porttikongi withdrawal lane",
@@ -1811,9 +1825,10 @@
           "id": "trade-favour",
           "label": "Trade the Jade introduction",
           "requirements": [
-            "relationship:jade_lantern_network>=1"
+            "relationship:jade_lantern_network>=1",
+            "fighters>=3"
           ],
-          "forecast": "Start negotiation before the 3v3; a partial account is possible.",
+          "forecast": "You talk first, and it still becomes the 3v3.",
           "effects": [
             "start-negotiation:battle-courtyard-3v3",
             "opponent-nerve:-1"
@@ -1834,7 +1849,7 @@
           "id": "leave-receipts",
           "label": "Leave the receipts",
           "requirements": [],
-          "forecast": "Fail the recovery without combat; protect Jaska's home and reduce pressure.",
+          "forecast": "No fight and no receipts. Jaska thinks a little better of you, and any heat at Torkkelinmäki drops by one.",
           "effects": [
             "fail:mission-courtyard-receipts",
             "relationship:jaska:+1",
@@ -1854,6 +1869,7 @@
         "optional-surviving-crew"
       ],
       "source_status": "fiction",
+      "scene_asset_id": "scene-bank-counter-v01",
       "opening": "A brochure shows a clean Pasila flat with no routes drawn on it. The ledger beside it refuses the same fantasy.",
       "inspectables": [
         "exit-fund total",
@@ -1868,7 +1884,7 @@
           "requirements": [
             "cash>=150"
           ],
-          "forecast": "Reduce immediate threat; Pasila remains farther away in cash.",
+          "forecast": "€150 off the debt. It keeps growing €5 a night.",
           "effects": [
             "cash:-150",
             "debt:-150",
@@ -1881,7 +1897,7 @@
           "requirements": [
             "cash>=120"
           ],
-          "forecast": "Move €120 toward Pasila; debt pressure persists.",
+          "forecast": "€120 into the exit fund for Pasila. The debt keeps growing €5 a night.",
           "effects": [
             "cash:-120",
             "exit-fund:+120",
@@ -1895,7 +1911,7 @@
             "crew-critical>=1",
             "cash>=80"
           ],
-          "forecast": "Prevent a known death risk; accept a weaker financial ending.",
+          "forecast": "€80. One badly hurt person is out of danger, though still hurt.",
           "effects": [
             "cash:-80",
             "resolve-critical-wound:one",
@@ -1936,7 +1952,7 @@
           "id": "call-it-eden",
           "label": "Call the move Eden",
           "requirements": [],
-          "forecast": "Close the slice with Aatami defending the plan.",
+          "forecast": "Aatami defends the plan.",
           "effects": [
             "forecast-ending:best-match",
             "memory:aatami-called-it-eden"
@@ -1948,7 +1964,7 @@
           "requirements": [
             "flag:honest-ending-open"
           ],
-          "forecast": "Close with a harder family truth; no morality score is awarded.",
+          "forecast": "Aatami says it plainly. Jaska thinks a little better of him.",
           "effects": [
             "forecast-ending:best-match",
             "relationship:jaska:+1",
@@ -1961,7 +1977,7 @@
           "requirements": [
             "relationship:jaska>=0"
           ],
-          "forecast": "Carry the Kallio network into the future literally and mechanically.",
+          "forecast": "The map goes with Aatami.",
           "effects": [
             "forecast-ending:best-match",
             "flag:network-inherited-as-map"
@@ -1971,7 +1987,7 @@
           "id": "leave-map",
           "label": "Leave the map unfinished",
           "requirements": [],
-          "forecast": "Pasila remains a possibility rather than a victory screen.",
+          "forecast": "The map stays with Jaska.",
           "effects": [
             "forecast-ending:best-match",
             "flag:map-left-with-jaska"
@@ -2002,9 +2018,10 @@
           "id": "ask-kello",
           "label": "Ask Kello what one more Thursday costs",
           "requirements": [
-            "flag:thursday-cut"
+            "flag:thursday-cut",
+            "no-flag:kello-sold"
           ],
-          "forecast": "He names the man who buys car 41 next week, and it is not a family.",
+          "forecast": "Whoever buys car 41 next week is not one of the families. One thing worth knowing.",
           "effects": [
             "intel:+1",
             "flag:heard-never-arrives",
@@ -2084,7 +2101,7 @@
           "requirements": [
             "relationship:mccormick_family>=1"
           ],
-          "forecast": "€30 now, and a favour owed that they will collect in chapter 2.",
+          "forecast": "€30 now, and a favour owed to the McCormicks. They bring nobody to the quay.",
           "effects": [
             "cash:+30",
             "obligation:mccormick_family:+1",
@@ -2097,7 +2114,7 @@
           "requirements": [
             "relationship:jade_lantern_network>=1"
           ],
-          "forecast": "A place to keep what you do not sell, and a favour owed to the Jade Lantern.",
+          "forecast": "One thing worth knowing, and a favour owed to the Jade Lantern. You still carry no more than before.",
           "effects": [
             "intel:+1",
             "obligation:jade_lantern_network:+1",
@@ -2110,10 +2127,11 @@
           "requirements": [
             "cash>=60"
           ],
-          "forecast": "€60, and you owe nobody going into the shipment.",
+          "forecast": "€60, and every favour you owe is settled.",
           "effects": [
             "cash:-60",
-            "flag:owes-nobody"
+            "flag:owes-nobody",
+            "obligations:settled"
           ]
         },
         {
@@ -2153,7 +2171,7 @@
             "chapter-goal-met",
             "cash>=400"
           ],
-          "forecast": "The chapter's operation. It goes clean, messy or lost depending on the crew and the heat.",
+          "forecast": "The €400 is spent either way. With nobody in the crew it is lost. Three make a clean run an even chance, four make it almost sure. Anyone in jail makes it worse.",
           "effects": [
             "chapter-ending:attempt"
           ]
@@ -2448,15 +2466,15 @@
               {
                 "kind": "encounter",
                 "id": "enc-courtyard-last-call",
-                "teaser": "Pressure reaches the courtyard near his home.",
-                "recollection": "What happened outside his home belongs to the family story.",
+                "teaser": "Trouble in a courtyard at Torkkelinmäki.",
+                "recollection": "The courtyard is behind you.",
                 "presence": "offscreen"
               },
               {
                 "kind": "encounter",
                 "id": "enc-jaska-last-light",
                 "teaser": "Return to Scene Club as the week closes.",
-                "recollection": "You and Jaska have named what this week cost."
+                "recollection": "You and Jaska talked about Pasila and the map."
               }
             ]
           },
@@ -3262,7 +3280,7 @@
         {
           "id": "count-the-vans",
           "label": "Count the vans, as Toko does",
-          "forecast": "Remember which van stayed shut. No information or money reward.",
+          "forecast": "You remember which van stayed shut, and miss where the tram's load goes. You can do this visit once.",
           "requirements": [],
           "effects": [
             "memory:counted-the-vans"

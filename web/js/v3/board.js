@@ -7,9 +7,11 @@
  * shown it. This is the adapter that puts it on a screen.
  *
  * It is ADDITIVE. The authored `market_offers` in the slice keep working
- * exactly as they did — they are the leads somebody gives you. The board is the
- * thing you read to decide whether the lead is worth the trip, which is the
- * distinction `MARKET.md` §4 draws between a quote and a rumour.
+ * exactly as they did: they are the only prices Aatami buys and sells at.
+ * The board is the STREET's going rate, and since v4.107 the screen says so,
+ * because nobody trades with you at it. (Making prices move, so that the two
+ * become one, is TODO.md's "prices that move".) What Toko tells you over a
+ * bowl is one of those offers now, so it is in the paper book, not here.
  *
  * ── The one rule it exists to enforce ─────────────────────────────────────
  *
@@ -24,7 +26,7 @@
  * `market/model.mjs` beside it; `web/test/v3-contract.mjs` asserts the import
  * so nobody discovers that by shipping a blank panel.
  */
-import { offer, present, decay, exposure, INFO, GOODS } from '../../../market/model.mjs?v=1';
+import { offer, present, decay, INFO, GOODS } from '../../../market/model.mjs?v=1';
 
 export { INFO, GOODS };
 
@@ -61,26 +63,11 @@ export function board(state, data, good = 'piri') {
 
     // A place you have never been is NONE, not a stale rumour: `decay` floors
     // at RUMOUR only for somewhere you have actually stood (§5's `visited`).
-    let level = visited ? decay(INFO.QUOTE, age, { visited: true }) : INFO.NONE;
-    let shown = level === INFO.NONE
+    const level = visited ? decay(INFO.QUOTE, age, { visited: true }) : INFO.NONE;
+    const shown = level === INFO.NONE
       ? { level }
       : present(truth, INFO.QUOTE, age, state.contentId ?? 'piritori', anchor.id, good,
         { visited: true });
-
-    // HEARD, not seen (v4.61): a range Toko told you over a bowl (GDD §7.3–7.4,
-    // "Toko Slomo unlocks price ranges and information purchases"). It is a
-    // RANGE at best and ages like any other observation; it never makes a
-    // place count as visited, and it only shows when it beats what you saw.
-    const heardAt = state.heard?.[anchor.id];
-    const heard = Number.isInteger(heardAt);
-    const heardAge = heard ? Math.max(0, now - heardAt) : Infinity;
-    const heardLevel = heard ? decay(INFO.RANGE, heardAge, { visited }) : INFO.NONE;
-    const rank = [INFO.QUOTE, INFO.RANGE, INFO.RUMOUR, INFO.NONE];
-    const fromToko = heard && rank.indexOf(heardLevel) < rank.indexOf(level);
-    if (fromToko) {
-      level = heardLevel;
-      shown = present(truth, INFO.RANGE, heardAge, state.contentId ?? 'piritori', anchor.id, good, { visited });
-    }
 
     rows.push({
       id: anchor.id,
@@ -88,8 +75,7 @@ export function board(state, data, good = 'piri') {
       roles: anchor.roles ?? [],
       here: state.selectedAnchor === anchor.id,
       visited,
-      heard: fromToko,
-      age: fromToko ? heardAge : visited ? age : null,
+      age: visited ? age : null,
       shown,
       truth,
     });
@@ -105,27 +91,8 @@ export function board(state, data, good = 'piri') {
 function rapportAt(state, anchor) {
   const rels = state.relationships ?? {};
   if (anchor.id === 'vaasankatu') return Math.max(0, rels.toko ?? 0) / 3;
-  if (anchor.id === 'torkkelinmaki') return Math.max(0, rels.jaska ?? 0) / 3;
+  if (anchor.id === 'makelansilta') return Math.max(0, rels.jaska ?? 0) / 3;
   return 0;
-}
-
-/**
- * What standing here right now looks like to everybody else.
- *
- * The same `exposure()` the mission triggers read (`MISSIONS.md` §4.1), so the
- * ledger and a mission step cannot disagree about whether you are conspicuous.
- */
-export function exposureHere(state, data) {
-  const anchor = data.anchors.get(state.selectedAnchor);
-  if (!anchor) return null;
-  const { block } = clockOf(state, data.content);
-  return exposure(anchor, {
-    block,
-    condition: state.condition ?? 'clear',
-    crew: 1 + (state.recruited?.length ?? 0),
-    units: state.stock?.piri ?? 0,
-    armed: (state.equipment ?? []).some(item => /firearm|pistol|knife/.test(item.id)),
-  });
 }
 
 /** Called when the clock moves or a place is entered: you saw it, so you know it. */

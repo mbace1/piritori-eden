@@ -824,7 +824,7 @@ func _test_market_through_ui() -> void:
 			return
 		await _press(travel_here)
 		check("the plan names the path and its cost",
-			"PIRITORI" in _labels_text().to_upper() and "no extra time or money" in _labels_text(),
+			"PIRITORI" in _labels_text().to_upper() and (tr("ui.journey_cost") % GameState.actions_left()) in _labels_text(),
 			_labels_text().substr(0, 240))
 		check("  and the map draws it", maps[0].journey_path.size() >= 2)
 		check("  planning changed nothing", JSON.stringify(GameState.to_dict()) == snapshot)
@@ -1037,13 +1037,14 @@ func _test_toko_through_ui() -> void:
 		lit.size() == 1 and "STREET" in (lit[0] as Button).text.to_upper() and _rail_last_button() == lit[0])
 	check("  Toko says his line for the block", _labels_text().contains(tr("toko.line_%s" % str(GameState.block_index % 10))))
 	var cash := GameState.cash_eur
-	var tip := String(PiritoriToko.tip().get("id", ""))
+	var tip := String(PiritoriToko.tip().get("anchor_id", ""))
+	var offer_id := String(PiritoriToko.tip().get("id", ""))
 	var bowl := _live_button("BUY A BOWL")
 	check("a bowl is on the counter", bowl != null and not bowl.disabled)
 	await _press(bowl)
 	eq_("  it costs €6", GameState.cash_eur, cash - 6)
-	check("  he names the best place you do not know, with a range",
-		GameState.heard.has(tip) and _labels_text().contains("They are paying"))
+	check("  he names the best buyer you do not know, with a range",
+		GameState.is_revealed(offer_id) and _labels_text().contains("Somebody there is paying €80–€90"))
 	var eaten := _live_button("YOU HAVE EATEN")
 	check("  one bowl a block", eaten != null and eaten.disabled)
 	var weapon := _live_button("Buy the Baton")
@@ -1054,7 +1055,7 @@ func _test_toko_through_ui() -> void:
 	await _press(weapon)
 	check("  a weapon at the street price", GameState.equipment.size() == kit + 1
 		and GameState.cash_eur == cash - GameState.buy_of("baton"))
-	# The board: heard, not seen.
+	# The board: the street's price, and next to it the buyer he named.
 	await _press(_shell._commands[3])
 	var board := _live_button("THE BOARD")
 	check("MISSIONS offers the board", board != null)
@@ -1064,9 +1065,8 @@ func _test_toko_through_ui() -> void:
 		if n.name == "BoardRow_" + tip:
 			row = n
 	check("the board shows the place he named", row != null)
-	check("  as a RANGE heard from Toko", row != null and String(row.get_meta("level")) == "range"
-		and bool(row.get_meta("heard")))
-	check("  and says so", row != null and _all_nodes(row).any(func(n): return n is Label and n.text.begins_with("Toko")))
+	check("  what you sell at there is said", row != null
+		and _all_nodes(row).any(func(n): return n is Label and n.text.contains("you sell at €80–€90")))
 	check("  it is not a visit", not GameState.seen.has(tip))
 	_check_type_floor("the board")
 
@@ -1797,8 +1797,8 @@ func _test_arrival() -> void:
 	var text := "\n".join(_all_nodes(arrival).filter(func(n): return n is Label).map(func(l): return l.text))
 	check("  its lines read the save: €160, 300 mk, a debt of €350",
 		text.contains("€160") and text.contains("300 mk") and text.contains("€350"), text)
-	check("  and the first payment from the content: €75 on day 4",
-		text.contains("€75") and text.contains("day 4"))
+	check("  and what the debt does every night, from the content",
+		text.contains(tr("arrival.line_interest") % 5) and not text.contains("€75"))
 	check("  the tram comes in with its sound", Sound.played.has("arrival") or not Sound.on)
 	var skip: Button = null
 	for n in _all_nodes(arrival):

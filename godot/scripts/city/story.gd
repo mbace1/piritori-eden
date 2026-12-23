@@ -182,17 +182,10 @@ static func effect_words(effects: Array) -> String:
 			"crew-outcome":
 				out.append(_t(
 					"story.fx_critical" if f.contains("critical") else "story.fx_wound"))
-			"service":
-				out.append(_t("story.fx_closed"))
-			"debt-holder-memory":
-				out.append(_t("story.fx_debt_memory"))
 			"flag":
 				if f.contains("pattern"):
 					out.append(_t(
 						"story.fx_half_pattern" if f.contains("incomplete") else "story.fx_pattern"))
-			_:
-				if f.ends_with(":advantage"):
-					out.append(_t("story.fx_advantage"))
 	return " · ".join(out) if not out.is_empty() else "—"
 
 

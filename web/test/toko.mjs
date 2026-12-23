@@ -1,11 +1,11 @@
-// Toko Slomo's counter (v4.61): a bowl buys a price range, per the GDD.
+// Toko Slomo's counter (v4.61): a bowl buys a buyer you did not know (v4.107).
 //
 //   node web/test/toko.mjs
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createState, restoreState } from '../js/v3/state.js?v=16';
-import { board, INFO, markSeen } from '../js/v3/board.js?v=3';
-import { buyBowl, bowlBlocker, tokoTip, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid } from '../js/v3/toko.js?v=12';
+import { createState, restoreState, transactOffer, offerPrice } from '../js/v3/state.js?v=17';
+import { markSeen } from '../js/v3/board.js?v=4';
+import { buyBowl, bowlBlocker, tokoTip, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid } from '../js/v3/toko.js?v=13';
 
 const content = JSON.parse(await readFile(new URL('../../content/era1-slice-v1.json', import.meta.url)));
 const map = JSON.parse(await readFile(new URL('../../map/kallio-era1-2003-v1.json', import.meta.url)));
@@ -20,33 +20,45 @@ const s = createState(content);
 ok(bowlBlocker(s) === 'not-here', 'no bowl from Piritori');
 s.selectedAnchor = TOKO_ANCHOR; markSeen(s, TOKO_ANCHOR);
 ok(bowlBlocker(s) === '', 'open on day one at Vaasankatu');
-const before = JSON.stringify(board(s, data).rows.map(r => [r.id, r.shown.level]));
+const known = JSON.stringify(s.revealedOffers);
 const tip = tokoTip(s, data);
-ok(tip && tip.id !== TOKO_ANCHOR && tip.shown.level !== INFO.QUOTE && tip.shown.level !== INFO.RANGE, 'he talks about a place you do not know');
-const best = board(s, data).rows.filter(r => !r.here && r.id !== TOKO_ANCHOR && ![INFO.QUOTE, INFO.RANGE].includes(r.shown.level))
-  .sort((a, b) => b.truth.sell - a.truth.sell)[0];
-ok(tip.id === best.id, 'and it is the best place to sell among those');
-ok(JSON.stringify(board(s, data).rows.map(r => [r.id, r.shown.level])) === before, 'asking what he would say changes nothing');
+const sells = content.market_offers.filter(o => o.side === 'sell');
+ok(tip && sells.includes(tip) && !s.revealedOffers.includes(tip.id), 'he talks about a real buyer you do not know');
+ok(sells.every(o => offerPrice(o) <= offerPrice(tip)), 'and it is the one who pays best');
+ok(JSON.stringify(s.revealedOffers) === known, 'asking what he would say changes nothing');
 const cash = s.cash;
 const r = buyBowl(s, data);
-ok(r.ok && r.anchorId === tip.id, 'a bowl buys that tip');
+ok(r.ok && r.anchorId === tip.anchor_id, 'a bowl buys that tip');
 ok(s.cash === cash - BOWL_EUR, `a bowl costs €${BOWL_EUR}`);
-const row = board(s, data).rows.find(x => x.id === tip.id);
-ok(row.shown.level === INFO.RANGE && row.heard && !row.visited, 'the board shows a RANGE, heard from Toko, not a visit');
-ok(row.shown.lowSell <= row.truth.sell && row.truth.sell <= row.shown.highSell, 'the band contains the true price');
-ok(s.seen?.[tip.id] === undefined, 'hearing is not seeing: the place is not marked visited');
+ok(s.revealedOffers.includes(tip.id), 'the buyer is yours from then on');
+ok(s.seen?.[tip.anchor_id] === undefined, 'hearing is not seeing: the place is not marked visited');
 ok(buyBowl(s, data).reason === 'already-this-block', 'one bowl a block');
+// The point of v4.107: go where he said, with a pack, and be paid what he said.
+{
+  const seller = restoreState(JSON.parse(JSON.stringify(s)), content);
+  seller.selectedAnchor = tip.anchor_id; seller.stock.piri = 1; const had = seller.cash;
+  const sold = transactOffer(seller, tip);
+  const got = seller.cash - had;
+  ok(sold.ok && got === offerPrice(tip) && got >= (tip.quote.min_eur ?? tip.quote.eur) && got <= (tip.quote.max_eur ?? tip.quote.eur), `a pack sells there, inside the band he gave (€${got})`);
+}
 const saved = restoreState(JSON.parse(JSON.stringify(s)), content);
-ok(board(saved, data).rows.find(x => x.id === tip.id).shown.level === INFO.RANGE, 'what he said survives a reload');
-// Next block: a second bowl names a different place.
-saved.scheduleIndex += 1;
-const r2 = buyBowl(saved, data);
-ok(r2.ok && r2.anchorId && r2.anchorId !== tip.id, 'the next block, he talks about somewhere else');
-// Ageing: a range heard 5+ blocks ago is a rumour, and gone after 12 (never visited).
-saved.scheduleIndex += 5;
-ok(board(saved, data).rows.find(x => x.id === tip.id).shown.level === INFO.RUMOUR, 'what he said ages to a rumour');
-saved.scheduleIndex += 10;
-ok(board(saved, data).rows.find(x => x.id === tip.id).shown.level === INFO.NONE, 'and then to nothing, as the place was never visited');
+ok(saved.revealedOffers.includes(tip.id), 'what he said survives a reload');
+// Every bowl names another buyer, until you know them all; then he says so.
+const named = new Set([tip.anchor_id]);
+for (;;) {
+  saved.scheduleIndex += 1; saved.cash = 100;
+  const next = buyBowl(saved, data);
+  ok(next.ok, 'the next block, another bowl');
+  if (!next.anchorId) break;
+  ok(!named.has(next.anchorId), `he talks about somewhere else (${next.anchorId})`); named.add(next.anchorId);
+}
+ok(named.size === sells.length && tokoTip(saved, data) === null, `all ${sells.length} buyers, and then nothing new`);
+// A save from before v4.107 paid for a price nobody gave: it gets the buyer,
+// where there is one, and nothing is lost where there is none.
+{
+  const old = restoreState({ ...JSON.parse(JSON.stringify(createState(content))), heard: { hakaniemi: 0, suvilahti: 1 } }, content);
+  ok(old.revealedOffers.includes('offer-hakaniemi-sell') && old.revealedOffers.includes('offer-piritori-buy') && old.revealedOffers.length === 2, 'an old save\'s tip becomes the buyer it named');
+}
 // Cash
 const poor = createState(content); poor.selectedAnchor = TOKO_ANCHOR; poor.cash = 5;
 ok(bowlBlocker(poor) === 'cash' && buyBowl(poor, data).ok === false && poor.cash === 5, 'no money, no bowl, nothing spent');
@@ -74,7 +86,7 @@ buyer.cash = 1; ok(buyFromToko(buyer, data, w[0]).reason === 'cash', 'no money, 
   t.scheduleIndex += 1;
   ok(tokoSaid(t).bowl === false && tokoSaid(t).anchorId === null, 'the next block he has said nothing yet');
   const e = createState(content); e.selectedAnchor = TOKO_ANCHOR; e.cash = 100;
-  e.heard = Object.fromEntries(board(e, data).rows.map(r => [r.id, 99]));
+  e.revealedOffers = content.market_offers.map(o => o.id);
   e.scheduleIndex = 99; buyBowl(e, data);
   ok(tokoSaid(e).bowl && tokoSaid(e).anchorId === null, 'an empty bowl: nothing new, this block');
   e.scheduleIndex = 100;

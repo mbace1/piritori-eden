@@ -6,7 +6,7 @@ ui.era_line,2003 · AATAMI,2003 · AATAMI,2003 · アアタミ
 cmd.city,CITY,KAUPUNKI,街
 cmd.crew,CREW,PORUKKA,仲間
 cmd.missions,MISSIONS,KEIKAT,依頼
-cmd.end_day,END DAY,LOPETA PÄIVÄ,一日を終える
+cmd.end_day,END THIS BLOCK,PÄÄTÄ JAKSO,この時間を終える
 verb.look,LOOK,KATSO,見る
 verb.act,ACT,TOIMI,行動
 ui.leave_to_map,LEAVE — back to the map,POISTU — takaisin kartalle,去る — 地図に戻る
@@ -30,8 +30,9 @@ ui.short_by,short €%d,puuttuu %d €,€%d 足りない
 ui.nothing_in_stock,nothing in stock,ei varastoa,在庫なし
 ui.no_capacity,no capacity,ei tilaa,容量なし
 ui.per_unit,€%d per %s · %s · %s,%d € / %s · %s · %s,€%d / %s · %s · %s
-ui.crew_none,"Nobody yet. Crew are met through encounters, not hired from a list.","Ei vielä ketään. Porukka löytyy kohtaamisista, ei listalta palkkaamalla.",まだ誰もいない。仲間は出会いで得るもので、名簿から雇うものではない。
-ui.crew_stats,condition %s · nerve %s · tempo %s · €%s/day,kunto %s · hermo %s · tempo %s · %s €/pv,体調 %s · 胆力 %s · 速さ %s · €%s/日
+ui.crew_none,"Nobody yet. Some join you in scenes, and there are new faces to hire every day.","Ei vielä ketään. Osa liittyy tapaamisissa, ja joka päivä on uusia kasvoja palkattavaksi.",まだ誰もいない。出会いで加わる者もいれば、毎日新しい顔を雇うこともできる。
+ui.no_longer,Not any more.,Ei enää.,もうできない。
+ui.crew_stats,condition %s · nerve %s · tempo %s · €%s a night,kunto %s · hermo %s · tempo %s · %s €/yö,体調 %s · 胆力 %s · 速さ %s · €%s/夜
 ui.no_missions,No missions signalled yet.,Ei vielä keikkoja.,まだ依頼はない。
 ui.content_failed,Content failed to load,Sisällön lataus epäonnistui,コンテンツの読み込みに失敗
 state.open,open,auki,開いている
@@ -39,7 +40,7 @@ state.lead,lead,johtolanka,手がかり
 state.landmark,landmark,maamerkki,目印
 state.rumoured,rumoured,huhuttu,噂
 state.closed,closed,suljettu,閉じている
-ui.prototype_relief,structural relief — prototype treatment,rakennekartta — prototyyppi,構造図 — 試作段階
+ui.prototype_relief,Map © OpenStreetMap contributors (ODbL) · Trams and metro © HSL (CC BY 4.0),Kartta © OpenStreetMapin tekijät (ODbL) · Raitiovaunut ja metro © HSL (CC BY 4.0),地図 © OpenStreetMap contributors (ODbL) · HSL (CC BY 4.0)
 ui.no_stage_art,no registered stage art for '%s' — placeholder,ei rekisteröityä lavastetaidetta kohteelle '%s' — paikanpitäjä,'%s' に登録された舞台美術なし — 仮
 ui.content_en_only,Story text is authored in English only.,Tarinateksti on kirjoitettu vain englanniksi.,物語のテキストは英語のみ。
 battle.round,ROUND,KIERROS,ラウンド
@@ -100,7 +101,7 @@ battle.faceoff_theirs,AGAINST,VASTASSA,相手
 battle.faceoff_go,LET IT HAPPEN,ANNA TAPAHTUA,始めさせる
 battle.faceoff_back,ACTUALLY FIGHT IT,TAISTELE ITSE,自分で戦う
 crew.retired,THAT WAS THE LAST ONE,SE OLI VIIMEINEN,これで最後だ
-crew.retired_note,They are out of the crew and still in the city. They will start the next one off better than you could — and they remember what you asked of them.,He ovat pois väestä mutta yhä kaupungissa. He opettavat seuraavan paremmin kuin sinä — ja muistavat mitä pyysit.,一味からは抜けたが街にはいる。次の者をあなたより上手く仕込むだろう。そして頼んだことを覚えている。
+crew.retired_note,They are out of the crew and still in the city. They can train one new person before their first fight.,He ovat pois väestä mutta yhä kaupungissa. He voivat kouluttaa yhden uuden ennen tämän ensimmäistä tappelua.,一味からは抜けたが街にはいる。新しい者を一人、最初の戦いの前に仕込める。
 loot.taken,TAKEN OFF THEM,OTETTU HEILTÄ,奪ったもの
 loot.unbuyable,Not for sale anywhere. The only way to hold one is to take it off somebody who already does.,Ei myynnissä missään. Ainoa tapa saada tällainen on ottaa se joltakulta jolla se jo on.,どこにも売っていない。持っている者から奪う以外に手に入れる方法はない。
 equipment.baseball-bat,Baseball bat,Pesäpallomaila,野球のバット
@@ -118,6 +119,7 @@ ui.hiring,TAKING ON,PALKKAAMASSA,雇い入れ
 ui.hiring_note,Whoever is around today. Come back tomorrow and it will be somebody else.,Ketä sattuu olemaan tänään. Huomenna on joku muu.,今日その辺にいる者たち。明日になれば別の顔ぶれになる。
 ui.hire,Take them on — €%d,Palkkaa — %d €,雇う — €%d
 crew.career_left,%d fights left in them,%d ottelua jäljellä,あと%d戦
+crew.one_job,for one job: gone after the next fight,yhteen keikkaan: poissa seuraavan tappelun jälkeen,一回だけの仕事。次の戦いの後にいなくなる
 aftermath.your_crew,YOUR CREW — %d of %d still standing,VÄKESI — %d/%d vielä pystyssä,こちらの一味 — %d/%d 名が無事
 aftermath.rout_title,THEY BROKE,HE MURTUIVAT,相手が崩れた
 aftermath.rout_line,"Nobody had to be carried out. They ran, and they will remember that you let them.","Ketään ei tarvinnut kantaa pois. He juoksivat, ja muistavat että annoit heidän juosta.",運び出される者はいなかった。彼らは逃げ、逃がされたことを覚えているだろう。
@@ -147,8 +149,8 @@ battle.intent_stand_down,is backing off,perääntyy,引き下がる
 battle.intent_withdraw,is leaving,lähtee,立ち去る
 battle.aim_lane,at your lane %d,kaistallesi %d,第%dレーンを狙う
 battle.aim_unknown,aim unclear,tähtäys epäselvä,狙いは不明
-battle.intel_hint_bring,"Aim is fog — cover and distance cost the lane. Bring a watcher (intent-reading) or spotter; MARK spends a turn for the full read.","Tähtäys on sumussa — suoja ja etäisyys syövät kaistan. Tuo mukanaan watcher (intent-reading) tai spotter; MARK käyttää vuoron täyteen lukemaan.","狙いは霧の中。遮蔽と距離がレーンを奪う。ウォッチャー（intent-reading）かスポッターを連れて来い。MARKで一手使い、完全に読む。"
-battle.intel_hint_raise,"Aim is fog — cover or distance. Your watcher/spotter already helps; MARK one of them for the full read.","Tähtäys on sumussa — suoja tai etäisyys. Watcher/spotter auttaa jo; MARK lukee yhden heistä kokonaan.","狙いは霧の中。遮蔽か距離。ウォッチャー／スポッターは既に効いている。MARKで一人を完全に読め。"
+battle.intel_hint_bring,Aim is fog — cover and distance cost the lane. Bring a watcher (intent-reading) or spotter; MARK spends a turn for the full read.,Tähtäys on sumussa — suoja ja etäisyys syövät kaistan. Tuo mukanaan watcher (intent-reading) tai spotter; MARK käyttää vuoron täyteen lukemaan.,狙いは霧の中。遮蔽と距離がレーンを奪う。ウォッチャー（intent-reading）かスポッターを連れて来い。MARKで一手使い、完全に読む。
+battle.intel_hint_raise,Aim is fog — cover or distance. Your watcher/spotter already helps; MARK one of them for the full read.,Tähtäys on sumussa — suoja tai etäisyys. Watcher/spotter auttaa jo; MARK lukee yhden heistä kokonaan.,狙いは霧の中。遮蔽か距離。ウォッチャー／スポッターは既に効いている。MARKで一人を完全に読め。
 battle.withdraw_cost,Withdraw,Perääntyminen,撤退
 battle.death_risk,Death risk,Kuolemanriski,死亡リスク
 battle.death_ineligible,Death not eligible in this fight.,Kuolema ei ole mahdollinen tässä taistelussa.,この戦闘では死亡はない。
@@ -163,7 +165,7 @@ ui.fence_nothing,You are carrying nothing worth selling.,Sinulla ei ole mitään
 ui.fence_sell,Sell the %s — €%d,Myy %s — %d €,%sを売る — €%d
 ui.fence_unbuyable,You will not be able to buy another one. Not at any price.,Toista et saa ostettua. Et millään hinnalla.,二度と買うことはできない。いくら積んでも無理だ。
 ui.shop,THE SHOP,KAUPPA,店
-ui.shop_elsewhere,Not here. Market gear is bought at Piritori.,Ei täällä. Markkinatavara ostetaan Piritorilta.,ここでは無理だ。市場の装備はピリトリで買う。
+ui.shop_elsewhere,Not here. Gear is bought at Piritori.,Ei täällä. Varusteet ostetaan Piritorilta.,ここでは無理だ。装備はピリトリで買う。
 ui.shop_nothing,Nothing on offer right now.,Ei mitään tarjolla juuri nyt.,今は売り物がない。
 ui.shop_buy,Buy the %s — €%d,Osta %s — %d €,%sを買う — €%d
 police.arrived,SOMEBODY CALLED IT IN,JOKU SOITTI POLIISIT,誰かが通報した
@@ -189,9 +191,11 @@ equipment.cond_broken,broken,rikki,故障
 chapter.progress,Toward the end of this one: %d of %d,Tämän loppuun: %d/%d,この章の目標: %d/%d
 chapter.cleared,THAT IS THE END OF IT,SE OLI SIINÄ,これで終わりだ
 chapter.next,Whatever comes next,Mitä seuraavaksi tuleekaan,次に来るものへ
-chapter.out_clean,"It went quietly. The container is gone and so are you, and you have somewhere to put things now.","Meni hiljaa. Kontti on poissa ja niin olet sinäkin, ja nyt on paikka mihin panna tavaraa.",静かに済んだ。コンテナも消え、あなたも消えた。物を置く場所ができた。
-chapter.out_messy,"It moved, but not cleanly. Something had to be left on the quay.","Se liikkui, muttei siististi. Jotain jäi laiturille.",動きはした。だが綺麗にではない。何かを岸に残した。
-chapter.out_lost,It went wrong on the quay. Somebody did not come back.,Laiturilla meni pieleen. Joku ei tullut takaisin.,岸で失敗した。戻らなかった者がいる。
+chapter.out_clean,The shipment got away clean. You have somewhere to put things now.,Lasti lähti siististi. Nyt on paikka mihin panna tavaraa.,荷は無事に出た。物を置く場所ができた。
+chapter.out_messy,"The shipment got away, but not cleanly.","Lasti lähti, muttei siististi.",荷は出た。だが綺麗にではない。
+chapter.out_lost,The shipment was lost.,Lasti menetettiin.,荷は失われた。
+chapter.cost_messy,Left behind: %s.,Jäi jälkeen: %s.,置き去りになった物: %s。
+chapter.cost_lost,%s did not come back.,%s ei tullut takaisin.,%sは戻らなかった。
 chapter.into,INTO CHAPTER %d,LUKUUN %d,第%d章へ
 chapter.later,Chapter %d opens in a later build. This is what it will open with.,Luku %d avautuu myöhemmässä versiossa. Tällä se alkaa.,第%d章はまだ作られていない。始まる時はこうなる。
 chapter.rule_carry,carries,säilyy,そのまま残る
@@ -230,7 +234,7 @@ ui.presence_line,AATAMI · %s    STORY LEAD · %s,AATAMI · %s    JUONEN VIHJE �
 ui.travel_first,The story lead is here. Travel there first.,Juonen vihje on täällä. Kulje ensin sinne.,物語の手がかりはここだ。まずそこへ移動しろ。
 ui.travel_here,TRAVEL HERE · %s,KULJE TÄNNE · %s,ここへ移動 · %s
 ui.journey_legs,JOURNEY · %d LEG(S),MATKA · %d OSUUS(TA),移動 · %d段階
-ui.journey_cost,"Aatami walks there himself. In this build a journey costs no extra time or money: the clock moves only when a story beat ends. Travel time and risk are not balanced yet.","Aatami kävelee sinne itse. Tässä versiossa matka ei maksa lisäaikaa eikä rahaa: kello liikkuu vain, kun tarinan hetki päättyy. Matka-aikaa ja riskiä ei ole vielä tasapainotettu.",アータミは自分で行く。今は移動に時間も金もかからない。時が動くのは物語の一場が終わる時だけだ。移動の時間とリスクはまだ決まっていない。
+ui.journey_cost,Aatami walks there himself. It costs no money and does not turn the block. It takes one of the three trips or trades a block has time for: %d left now.,"Aatami kävelee sinne itse. Se ei maksa rahaa eikä käännä jaksoa. Se vie yhden kolmesta matkasta tai kaupasta, joihin jaksossa on aikaa: jäljellä nyt %d.",アータミは自分で行く。金はかからず、時間帯も変わらない。一つの時間帯にできる移動と売り買いは三つまで。残り %d。
 ui.travel,TRAVEL,KULJE,移動する
 ui.cancel_journey,CANCEL,PERU,やめる
 ui.look_not_go,"You can look here, not go.","Tänne voi katsoa, ei mennä.",ここは見るだけで、行けない。
@@ -245,7 +249,7 @@ ui.at_place,at %s,paikassa %s,%sで
 arrival.skip,SKIP ›,OHITA ›,スキップ ›
 arrival.line_rain,"Kallio, 2003. It has rained for a week and the gutters have given up.","Kallio, 2003. Vettä on satanut viikon, eivätkä rännit enää vedä.",Kallio、2003。七日もあめが止まない。道はもうあめに負けた。
 arrival.line_money,"Aatami steps off the 3 at Piritori with €%d, %d mk and a debt of €%d.","Aatami astuu kolmosesta Piritorilla. Taskussa %d €, %d mk ja velkaa %d €.",アータミはピリトリで3番から出る。手持ちは€%dと%d mk、借金は€%d。
-arrival.line_due,€%d of it is due on day %d.,Siitä %d € erääntyy päivänä %d.,そのうち€%dは%d日目に払う。
+arrival.line_interest,It grows by €%d every night.,Se kasvaa %d € joka yö.,夜ごとに€%dふえる。
 arrival.line_hat,Up Vaasankatu the Tokon Ramen sign flickers. The man in the fur hat is at the tram stop again. He was there yesterday. Nobody gets on with him.,Vaasankadun päässä Tokon Ramenin kyltti lepattaa. Turkislakkinen mies on taas pysäkillä. Hän oli siellä eilenkin. Kukaan ei nouse kyytiin hänen kanssaan.,Vaasankatuの上の方で、Tokon Ramenの明かりが消えかけては戻る。かぶりものの人が、また3番を待つ場所にいる。前の日もいた。誰も彼とは3番に入らない。
 ui.sound_on,SOUND · ON,ÄÄNI · PÄÄLLÄ,SOUND · オン
 ui.sound_off,SOUND · OFF,ÄÄNI · POIS,SOUND · オフ
@@ -266,7 +270,7 @@ street.back,BACK TO THE STREET,TAKAISIN KADULLE,街に戻る
 story.case,CASE · %s,TAPAUS · %s,調べ · %s
 story.not_yet,NOT YET · BACK TO THE STREET,EI VIELÄ · TAKAISIN KADULLE,まだだ · 街に戻る
 story.missions_eyebrow,MISSIONS · %s,KEIKAT · %s,依頼 · %s
-story.week_asks,WHAT THE WEEK ASKS,MITÄ VIIKKO VAATII,この七日間の依頼
+story.week_asks,WHAT IS ASKED OF YOU,MITÄ SINULTA PYYDETÄÄN,頼まれていること
 story.status_complete,DONE,VALMIS,完了
 story.status_partial,PARTLY,OSITTAIN,不完全
 story.status_failed,LOST,MENETETTY,失敗
@@ -276,19 +280,17 @@ story.family_delivery_collection,Delivery,Toimitus,運び
 story.family_information,Information,Tieto,情報
 story.family_protection,Protection,Suojelu,守り
 story.family_recovery,Recovery,Talteenotto,取り戻し
-story.by_day,"by day %d, %s","päivään %d mennessä, %s",%d日目の%sまで
+story.on_day,"day %d, %s","päivä %d, %s",%d日目の%s
 story.fight_avoidable,can become a fight (a way round exists),voi muuttua tappeluksi (kiertotie on),戦いになり得る（別の道もある）
-story.fight_forced,can become a fight (no way round),voi muuttua tappeluksi (ei kiertotietä),戦いになり得る（別の道はない）
 story.untold,Someone has not told you about this yet.,Kukaan ei ole vielä kertonut tästä.,まだ誰もこの話をしていない。
-story.or_alt,or %s,tai %s,または%s
-story.stake_clean,CLEAN,PUHTAASTI,完全
-story.stake_partly,PARTLY,OSITTAIN,不完全
-story.stake_lost,LOST,MENETETTY,失敗
+story.stake_clean,WIN THE FIGHT,VOITAT TAPPELUN,戦いに勝てば
+story.stake_partly,PULL OUT,PERÄÄNNYT,引き上げれば
+story.stake_lost,LOSE IT,HÄVIÄT,負ければ
 story.board_eyebrow,CASE BOARD · %d/%d,TAPAUSTAULU · %d/%d,手がかり · %d/%d
 story.key,KEY,AVAIN,重要
 story.settled,Settled: %s.,Ratkaistu: %s.,決着: %s。
 story.enough,Enough to act. %s is waiting at %s.,Tarpeeksi toimiaksesi. %s odottaa paikassa %s.,動ける。%sが%sで待っている。
-story.keys_short,%d of %d key clues. The week has more to show you.,%d/%d avainvihjettä. Viikolla on vielä näytettävää.,重要な手がかり %d/%d。まだ見るべき物がある。
+story.keys_short,%d of %d key clues. There is more to find.,%d/%d avainvihjettä. Löydettävää on vielä.,重要な手がかり %d/%d。まだ見るべき物がある。
 story.fx_exit,+€%d to the exit fund,+%d € lähtörahastoon,出発の金 +€%d
 story.fx_intel,intel %s,tiedot %s,情報 %s
 story.fx_packs,packs %s,erät %s,品 %s
@@ -298,21 +300,19 @@ story.fx_heat,heat at %s %s,kuumuus: %s %s,%sの危険 %s
 story.fx_price,a buyer's price revealed,ostajan hinta paljastuu,買い手を知る
 story.fx_wound,a wound possible,haava mahdollinen,負傷の危険
 story.fx_critical,a critical wound possible,vakava haava mahdollinen,重傷の危険
-story.fx_closed,a contact closed for a day,kontakti kiinni päiväksi,伝手が一日閉じる
 story.fx_pattern,the van pattern,pakettiautojen kaava,バンの動き
 story.fx_half_pattern,half the pattern,puolet kaavasta,動きの一片
-story.fx_advantage,a rival gains ground,kilpailija vahvistuu,相手が勢いを得る
-story.fx_debt_memory,the debt holder remembers,velkoja muistaa,借金の相手が覚える
 story.cut_paid,"Kello's cut, counted on the square: €%d.","Kellon osuus, laskettu torilla: %d €.",Kelloの取り分、市場で数えた: €%d。
 toko.button,TOKON RAMEN · A BOWL AND WHAT HE HEARD,TOKON RAMEN · KULHO JA MITÄ HÄN KUULI,TOKON RAMEN · 店と噂
 toko.bowl_head,A BOWL AND WHAT HE HEARD · €%d,KULHO JA MITÄ HÄN KUULI · %d €,噂を買う · €%d
-toko.bowl_note,"He tells you a price range for the best place to sell that you do not already know. A range, never a quote, and it ages like anything you saw yourself. One bowl a block: he has other customers.","Hän kertoo hintahaarukan parhaasta myyntipaikasta, jota et vielä tunne. Haarukka, ei koskaan tarkka hinta, ja se vanhenee kuten kaikki, minkä näit itse. Yksi kulho jaksossa: hänellä on muitakin asiakkaita.",まだ知らない一番の売り場で、いくらで売れるかのだいたいを話す。確かな数ではなく、自分で見た物のように古くなる。一つの時間帯に一つだけ。
+toko.bowl_note,"He names a buyer you do not know yet, and what they pay for a pack. From then on you can sell there. One bowl a block: he has other customers.","Hän kertoo ostajan, jota et vielä tunne, ja mitä tämä maksaa erästä. Sen jälkeen voit myydä siellä. Yksi kulho jaksossa: hänellä on muitakin asiakkaita.",まだ知らない買い手を一人と、品一つにいくら出すかを話す。その後はそこで売れる。一つの時間帯に一つだけ。
+toko.bowl_none,You know every buyer he does. A bowl is only a bowl now.,Tunnet jo kaikki hänen ostajansa. Kulho on nyt vain kulho.,買い手はもうみんな知っている。今はただの店だ。
 toko.buy_bowl,BUY A BOWL · €%d,OSTA KULHO · %d €,噂を買う · €%d
 toko.eaten,YOU HAVE EATEN THIS BLOCK,OLET JO SYÖNYT TÄSSÄ JAKSOSSA,この時間帯はもう済んだ
 toko.bowl_cash,A BOWL IS €%d,KULHO MAKSAA %d €,噂は€%d
 toko.weapons_head,UNDER THE COUNTER · EARLY WEAPONS,TISKIN ALTA · ENSIMMÄISET ASEET,店の下から · 武器
 toko.weapons_note,"Toko sells a friend's weapons, nothing that goes bang. The first handgun, the fence and the rest of the gear are the street seller's, on Piritori.","Toko myy ystävän aseita, ei mitään mikä pamahtaa. Ensimmäinen käsiase, kätkijä ja muut varusteet ovat katukauppiaan, Piritorilla.",Tokoは銃を売らない。一つ目の銃と故買と残りの装備は、ピリトリの街の売人が持つ。
-toko.told,"%s. They are paying €%d–€%d for a pack, if you get there soon. That is all I heard.","%s. Siellä maksetaan %d–%d € erästä, jos ehdit pian. Muuta en kuullut.",%s。今行けば、品一つが€%d–€%dで売れる。知っているのはそれだけだ。
+toko.told,%s. Somebody there is paying €%d–€%d for a pack. That is all I heard.,%s. Siellä joku maksaa %d–%d € erästä. Muuta en kuullut.,%s。そこに、品一つに€%d–€%d出す人がいる。知っているのはそれだけだ。
 toko.nothing_new,Nothing new tonight. Eat.,Ei mitään uutta tänään. Syö.,今夜は新しい噂はない。
 toko.line_0,Broth has been on since Tuesday. It gets better. Everything else in Kallio gets worse.,Liemi on ollut tulella tiistaista asti. Se paranee. Kaikki muu Kalliossa huononee.,スープは何日も前から作っている。これは良くなる。Kallioの残りはだめになる。
 toko.line_1,The man at table two has eaten the same bowl since 1998. Do not sit near him. He listens.,Kakkospöydän mies on syönyt samaa kulhoa vuodesta 1998. Älä istu hänen lähelleen. Hän kuuntelee.,二番の人は1998からここにいる。そばに行くな。話をみんな覚えている。
@@ -328,13 +328,14 @@ visit.button,VISIT · %s,KÄYNTI · %s,見に行く · %s
 board.button,THE BOARD · WHAT YOU KNOW,TAULU · MITÄ TIEDÄT,相場 · 知っていること
 board.eyebrow,THE BOARD · %s · %s,TAULU · %s · %s,相場 · %s · %s
 board.title,WHAT YOU KNOW,MITÄ TIEDÄT,知っていること
-board.note,"A quote is exact for the block you took it in, a range for four, a rumour for twelve, then nothing. Standing somewhere is how you learn its price.","Hinta on tarkka sillä jaksolla, jolloin sen näit, haarukka neljä jaksoa ja huhu kaksitoista, sitten ei mitään. Paikan hinnan oppii olemalla siellä.",その場で見た数は、その時間帯だけ確か。4つの時間帯はだいたい、12までは噂、その後は何もない。そこに立つことで数を知る。
+board.note,"What a pack goes for on the street. You do not trade at these: your own prices are the offers above. A price is exact in the block you see it and the next, a range until the fourth, and a rumour after that. Standing somewhere is how you learn it.","Mitä erä maksaa kadulla. Näillä hinnoilla sinä et käy kauppaa: omat hintasi ovat yllä olevat tarjoukset. Hinta on tarkka sen näkemisjaksolla ja seuraavalla, haarukka neljänteen asti ja sen jälkeen huhu. Paikan hinnan oppii olemalla siellä.",街での品一つの値。あんたがこの値で売り買いすることはない。あんたの値は上にある。その場で見た数は、その時間帯と次まで確か。4つ目まではだいたい、その後は噂だけ。そこに立つことで数を知る。
 board.here,HERE,TÄSSÄ,ここ
+board.you_sell,you sell at %s,sinä myyt: %s,あんたが売る値 %s
+board.you_buy,you buy at %s,sinä ostat: %s,あんたが買う値 %s
 board.never,never been,et ole käynyt,行ったことがない
 board.rumour_dear,a rumour: dear,huhu: kallis,噂: 上がっている
 board.rumour_cheap,a rumour: cheap,huhu: halpa,噂: 下がっている
 board.rumour_ordinary,a rumour: ordinary,huhu: tavallinen,噂: いつも通り
-board.heard,"Toko, %d block(s) ago","Toko, %d jaksoa sitten",Toko · %d時間帯前
 board.ago,%d block(s) ago,%d jaksoa sitten,%d時間帯前
 board.go,You have not stood anywhere long enough to know a price. Go somewhere.,Et ole seissyt missään tarpeeksi kauan tietääksesi hintaa. Mene jonnekin.,どこにも長く立っていない。どこかへ行け。
 board.why_thin,thin supply here,vähän tarjontaa täällä,ここは品が足りない
@@ -350,10 +351,9 @@ board.why_untouched,you have not worked this place recently,et ole toiminut tä�
 board.why_selling,you have been selling here,olet myynyt täällä,ここでよく売っている
 board.why_buying,you have been buying here out,olet ostanut täältä liikaa,ここで買いすぎている
 board.why_ordinary,nothing much moving it,mikään ei juuri liikuta sitä,動きはあまりない
-board.heard_now,"Toko, this block","Toko, tällä jaksolla",Toko · この時間帯
 board.now,this block,tällä jaksolla,この時間帯
 ui.next_doors,CHOOSE A DOOR,VALITSE OVI,仕事を選ぶ
-ui.next_hint_doors,The story leaves this block free. Take one door; the others close with the block.,Tarina jättää tämän jakson vapaaksi. Ota yksi ovi; muut sulkeutuvat jakson mukana.,この時間に物語はない。仕事を一つ選べ。残りはこの時間が終わると閉じる。
+ui.next_hint_doors,The story leaves this block free. Take one door; the others close.,Tarina jättää tämän jakson vapaaksi. Ota yksi ovi; muut sulkeutuvat.,この時間に物語はない。仕事を一つ選べ。残りは閉じる。
 door.kind_gig,GIG,KEIKKA,仕事
 door.kind_pickup,PICKUP,NOUTO,運び
 door.kind_sale,SALE,MYYNTI,売り
@@ -374,7 +374,7 @@ door.take,TAKE · %s,OTA · %s,取る · %s
 door.closed,CLOSED,SULJETTU,閉じた
 door.free_block,%s · FREE BLOCK,%s · VAPAA JAKSO,%s · 物語のない時間
 door.open_n,%d DOORS OPEN,%d OVEA AUKI,開いた仕事 %d
-door.note,"Take one: it becomes this block's work, where it is. The others close with the block. Fights today: %d of %d.","Ota yksi: siitä tulee tämän jakson työ, siellä missä se on. Muut sulkeutuvat jakson mukana. Tappeluita tänään: %d/%d.",一つ選べ。その場所で、この時間の仕事になる。残りはこの時間が終わると閉じる。今日の戦い: %d/%d。
+door.note,"Take one: it becomes this block's work, where it is, and the others close. Fights today: %d of %d.","Ota yksi: siitä tulee tämän jakson työ, siellä missä se on, ja muut sulkeutuvat. Tappeluita tänään: %d/%d.",一つ選べ。その場所で、この時間の仕事になる。残りは閉じる。今日の戦い: %d/%d。
 door.none,"Nothing is open. Rest, and let the block pass.",Mitään ei ole auki. Lepää ja anna jakson mennä.,開いている仕事はない。この時間を終えろ。
 door.pass,LET THE BLOCK PASS,ANNA JAKSON MENNÄ,この時間を終える
 door.taken,%s: travel to %s to do it.,%s: kulje paikkaan %s tehdäksesi sen.,%s: %sへ移動して行え。
@@ -387,8 +387,13 @@ chapter.road_points,WHERE THIS ROAD POINTS · ERA I,MIHIN TÄMÄ TIE VIE · AIKA
 chapter.new_ten,START A NEW TEN DAYS,ALOITA UUDET KYMMENEN PÄIVÄÄ,新しい10日を始める
 chapter.summary,EXIT FUND €%d · DEBT €%d · CREW %d · JASKA %d,LÄHTÖRAHASTO %d € · VELKA %d € · PORUKKA %d · JASKA %d,出発の金 €%d · 借金 €%d · 仲間 %d · Jaska %d
 chapter.earned_runs,"Earned. %s runs on day %d's night at %s, for €%d.","Ansaittu. %s tehdään päivän %d yönä paikassa %s, hintaan %d €.",得た。%sは%d日目の夜、%sで行う。€%d。
-chapter.short,"Earned by fencing loot at Piritori; market sales and mission payouts do not count. Short of it on day %d, the boat sails without you.","Ansaitaan myymällä saalista Piritorilla; torikaupat ja keikkojen palkkiot eivät lasketa. Jos se jää vajaaksi päivänä %d, laiva lähtee ilman sinua.",ピリトリで物を売って得る金だけが数に入る。%d日目までに足りなければ、コンテナはあんた抜きで出ていく。
+chapter.short,"Only selling counts: packs to buyers at the market, and loot to the fence on Piritori. Money from scenes, missions, doors and the road does not. Short of it on day %d, the boat sails without you.","Vain myynti lasketaan: erät ostajille ja saalis Piritorin kätkijälle. Tapaamisista, keikoista, ovista ja matkalta saatua rahaa ei lasketa. Jos se jää vajaaksi päivänä %d, laiva lähtee ilman sinua.",売って得る金だけが数に入る。買い手に売る品と、ピリトリで売る物だ。物語や依頼や仕事や道で得た金は入らない。%d日目までに足りなければ、船はあなた抜きで出ていく。
 door.can_go_bad,CAN GO BAD · %d%%,VOI MENNÄ PIELEEN · %d %%,こじれ得る · %d%%
+door.cannot_go_bad,CANNOT GO BAD · NO MORE FIGHTS TODAY,EI VOI MENNÄ PIELEEN · EI ENÄÄ TAPPELUITA TÄNÄÄN,こじれない · 今日はもう戦いはない
+door.too_few,TOO FEW TO FIGHT: %s,LIIAN VÄHÄN VÄKEÄ TAPPELUUN: %s,戦うには人が足りない: %s
+roll.wager_won,The wager lands. You learn something worth knowing.,Veto osuu. Saat tietää jotain hyödyllistä.,賭けは当たった。役に立つことを一つ知った。
+roll.wager_lost,"The wager fails in public. Toko thinks less of you, and Vaasankatu gets hotter.","Veto epäonnistuu kaikkien nähden. Tokon luotto laskee, ja Vaasankatu kuumenee.",賭けは人前で外れた。トコの信用が下がり、ヴァーサンカトゥは熱くなる。
+roll.fixer_won,The fixer settled it: €70 and no fight.,Välittäjä sopi asian: 70 € eikä tappelua.,話はついた。€70、戦いはなし。
 door.went_bad_fight,The deal goes bad. It is a fight now.,Kauppa menee pieleen. Nyt tapellaan.,取引がこじれた。戦いになった。
 door.went_bad_alone,"The deal goes bad, and nobody was standing with Aatami.","Kauppa menee pieleen, eikä kukaan ollut Aatamin tukena.",取引がこじれた。アータミのそばには誰もいなかった。
 standing.eyebrow,THE FAMILIES · STANDING,SUVUT · ASEMA,一味 · 立場
@@ -470,7 +475,7 @@ night.brief_getaway,Get out with it. Everyone leaves by the near edge.,Vie saali
 night.brief_us,You: %s,Te: %s,こちら: %s
 night.brief_them,Them: %s,He: %s,相手: %s
 night.brief_carrier,%s carries it and is slower. Keep the others in front.,%s kantaa saalista ja on hitaampi. Pidä muut edessä.,%sが荷物を持つので遅い。ほかの仲間を前に立たせろ。
-night.brief_heat,"Noise brings the police. Blows that put someone down, and time, are what they hear.",Melu tuo poliisin. He kuulevat kaatumiset ja ajan kulumisen.,騒げば警察が来る。誰かが倒れる音と、長引く時間が呼び寄せる。
+night.brief_heat,"Noise brings the police: gunshots, people going down, and time.","Melu tuo poliisin: laukaukset, kaatumiset ja ajan kuluminen.",騒げば警察が来る。銃声、誰かが倒れる音、長引く時間だ。
 night.brief_hot,This place is already hot. The police will come early.,Paikka on jo kuuma. Poliisi tulee aikaisin.,ここはもう目を付けられている。警察は早く来る。
 night.brief_how,Everyone gets one move and one action a round. Their plans are shown over their heads: they keep them.,"Jokainen saa kierroksella yhden siirron ja yhden toiminnon. Heidän aikeensa näkyvät päiden päällä, ja he pitävät niistä kiinni.",一人につき移動一回と行動一回。相手の狙いは頭の上に出る。相手はそれを変えない。
 night.go,Go in,Mene sisään,踏み込む
@@ -483,8 +488,11 @@ night.police_help,Go back and you save: %s. They take instead: %s.,"Jos palaat a
 night.back_off,Back off,Peräänny nyt,引く
 night.help_friends,Help your friends,Auta ystäviäsi,仲間を助ける
 night.leave_title,Pull out?,Peräännytäänkö?,引き上げるか？
-night.leave_cost,Everyone still standing gets out. The job is lost.,Kaikki pystyssä olevat pääsevät ulos. Keikka menetetään.,立っている者は全員逃げられる。仕事は失敗になる。
+night.leave_cost,Everyone still standing gets out.,Kaikki pystyssä olevat pääsevät ulos.,立っている者は全員逃げられる。
+night.cost_door,The job is lost.,Keikka menetetään.,仕事は失敗になる。
+night.cost_mission,You get half the job’s pay.,Saat puolet keikan palkasta.,報酬は半分になる。
 night.leave_behind,Left behind: %s.,Jää jälkeen: %s.,置き去りになる: %s。
+night.carried_out,"%s is carried out, hurt.",%s kannetaan ulos loukkaantuneena.,%sは傷を負い、運び出される。
 night.stay,Stay in it,Jäädään,踏みとどまる
 night.view,View,Näkymä,表示
 night.view_trial,View · trial,Näkymä · kokeilu,表示・試用
@@ -506,8 +514,8 @@ night.end_down,They are down. The place is yours.,He ovat maassa. Paikka on sinu
 night.end_routed,They ran. The place is yours.,He juoksivat. Paikka on sinun.,相手は逃げた。ここはお前のものだ。
 night.end_getaway,Everyone got out.,Kaikki pääsivät ulos.,全員抜け出した。
 night.end_police,The police came.,Poliisi tuli.,警察が来た。
-night.end_withdraw,You pulled out. The job is lost.,Peräännyit. Keikka meni.,引き上げた。仕事は失敗だ。
-night.end_loss,Nobody got out.,Kukaan ei päässyt ulos.,誰も逃げられなかった。
+night.end_withdraw,You pulled out.,Peräännyit.,引き上げた。
+night.end_loss,They put you down.,He kaatoivat teidät.,倒された。
 night.police_carried,"%s is down, but the others can carry them out. Clear out.","%s on maassa, mutta muut kantavat ulos. Häivytään.",%sは倒れたが、仲間が担いで逃げられる。散れ。
 night.police_due,POLICE AFTER ROUND %d,POLIISI KIERROKSEN %d JÄLKEEN,ラウンド%dの後に警察
 ui.no_time,no time left this block,aika loppui tältä jaksolta,この時間帯はもう無理

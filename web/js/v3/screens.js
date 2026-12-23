@@ -8,7 +8,7 @@
 // stylesheet hiding the nav bar. About 45 places still write `state.mode`
 // directly; each is a step on the queue in the doc, not a rule of its own.
 
-import { openOuting } from './outing.js?v=8';
+import { openOuting } from './outing.js?v=9';
 
 export const SCREENS = Object.freeze(['route', 'encounter', 'visit', 'news', 'battle', 'road', 'outing', 'shop', 'case', 'ramen', 'ledger']);
 

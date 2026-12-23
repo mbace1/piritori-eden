@@ -43,7 +43,7 @@
     { "id": "duplicate-invoice", "flag": "duplicate-invoice", "title": "One load, two invoices", "found": "Hakaniemi: Mei Lan's invoice matches the McCormicks'. Same date, same load.", "hint": "Ask Mei Lan about the invoice." },
     { "id": "kello-receipts", "flag": "kello-receipts", "key": true, "title": "Kello's handwriting", "found": "Torkkelinmäki: the receipts are in Kello's hand. Proof for either family.", "hint": "Settle the courtyard account, even partly." },
     { "id": "pram-time", "flag": "network-pram-time", "title": "20:40 at Kurvi", "found": "The bottle collector: the pram is at Kurvi at 20:40 every Thursday, and it goes back lighter.", "hint": "Someone who knows every back door." },
-    { "id": "kello-rattled", "flag": "kello-rattled", "title": "Five minutes fast", "found": "Kello asked you the time and flinched at the answer. His watch runs five minutes fast, on purpose.", "hint": "Meet the man who stays, on the road." },
+    { "id": "kello-rattled", "flag": "kello-rattled", "title": "Five minutes fast", "found": "Kello asked you the time. His own watch runs five minutes fast, on purpose.", "hint": "Meet the man who stays, on the road." },
     { "id": "forty-one", "flag": "road-fur-hat-41", "title": "\"Forty-one\"", "found": "On the 3: the man in the fur hat says a number. The car he rides.", "hint": "Something on the road." },
     { "id": "the-plate", "flag": "road-empty-van-plate", "title": "The plate", "found": "Hämeentie: the empty van, engine running. You noted the plate.", "hint": "Something on the road." }
   ],
@@ -63,9 +63,9 @@
       "found_out_event": "road-cut-found-out"
     },
     "choices": [
-      { "id": "sell-kello", "label": "Sell Kello to the McCormicks", "detail": "A large payment and a friend in the family. The Jade Lantern will treat you as the leak, and Kello leaves the square.", "effects": ["cash:+250", "relationship:mccormick_family:+2", "relationship:jade_lantern_network:-2", "pressure:piritori:+1", "flag:kello-sold"] },
+      { "id": "sell-kello", "label": "Sell Kello to the McCormicks", "detail": "€250 and a friend in the family. The Jade Lantern will treat you as the leak, and Kello leaves the square.", "effects": ["cash:+250", "relationship:mccormick_family:+2", "relationship:jade_lantern_network:-2", "pressure:piritori:+1", "flag:kello-sold"] },
       { "id": "take-a-cut", "label": "Take a cut and keep quiet", "detail": "€60 now and €30 every night after, counted on the square. Each payment makes it likelier a family finds out.", "effects": ["cash:+60", "obligation:kello:+1", "flag:thursday-cut"] },
-      { "id": "take-the-route", "label": "Take the tram route over", "detail": "The pram and car 41 carry for you now. The first load is yours; the route is a risk from here on.", "effects": ["stock:piri:+2", "pressure:piritori:+1", "flag:thursday-route"] },
+      { "id": "take-the-route", "label": "Take the tram route over", "detail": "Two packs off the pram now, and Piritori gets hotter.", "effects": ["stock:piri:+2", "pressure:piritori:+1", "flag:thursday-route"] },
       { "id": "tell-toko", "label": "Give it to Toko", "detail": "No money. He never asks, but now he knows, and he trusts you with what he hears.", "effects": ["relationship:toko:+2", "intel:+2", "flag:kello-told-toko"] }
     ]
   }

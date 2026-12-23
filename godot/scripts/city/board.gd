@@ -1,17 +1,15 @@
 class_name PiritoriBoard
 extends RefCounted
 ## THE BOARD — the market model read through what the player actually knows
-## (web `web/js/v3/board.js`, v3 "heard").
+## (web `web/js/v3/board.js`).
+##
+## It is the STREET's going rate, and the screen says so (web v4.107): Aatami
+## buys and sells only with the people behind `market_offers`, at theirs.
 ##
 ## THE ONE RULE: you do not see prices you have not earned (MARKET.md §5). A
 ## quote is exact for the block you took it in, a range for four, a rumour for
 ## twelve, then nothing — and a place you have WORKED never drops below a
 ## rumour. `GameState.seen[anchor]` is the block you last stood there.
-##
-## HEARD, NOT SEEN (v4.61): a range Toko told you over a bowl
-## (`GameState.heard[anchor]`). A range at best, ageing like anything seen; it
-## never makes a place count as visited, and it only shows when it beats what
-## you saw yourself.
 
 const GOOD := "piri"
 
@@ -29,13 +27,13 @@ static func clock() -> Dictionary:
 static func _rapport(anchor_id: String) -> float:
 	if anchor_id == "vaasankatu":
 		return maxf(0.0, float(GameState.relationships.get("toko", 0))) / 3.0
-	if anchor_id == "torkkelinmaki":
+	if anchor_id == "makelansilta":
 		return maxf(0.0, float(GameState.relationships.get("jaska", 0))) / 3.0
 	return 0.0
 
 
 ## One row per ACTIVE anchor, in the information you have about it:
-## {id, label, here, visited, heard, age (-1 = none), shown, truth}.
+## {id, label, here, visited, age (-1 = none), shown, truth}.
 ## Somewhere you know about first; then the freshest.
 static func rows() -> Array:
 	var now := GameState.block_index
@@ -55,22 +53,11 @@ static func rows() -> Array:
 			if visited else PiritoriMarket.INFO_NONE
 		var shown := {"level": level} if level == PiritoriMarket.INFO_NONE \
 			else PiritoriMarket.present(truth, PiritoriMarket.INFO_QUOTE, age, seed, id, GOOD, true)
-		var from_toko := false
-		if GameState.heard.has(id):
-			var heard_age := maxi(0, now - int(GameState.heard[id]))
-			var heard_level := PiritoriMarket.decay(PiritoriMarket.INFO_RANGE, heard_age, visited)
-			if PiritoriMarket.LEVELS.find(heard_level) < PiritoriMarket.LEVELS.find(level):
-				from_toko = true
-				level = heard_level
-				shown = PiritoriMarket.present(truth, PiritoriMarket.INFO_RANGE, heard_age,
-					seed, id, GOOD, visited)
-				age = heard_age
 		out.append({
 			"id": id,
 			"label": String(anchor.get("label", id)),
 			"here": GameState.current_anchor_id == id,
 			"visited": visited,
-			"heard": from_toko,
 			"age": age,
 			"shown": shown,
 			"truth": truth,

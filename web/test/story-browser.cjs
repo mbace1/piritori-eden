@@ -71,10 +71,15 @@ server.listen(0, '127.0.0.1', async () => {
       await page.locator('[data-mode-target="ledger"]').click();
       ok(`${name}: four mission briefings`, await page.locator('.mission-card').count() === 4);
       const paper = page.locator('.mission-card[data-mission="mission-paper-bag"]');
-      ok(`${name}: the first is open, with its steps and stakes`, await paper.getAttribute('data-status') === 'open'
-        && await paper.locator('.mission-steps li').count() === 3 && /CLEAN/.test(await paper.innerText()) && /\+€23/.test(await paper.innerText()));
+      ok(`${name}: the first is open, with its steps and no fight's money: it has no fight`, await paper.getAttribute('data-status') === 'open'
+        && await paper.locator('.mission-steps li').count() === 3 && await paper.locator('.mission-stakes').count() === 0);
       ok(`${name}: a mission not yet told is only a title`, /not told you/.test(await page.locator('.mission-card[data-mission="mission-bear-path"]').innerText()));
       ok(`${name}: the case board lists every clue, none found`, await page.locator('.clue').count() === 10 && await page.locator('.clue.found').count() === 0);
+      const bear = page.locator('.mission-card[data-mission="mission-bear-path"]');
+      await fixture(page, 's.revealedMissions.push("mission-bear-path"); s.mode = "ledger";');
+      ok(`${name}: one that can become a fight says what the fight pays`, /WIN THE FIGHT/.test(await bear.innerText()) && /\+€70/.test(await bear.innerText()), await bear.innerText());
+      await fixture(page, 's.missionStatus["mission-bear-path"] = "partial"; s.mode = "ledger";');
+      ok(`${name}: and stops once it has a result`, await bear.getAttribute('data-status') === 'partial' && await bear.locator('.mission-stakes').count() === 0);
       // Harju visit: after Toko, with a runner, at Brahenkenttä.
       await fixture(page, 's.choices["enc-toko-quiet-voice"] = "buy-info"; s.flags.push("toko-van-pattern"); s.recruited = ["crew-slot-runner"]; s.deployed = ["crew-slot-runner"]; s.selectedAnchor = "harju"; s.mode = "route";');
       await page.locator('[data-mode-target="route"]').click();

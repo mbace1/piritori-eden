@@ -1,8 +1,8 @@
 import {hireling,nameFrom} from '../../people/roster.mjs?v=1';
-import {createSession} from '../fight-module/session.js?v=27';
+import {createSession} from '../fight-module/session.js?v=28';
 import {createTacticalSession,weapon} from '../fight-module/tactics.js?v=11';
-import {readCampaignSave,campaignRun,campaignOuting,outingRun,applyCampaignReceipt,CAMPAIGN_SAVE_KEY} from './campaign-adapter.js?v=18';
-import {outingPhase} from '../js/v3/outing.js?v=8';
+import {readCampaignSave,campaignRun,campaignOuting,outingRun,applyCampaignReceipt,CAMPAIGN_SAVE_KEY} from './campaign-adapter.js?v=19';
+import {outingPhase,pulloutCost} from '../js/v3/outing.js?v=9';
 
 // Connected C pilot. C.17 can opt into the authored campaign through the
 // narrow receipt adapter; the ordinary Night Shift save remains independent.
@@ -110,7 +110,7 @@ function makeOuting(content,config){
  const evacuate=(p,events)=>{p.wasDown=!p.alive;p.evacuated=true;p.alive=false;events.push({type:'extract',id:p.id});};
  const options={rules:'c19-outing-v2',actions:['help','extract','sprint','aid','police'],free:['police'],
  reject:t=>['auto','talk'].includes(t)||(b.mission?.police?.arrived&&!b.mission.police.resolved&&t!=='police'),
- withdrawText:'The crew pulls out. The job is lost.',
+ withdrawText:`The crew pulls out.${pulloutCost(outing.kind)}`,
  // The dice are the outing's own: seeded from its id, so a reload replays the
  // same rolls and two outings do not roll the same fight.
  prepare(b){b.rng=seedOf(config.id)||104729;if(RULES.accuracy)b.accuracy={...RULES.accuracy};b.mission={id:config.id,objective:config.objective,goal,protagonist:content.protagonist?.id||null,targetId:null,targetCell:null,recovered:false,carrierId:null,
@@ -227,7 +227,7 @@ function outingChanges(state,b,protagonist){
  }
  return changes;
 }
-const OUTING_TITLES={police:'The police came',withdraw:'You pulled out',loss:'Nobody got out'};
+const OUTING_TITLES={police:'The police came',withdraw:'You pulled out',loss:'They put you down'};
 export function settle(state,session){
  if(state.phase!=='battle'||session.battle.status==='active'||state.active?.config.id!==session.battle.mission.id)return false;
  const config=state.active.config,b=session.battle,bridged=state.bridge?.mode==='campaign-v3',m=b.mission;let changes=[],receipt;

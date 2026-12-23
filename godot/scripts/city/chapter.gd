@@ -133,6 +133,10 @@ static func turn_chapter(content: Dictionary = {}) -> Dictionary:
 		for k in _mission_unlocks():
 			GameState.revealed.erase(k)
 	# Help hired for one job does not follow you into the next chapter.
+	for id in GameState.temporary_crew:
+		var at := GameState.roster.find(id)
+		if at >= 0:
+			GameState.roster.remove_at(at)
 	GameState.temporary_crew = PackedStringArray()
 
 	var from := GameState.chapter

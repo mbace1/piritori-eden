@@ -153,6 +153,11 @@ static func offer_doors() -> Array:
 	return offers
 
 
+## How many fights a day may bring (H7).
+static func fights_cap() -> int:
+	return int(rules().get("fights_per_day_max", 2))
+
+
 static func _roll(label: String) -> float:
 	return GameState.deterministic_roll("door:" + label)
 
@@ -272,7 +277,7 @@ static func escalation(template_id: String, choice_id: String) -> Dictionary:
 	var chance := float(choice.get("escalates", 0.0)) if choice.get("escalates", null) != null else 0.0
 	if chance <= 0.0:
 		return {}
-	if GameState.fights_today() >= int(rules().get("fights_per_day_max", 2)):
+	if GameState.fights_today() >= fights_cap():
 		return {}
 	if GameState.deterministic_roll("escalate:%s:%s" % [template_id, choice_id]) >= chance:
 		return {}

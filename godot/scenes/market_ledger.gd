@@ -58,11 +58,11 @@ func _rebuild() -> void:
 
 # ── THE BOARD (web `renderBoard()`, `board.js`) ────────────────────────────
 #
-# What you know about every open place's price, in the knowledge you actually
+# The street's going rate at every open place, in the knowledge you actually
 # have: a quote where you stood this block, a range for four, a rumour for
-# twelve, then nothing — and what Toko told you over a bowl, marked as HEARD
-# rather than seen (v4.61). The authored offers above are leads someone gave
-# you; this is what you read to decide whether a lead is worth the trip.
+# twelve, then nothing. Nobody trades with Aatami at it, and the screen says so
+# (web v4.107): the offers above are his real prices, and each place that has
+# one repeats it here.
 func _add_board() -> void:
 	var c := PiritoriBoard.clock()
 	var panel := PanelContainer.new()
@@ -98,7 +98,6 @@ func _board_row(row: Dictionary, shown: Dictionary, lv: String) -> Control:
 	var line: BoxContainer = VBoxContainer.new() if upright else HBoxContainer.new()
 	line.name = "BoardRow_" + String(row["id"])
 	line.set_meta("level", lv)
-	line.set_meta("heard", bool(row["heard"]))
 	line.add_theme_constant_override("separation", 2 if upright else 12)
 	var top := HBoxContainer.new() if upright else line
 	var bottom := HBoxContainer.new() if upright else line
@@ -108,6 +107,9 @@ func _board_row(row: Dictionary, shown: Dictionary, lv: String) -> Control:
 		line.add_child(top)
 		line.add_child(bottom)
 	var place := String(row["label"]) + ("  · " + tr("board.here") if bool(row["here"]) else "")
+	for o in GameState.visible_offers():
+		if String(o.get("anchor_id", "")) == String(row["id"]):
+			place += "\n" + tr("board.you_sell" if String(o["side"]) == "sell" else "board.you_buy") % _quote(o)
 	var dark := lv == PiritoriMarket.INFO_NONE
 	var name_l := _label(place, 15, PiritoriPalette.TEXT_DIM if dark else PiritoriPalette.TEXT)
 	name_l.custom_minimum_size.x = 170 * _scale
@@ -141,11 +143,9 @@ func _board_row(row: Dictionary, shown: Dictionary, lv: String) -> Control:
 	bottom.add_child(why_l)
 	var age := int(row["age"])
 	var known := "—"
-	if bool(row["heard"]):
-		known = tr("board.heard_now") if age == 0 else tr("board.heard") % age
-	elif bool(row["visited"]):
+	if bool(row["visited"]):
 		known = tr("board.now") if age == 0 else tr("board.ago") % age
-	var known_l := _label(known, 13, PiritoriPalette.LANTERN if bool(row["heard"]) else PiritoriPalette.TEXT_DIM)
+	var known_l := _label(known, 13, PiritoriPalette.TEXT_DIM)
 	known_l.name = "Known"
 	known_l.custom_minimum_size.x = 120 * _scale
 	bottom.add_child(known_l)
@@ -157,11 +157,17 @@ func _eur(v: Variant) -> String:
 	return str(int(round(float(v))))
 
 
+## An offer's price as it was told: one number, or the band it lies in.
+static func _quote(o: Dictionary) -> String:
+	var q: Dictionary = o.get("quote", {})
+	return "€%d" % int(q["eur"]) if q.has("eur") else "€%d–€%d" % [int(q.get("min_eur", 0)), int(q.get("max_eur", 0))]
+
+
 func _offer_row(o: Dictionary) -> Control:
 	var side := String(o.get("side", ""))
 	var product := ContentRegistry.product(String(o.get("product_id", "")))
 	var anchor := ContentRegistry.anchor(String(o.get("anchor_id", "")))
-	var price := int(o.get("quote", {}).get("eur", 0))
+	var price := GameState.offer_price(o)
 	var confidence := String(o.get("confidence", ""))
 
 	var panel := PanelContainer.new()
@@ -223,7 +229,7 @@ func _why_not(o: Dictionary, side: String) -> String:
 		return tr("ui.no_time")
 	if side == "sell":
 		return tr("ui.nothing_in_stock")
-	var price := int(o.get("quote", {}).get("eur", 0))
+	var price := GameState.offer_price(o)
 	if GameState.cash_eur < price:
 		return tr("ui.short_by") % (price - GameState.cash_eur)
 	return tr("ui.no_capacity")

@@ -208,6 +208,7 @@ jobs:
           node web/test/playlog.mjs
           node web/test/road.mjs
           node web/test/toko.mjs
+          node web/test/true-texts.mjs
           node web/test/story.mjs
           node web/test/chapter.mjs
           node web/test/doors.mjs

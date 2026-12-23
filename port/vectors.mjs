@@ -28,8 +28,8 @@ import { dirname, resolve, join } from 'node:path';
 import { offer, exposure, nodeProfile, decay, INFO, BLOCKS } from '../market/model.mjs?v=1';
 import { cost, validate, fire } from '../missions/model.mjs';
 import { hireling } from '../people/roster.mjs?v=1';
-import { createBattleState, syncAlliesFor } from '../web/js/v3/battle.js?v=9';
-import { createState } from '../web/js/v3/state.js?v=16';
+import { createBattleState, syncAlliesFor } from '../web/js/v3/battle.js?v=21';
+import { createState } from '../web/js/v3/state.js?v=17';
 import { parseCellFor, slotKey, ROWS } from '../web/js/v3/grid.js?v=2';
 
 const here = dirname(fileURLToPath(import.meta.url));

@@ -41,7 +41,7 @@
         "Push the cart up the hill",
         "Stand in line while Rauno counts every bottle twice"
       ],
-      "stakes": "A few euros, and a man who knows every back door owes you one.",
+      "stakes": "A few euros, from a man who knows every back door.",
       "inspectables": [
         "a wheel with a sock tied round the axle",
         "four hundred bottles sorted by colour",
@@ -51,7 +51,7 @@
         {
           "id": "push",
           "label": "Push it up the hill",
-          "forecast": "€20, and Rauno owes you.",
+          "forecast": "€20.",
           "requirements": [],
           "effects": [
             "cash:+20",
@@ -71,7 +71,7 @@
         {
           "id": "leave",
           "label": "Tell him the hill will still be there tomorrow",
-          "forecast": "Nothing, and Rauno remembers.",
+          "forecast": "Nothing.",
           "requirements": [],
           "effects": [
             "flag:network-rauno-snubbed"
@@ -306,7 +306,7 @@
         {
           "id": "slip-in",
           "label": "Slip in by the gas holders",
-          "forecast": "€45 if nobody is looking. A third of the time somebody is, and it becomes a fight.",
+          "forecast": "€45. A third of the time somebody is looking, and it becomes a fight.",
           "requirements": [
             "intel>=1"
           ],
@@ -354,7 +354,7 @@
         "Sell to the one in the orange jacket, not the one in yellow",
         "Gone before the next foreman"
       ],
-      "stakes": "A better price than the square. Stay too long and it can become a fight: the yellow jacket's friends catch you on the quay · a way round exists.",
+      "stakes": "Barely more than a pack costs on the square. Stay too long and it can become a fight: the yellow jacket's friends catch you on the quay · a way round exists.",
       "requires": [
         "stock:piri>=1"
       ],
@@ -426,7 +426,7 @@
         "Sell in the back room",
         "Decide whether Jaska sees you"
       ],
-      "stakes": "Easy money, twenty metres from your brother.",
+      "stakes": "Quick money, less than a pack costs on the square, twenty metres from your brother.",
       "requires": [
         "stock:piri>=1"
       ],
@@ -464,7 +464,7 @@
         {
           "id": "leave",
           "label": "Say hello to Jaska instead",
-          "forecast": "Nothing to sell tonight. Jaska is glad.",
+          "forecast": "Nothing sold. Jaska is glad.",
           "requirements": [],
           "effects": [
             "relationship:jaska:+1"
@@ -635,7 +635,7 @@
         {
           "id": "go-thank",
           "label": "Get them, and leave the woman something",
-          "forecast": "€15. They come home, and the stairwell remembers it.",
+          "forecast": "€15 for the woman. They come home hurt.",
           "requirements": [
             "cash>=15"
           ],
@@ -668,7 +668,7 @@
         "arrested-crew>=1"
       ],
       "title": "Bail Money",
-      "premise": "The police took one of yours. A duty lawyer who drinks at the square says the charge is thin and the bail is not, that it has to be cash, and that it has to be today, before somebody in Pasila decides to make an example.",
+      "premise": "The police took one of yours. A duty lawyer who drinks at the square says the charge is thin and the bail is not, and that it has to be cash.",
       "steps": [
         "Meet the lawyer at the kiosk",
         "Count the money out where nobody is watching",
@@ -684,7 +684,7 @@
         {
           "id": "pay",
           "label": "Pay the bail",
-          "forecast": "€120. They walk out tonight.",
+          "forecast": "€120. They walk out.",
           "requirements": [
             "cash>=120"
           ],
@@ -763,7 +763,7 @@
         {
           "id": "leave",
           "label": "Say you sell, you do not watch",
-          "forecast": "Nothing, and the kettle stays empty.",
+          "forecast": "Nothing, and the McCormicks think less of you.",
           "requirements": [],
           "effects": [
             "relationship:mccormick_family:-1"

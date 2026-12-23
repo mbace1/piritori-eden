@@ -359,6 +359,8 @@ html body .arcade-home { display: none; }
 }
 .city-relief { pointer-events: none; }
 .city-map { touch-action: manipulation; z-index: 1; }
+.map-credit { margin: 6px 12px 8px; font: 12px/1.4 var(--mono); color: #a9b3b8; }
+.map-credit a { color: inherit; }
 /* .map-water / .map-land / .map-district / .map-park are gone with the seven
    invented shapes they styled — see mapBackground() in app.js. */
 /* The real HSL tram/metro network (TRANSIT_LAYERS.md §3 L2, §9.3's Era I

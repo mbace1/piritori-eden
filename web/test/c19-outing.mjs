@@ -14,11 +14,11 @@ const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url)))
 const content = read('../../content/era1-slice-v1.json');
 const places = read('../../content/places-v1.json');
 const doors = read('../../content/doors-v1.json');
-const { createState, SAVE_KEY, fighters, recordFight, fightsToday } = await import('../js/v3/state.js?v=16');
+const { createState, SAVE_KEY, fighters, recordFight, fightsToday } = await import('../js/v3/state.js?v=17');
 const { stageFight, doorFightStage, roadFightStage } = await import('../js/v3/places.js?v=1');
-const { doorFightEffects, templateOf } = await import('../js/v3/doors.js?v=11');
-const O = await import('../js/v3/outing.js?v=8');
-const R = await import('../crew-run/run.js?v=28');
+const { doorFightEffects, templateOf } = await import('../js/v3/doors.js?v=12');
+const O = await import('../js/v3/outing.js?v=9');
+const R = await import('../crew-run/run.js?v=29');
 const { missionCue } = await import('../fight-module/readability.js?v=5');
 const { coordinate, routes, forecast, WEAPONS } = await import('../fight-module/tactics.js?v=11');
 const { nameFrom } = await import('../../people/roster.mjs?v=1');
@@ -202,7 +202,7 @@ const down = (b, id) => { const u = [...b.players, ...b.enemies].find(x => x.id 
   assert.deepEqual(doorFightEffects(doors, camp.outing.door, camp.outing.result), template.fight.lose, 'the police ending it pays the losing stakes');
   const lines = O.outingLines(camp.outing);
   assert.equal(lines[0], 'The police came to A Torkkelinmäki courtyard.');
-  assert.ok(lines.some(l => /taken by the police\. Gone from the crew\.$/.test(l)));
+  assert.ok(lines.some(l => /taken by the police\.$/.test(l)));
 }
 
 // Withdraw with the police already on the way: the downed are found.

@@ -164,18 +164,22 @@ export const outingUrl = outing => `crew-run/?campaign=1&outing=${encodeURICompo
 export const openOuting = state => (outingPhase(state) === 'open' ? state.outing : null);
 export const settledOuting = state => (outingPhase(state) === 'settled' ? state.outing : null);
 
+/** What pulling out does to the job, in words: a door's is lost, a mission pays
+ *  its half (`missionStakes`), and a fight on the road never was one. */
+export const pulloutCost = kind => (kind === 'mission' ? ' You get half the job’s pay.' : kind === 'road' ? '' : ' The job is lost.');
+
 /** What Act I says when the result comes back. `home`/`missing`/`carried`
  *  are the names Night Shift's receipt wrote onto the outing. */
 export function outingLines(outing) {
   const at = outing.place ?? 'the fight';
   const and = names => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join(''));
   const lines = [outing.end === 'police' ? `The police came to ${at}.`
-    : outing.end === 'withdraw' ? `You pulled out of ${at}. The job is lost.`
-    : outing.result === 'loss' ? `Nobody got out of ${at}.`
+    : outing.end === 'withdraw' ? `You pulled out of ${at}.${pulloutCost(outing.kind)}`
+    : outing.result === 'loss' ? `They put you down. ${at} is theirs.`
     : outing.goal === 'getaway' ? `Everyone got out of ${at}.`
     : outing.routed ? `They ran. ${at} is yours.`
     : `They are down. ${at} is yours.`];
-  if (outing.arrested?.length) lines.push(`${and(outing.arrested)} taken by the police. Gone from the crew.`);
+  if (outing.arrested?.length) lines.push(`${and(outing.arrested)} taken by the police.`);
   if (outing.missing?.length) lines.push(`${and(outing.missing)} did not make it out. Missing.`);
   if (outing.carried?.length) lines.push(`${and(outing.carried)} went down and ${outing.carried.length > 1 ? 'were' : 'was'} carried out, hurt.`);
   if (outing.wounded?.length) lines.push(`${and(outing.wounded)} hurt.`);

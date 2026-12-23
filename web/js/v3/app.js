@@ -1,7 +1,7 @@
-import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from './visits.js?v=12';
-import { settleScreen, enterScreen } from './screens.js?v=2';
+import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from './visits.js?v=13';
+import { settleScreen, enterScreen } from './screens.js?v=3';
 import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
-import { renderChapterPeople } from './chapter-narrative.js?v=1';
+import { renderChapterPeople } from './chapter-narrative.js?v=2';
 import { loadGameData, shortestPath, assetUrl } from './content.js?v=2';
 import { mountMapRelief } from './map-relief.js?v=1';
 import {
@@ -14,32 +14,32 @@ import {
   learnSkill, spendPerkPointOnSkill, train,
   droppedKit, takeLoot, loseKitOf, canFenceHere, sellLoot, resaleAt, conditionWord, isPurchasable,
   canShopHere, buyOf, buyEquipment, tradeBlocker, actionsLeft,
-  battleCrew, chapterProgress, chapterGoalMet, chapterEndingAvailable, attemptChapterEnding,
-  forecastEnding, recordFight, fightsToday, fighters, stepBackIfReady,
-} from './state.js?v=16';
+  battleCrew, chapterProgress, chapterGoalMet, chapterEndingAvailable, attemptChapterEnding, settleMission,
+  forecastEnding, recordFight, fightsToday, fighters, stepBackIfReady, forOneJob, offerPrice,
+} from './state.js?v=17';
 import { createPauseMenu } from './pause.js?v=6';
 import { createPlaylog, summarise, report as playReport } from './playlog.js?v=2';
 import { TESTS } from './testlist.js?v=4';
 import { wake as wakeSound, bell, till, steps, sting, arrival, soundOn, setSound, soundState } from './sound.js?v=2';
-import { board, exposureHere, markSeen, addFootprint, INFO } from './board.js?v=3';
-import { previewJourney, commitJourney } from './journey.js?v=5';
-import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid } from './toko.js?v=12';
+import { board, markSeen, addFootprint, INFO } from './board.js?v=4';
+import { previewJourney, commitJourney } from './journey.js?v=6';
+import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=13';
 import { loadTokoStage } from './toko-stage.js?v=1';
 import { loadCutin, CUTINS, W as CUTIN_W, H as CUTIN_H } from './cutin-stage.js?v=4';
-import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=11';
-import { turnPlan, nextChapter } from './chapter.js?v=1';
-import { loadDoors, offerDoors, takeDoor, doorBlocker, templateOf, registerTaken, doorFightEffects, canFight, isDoorBlock, escalation } from './doors.js?v=11';
+import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=12';
+import { turnPlan, nextChapter } from './chapter.js?v=2';
+import { loadDoors, offerDoors, takeDoor, doorBlocker, templateOf, registerTaken, doorFightEffects, canFight, isDoorBlock, escalation } from './doors.js?v=12';
 import { loadFamilies, standings, settleStanding } from './standing.js?v=2';
 import { loadPlaces, stageFight, doorFightStage, roadFightStage, placeAt } from './places.js?v=1';
-import { doorOuting, roadOuting, missionOuting, missionStakes, outingUrl, openOuting, settledOuting, outingLines, outingSpoils, settledFlag, moveOuting } from './outing.js?v=8';
-import { loadRoadEvents, rollRoad, resolveRoad, pendingRoad, choiceOpen, clockLabel, forceRoad, settleRoad } from './road.js?v=13';
+import { doorOuting, roadOuting, missionOuting, missionStakes, outingUrl, openOuting, settledOuting, outingLines, outingSpoils, settledFlag, moveOuting } from './outing.js?v=9';
+import { loadRoadEvents, rollRoad, resolveRoad, pendingRoad, choiceOpen, clockLabel, forceRoad, settleRoad } from './road.js?v=14';
 import {
   createBattleState, attachGrowth, selectedUnit, selectUnit, selectAction, playerAttack, brace, useItem,
   validMoveCells, moveUnit, endPlayerPhase, autoCommand, withdrawBattle,
   negotiateBattle, resultEffects, injuredPlayers, selectStance,
   policeAwaitingPosture, choosePolicePosture, takenByPolice, savedFromPolice, POLICE_POSTURE,
   attackTargets, syncAlliesFor, coverStandingLine, coverAttackLine,
-} from './battle.js?v=20';
+} from './battle.js?v=21';
 import { LANES, ROWS, totalRows, depthOf, parseSlotKey, slotKey, describeSlot } from './grid.js?v=2';
 import { boot as bootChrome } from './chrome.js?v=2';
 import { STANCE, STANCES } from './stance.js?v=2';
@@ -60,7 +60,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const UI = {
   en: {
     route: 'ROUTE', encounter: 'ENCOUNTER', ledger: 'LEDGER', battle: 'BATTLE', news: 'NEWS',
-    enter: 'ENTER ENCOUNTER', continue: 'RETURN TO MAP', planning: 'PLAN A ROUTE',
+    enter: 'ENTER ENCOUNTER', continue: 'END THE BLOCK · MAP', back: 'RETURN TO MAP', planning: 'PLAN A ROUTE',
     commit: 'PIN ROUTE', clear: 'CLEAR', send: 'SEND ONE PACK', objective: 'OBJECTIVE',
     start_training: 'START TRAINING',
     attack: 'ATTACK', move: 'REPOSITION', brace: 'BRACE', end: 'END TEAM TURN',
@@ -87,7 +87,7 @@ const UI = {
   },
   fi: {
     route: 'REITTI', encounter: 'KOHTAAMINEN', ledger: 'KIRJANPITO', battle: 'TAISTELU', news: 'UUTISET',
-    enter: 'MENE KOHTAAMISEEN', continue: 'PALAA KARTALLE', planning: 'SUUNNITTELE REITTI',
+    enter: 'MENE KOHTAAMISEEN', continue: 'PÄÄTÄ JAKSO · KARTTA', back: 'PALAA KARTALLE', planning: 'SUUNNITTELE REITTI',
     commit: 'KIINNITÄ REITTI', clear: 'TYHJENNÄ', send: 'LÄHETÄ YKSI PAKKAUS', objective: 'TAVOITE',
     start_training: 'ALOITA HARJOITUS',
     attack: 'HYÖKKÄÄ', move: 'VAIHDA ASEMAA', brace: 'SUOJAA', end: 'LOPETA VUORO',
@@ -365,7 +365,7 @@ const JOURNEY_REFUSAL = {
   sealed: 'Sealed in this slice — you can look, not go.',
   unknown: 'There is no such place on this map.',
   'already-here': 'Aatami is already here.',
-  'campaign-over': 'The seven days are over.',
+  'campaign-over': 'The chapter is over.',
   'in-battle': 'Not while a fight is on.',
   'in-visit': 'Finish the visit first.',
   disconnected: 'No public path reaches there from here.',
@@ -390,11 +390,11 @@ function playOpening() {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Owner, answer 12: "Kallio Noir mystery and need to make some profits.
   // Dirty and dingy setting with some weird NPCs." The money and the first
-  // payment are read from the save and the content, never typed here.
-  const due = data.content.campaign.settlement?.required_payments?.[0];
+  // interest are read from the save and the content, never typed here.
+  const interest = data.content.campaign.settlement?.nightly_interest_eur;
   const lines = [
     'Kallio, 2003. It has rained for a week and the gutters have given up.',
-    `Aatami steps off the 3 at Piritori with €${Math.round(state.cash)}, ${Math.round(state.markka)} mk and a debt of €${Math.round(state.debt)}${due ? `. €${due.amount_eur} of it is due on day ${due.day}` : ''}.`,
+    `Aatami steps off the 3 at Piritori with €${Math.round(state.cash)}, ${Math.round(state.markka)} mk and a debt of €${Math.round(state.debt)}${interest ? ` that grows by €${interest} every night` : ''}.`,
     'Up Vaasankatu the Tokon Ramen sign flickers. The man in the fur hat is at the tram stop again. He was there yesterday. Nobody gets on with him.',
   ];
   const veil = document.createElement('div');
@@ -683,26 +683,40 @@ function progressionCard(slot) {
     || Boolean(state.choices['enc-first-sale']);
   const firstSaleChoice = state.choices['enc-first-sale'];
   const firstSale = firstSaleChoice === 'complete' || firstSaleChoice === 'ask-introduction';
-  const permanentCrew = state.recruited.length;
+  const permanentCrew = state.recruited.filter(id => !forOneJob(state, id)).length;
   const knownSellOffers = data.content.market_offers.filter(offer => offer.side === 'sell'
     && state.revealedOffers.includes(offer.id));
 
   let phase = 'STREET BUYER';
   let title = 'START AT PIRITORI';
   let body = 'The whole Kallio board is visible. Piritori is highlighted because it is the only live lead Aatami has.';
-  let ladder = '<span>€160 CASH</span><i>→</i><strong>BUY €45</strong>';
+  // The prices are the offers' own, so the card cannot drift from the book.
+  const priceAt = id => offerPrice(data.offers.get(id));
+  const buy = priceAt('offer-piritori-buy'), sell = priceAt('offer-siltasaari-sell');
+  let ladder = `<span>${money(state.cash)} CASH</span><i>→</i><strong>BUY ${money(buy)}</strong>`;
 
-  if (firstPurchase && !firstSale) {
+  const buyers = `<span>PIRITORI ${money(buy)}</span><i>→</i><strong>${knownSellOffers.length} KNOWN BUYER${knownSellOffers.length === 1 ? '' : 'S'}</strong>`;
+  if (firstPurchase && !firstSale && firstSaleChoice) {
+    phase = 'STREET BUYER';
+    title = 'FIND A BUYER';
+    body = 'The first buyer is gone. The paper book lists every buyer you know, and people you meet and Toko know more of them.';
+    ladder = buyers;
+  } else if (firstPurchase && !firstSale) {
     phase = 'FIRST ARBITRAGE';
     title = 'DEMAND AT SILTASAARI';
     body = (state.stock.piri ?? 0) > 0
       ? 'A known buyer across the map will pay more tonight. Travel to Siltasaari and make the first profit.'
       : 'The demand lead is live, but Aatami still needs the one abstract pack offered at Piritori.';
-    ladder = '<span>PIRITORI €45</span><i>→</i><strong>SILTASAARI €68 · +€23</strong>';
+    ladder = `<span>PIRITORI ${money(buy)}</span><i>→</i><strong>SILTASAARI ${money(sell)} · +${money(sell - buy)}</strong>`;
+  } else if (firstSale && permanentCrew === 0 && state.choices['enc-runner-at-tram-stop']) {
+    phase = 'NEIGHBOURHOOD SELLER';
+    title = 'NOBODY WORKS FOR YOU YET';
+    body = 'Some of the people you meet will work for you, and there are new faces to hire every day in the ledger.';
+    ladder = buyers;
   } else if (firstSale && permanentCrew === 0) {
     phase = 'NEIGHBOURHOOD SELLER';
     title = 'PROFIT CREATES REACH';
-    body = 'The first margin is recorded. The next leads introduce a runner and the ordinary traffic that will carry future work.';
+    body = 'The first margin is recorded. A runner works the tram stop: that is the next lead.';
     ladder = '<span>ONE SALE</span><i>→</i><strong>RECRUIT A RUNNER</strong>';
   } else if (permanentCrew > 0 && knownSellOffers.length < 3) {
     phase = 'NETWORK BUILDER';
@@ -732,7 +746,7 @@ function nextStep(slot) {
   if (!slot || state.endingId) return null;
   const journey = currentJourney();
   if (slot.door && !slot.encounter_id && !journey?.ok) {
-    return { step: 'doors', label: 'CHOOSE A DOOR', hint: 'The story leaves this block free. Take one door; the others close with the block.' };
+    return { step: 'doors', label: 'CHOOSE A DOOR', hint: 'The story leaves this block free. Take one door; the others close.' };
   }
   const leadId = slot.anchor_id;
   const lead = data.anchors.get(leadId);
@@ -790,7 +804,7 @@ function renderRoad() {
           <p>${esc(choice?.detail ?? '')}</p>
           ${messages.map(item => `<p>${esc(item)}</p>`).join('')}
           <div class="consequence-strip">${esc(minutes(r.last.minutes))}${clockLabel(state, currentSchedule(state, data.content), roadEvents) ? ` · NOW ${clockLabel(state, currentSchedule(state, data.content), roadEvents)}` : ''}</div>
-          <button class="paper-button primary" data-action="road-continue">${tr('continue')}</button>
+          <button class="paper-button primary" data-action="road-continue">${tr('back')}</button>
         </div>`;
       })();
   return `<div class="road-layout">
@@ -855,20 +869,21 @@ function renderRoute() {
         <canvas class="city-relief" id="cityRelief" aria-hidden="true"></canvas>
         <svg class="city-map" viewBox="0 0 1000 1000" role="img" aria-labelledby="mapTitle mapDesc">
           <title id="mapTitle">Kallio operations map, north up</title>
-          <desc id="mapDesc">Twelve accurate public anchors compressed into one relief map. The next encounter is at ${esc(data.anchors.get(slot.anchor_id)?.label)}.</desc>
+          <desc id="mapDesc">Kallio’s public places on one relief map, north up. The next encounter is at ${esc(data.anchors.get(slot.anchor_id)?.label)}.</desc>
           ${mapBackground()}
           ${transitLayerSvg()}
           <g aria-hidden="true">${routeSvg}${journeySvg}${ordinaryFlowSvg()}${hiddenPips}</g>
           ${data.map.anchors.map(anchor => anchorSvg(anchor, anchor.id === slot.anchor_id, anchor.id === selected.id, anchor.id === present.id)).join('')}
         </svg>
         </div>
+        <p class="map-credit">Streets, water and railway <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, ODbL. Trams and metro © HSL, CC BY 4.0.</p>
       </section>
       <aside class="map-side">
         ${renderFightStrip()}
         ${renderDoorBoard(slot)}
         ${progressionCard(slot)}
         <section class="paper-panel inspect-panel" data-inspected="${esc(selected.id)}" data-present="${esc(present.id)}" data-lead="${esc(lead?.id ?? '')}">
-          <p class="section-label">${here ? 'YOU ARE HERE' : 'INSPECTING'}${selected.sliceState === 'active' ? '' : ` · ${esc(selected.sliceState === 'landmark' ? 'LANDMARK' : 'SEALED')}`}</p>
+          <p class="section-label">${here ? 'YOU ARE HERE' : 'INSPECTING'}${selected.sliceState === 'active' ? '' : ` · ${esc({ landmark: 'LANDMARK', training: 'TRAINING' }[selected.sliceState] ?? 'SEALED')}`}</p>
           <h2>${esc(selected.label)}</h2>
           <p class="presence-line"><span>AATAMI · <b>${esc(present.label)}</b></span><span>STORY LEAD · <b>${esc(lead?.label ?? '—')}</b></span></p>
           <p>${esc(anchorDescription(selected))}</p>
@@ -877,7 +892,7 @@ function renderRoute() {
             ${here && canShopHere(state) ? '<button class="paper-button" data-action="open-shop">STREET SELLER · GEAR</button>' : ''}
             ${here && story.case && selected.id === story.case.anchor_id && caseKnown(state, story) && !state.choices[story.case.id] ? `<button class="paper-button case-button" data-action="open-case">CASE · ${esc(story.case.title.toUpperCase())}</button>` : ''}
             ${here && selected.id === TOKO_ANCHOR ? '<button class="paper-button" data-action="open-ramen">TOKON RAMEN · A BOWL AND WHAT HE HEARD</button>' : ''}
-            ${here ? availableVisits(state, data).map(v => `<button class="paper-button" data-action="open-visit" data-visit="${esc(v.id)}">VISIT · ${esc(v.participants.includes('jaska') ? 'Jaska' : 'Toko')}</button>`).join('') : ''}
+            ${here ? availableVisits(state, data).map(v => `<button class="paper-button" data-action="open-visit" data-visit="${esc(v.id)}">VISIT · ${esc(data.characters?.get?.(v.participants.find(id => id !== 'aatami'))?.name ?? v.title)}</button>`).join('') : ''}
             ${here && selected.id === slot.anchor_id ? `<button class="paper-button" data-action="open-encounter">${tr('enter')} · ${esc(nextEncounter?.id.replace('enc-', '').replaceAll('-', ' '))}</button>` : ''}
             ${!here && canTravelTo(selected) && !journey ? `<button class="paper-button" data-action="plan-journey" data-anchor="${esc(selected.id)}">TRAVEL HERE · ${esc(selected.label)}</button>` : ''}
             ${lead && selected.id !== slot.anchor_id ? `<button class="paper-button" data-action="show-lead">SHOW LEAD · ${esc(lead?.label ?? '')}</button>` : ''}
@@ -931,7 +946,7 @@ function renderDoorBoard(slot) {
   return `<section class="paper-panel door-board" aria-label="Doors open this block">
     <p class="section-label">${esc(formatBlock(state, data.content))} · FREE BLOCK</p>
     <h2>${offers.length} DOORS OPEN</h2>
-    <p class="dim">Take one: it becomes this block's work, where it is. The others close with the block. Fights today: ${today} of ${cap}.</p>
+    <p class="dim">Take one: it becomes this block's work, where it is, and the others close. Fights today: ${today} of ${cap}.</p>
     ${offers.length ? cards : '<p class="consequence-strip">Nothing is open. Rest, and let the block pass.</p>'}
     ${offers.length ? '' : '<button class="paper-button" data-action="advance">LET THE BLOCK PASS</button>'}
   </section>`;
@@ -945,12 +960,21 @@ function renderJourneyPreview(journey) {
   return `<div class="journey-preview" data-journey="${esc(journey.origin)}>${esc(journey.destination)}">
     <p class="section-label">JOURNEY · ${journey.path.length - 1} LEG${journey.path.length === 2 ? '' : 'S'}</p>
     <div class="route-steps">${names.map(name => `<span class="tag">${esc(name)}</span>`).join('')}</div>
-    <p class="consequence-strip">Aatami walks there himself. The walk costs no money and does not turn the block: the story clock moves only when a story beat ends.</p>
+    <p class="consequence-strip">${esc(journeyCost())}</p>
     <div class="route-actions">
       <button class="paper-button" data-action="commit-journey">TRAVEL</button>
       <button class="paper-button" data-action="cancel-journey">CANCEL</button>
     </div>
   </div>`;
+}
+
+/** What the walk takes, from the block's own clock (D002): no money, one of
+ *  the three trips or trades it has time for, and never the block itself. */
+function journeyCost() {
+  const left = actionsLeft(state);
+  const free = 'Aatami walks there himself. It costs no money and does not turn the block.';
+  if (left <= 0) return `${free} There is no time left to trade there in this block.`;
+  return `${free} It takes one of the three trips or trades a block has time for: ${left} left, ${left - 1} after this walk.`;
 }
 
 /** What looking at a place from elsewhere does and does not let you do —
@@ -969,14 +993,16 @@ function anchorDescription(anchor) {
     vaasankatu: 'Warm counters, cold pavements and the information that moves between them. Tokon Ramen is here: Toko Slomo sells a bowl and what he heard.',
     harju: 'Brahenkenttä, tram-facing streets and the first people willing to work.',
     karhupuisto: 'Lime trees, gravel paths and a park porous enough to reveal repeated movement.',
-    torkkelinmaki: 'Residential hill, courtyards and Jaska’s unfinished cardboard city.',
+    torkkelinmaki: 'Residential hill, porttikongi gates and quiet courtyards.',
     linjat_yard: 'The 2003 public area around Linjat and Hämeentie; faction services remain fictional.',
     hakaniemi: 'Market, metro and the strongest ordinary crowd source in the southern board.',
     siltasaari: 'A threshold to the centre, a staffed teller and money that no longer works at the till.',
     kallio_church: 'A public landmark, not an enterable criminal service.',
     alppiharju: 'Visible north-western expansion, sealed during this slice.',
     vallila: 'Visible northern expansion, sealed during this slice.',
-    sornainen_harbour: 'A distant industrial teaser at the old harbour edge.',
+    sornainen_harbour: 'The old harbour edge. The chapter ends here: the shipment’s boat leaves on the last night.',
+    suvilahti: 'The old boiler hall, its yard and Kattilahalli.',
+    makelansilta: 'Scene Club is here, by the bridge, and Jaska with it.',
     hermanni_skatepark: 'A test area, not a real destination — the crew never has business here. Fight the training set as often as you like; nothing carries back to the campaign.',
   };
   return descriptions[anchor.id] ?? 'A public map anchor. Fictional services inherit the area without claiming a real address.';
@@ -1056,7 +1082,7 @@ function renderEncounter() {
 // A source label shows only when the scene cites real events (GDD: "source status if it references real events").
 function encounterTags(encounter) {
   const t = encounter.door ? templateOf(doors, encounter.door) : null;
-  const tags = [t?.fight && 'CAN TURN INTO A FIGHT', t?.late && 'GONE AFTER 22:00'].filter(Boolean);
+  const tags = [t?.fight && 'CAN TURN INTO A FIGHT', ].filter(Boolean);
   return tags.length ? `<p class="encounter-tags">${tags.map(tag => `<span>${esc(tag)}</span>`).join('')}</p>` : '';
 }
 function lookAround(encounter) {
@@ -1076,7 +1102,7 @@ function encounterTitle(encounter) {
     'enc-first-purchase': 'THE FIRST BAG',
     'enc-jaska-receipt': 'DEAD MONEY',
     'enc-first-sale': 'THE QUEUE',
-    'enc-mira-at-tram-stop': 'A TIMETABLE AND A PROMISE',
+    'enc-runner-at-tram-stop': 'A TIMETABLE AND A PROMISE',
     'enc-bank-counter': 'THE FIXED RATE',
     'enc-toko-quiet-voice': 'THREE VANS',
     'enc-karhupuisto-watch': 'THE MAN WHO NEVER ARRIVES',
@@ -1101,10 +1127,21 @@ function renderChoices(encounter) {
     return `<button class="choice-card${status.ok ? '' : ' locked'}" type="button" data-action="choose" data-choice="${esc(choice.id)}" ${status.ok ? '' : 'disabled'}>
       <strong>${esc(choice.label)}</strong>
       ${status.ok ? `<span>${esc(choice.forecast)}</span>` : ''}
-      ${choice.escalates ? `<small class="road-time">CAN GO BAD · ${Math.round(choice.escalates * 100)}%</small>` : ''}
+      ${choice.escalates ? `<small class="road-time">${esc(goesBad(encounter, choice))}</small>` : ''}
       ${status.ok ? '' : `<em>${esc(status.reasons.map(readableReason).join(' · '))}</em>`}
     </button>`;
   }).join('')}</div>`;
+}
+
+/** How likely a deal is to go bad now, and what that is (doors.js
+ *  `escalation`): never after the day's two fights, and with too few people to
+ *  stand there it costs the door's losing stakes instead of being a fight. */
+function goesBad(encounter, choice) {
+  const fight = templateOf(doors, encounter.door)?.fight;
+  if (!fight || fightsToday(state, data.content) >= (doors.rules.fights_per_day_max ?? 2)) return 'CANNOT GO BAD · NO MORE FIGHTS TODAY';
+  const odds = `CAN GO BAD · ${Math.round(choice.escalates * 100)}%`;
+  const need = data.battles.get(fight.battle)?.player_deployed ?? 2;
+  return fighters(state, data).length >= need ? odds : `${odds} · TOO FEW TO FIGHT: ${effectWords(fight.lose)}`;
 }
 
 function readableReason(reason) {
@@ -1113,7 +1150,9 @@ function readableReason(reason) {
     .replace(/^fighters >= (\d+)$/, 'needs $1 who can fight')
     .replace(/^fights-today < (\d+)$/, 'already $1 fights today')
     .replace(/^stock piri >= (\d+)$/, 'needs $1 pack on you')
-    .replace(/^requires (.+)$/, 'only if $1');
+    .replace(/^requires (.+)$/, 'only if $1')
+    .replace(/^cash >= (\d+)$/, 'needs €$1')
+    .replace(/^relationship (\S+) >= (\d+)$/, (_, who, n) => `needs ${cap(who)} +${n}`);
 }
 
 /** v4.75: a fight goes straight to Night Shift. This card only shows when
@@ -1136,7 +1175,7 @@ function renderAwayFromLead(slot) {
     <p class="section-label">${esc(formatBlock(state, data.content))} · STORY LEAD</p>
     <h2>${esc(lead?.label)}</h2>
     <p class="presence-line"><span>AATAMI · <b>${esc(here?.label)}</b></span><span>STORY LEAD · <b>${esc(lead?.label)}</b></span></p>
-    <p>The next encounter happens at ${esc(lead?.label)}. From ${esc(here?.label)} there is nothing to choose and nothing to price.</p>
+    <p>The next encounter happens at ${esc(lead?.label)}. It cannot be played from ${esc(here?.label)}.</p>
     <div class="node-actions">
       <button class="paper-button primary" data-action="go-lead">MAP · SHOW LEAD</button>
     </div>
@@ -1144,7 +1183,7 @@ function renderAwayFromLead(slot) {
 }
 
 function renderEncounterOutcome(choice, pendingBattle) {
-  if (state.mode === 'visit') return `<div class="outcome-card"><h3>${esc(choice?.label)}</h3><p>${esc(choice?.forecast)}</p><button class="paper-button primary" data-action="leave-visit">RETURN TO MAP</button></div>`;
+  if (state.mode === 'visit') return `<div class="outcome-card"><h3>${esc(choice?.label)}</h3><p>${esc(choice?.forecast)}</p><button class="paper-button primary" data-action="leave-visit">${tr('back')}</button></div>`;
   const messages = state.lastOutcome?.length ? state.lastOutcome : ['The choice is now part of the city’s memory.'];
   return `<div class="outcome-card">
     <h3>${esc(choice?.label ?? 'CHOICE RECORDED')}</h3>
@@ -1176,9 +1215,8 @@ function renderChapter() {
   const progress = chapterProgress(state);
   if (state.chapterCleared) {
     const outcomeCopy = {
-      clean: `The shipment got away clean.${ending.grants_upgrade ? ` ${esc(cap(ending.grants_upgrade))} is yours.` : ''}`,
-      messy: 'Something had to be left behind, but it got away.',
-      lost: 'Somebody did not come back.',
+      clean: `The shipment got away clean.${ending.grants_upgrade ? ` ${cap(ending.grants_upgrade)} is yours.` : ''}`,
+      ...shipmentWords(),
       missed: 'The boat left without Aatami on it. No stake, and no upgrade.',
     };
     return `<section class="paper-panel">
@@ -1199,8 +1237,18 @@ function renderChapter() {
     <p>${esc(ending.brief ?? '')}</p>
     <p class="consequence-strip">${goalMet
       ? `Earned. ${esc((ending.label ?? 'The operation'))} runs on day ${def.days ?? 10}'s night at ${esc(anchor?.label ?? 'the harbour')}, for ${money(ending.stake_eur ?? 0)}.`
-      : 'Earned by selling: packs at the market or down a route, and loot at the fence on Piritori. Mission payouts do not count. Short of it on day 10, the boat sails without you.'}</p>
+      : `Only selling counts: packs from the paper book or down a route, and loot at the fence on Piritori. Money from scenes, jobs, doors and the road does not. Short of it on day ${def.days ?? 10}, the boat sails without you.`}</p>
   </section>`;
+}
+
+/** What the shipment took with it, named: a person or a thing only when one was
+ *  really lost (state.js `resolveOperation`). */
+function shipmentWords() {
+  const cost = state.lastEndingCost;
+  return {
+    messy: `The shipment got away${cost ? `, and the ${cost} was left behind` : ', but not cleanly'}.`,
+    lost: `The shipment was lost.${cost ? ` ${cost} did not come back.` : ''}`,
+  };
 }
 
 /** H7: what crosses into the next chapter, read off the save and the rules
@@ -1219,7 +1267,6 @@ function renderChapterTurn() {
 
 function renderBoard() {
   const { clock, rows } = board(state, data);
-  const eye = exposureHere(state, data);
   const known = rows.filter(row => row.shown.level !== INFO.NONE);
 
   const priceCell = row => {
@@ -1230,26 +1277,34 @@ function renderBoard() {
     return `<span class="dim">${esc(s.text ?? 'a rumour, no more')}</span>`;
   };
 
+  // The price that is really yours at a place, from the paper book.
+  const yours = id => data.content.market_offers.filter(o => o.anchor_id === id && state.revealedOffers.includes(o.id))
+    .map(o => `<br><span class="dim">you ${o.side} at ${esc(quoteText(o))}</span>`).join('');
+
   return `<section class="paper-panel">
     <p class="section-label">THE BOARD · DAY ${clock.day} · ${clock.block.toUpperCase()}</p>
     <h2 class="section-title">WHAT YOU KNOW</h2>
-    <p class="consequence-strip">A quote is exact for the block you took it in, a range for four,
-      a rumour for twelve, then nothing. Standing somewhere is how you learn its price.</p>
+    <p class="consequence-strip">What a pack goes for on the street. You do not trade at these: your own
+      prices are the ones in the paper book. A price is exact in the block you see it and the next, a range until the fourth,
+      and a rumour after that. Standing somewhere is how you learn it.</p>
     <table class="offer-table board-table">
-      <thead><tr><th>PLACE</th><th>BUY / SELL</th><th>WHY</th><th>KNOWN</th></tr></thead>
+      <thead><tr><th>PLACE</th><th>STREET · BUY / SELL</th><th>WHY</th><th>KNOWN</th></tr></thead>
       <tbody>${rows.map(row => `<tr class="${row.here ? 'board-here' : ''}${row.shown.level === INFO.NONE ? ' board-dark' : ''}">
-        <td><b>${esc(row.label)}</b>${row.here ? ' <span class="board-tag">HERE</span>' : ''}</td>
+        <td><b>${esc(row.label)}</b>${row.here ? ' <span class="board-tag">HERE</span>' : ''}${yours(row.id)}</td>
         <td class="quote">${priceCell(row)}</td>
         <td><span class="dim">${esc(row.shown.level === INFO.NONE ? '—' : (row.shown.causeText ?? row.shown.cause ?? 'ordinary'))}</span></td>
-        <td><span class="dim">${row.heard ? `Toko, ${row.age} block${row.age === 1 ? '' : 's'} ago` : row.visited ? `${row.age} block${row.age === 1 ? '' : 's'} ago` : '—'}</span></td>
+        <td><span class="dim">${row.visited ? `${row.age} block${row.age === 1 ? '' : 's'} ago` : '—'}</span></td>
       </tr>`).join('')}</tbody>
     </table>
     ${known.length === 0
       ? '<p class="consequence-strip">You have not stood anywhere long enough to know a price. Go somewhere.</p>'
       : ''}
-    ${eye ? `<p class="board-exposure"><span class="dim">STANDING HERE READS AS</span>
-      <b>${esc(String(eye.band).toUpperCase())}</b> — ${esc(eye.causeText ?? eye.cause)}</p>` : ''}
   </section>`;
+}
+
+/** An offer's price as it was told: one number, or the band it lies in. */
+function quoteText(offer) {
+  return offer.quote.kind === 'exact' ? money(offer.quote.eur) : `${money(offer.quote.min_eur)}–${money(offer.quote.max_eur)}`;
 }
 
 function renderLedger() {
@@ -1271,13 +1326,13 @@ function renderLedger() {
             <thead><tr><th>PLACE</th><th>SIDE / CAUSE</th><th>QUOTE</th><th></th></tr></thead>
             <tbody>${visibleOffers.map(offer => {
               const anchor = data.anchors.get(offer.anchor_id);
-              const exact = offer.quote.kind === 'exact' ? money(offer.quote.eur) : `${money(offer.quote.min_eur)}–${money(offer.quote.max_eur)}`;
+              const exact = quoteText(offer);
               return `<tr>
                 <td><b>${esc(anchor?.label)}</b></td>
                 <td>${esc(offer.side.toUpperCase())}<br><span class="dim">${esc(offer.dominant_cause)}</span></td>
                 <td class="quote">${exact}<br><small>${esc(offer.confidence.toUpperCase())}</small></td>
                 <td>${offer.anchor_id === state.selectedAnchor
-                  ? `<button class="paper-button" data-action="trade" data-offer="${esc(offer.id)}">${offer.side === 'buy' ? 'BUY 1' : 'SELL 1'}</button>`
+                  ? `<button class="paper-button" data-action="trade" data-offer="${esc(offer.id)}">${offer.side === 'buy' ? 'BUY 1' : 'SELL 1'} · ${money(offerPrice(offer))}</button>`
                   : `<span class="dim">AT ${esc(anchor?.label)}</span>`}</td>
               </tr>`;
             }).join('')}</tbody>
@@ -1289,8 +1344,8 @@ function renderLedger() {
         ${renderMissions()}
         ${renderBoard()}
         <section class="paper-panel">
-          <p class="section-label">CREW / FRONT THREE DEPLOY AUTOMATICALLY</p>
-          <div class="crew-grid">${[...data.content.crew, ...Object.values(state.hiredCrew)].map(renderCrewCard).join('')}</div>
+          <p class="section-label">CREW / A FIGHT TAKES AATAMI AND THE FIRST ONE OR TWO</p>
+          <div class="crew-grid">${[...data.content.crew.filter(onOffer), ...Object.values(state.hiredCrew)].map(renderCrewCard).join('')}</div>
         </section>
         ${renderHiringPool()}
       </div>
@@ -1311,7 +1366,7 @@ function renderLedger() {
         <section class="paper-panel">
           <p class="section-label">OBLIGATIONS</p>
           <p>Debt <strong class="orange">${money(state.debt)}</strong></p>
-          <p>Crew wages settle after each night. Short wages become visible debt, never an invisible failure.</p>
+          <p>The debt grows by ${money(data.content.campaign.settlement.nightly_interest_eur)} every night. Crew wages are paid after each night, and what you cannot pay goes on the debt.</p>
           <div class="route-steps">
             ${Object.entries(state.obligations).map(([id, amount]) => `<span class="tag warning">${esc(cap(id))} · ${amount}</span>`).join('') || '<span class="tag">NO PERSONAL FAVOURS OWED</span>'}
             ${critical ? `<span class="tag warning">${critical} CRITICAL WOUND${critical === 1 ? '' : 'S'}</span>` : ''}
@@ -1330,7 +1385,7 @@ function skillLabel(skillId) {
 
 /** Growth spend lines — silent when nothing pending (UX_SPEC §19 / Godot _add_level_lines). */
 function renderGrowth(member) {
-  if (!state.recruited.includes(member.id) && !state.temporaryCrew.includes(member.id)) return '';
+  if (!state.recruited.includes(member.id)) return '';
   if (state.retiredCrew.includes(member.id) || state.arrestedCrew.includes(member.id)) return '';
   const points = unspentPerkPoints(state, member.id);
   const offer = skillOffer(state, data, member.id);
@@ -1368,12 +1423,12 @@ function renderGrowth(member) {
 }
 
 function renderCrewCard(member) {
-  const hired = state.recruited.includes(member.id) || state.temporaryCrew.includes(member.id);
+  const hired = state.recruited.includes(member.id);
   const status = state.crewStatus[member.id] ?? { condition: 0, maxCondition: 0, status: 'available' };
   // Authored crew carry a one-line `strength`; a generated hire
   // (`people/hiring.mjs`) has no such field and leans on its first
   // rolled trait instead — both read as one line of flavour under the role.
-  const flavor = member.strength ?? member.traits?.[0]?.text ?? '';
+  const flavor = member.strength ?? (member.traits?.[0]?.text ? `They say: ${member.traits[0].text}` : '');
   return `<article class="crew-card ${hired ? '' : 'not-hired'}">
     <div class="crew-portrait" aria-hidden="true">
       <img class="legs" src="${assetUrl(data, member.legs_asset_id)}" alt="">
@@ -1382,7 +1437,7 @@ function renderCrewCard(member) {
     </div>
     <div>
       <h3>${esc(member.name)}${member.nick ? ` <span class="dim">"${esc(member.nick)}"</span>` : ''}</h3>
-      <p>${esc(cap(member.role))} · ${hired ? esc(String(status.status ?? 'available').toUpperCase())
+      <p>${esc(cap(member.role))} · ${hired ? esc(String(status.status ?? 'available').toUpperCase()) + (forOneJob(state, member.id) ? ' · FOR ONE JOB' : '')
         : state.arrestedCrew.includes(member.id) ? 'ARRESTED'
         : state.retiredCrew.includes(member.id) ? 'RETIRED'
         : 'NOT RECRUITED'}</p>
@@ -1395,6 +1450,13 @@ function renderCrewCard(member) {
   </article>`;
 }
 
+/** Somebody who is or was with you, or whom a scene can bring: the content
+ *  holds three more people nobody can hire yet, and they are not listed. */
+function onOffer(member) {
+  return state.recruited.includes(member.id) || state.arrestedCrew.includes(member.id) || state.retiredCrew.includes(member.id)
+    || data.content.encounters.some(e => e.choices.some(c => c.effects.some(fx => fx === `recruit:${member.id}`)));
+}
+
 /** Today's street offer (`state.hiringPoolFor`) — regenerated on demand
  *  from the campaign seed and the day, so it is not stored and cannot
  *  drift out of sync with the day (`GameState.gd`'s `hiring_pool()`). */
@@ -1403,14 +1465,14 @@ function renderHiringPool() {
   if (pool.length === 0) return '';
   return `<section class="paper-panel">
     <p class="section-label">HIRE / TODAY'S CANDIDATES</p>
-    <p class="consequence-strip">The signing fee is a candidate's own nightly wage, taken once, up front. Nobody stays for free after that.</p>
+    <p class="consequence-strip">Signing somebody costs one night's wage. The nightly wage is on top of that, from tonight.</p>
     <div class="crew-grid">${pool.map(renderHireCandidate).join('')}</div>
   </section>`;
 }
 
 function renderHireCandidate(candidate) {
   const affordable = state.cash >= candidate.wage_eur;
-  const flavor = candidate.traits?.[0]?.text ?? '';
+  const flavor = candidate.traits?.[0]?.text ? `They say: ${candidate.traits[0].text}` : '';
   return `<article class="crew-card not-hired">
     <div class="crew-portrait" aria-hidden="true">
       <img class="legs" src="${assetUrl(data, candidate.legs_asset_id)}" alt="">
@@ -1456,9 +1518,7 @@ function renderRamen() {
   // What he said over this block's bowl (toko.js `tokoSaid`): the save's, per block.
   const said = tokoSaid(state);
   const told = said.anchorId ? data.anchors.get(said.anchorId) : null;
-  const row = told ? board(state, data).rows.find(r => r.id === told.id) : null;
-  const band = row?.shown.level === INFO.RANGE
-    ? `${money(row.shown.lowSell)}–${money(row.shown.highSell)}` : '';
+  const offer = told ? data.content.market_offers.find(o => o.side === 'sell' && o.anchor_id === told.id) : null;
   return `<div class="encounter-layout ramen-layout">
     <section class="paper-panel scene-card">
       <div class="scene-viewport speaker-stage">
@@ -1474,11 +1534,11 @@ function renderRamen() {
     <section class="paper-panel encounter-copy ramen-copy">
       <p class="section-label">TOKO, BEHIND THE COUNTER</p>
       <blockquote class="toko-line">“${esc(line)}”</blockquote>
-      ${told && band
-        ? `<blockquote class="toko-line toko-told">“${esc(told.label)}. They are paying ${esc(band)} for a pack, if you get there soon. That is all I heard.”</blockquote>`
+      ${offer
+        ? `<blockquote class="toko-line toko-told">“${esc(told.label)}. Somebody there is paying ${esc(quoteText(offer))} for a pack. That is all I heard.”</blockquote>`
         : told === null && said.bowl ? '<blockquote class="toko-line toko-told">“Nothing new tonight. Eat.”</blockquote>' : ''}
       <p class="section-label">A BOWL AND WHAT HE HEARD · ${money(BOWL_EUR)}</p>
-      <p>He tells you a price range for the best place to sell that you do not already know. A range, never a quote, and it ages like anything you saw yourself. One bowl a block: he has other customers.</p>
+      <p>${tokoTip(state, data) ? 'He names a buyer you do not know yet, and what they pay for a pack. From then on you can sell there.' : 'You know every buyer he does. A bowl is only a bowl now.'} One bowl a block: he has other customers.</p>
       <button class="paper-button" data-action="buy-bowl" ${blocked ? 'disabled' : ''}>${blocked === 'already-this-block' ? 'YOU HAVE EATEN THIS BLOCK' : blocked === 'cash' ? `A BOWL IS ${money(BOWL_EUR)}` : `BUY A BOWL · ${money(BOWL_EUR)}`}</button>
       <p class="section-label">UNDER THE COUNTER · EARLY WEAPONS</p>
       <div class="equipment-list">${tokoWeapons(data).map(id => {
@@ -1536,15 +1596,14 @@ function effectWords(effects) {
     else if ((m = fx.match(/^pressure:([^:]+):([+-]\d+)$/))) out.push(`${cap(data.anchors.get(m[1])?.label ?? m[1])} heat ${m[2]}`);
     else if (fx.startsWith('reveal:offer-')) out.push('a price revealed');
     else if (fx.startsWith('crew-outcome:')) out.push(fx.includes('critical') ? 'a critical wound possible' : 'a wound possible');
-    else if (fx.startsWith('service:')) out.push('a contact closed for a day');
-    else if (fx.startsWith('debt-holder-memory:')) out.push('the debt holder remembers');
     else if (fx.startsWith('flag:') && /pattern/.test(fx)) out.push(fx.includes('incomplete') ? 'half the pattern' : 'the van pattern');
-    else if (fx.endsWith(':advantage')) out.push('a rival gains ground');
   }
   return out.join(' · ') || '—';
 }
 
-/** THE MISSIONS (G7): each authored mission as a briefing, not a status word. */
+/** THE MISSIONS (G7): each authored mission as a briefing, not a status word.
+ *  What a fight pays is shown for the missions that can become one, while they
+ *  are open: that is the only way those amounts are ever paid. */
 function renderMissions() {
   // Briefed as soon as its opening scene is the next thing to do, or it was
   // revealed, or that scene has been played.
@@ -1558,20 +1617,20 @@ function renderMissions() {
   const statusWord = { complete: 'DONE', partial: 'PARTLY', fail: 'LOST', open: 'OPEN', 'not yet': 'NOT YET' };
   return `<section class="paper-panel missions-panel">
     <p class="section-label">MISSIONS · ${esc(story.thread?.title?.toUpperCase() ?? 'ACT I')}</p>
-    <h2 class="section-title">WHAT THE WEEK ASKS</h2>
+    <h2 class="section-title">WHAT IS ASKED OF YOU</h2>
     <div class="mission-list">${data.content.missions.map(m => {
       const b = briefing(data, story, m.id); if (!b) return '';
       const st = status(m.id); const open = st !== 'not yet';
       return `<article class="mission-card" data-mission="${esc(m.id)}" data-status="${esc(st)}">
         <header><h3>${esc(b.title)}</h3><span class="mission-state ${esc(st.replace(' ', '-'))}">${statusWord[st] ?? esc(st)}</span></header>
-        <p class="mission-meta">${esc(cap(b.family))} · by day ${b.deadline?.day ?? '?'} ${esc(b.deadline?.block ?? '')}${b.battleId ? ` · can become a fight${b.avoidable ? ' (a way round exists)' : ' (no way round)'}` : ''}</p>
+        <p class="mission-meta">${esc(cap(b.family))}${b.battleId ? ` · day ${b.deadline?.day ?? '?'}, ${esc(b.deadline?.block ?? '')} · can become a fight (a way round exists)` : ''}</p>
         ${open ? `<p>${esc(b.premise)}</p>
-        <ol class="mission-steps">${b.steps.map(step => `<li><b>${esc(step.verb)}</b> <span class="dim">${esc(data.anchors.get(step.anchor)?.label ?? step.anchor)}</span>${step.alternatives?.length ? `<br><span class="dim">or ${esc(step.alternatives[0])}</span>` : ''}</li>`).join('')}</ol>
-        <dl class="mission-stakes">
-          <div><dt>CLEAN</dt><dd>${esc(effectWords(b.success))}</dd></div>
-          <div><dt>PARTLY</dt><dd>${esc(effectWords(b.partial))}</dd></div>
-          <div><dt>LOST</dt><dd>${esc(effectWords(b.failure))}</dd></div>
-        </dl>
+        <ol class="mission-steps">${b.steps.map(step => `<li><b>${esc(step.verb)}</b> <span class="dim">${esc(data.anchors.get(step.anchor)?.label ?? step.anchor)}</span></li>`).join('')}</ol>
+        ${b.battleId && st === 'open' ? `<dl class="mission-stakes" aria-label="If it becomes a fight">
+          <div><dt>WIN THE FIGHT</dt><dd>${esc(effectWords(b.success))}</dd></div>
+          <div><dt>PULL OUT</dt><dd>${esc(effectWords(b.partial))}</dd></div>
+          <div><dt>LOSE IT</dt><dd>${esc(effectWords(b.failure))}</dd></div>
+        </dl>` : ''}
         ${b.plants ? `<p class="mission-plant">${esc(b.plants)}</p>` : ''}`
         : '<p class="dim">Someone has not told you about this yet.</p>'}
       </article>`;
@@ -1614,7 +1673,7 @@ function renderCaseBoard() {
     <p class="consequence-strip">${resolved
       ? `Settled: ${esc(choice?.label ?? resolved)}.`
       : keys >= need ? `Enough to act. ${esc(story.case.title)} is waiting at ${esc(data.anchors.get(story.case.anchor_id)?.label)}.`
-        : `${keys} of ${need} key clues. The week has more to show you.`}</p>
+        : `${keys} of ${need} key clues.`}</p>
   </section>`;
 }
 
@@ -1698,7 +1757,7 @@ function renderEquipment(item, index) {
     ${artId ? `<img src="${assetUrl(data, artId)}" alt="">` : '<span aria-hidden="true">◇</span>'}
     <span>${esc(cap(item.id))}<br><span class="dim">${esc(conditionWord(item.cond))}${equipment?.hold ? ` · ${esc(equipment.hold)}` : ''}${takenOnly ? ' · taken only' : ''}</span></span>
     ${canFence
-      ? `<button class="paper-button" data-action="sell-loot" data-equipment="${esc(item.id)}">FENCE · ${money(resaleAt(state, data, index))}</button>`
+      ? `<button class="paper-button" data-action="sell-loot" data-equipment="${esc(item.id)}" data-index="${index}">FENCE · ${money(resaleAt(state, data, index))}</button>`
       : ''}
     ${canFence && takenOnly ? '<p class="dim fence-unbuyable">You will not be able to buy another one. Not at any price.</p>' : ''}
   </div>`;
@@ -1862,7 +1921,6 @@ function renderPoliceChoice(battle) {
       <h2 class="section-title">${tr('police_here')}</h2>
       <p>${down} ${down === 1 ? tr('police_one_down') : tr('police_many_down')}</p>
       <div class="node-actions">
-            ${availableVisits(state, data).map(v => `<button class="paper-button" data-action="open-visit" data-visit="${esc(v.id)}">VISIT · ${esc(v.participants.includes('jaska') ? 'Jaska' : 'Toko')}</button>`).join('')}
         <button class="paper-button danger" data-action="police-posture" data-posture="${POLICE_POSTURE.BACK_OFF}">${tr('police_back_off')}</button>
         <button class="paper-button primary" data-action="police-posture" data-posture="${POLICE_POSTURE.HELP_FRIENDS}">${tr('police_help')}</button>
       </div>
@@ -1888,8 +1946,8 @@ function renderBattle() {
     const last = state.battleHistory.at(-1);
     return `<section class="paper-panel empty-state">
       <p class="section-label">FORMATION BOARD</p>
-      <h2 class="section-title">${last ? esc(cap(last.id)) : 'NO ACTIVE FIGHT'}</h2>
-      <p>${last ? `Last result: ${esc(last.result)}. Consequences already returned to the shared campaign state.` : 'Battles appear only when a mission turns into a formation conflict. Information can prevent one of the two slice battles.'}</p>
+      <h2 class="section-title">NO FIGHT NOW</h2>
+      <p>${last ? `The last fight: ${esc(last.result)}. ` : ''}A fight starts from a choice: a mission, a door, a deal that goes bad, or something on the road.</p>
       <button class="paper-button" data-action="go-route">${tr('route')}</button>
     </section>`;
   }
@@ -1953,8 +2011,8 @@ function renderBattle() {
           </div>`) : `
           <div class="paper-panel battle-result">
             <h2>${esc(cap(battle.result))}</h2>
-            <p>The battle ends here. Wounds, pressure and money return to the same campaign state.</p>
-            <button class="paper-button primary" data-action="finish-battle">${tr('continue')}</button>
+            <p>${battle.training ? 'Training is over. Nothing here costs you anything.' : 'The fight is over. Its wounds, heat and money are yours now.'}</p>
+            <button class="paper-button primary" data-action="finish-battle">${battle.training || battle.road ? tr('back') : tr('continue')}</button>
           </div>`}
       </section>
     </div>`;
@@ -1997,7 +2055,7 @@ function renderNews() {
 function renderChapterClose() {
   const def = data.content.chapters?.find(item => item.index === state.chapter);
   const outcome = state.lastEndingOutcome || (state.chapterCleared ? '' : 'missed');
-  const words = { clean: 'The shipment got away clean.', messy: 'The shipment got away, and something was left behind.', lost: 'The shipment got away. Somebody did not come back.', missed: 'The boat left without Aatami on it.' };
+  const words = { clean: 'The shipment got away clean.', ...shipmentWords(), missed: 'The boat left without Aatami on it.' };
   const forecast = forecastEnding(state, data);
   return `<section class="paper-panel chapter-close">
     <p class="section-label">CHAPTER ${state.chapter} CLOSES${def?.label ? ` / ${esc(def.label.toUpperCase())}` : ''}</p>
@@ -2140,6 +2198,7 @@ function settleReturnedOuting() {
   const roadFight = outing.kind === 'road' ? roadEvents.events.find(e => e.id === outing.road)?.fight : null;
   const stakes = outing.kind === 'mission' ? missionStakes(data.missions.get(outing.mission), outing.result)
     : outing.kind === 'road' ? (roadFight ? (outing.result === 'win' ? roadFight.win : roadFight.lose) : []) : doorFightEffects(doors, outing.door, outing.result);
+  if (outing.kind === 'mission') settleMission(state, outing.mission, outing.result);
   applyEffects(state, stakes, data, outing.kind === 'mission' ? `battle:${outing.battle}:${outing.result}` : outing.kind === 'road' ? `road:${outing.road}:${result}` : `door:${outing.door}:${result}`);
   // G2 (v4.93): a won fight takes the fallen's weapons, the board's rule. They
   // go in the stash, the fence on Piritori buys them, and that is the money the
@@ -2148,7 +2207,7 @@ function settleReturnedOuting() {
   // A road fight has no mission behind it and does not turn the block.
   if (outing.kind === 'road') { if (state.road) state.road.last = null; } else advanceAndSettle();
   // UX_SPEC §4: what changed is a strip in the place you come back to.
-  state.lastFight = { id: outing.id, place: outing.place, won: outing.result === 'win', lines: outingLines(outing), stakes: effectWords(stakes) };
+  state.lastFight = { id: outing.id, place: outing.place, won: outing.result === 'win', lines: outingLines(outing), stakes: stakes.length ? effectWords(stakes.filter(fx => !fx.startsWith('crew-outcome:'))) : '' };
   return true;
 }
 
@@ -2201,6 +2260,7 @@ function recordBattleConsequences() {
       const spoils = takeLoot(state, data, droppedKit(battle, data, 'enemy'));
       if (spoils.length) logToast(`Took: ${spoils.map(cap).join(', ')}.`);
     }
+    settleMission(state, battle.missionId, battle.result);
     applyEffects(state, resultEffects(battle, data), data, `battle:${battle.id}:${battle.result}`);
     if (battle.door) applyEffects(state, doorFightEffects(doors, battle.door, battle.result), data, `door:${battle.door}:${battle.result}`);
     // A road fight with stakes of its own (a family's retaliation, H5).
@@ -2335,7 +2395,7 @@ function handleRootClick(event) {
         state.lastOutcome = [...(state.lastOutcome ?? []), 'The deal goes bad. It is a fight now.'];
       } else if (bad?.effects) {
         applyEffects(state, bad.effects, data, `door:${encounter.door}:alone`);
-        state.lastOutcome = ['The deal goes bad, and nobody was standing with Aatami.', ...(state.lastOutcome ?? [])];
+        state.lastOutcome = ['The deal goes bad, and there were too few of you to stand there.', ...(state.lastOutcome ?? [])];
       }
     }
     // v4.75: a choice that became a fight goes straight to it.
@@ -2384,7 +2444,7 @@ function handleRootClick(event) {
     }
     logToast(result.message); persist(); render();
   } else if (action === 'sell-loot') {
-    const paid = sellLoot(state, data, target.dataset.equipment);
+    const paid = sellLoot(state, data, target.dataset.equipment, Number(target.dataset.index));
     logToast(paid > 0 ? `Fenced for ${money(paid)}.` : tradeBlocker(state, state.selectedAnchor) || 'Nothing there to fence.');
     persist(); render();
   } else if (action === 'open-shop') {
@@ -2412,7 +2472,7 @@ function handleRootClick(event) {
   } else if (action === 'buy-bowl') {
     const result = buyBowl(state, data);
     if (!result.ok) logToast({ 'already-this-block': 'One bowl a block. He has other customers.', cash: `A bowl is ${money(BOWL_EUR)}.`, 'not-here': 'Toko is on Vaasankatu.' }[result.reason] ?? result.reason);
-    else logToast(result.anchorId ? `Toko on ${data.anchors.get(result.anchorId)?.label}: a price range, on the board.` : 'Toko has nothing new tonight. The broth is good.');
+    else logToast(result.anchorId ? `Toko on ${data.anchors.get(result.anchorId)?.label}: a buyer, in the paper book.` : 'Toko has nothing new tonight. The broth is good.');
     if (result.ok) tokoActs('buy_info', { till: BOWL_EUR, then: 'lean' });   // what he heard, passed across the counter
     persist(); render();
   } else if (action === 'buy-equipment') {
@@ -2443,7 +2503,7 @@ function handleRootClick(event) {
     persist(); render();
   } else if (action === 'train-crew') {
     const ok = train(state, data, target.dataset.crew);
-    logToast(ok ? 'A veteran starts them ahead.' : 'Cannot train — no veteran, already trained, or named.');
+    logToast(ok ? 'A veteran has trained them.' : 'Cannot train — no veteran, already trained, or named.');
     persist(); render();
   } else if (action === 'select-unit') {
     selectUnit(state.battle, target.dataset.unit); persist(); render();
@@ -2497,7 +2557,7 @@ function inspectionCopy(item) {
     'open withdrawal path': 'The route behind the lime trees remains open before anyone commits.',
     'porttikongi withdrawal lane': 'The passage is a retreat lane as long as nobody chooses to seal it.',
   };
-  return specific[item?.toLowerCase()] ?? `${item}. It changes what Aatami knows, not what the player must pretend to know.`;
+  return specific[item?.toLowerCase()] ?? `${item}.`;
 }
 
 function resetCampaign() {

@@ -93,7 +93,7 @@ func _test_every_effect_is_understood() -> void:
 		"stock", "reveal", "flag", "relationship", "pressure", "market-history",
 		"debt-holder-memory", "city-harm", "equipment", "recruit",
 		"recruit-temporary", "complete", "partial", "fail", "convert-markka",
-		"obligation", "memory", "service", "crew-outcome",
+		"obligation", "obligations", "memory", "service", "crew-outcome",
 		"resolve-critical-wound", "start-battle", "start-negotiation",
 		"battle-on-failure", "battle", "opponent-nerve", "resolve",
 		"resolve-ending", "mccormick-family", "label",

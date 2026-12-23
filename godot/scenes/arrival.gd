@@ -115,10 +115,9 @@ static func lines() -> PackedStringArray:
 	out.append(_t("arrival.line_rain"))
 	var second := _t("arrival.line_money") % [
 		GameState.cash_eur, GameState.markka_mk, GameState.debt_eur]
-	var due: Array = ContentRegistry.campaign().get("settlement", {}).get("required_payments", [])
-	if not due.is_empty():
-		second += " " + _t("arrival.line_due") % [
-			int(due[0].get("amount_eur", 0)), int(due[0].get("day", 0))]
+	var interest := int(ContentRegistry.campaign().get("settlement", {}).get("nightly_interest_eur", 0))
+	if interest > 0:
+		second += " " + _t("arrival.line_interest") % interest
 	out.append(second)
 	out.append(_t("arrival.line_hat"))
 	return out

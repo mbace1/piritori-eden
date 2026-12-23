@@ -60,6 +60,10 @@ func _ready() -> void:
 	_test_road_rules()
 	_test_board_is_the_webs()
 	_test_toko()
+	_test_one_job()
+	_test_gambles_are_the_webs()
+	_test_night_bill()
+	_test_new_grammar()
 	_test_visits()
 	_test_story()
 	_test_every_clue_is_earned()
@@ -306,7 +310,116 @@ func _test_board_is_the_webs() -> void:
 			bad.append("%s: %s %.2f/%.2f vs %s %.2f/%.2f" % [g["id"], g["shown"]["level"],
 				g["truth"]["buy"], g["truth"]["sell"], w["level"], w["buy"], w["sell"]])
 	check("every price and level to the cent", bad.is_empty(), str(bad))
-	eq("Toko's tip is the web's", String(PiritoriToko.tip().get("id", "")), String(_ref.get("tip", "")))
+
+
+## web v4.107: "Offer €10 and future work" took no money and sent nobody.
+func _test_one_job() -> void:
+	print("\nHired for one job (web v4.107)")
+	_fresh()
+	var who := "crew-slot-runner"
+	var cheap: Dictionary = {}
+	for e in ContentRegistry.slice["encounters"]:
+		for ch in e["choices"]:
+			if String(ch["id"]) == "hire-cheap":
+				cheap = ch
+	var cash := GameState.cash_eur
+	for fx in cheap["effects"]:
+		GameState.apply_effect(String(fx))
+	eq("it costs the €10 it says", GameState.cash_eur, cash - 10)
+	check("and the person comes to a fight", GameState.for_one_job(who) and GameState.deployed_crew().has(who))
+	GameState.from_dict(JSON.parse_string(JSON.stringify(GameState.to_dict())))
+	check("  still for one job after a reload", GameState.for_one_job(who))
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(GameState.to_dict()))
+	GameState.age_crew(PackedStringArray(["aatami", who]))
+	check("after that one fight they are gone", not GameState.roster.has(who) and GameState.temporary_crew.is_empty())
+	saved["roster"] = []
+	GameState.from_dict(saved)
+	check("a save from before gets the person it was promised", GameState.for_one_job(who))
+	_fresh()
+	GameState.apply_effect("recruit:" + who)
+	GameState.age_crew(PackedStringArray(["aatami", who]))
+	check("hired for good, they stay after a fight", GameState.roster.has(who))
+
+
+## Toko's wager and the fixer (v4.107): both rolls, over eight saves and three
+## amounts of intel, land where the web's land.
+func _test_gambles_are_the_webs() -> void:
+	print("\na choice that is a gamble comes out as the web's does (v4.107)")
+	var asked: Array = []
+	var cb := func(bid, _open): asked.append(bid)
+	GameState.battle_requested.connect(cb)
+	var rows: Array = _ref.get("gambles", [])
+	var wrong: Array = []
+	var seen := {}
+	for r in rows:
+		_fresh()
+		asked.clear()
+		GameState.content_package_id = String(r["content_id"])
+		GameState.intel = int(r["intel"])
+		GameState.cash_eur = 500
+		var enc := String(r["encounter"])
+		var fx: Array = []
+		for ch in ContentRegistry.encounter(enc)["choices"]:
+			if String(ch["id"]) == String(r["choice"]):
+				fx = ch["effects"]
+		GameState.last_roll = ""
+		GameState._choice_label = "%s:%s" % [enc, r["choice"]]
+		GameState.apply_effects(fx)
+		seen[GameState.last_roll] = true
+		var heat := GameState.PRESSURE_LADDER.find(String(GameState.local_pressure.get("vaasankatu", "low")))
+		var got := {"cash": GameState.cash_eur, "intel": GameState.intel, "toko": int(GameState.relationships.get("toko", 0)),
+			"heat": heat, "battle": "" if asked.is_empty() else asked[0], "bear": String(GameState.mission_state.get("mission-bear-path", ""))}
+		var want := {"cash": int(r["cash"]), "intel": int(r["intel_after"]), "toko": int(r["toko"]),
+			"heat": int(r["heat"]), "battle": String(r["battle"]), "bear": String(r["bear_path"])}
+		if got != want:
+			wrong.append([r["choice"], r["content_id"], got, want])
+	GameState.battle_requested.disconnect(cb)
+	check("%d gambles, the same money, intel, heat and fights" % rows.size(), rows.size() == 48 and wrong.is_empty(), str(wrong.slice(0, 2)))
+	check("  and the screen is told how each came out", seen.has("wager_won") and seen.has("wager_lost") and seen.has("fixer_won"), str(seen))
+
+
+## The night's bill (web `settleNight`): this build charged no wages at all.
+func _test_night_bill() -> void:
+	print("\na night costs what the web's night costs (v4.107)")
+	for r in _ref.get("night_bill", []):
+		_fresh()
+		GameState.block_index = 1
+		GameState.cash_eur = int(r["cash"])
+		GameState.roster = PackedStringArray(r["crew"])
+		GameState.temporary_crew = PackedStringArray(r["one_job"])
+		GameState.advance_block()
+		check("€%d and %d crew (%d for one job): €%d left, €%d owed" % [int(r["cash"]), r["crew"].size(), r["one_job"].size(),
+				int(r["cash_after"]), int(r["debt_after"])],
+			GameState.cash_eur == int(r["cash_after"]) and GameState.debt_eur == int(r["debt_after"]),
+			"€%d, €%d" % [GameState.cash_eur, GameState.debt_eur])
+
+
+func _test_new_grammar() -> void:
+	print("\nwhat the true texts needed (v4.107)")
+	_fresh()
+	check("no-flag: open until it happens", bool(GameState.requirement_status("no-flag:kello-sold")["ok"]))
+	GameState.apply_effect("flag:kello-sold")
+	check("  and shut after", not bool(GameState.requirement_status("no-flag:kello-sold")["ok"]))
+	GameState.apply_effect("obligation:mccormick-family:+2")
+	GameState.apply_effect("obligation:toko:+1")
+	GameState.apply_effect("obligations:settled")
+	check("paying it off settles everything owed", GameState.obligations.is_empty(), str(GameState.obligations))
+	_fresh()
+	GameState.current_anchor_id = "piritori"
+	check("a pack bought from the paper book is a first purchase",
+		GameState.execute_offer("offer-piritori-buy") and GameState.has_flag("first-purchase-made"))
+	_fresh()
+	GameState.current_anchor_id = "piritori"
+	GameState.add_equipment("pipe")
+	GameState.add_equipment("pipe")
+	GameState.equipment[1]["cond"] = 2
+	var worn := GameState.resale_at(1)
+	check("the fence pays the price on the button that was pressed",
+		GameState.sell_loot("pipe", 1) == worn and int(GameState.equipment[0]["cond"]) == 0)
+	_fresh()
+	GameState.roster = PackedStringArray(["crew-slot-muscle", "crew-slot-lookout", "crew-slot-driver", "crew-slot-runner"])
+	GameState.temporary_crew = PackedStringArray(["crew-slot-runner"])
+	eq("whoever was hired for one job goes first", GameState.deployed_crew()[0], "crew-slot-runner")
 
 
 func _test_toko() -> void:
@@ -316,44 +429,50 @@ func _test_toko() -> void:
 	GameState.current_anchor_id = PiritoriToko.ANCHOR
 	GameState.seen = {"piritori": 0, "vaasankatu": 0}
 	eq("open on day one at Vaasankatu", PiritoriToko.bowl_blocker(), "")
-	var before := JSON.stringify(PiritoriBoard.rows().map(func(r): return [r["id"], r["shown"]["level"]]))
+	var want: Array = _ref.get("tips", [])
+	check("the web's list of what he knows was read (%d)" % want.size(), want.size() == 4)
+	var before := JSON.stringify(GameState.revealed)
 	var tip := PiritoriToko.tip()
-	check("asking what he would say changes nothing",
-		JSON.stringify(PiritoriBoard.rows().map(func(r): return [r["id"], r["shown"]["level"]])) == before)
+	check("asking what he would say changes nothing", JSON.stringify(GameState.revealed) == before)
 	var cash := GameState.cash_eur
 	var got := PiritoriToko.buy_bowl()
-	check("a bowl buys that tip", bool(got["ok"]) and String(got["anchor_id"]) == String(tip["id"]))
+	check("a bowl buys that tip", bool(got["ok"]) and String(got["anchor_id"]) == String(tip["anchor_id"]))
 	eq("  for €6", GameState.cash_eur, cash - PiritoriToko.BOWL_EUR)
-	eq("  saved as heard[anchor] = block", int(GameState.heard.get(String(tip["id"]), -1)), GameState.block_index)
+	check("  the buyer is yours from then on",
+		GameState.visible_offers().any(func(o): return o["id"] == tip["id"]))
 	eq("  and tokoBowlAt", GameState.toko_bowl_at, GameState.block_index)
-	var row := PiritoriBoard.row(String(tip["id"]))
-	var h: Dictionary = _ref.get("heard", {})
-	check("the board shows a RANGE, heard from Toko, not a visit",
-		String(row["shown"]["level"]) == "range" and bool(row["heard"]) and not bool(row["visited"]))
-	check("  the band is the web's to the cent",
-		is_equal_approx(float(row["shown"]["low_sell"]), float(h.get("low_sell", -1)))
-		and is_equal_approx(float(row["shown"]["high_sell"]), float(h.get("high_sell", -1)))
-		and is_equal_approx(float(row["shown"]["low_buy"]), float(h.get("low_buy", -1)))
-		and is_equal_approx(float(row["shown"]["high_buy"]), float(h.get("high_buy", -1))),
-		"%s vs %s" % [row["shown"], h])
-	check("  and it holds the true price",
-		float(row["shown"]["low_sell"]) <= float(row["truth"]["sell"])
-		and float(row["truth"]["sell"]) <= float(row["shown"]["high_sell"]))
-	check("hearing is not seeing: the place is not marked visited", not GameState.seen.has(String(tip["id"])))
+	check("hearing is not seeing: the place is not marked visited", not GameState.seen.has(String(tip["anchor_id"])))
 	eq("one bowl a block", PiritoriToko.buy_bowl().get("reason", ""), "already-this-block")
+	# Go where he said with a pack, and be paid what he said: €0 until v4.107.
+	GameState.current_anchor_id = String(tip["anchor_id"])
+	GameState.stock["piri"] = 1
+	cash = GameState.cash_eur
+	check("a pack sells there", GameState.execute_offer(String(tip["id"])))
+	eq("  for what the web pays", GameState.cash_eur - cash, int(want[0]["price"]))
 	var reload := JSON.stringify(GameState.to_dict())
 	GameState.new_campaign()
 	GameState.from_dict(JSON.parse_string(reload))
-	eq("what he said survives a reload", String(PiritoriBoard.row(String(tip["id"]))["shown"]["level"]), "range")
-	GameState.block_index += 1
-	eq("the next block he talks about somewhere else, the web's", String(PiritoriToko.buy_bowl().get("anchor_id", "")),
-		String(_ref.get("second_tip", "")))
-	GameState.block_index += 5
-	eq("what he said ages to a rumour", String(PiritoriBoard.row(String(tip["id"]))["shown"]["level"]),
-		String(_ref.get("after_six", "")))
-	GameState.block_index += 10
-	eq("and to nothing, as the place was never visited",
-		String(PiritoriBoard.row(String(tip["id"]))["shown"]["level"]), String(_ref.get("after_sixteen", "")))
+	check("what he said survives a reload", GameState.visible_offers().any(func(o): return o["id"] == tip["id"]))
+	GameState.current_anchor_id = PiritoriToko.ANCHOR
+	var named := [String(tip["id"])]
+	while named.size() < 9:
+		GameState.block_index += 1
+		GameState.cash_eur = 100
+		var next := PiritoriToko.tip()
+		PiritoriToko.buy_bowl()
+		if next.is_empty():
+			break
+		named.append(String(next["id"]))
+	eq("every bowl names another buyer, the web's order", named, want.map(func(t): return String(t["offer"])))
+	eq("and then nothing new", String(PiritoriToko.tip().get("id", "")), "")
+	for t in want:
+		eq("  %s pays the web's price" % t["anchor"], GameState.offer_price(ContentRegistry.offer(String(t["offer"]))), int(t["price"]))
+	_fresh()
+	var old := GameState.to_dict()
+	old["heard"] = {"hakaniemi": 0, "suvilahti": 1}
+	GameState.from_dict(JSON.parse_string(JSON.stringify(old)))
+	check("a save's old tip becomes the buyer it named", GameState.is_revealed("offer-hakaniemi-sell")
+		and not GameState.is_revealed("offer-harju-sell"))
 
 	_fresh()
 	GameState.current_anchor_id = PiritoriToko.ANCHOR
@@ -1515,7 +1634,8 @@ func _test_chapter_turn() -> void:
 	eq("cash is the stake", GameState.cash_eur, stake)
 	check("stock is gone", GameState.stock.values().all(func(v): return int(v) == 0))
 	eq("weapons carry", GameState.equipment.size(), gear)
-	eq("crew carry", Array(GameState.roster), crew)
+	eq("crew carry, all but whoever was hired for one job", Array(GameState.roster),
+		crew.filter(func(id): return id != "crew-slot-runner"))
 	eq("built upgrades carry", Array(GameState.upgrades), upgrades)
 	check("debt and markka carry", GameState.debt_eur == debt and GameState.markka_mk == 300)
 	check("the threshold counts this chapter only", GameState.chapter_earned == 0
@@ -1610,8 +1730,8 @@ func _test_arrival_lines() -> void:
 	eq("three lines", lines.size(), 3)
 	check("the money, the markka and the debt from the save",
 		lines[1].contains("€160") and lines[1].contains("300 mk") and lines[1].contains("€350"), lines[1])
-	check("the first payment from the content: €75 on day 4",
-		lines[1].contains("€75") and lines[1].contains("day 4"), lines[1])
+	check("what the debt really does, from the content: €5 a night",
+		lines[1].contains("€5 every night") and not lines[1].contains("€75"), lines[1])
 	GameState.cash_eur = 999
 	check("and they follow the save, not a typed number",
 		preload("res://scenes/arrival.gd").lines()[1].contains("€999"))

@@ -1,8 +1,9 @@
 import {missionCue} from '../fight-module/readability.js?v=5';
 import {LOCATIONS,locationId} from './locations.js?v=12';
-import {saveKey,OUTING_SAVE_KEY,policeOutcome,POLICE_AT,RULES,startHeat,carrierOf,newRun,available,rescueTarget,configure,toggleCrew,launch,launchConfig,waitNight,callReserve,makeMission,restoreMission,missionCheckpoint,settle,continueRun,loadRun} from './run.js?v=28';
+import {saveKey,OUTING_SAVE_KEY,policeOutcome,POLICE_AT,RULES,startHeat,carrierOf,newRun,available,rescueTarget,configure,toggleCrew,launch,launchConfig,waitNight,callReserve,makeMission,restoreMission,missionCheckpoint,settle,continueRun,loadRun} from './run.js?v=29';
 import {icon} from './icons.js?v=2';
 import {coordinate} from '../fight-module/tactics.js?v=11';
+import {pulloutCost} from '../js/v3/outing.js?v=9';
 const $=id=>document.getElementById(id),text=(tag,value,className)=>{const e=document.createElement(tag);e.textContent=value;if(className)e.className=className;return e;};
 const dist=(a,b)=>{const[x,y]=a.split(',').map(Number),[u,v]=b.split(',').map(Number);return Math.abs(x-u)+Math.abs(y-v);};
 export function mountCrew({content,button,replaceSession,getSession,refresh,run,tile}){
@@ -70,7 +71,7 @@ export function mountCrew({content,button,replaceSession,getSession,refresh,run,
     const facts=document.createElement('dl');facts.className='brief-facts';
     // v4.89: in a getaway one of them carries it, and carrying slows them.
     const carrier=fight?null:state.crew.find(p=>p.id===carrierOf(available(state).filter(p=>state.selected.includes(p.id)).map(p=>p.id),content.protagonist?.id));
-    for(const [k,v] of [['Sides',`${state.crew.length} vs ${o.rivals.length}`],...(carrier?[['Carrying',`${carrier.name} carries it: ${RULES.carryReach} tiles a move, the others 4. Keep them off ${carrier.name}.`]]:[]),['Way out',fight?'South edge. Withdraw any time; the job is lost.':'South edge. Everyone out wins it.'],['Police',`They come when pressure reaches ${POLICE_AT}. Here it starts at ${startHeat(o.heat)}.`]])facts.append(text('dt',k),text('dd',v));
+    for(const [k,v] of [['Sides',`${state.crew.length} vs ${o.rivals.length}`],...(carrier?[['Carrying',`${carrier.name} carries it: ${RULES.carryReach} tiles a move, the others 4. Keep them off ${carrier.name}.`]]:[]),['Way out',fight?`South edge. Pull out any time.${pulloutCost(o.kind)}`:'South edge. Everyone out wins it.'],['Police',`They come when pressure reaches ${POLICE_AT}. Here it starts at ${startHeat(o.heat)}.`]])facts.append(text('dt',k),text('dd',v));
     left.append(facts);
     ledger.append(pictButton('Fight','end',deploy,{class:'primary',id:'crew-deploy'}));
    }else{
@@ -99,7 +100,7 @@ export function mountCrew({content,button,replaceSession,getSession,refresh,run,
    if(u?.kit==='medical'&&p.alive&&p.hp<p.maxHp)cmd(`Treat ${p.name} +3 HP`,'aid',p.id,!u.medicalUsed&&dist(u.cell,p.cell)<=1);
   }
   if(asked){const names=ids=>ids.map(id=>b.players.find(p=>p.id===id)?.name).join(', ')||'nobody';const down=policeOutcome(b,'BACK_OFF').taken.length>0;commands.replaceChildren(text('p',down?'The police are here. They take whoever is on the ground.':'The police are here. Nobody is down, so there is nothing to choose: clear out.','police-ask'));for(const [posture,label] of down?[['BACK_OFF','Back off'],['HELP_FRIENDS','Help your friends']]:[['BACK_OFF','Clear out']]){const cost=policeOutcome(b,posture),el=button(`${label} · taken: ${names(cost.taken)}`,()=>run('police',posture),{'data-police':posture,'aria-label':`${label}. Taken: ${names(cost.taken)}`});el.disabled=busy;commands.append(el);}}
-  const retreat=button('Withdraw from outing…',()=>{$('help-dialog').close();$('retreat-dialog').showModal();});retreat.setAttribute('aria-label','Retreat with standing crew');retreat.className='withdraw-command';retreat.disabled=busy||b.status!=='active'||!!asked;if(state.outing)$('retreat-dialog').querySelector('p').textContent='Everyone still on their feet gets out. Anyone down stays behind and is missing, or taken if the police are coming. The job is lost.';const end=$('end');$('outing-options').replaceChildren(retreat);$('utility-actions').replaceChildren(end);
+  const retreat=button('Withdraw from outing…',()=>{$('help-dialog').close();$('retreat-dialog').showModal();});retreat.setAttribute('aria-label','Retreat with standing crew');retreat.className='withdraw-command';retreat.disabled=busy||b.status!=='active'||!!asked;if(state.outing)$('retreat-dialog').querySelector('p').textContent=`Everyone still on their feet gets out. Anyone down stays behind and is missing, or taken if the police are coming. Aatami is carried out, hurt.${pulloutCost(state.outing.kind)}`;const end=$('end');$('outing-options').replaceChildren(retreat);$('utility-actions').replaceChildren(end);
 
  }
  $('confirm-retreat').replaceWith(button('Retreat now',()=>{$('retreat-dialog').close();run('withdraw');},{id:'confirm-retreat'}));

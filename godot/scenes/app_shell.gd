@@ -1389,7 +1389,7 @@ func _build_away_rail(anchor_id: String, state: String, lead_id: String) -> void
 		var route := _make_label(" → ".join(names), 14)
 		route.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_rail_box.add_child(route)
-		var cost := _make_label(tr("ui.journey_cost"), 12, PiritoriPalette.TEXT_DIM)
+		var cost := _make_label(tr("ui.journey_cost") % GameState.actions_left(), 12, PiritoriPalette.TEXT_DIM)
 		cost.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_rail_box.add_child(cost)
 		var go := _make_button(tr("ui.travel"), PiritoriPalette.YOU)
@@ -1708,8 +1708,9 @@ func _build_location_rail(encounter_id: String, stage: Control) -> void:
 			_rail_box.add_child(fl)
 			# Answer 25: a bad deal says it can go bad, and how likely.
 			if choice.get("escalates", null) != null and float(choice["escalates"]) > 0.0:
-				var bad := _make_label("   " + tr("door.can_go_bad") % int(round(float(choice["escalates"]) * 100.0)),
+				var bad := _make_label("   " + _goes_bad(encounter_id, float(choice["escalates"])),
 					12, PiritoriPalette.DANGER_RED)
+				bad.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				bad.set_meta("escalates", cid)
 				_rail_box.add_child(bad)
 			if not can:
@@ -1742,6 +1743,13 @@ func _commit_choice(encounter_id: String, choice_id: String) -> void:
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_rail_box.add_child(l)
 			_rail_box.move_child(l, 0)
+		# A choice that was a gamble says how it came out (web `lastOutcome`).
+		if GameState.last_roll != "" and _screen == "":
+			var r := _make_label(tr("roll.%s" % GameState.last_roll), 14, PiritoriPalette.TEXT)
+			r.name = "RollResult"
+			r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_rail_box.add_child(r)
+			_rail_box.move_child(r, 0)
 
 
 func _show_market() -> void:
@@ -1756,6 +1764,19 @@ func _show_market() -> void:
 	ledger.executed.connect(func(_id): _refresh_market_rail())
 	_world_host.add_child(ledger)
 	_refresh_market_rail()
+
+
+## How the shipment went, and what it cost by name when it cost something.
+func _ending_words(outcome: String) -> String:
+	var line := tr("chapter.out_%s" % outcome)
+	if GameState.last_ending_cost != "" and outcome == "messy":
+		var item := tr("equipment.%s" % GameState.last_ending_cost)
+		if item.begins_with("equipment."):
+			item = GameState.last_ending_cost.replace("-", " ")
+		line += " " + tr("chapter.cost_messy") % item
+	elif GameState.last_ending_cost != "" and outcome == "lost":
+		line += " " + tr("chapter.cost_lost") % GameState.last_ending_cost
+	return line
 
 
 func _refresh_market_rail() -> void:
@@ -1785,7 +1806,7 @@ func _add_chapter_ending() -> void:
 	if GameState.chapter_cleared:
 		_rail_box.add_child(_make_label(tr("chapter.cleared"), 15, MapStyle.TITLE_TEXT))
 		# Written inline so the locale gate sees the interpolated key family.
-		var ol := _make_label(tr("chapter.out_%s" % GameState.last_ending_outcome), 12, PiritoriPalette.TEXT)
+		var ol := _make_label(_ending_words(GameState.last_ending_outcome), 12, PiritoriPalette.TEXT)
 		ol.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_rail_box.add_child(ol)
 		_add_chapter_turn()
@@ -1840,7 +1861,7 @@ func _show_chapter_close() -> void:
 	_rail_box.add_child(title)
 	# No outcome yet means the chapter was never run: the boat left.
 	var out := GameState.last_ending_outcome if GameState.last_ending_outcome != "" else "missed"
-	var ol := _make_label(tr("chapter.out_%s" % out), 13, PiritoriPalette.TEXT)
+	var ol := _make_label(_ending_words(out), 13, PiritoriPalette.TEXT)
 	ol.name = "ChapterOutcome"
 	ol.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_rail_box.add_child(ol)
@@ -1961,7 +1982,7 @@ func _add_fence(refresh: Callable = _refresh_market_rail) -> void:
 			PiritoriPalette.GOODS_MAGENTA)
 		b.disabled = GameState.too_late_to_trade()
 		b.pressed.connect(func():
-			GameState.sell_loot(eid)
+			GameState.sell_loot(eid, idx)
 			refresh.call())
 		_rail_box.add_child(b)
 
@@ -2116,6 +2137,8 @@ func _show_crew() -> void:
 		_rail_box.add_child(_make_label("   " + tr("ui.crew_stats") % [
 			c.get("condition", "?"), c.get("nerve", "?"), c.get("tempo", "?"),
 			c.get("wage_eur", "?")], 12, PiritoriPalette.TEXT_DIM))
+		if GameState.for_one_job(String(c.get("id", ""))):
+			_rail_box.add_child(_make_label("   " + tr("crew.one_job"), 12, PiritoriPalette.INTEL_MUSTARD))
 		_add_career_line(String(c.get("id", "")))
 		_add_level_lines(String(c.get("id", "")))
 
@@ -2280,6 +2303,9 @@ func _show_missions() -> void:
 		var bid := "" if m.get("battle_id", null) == null else String(m["battle_id"])
 		if bid == "" or ContentRegistry.battle(bid).is_empty():
 			continue
+		# It has a result, so there is nothing left to enter.
+		if GameState.mission_state.has(String(m.get("id", ""))):
+			continue
 		if not any:
 			_rail_box.add_child(_separator())
 		any = true
@@ -2423,6 +2449,20 @@ func _minutes_word(m: int) -> String:
 
 
 ## A refused requirement in words ("needs 2 crew with you"), never a formula.
+## How likely a deal is to go bad now, and what that is (`PiritoriDoors.
+## escalation`, web `goesBad`): never after the day's two fights, and with too
+## few people to stand there it costs the door's losing stakes instead.
+func _goes_bad(encounter_id: String, chance: float) -> String:
+	var fight: Dictionary = PiritoriDoors.template_of(String(ContentRegistry.encounter(encounter_id).get("door", ""))).get("fight", {})
+	if fight.is_empty() or GameState.fights_today() >= PiritoriDoors.fights_cap():
+		return tr("door.cannot_go_bad")
+	var odds := tr("door.can_go_bad") % int(round(chance * 100.0))
+	var need := int(ContentRegistry.battle(String(fight.get("battle", ""))).get("player_deployed", 2))
+	if GameState.fighters().size() >= need:
+		return odds
+	return odds + " · " + tr("door.too_few") % PiritoriStory.effect_words(fight.get("lose", []))
+
+
 func _refusal_words(failed: Array) -> String:
 	var out := PackedStringArray()
 	for f in failed:
@@ -2438,6 +2478,8 @@ func _refusal_words(failed: Array) -> String:
 				out.append(tr("door.fights_full") % int(st.get("have", 0)))
 			"chapter-goal-met":
 				out.append(tr("chapter.goal_unmet"))
+			"no-flag":
+				out.append(tr("ui.no_longer"))
 			"cash":
 				out.append(tr("ui.short_by") % maxi(int(st.get("want", 0)) - GameState.cash_eur, 0))
 			_:
@@ -2538,7 +2580,7 @@ func _show_ramen() -> void:
 		"VAASANKATU · TOKO SLOMO · " + _day_block(), "toko")
 	_clear_rail()
 	_rail_box.add_child(_make_label(tr("toko.bowl_head") % PiritoriToko.BOWL_EUR, 15, MapStyle.TITLE_TEXT))
-	var note := _make_label(tr("toko.bowl_note"), 12, PiritoriPalette.TEXT_DIM)
+	var note := _make_label(tr("toko.bowl_none" if PiritoriToko.tip().is_empty() else "toko.bowl_note"), 12, PiritoriPalette.TEXT_DIM)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_rail_box.add_child(note)
 	var blocked := PiritoriToko.bowl_blocker()
@@ -2580,17 +2622,18 @@ func _show_ramen() -> void:
 	_add_back_to_street()
 
 
-## What Toko said at the last bowl, read off the board NOW — a range ages.
+## What Toko said at the last bowl: the buyer, and the band they pay.
 func _toko_told_line() -> String:
 	if _toko_told == null:
 		return ""
 	if String(_toko_told) == "":
 		return tr("toko.nothing_new")
-	var row := PiritoriBoard.row(String(_toko_told))
-	if row.is_empty() or String(row["shown"]["level"]) != PiritoriMarket.INFO_RANGE:
-		return ""
-	return tr("toko.told") % [String(row["label"]), int(round(float(row["shown"]["low_sell"]))),
-		int(round(float(row["shown"]["high_sell"])))]
+	for o in ContentRegistry.all_offers():
+		if String(o.get("side", "")) == "sell" and String(o.get("anchor_id", "")) == String(_toko_told):
+			var q: Dictionary = o["quote"]
+			return tr("toko.told") % [String(ContentRegistry.anchor(String(_toko_told)).get("label", _toko_told)),
+				int(q.get("min_eur", q.get("eur", 0))), int(q.get("max_eur", q.get("eur", 0)))]
+	return ""
 
 
 ## THE STREET SELLER (web v4.61 `renderStreet()`): the Piritori gear shop and

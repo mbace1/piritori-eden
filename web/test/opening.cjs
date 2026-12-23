@@ -89,7 +89,7 @@ server.listen(0, '127.0.0.1', async () => {
       ok(`${name}: the arrival never changed the save`, await save(page) === s0);
       ok(`${name}: after it, one lit next step`, await page.locator('.next-step .primary').count() === 1);
       ok(`${name}: the arrival is noir: rain, the debt due, the ramen sign up Vaasankatu, the man in the fur hat`,
-        /rained for a week/.test(text) && /due on day 4/.test(text) && /Tokon Ramen/.test(text) && /fur hat/.test(text), text);
+        /rained for a week/.test(text) && /grows by €5 every night/.test(text) && !/due on day/.test(text) && /Tokon Ramen/.test(text) && /fur hat/.test(text), text);
       // The Piritori street seller keeps the gear (GDD §10.2); unlit.
       const shopBtn = page.locator('[data-action="open-shop"]');
       ok(`${name}: the street seller is at Piritori on day one, unlit`, await shopBtn.count() === 1 && /STREET SELLER/.test(await shopBtn.innerText())
@@ -109,14 +109,17 @@ server.listen(0, '127.0.0.1', async () => {
         && await page.locator('[data-action="buy-bowl"]').count() === 1 && await page.locator('[data-action="buy-toko-weapon"]').count() >= 3
         && await page.locator('[data-action="buy-toko-weapon"][data-equipment="first-handgun"]').count() === 0);
       const cash0 = await page.evaluate(() => window.__ptv3.state.cash);
+      const knew = await page.evaluate(() => [...window.__ptv3.state.revealedOffers]);
       await page.locator('[data-action="buy-bowl"]').click();
-      const after = await page.evaluate(() => ({ cash: window.__ptv3.state.cash, heard: window.__ptv3.state.heard }));
-      ok(`${name}: a bowl costs €6 and he names a place`, after.cash === cash0 - 6 && Object.keys(after.heard ?? {}).length === 1, JSON.stringify(after));
-      ok(`${name}: what he heard is said aloud, with a range`, /paying €/.test(await page.locator('.toko-told').innerText().catch(() => '')));
+      const after = await page.evaluate(() => ({ cash: window.__ptv3.state.cash, offers: [...window.__ptv3.state.revealedOffers] }));
+      const told = after.offers.filter(id => !knew.includes(id));
+      ok(`${name}: a bowl costs €6 and he names one buyer`, after.cash === cash0 - 6 && told.length === 1, JSON.stringify(after));
+      ok(`${name}: what he heard is said aloud, with the price`, /is paying €\d+/.test(await page.locator('.toko-told').innerText().catch(() => '')));
+      const place = (await page.locator('.toko-told').innerText().catch(() => '')).match(/“(.+?)\. Somebody/)?.[1];
       ok(`${name}: one bowl a block`, await page.locator('[data-action="buy-bowl"]').isDisabled());
       await page.locator('[data-action="leave-shop"]').click();
       await page.locator('[data-mode-target="ledger"]').click();
-      ok(`${name}: the board marks it as heard from Toko`, /Toko, 0 blocks ago/.test(await page.locator('.board-table').innerText()));
+      ok(`${name}: that buyer is in the paper book, at that price`, (await page.locator('.offer-table').first().innerText()).includes(place), place);
       await page.locator('[data-mode-target="route"]').click();
       ok(`${name}: back on the map`, await page.locator('.city-map').count() === 1);
       // A key skips too, and it goes on its own.

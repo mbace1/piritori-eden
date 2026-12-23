@@ -1,3 +1,48 @@
+## v4.107 — 2026-12-23
+
+**The game says only true things** (owner, 2026-12-23: *"Go ahead with fixing the untrue texts"*; TODO.md item 3). Every sentence on every screen was read against the rule behind it. Where the words were wrong they are plain facts now, and in a few places the rule was made to do what the words had always promised. No new story was written.
+
+**Promises the rules now keep**
+
+- **The €10 hire comes.** "Offer €10 and future work" took no money and nobody ever fought for you. It costs €10, that person is first in line for your next fight, and leaves after it.
+- **Toko's bowl names a buyer.** €6 used to name prices nobody pays, sometimes at a place that does not buy. Now he names the best-paying buyer you do not know, and you can sell there from then on.
+- **Paying the families settles what you owe.** It changed nothing before.
+- **A mission that was fought has a result.** Its card said OPEN for good.
+- **A pack from the paper book is a first purchase**, so the scenes that ask for one open.
+- **The fence pays the price on the button.** The worn one's button used to sell the good one.
+- **Nothing on the road costs money you do not have** (six small prices were never checked). Losing the fight over Kello's cut ends the cut; Kello does not turn up after he has been sold.
+
+**Words that were wrong**
+
+- Ten days, not seven. A walk takes one of the block's three trips. Jaska lives where Jaska lives.
+- **About fifty choices** said what might be nice instead of what happens. They say the money, the heat and who thinks more or less of you.
+- **The debt** was "due on day 4", and nobody ever came. It says what it does: €5 more every night. (Somebody coming for it is TODO.md item 11.)
+- **The €400:** only selling counts, and the panel says what does not.
+- **Missions** show what a fight pays, only for missions that can become one, and only while they are open.
+- **"CAN GO BAD"** says when it cannot (two fights already today), and what it costs if there are too few of you to stand there.
+- **The shipment** says who or what was lost only when somebody or something was.
+- **The board's prices** are named as the street's. Yours are beside them.
+- **The fight's help page** described another mode. An Act I fight has its own short one now.
+- The button after a scene says it ends the block.
+- Six meetings have their paintings instead of grey shapes, and the map credits OpenStreetMap and HSL.
+
+**Balance did not move:** the bot reaches €400 on day 3 trading hard, day 7 lean and day 5 saving, as before.
+
+- **Gates:** `true-texts.mjs` (new): 296 checks that turn each of these sentences round, so words and rule cannot drift apart again. `toko.mjs` rewritten.
+- **Cache:** app v74, state v17, startup v41, ui v41, run v29. The label is v4.107.
+- **Owner played: pending.**
+
+### Port
+
+- **RULES, done in Godot the same day.** Vectors in `web-reference.json`:
+  - one-job hires, their place in the line-up, and leaving at the chapter's turn;
+  - Toko's tips; an offer quoted as a range costs its middle (three of the four buyers paid €0 there);
+  - `obligations:settled` and `no-flag:<id>`; the first purchase; the fence by piece;
+  - **Toko's wager and the fixer** are rolled as the web rolls them. In Godot both choices did nothing;
+  - **the night's bill.** Godot charged no wages at all, and took the interest a block early.
+- **PRESENTATION, done:** the same sentences in English, Finnish and Japanese; 17 letters added to the Japanese font.
+- **Still open there:** three of the four faults in TODO.md item 15.
+
 ## v4.106 — 2026-12-23
 
 **A Night Shift fight can be heard** (owner, 2026-12-23: *"Go ahead with sound and the Godot version"*). In every fight, with the stand-ins as well as with the people on trial. The rules are untouched.

@@ -382,21 +382,28 @@
    "sell": 72.18
   }
  ],
- "tip": "makelansilta",
- "heard": {
-  "id": "makelansilta",
-  "level": "range",
-  "low_buy": 78.79,
-  "high_buy": 92.9,
-  "low_sell": 64.45,
-  "high_sell": 76,
-  "heard": true,
-  "visited": false,
-  "age": 0
- },
- "second_tip": "karhupuisto",
- "after_six": "rumour",
- "after_sixteen": "none",
+ "tips": [
+  {
+   "offer": "offer-hakaniemi-sell",
+   "anchor": "hakaniemi",
+   "price": 85
+  },
+  {
+   "offer": "offer-harju-sell",
+   "anchor": "harju",
+   "price": 78
+  },
+  {
+   "offer": "offer-karhupuisto-sell",
+   "anchor": "karhupuisto",
+   "price": 74
+  },
+  {
+   "offer": "offer-siltasaari-sell",
+   "anchor": "siltasaari",
+   "price": 68
+  }
+ ],
  "cut": [
   {
    "block": 2,
@@ -8238,6 +8245,646 @@
    "crew": 3,
    "fights": 2,
    "result": ""
+  }
+ ],
+ "gambles": [
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1",
+   "encounter": "enc-toko-quiet-voice",
+   "choice": "risk-sabotage",
+   "intel": 0,
+   "cash": 200,
+   "intel_after": 0,
+   "toko": 0,
+   "heat": 1,
+   "battle": "",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1",
+   "encounter": "enc-toko-quiet-voice",
+   "choice": "risk-sabotage",
+   "intel": 1,
+   "cash": 200,
+   "intel_after": 1,
+   "toko": 0,
+   "heat": 1,
+   "battle": "",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1",
+   "encounter": "enc-toko-quiet-voice",
+   "choice": "risk-sabotage",
+   "intel": 4,
+   "cash": 200,
+   "intel_after": 4,
+   "toko": 0,
+   "heat": 1,
+   "battle": "",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#1",
+   "encounter": "enc-toko-quiet-voice",
+   "choice": "risk-sabotage",
+   "intel": 0,
+   "cash": 200,
+   "intel_after": 1,
+   "toko": 1,
+   "heat": 0,
+   "battle": "",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#1",
+   "encounter": "enc-toko-quiet-voice",
+   "choice": "risk-sabotage",
+   "intel": 1,
+   "cash": 200,
+   "intel_after": 2,
+   "toko": 1,
+   "heat": 0,
+   "battle": "",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#1",
+   "encounter": "enc-toko-quiet-voice",
+   "choice": "risk-sabotage",
+   "intel": 4,
+   "cash": 200,
+   "intel_after": 5,
+   "toko": 1,
+   "heat": 0,
+   "battle": "",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#2",
+   "encounter": "enc-toko-quiet-voice",
+   "choice": "risk-sabotage",
+   "intel": 0,
+   "cash": 200,
+   "intel_after": 0,
+   "toko": 0,
+   "heat": 1,
+   "battle": "",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#2",
+   "encounter": "enc-toko-quiet-voice",
+   "choice": "risk-sabotage",
+   "intel": 1,
+   "cash": 200,
+   "intel_after": 1,
+   "toko": 0,
+   "heat": 1,
+   "battle": "",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#2",
+   "encounter": "enc-toko-quiet-voice",
+   "choice": "risk-sabotage",
+   "intel": 4,
+   "cash": 200,
+   "intel_after": 4,
+   "toko": 0,
+   "heat": 1,
+   "battle": "",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#3",
+   "encounter": "enc-toko-quiet-voice",
+   "choice": "risk-sabotage",
+   "intel": 0,
+   "cash": 200,
+   "intel_after": 0,
+   "toko": 0,
+   "heat": 1,
+   "battle": "",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#3",
+   "encounter": "enc-toko-quiet-voice",
+   "choice": "risk-sabotage",
+   "intel": 1,
+   "cash": 200,
+   "intel_after": 1,
+   "toko": 0,
+   "heat": 1,
+   "battle": "",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#3",
+   "encounter": "enc-toko-quiet-voice",
+   "choice": "risk-sabotage",
+   "intel": 4,
+   "cash": 200,
+   "intel_after": 4,
+   "toko": 0,
+   "heat": 1,
+   "battle": "",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#4",
+   "encounter": "enc-toko-quiet-voice",
+   "choice": "risk-sabotage",
+   "intel": 0,
+   "cash": 200,
+   "intel_after": 1,
+   "toko": 1,
+   "heat": 0,
+   "battle": "",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#4",
+   "encounter": "enc-toko-quiet-voice",
+   "choice": "risk-sabotage",
+   "intel": 1,
+   "cash": 200,
+   "intel_after": 2,
+   "toko": 1,
+   "heat": 0,
+   "battle": "",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#4",
+   "encounter": "enc-toko-quiet-voice",
+   "choice": "risk-sabotage",
+   "intel": 4,
+   "cash": 200,
+   "intel_after": 5,
+   "toko": 1,
+   "heat": 0,
+   "battle": "",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#5",
+   "encounter": "enc-toko-quiet-voice",
+   "choice": "risk-sabotage",
+   "intel": 0,
+   "cash": 200,
+   "intel_after": 0,
+   "toko": 0,
+   "heat": 1,
+   "battle": "",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#5",
+   "encounter": "enc-toko-quiet-voice",
+   "choice": "risk-sabotage",
+   "intel": 1,
+   "cash": 200,
+   "intel_after": 1,
+   "toko": 0,
+   "heat": 1,
+   "battle": "",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#5",
+   "encounter": "enc-toko-quiet-voice",
+   "choice": "risk-sabotage",
+   "intel": 4,
+   "cash": 200,
+   "intel_after": 4,
+   "toko": 0,
+   "heat": 1,
+   "battle": "",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#6",
+   "encounter": "enc-toko-quiet-voice",
+   "choice": "risk-sabotage",
+   "intel": 0,
+   "cash": 200,
+   "intel_after": 1,
+   "toko": 1,
+   "heat": 0,
+   "battle": "",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#6",
+   "encounter": "enc-toko-quiet-voice",
+   "choice": "risk-sabotage",
+   "intel": 1,
+   "cash": 200,
+   "intel_after": 2,
+   "toko": 1,
+   "heat": 0,
+   "battle": "",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#6",
+   "encounter": "enc-toko-quiet-voice",
+   "choice": "risk-sabotage",
+   "intel": 4,
+   "cash": 200,
+   "intel_after": 5,
+   "toko": 1,
+   "heat": 0,
+   "battle": "",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#7",
+   "encounter": "enc-toko-quiet-voice",
+   "choice": "risk-sabotage",
+   "intel": 0,
+   "cash": 200,
+   "intel_after": 0,
+   "toko": 0,
+   "heat": 1,
+   "battle": "",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#7",
+   "encounter": "enc-toko-quiet-voice",
+   "choice": "risk-sabotage",
+   "intel": 1,
+   "cash": 200,
+   "intel_after": 1,
+   "toko": 0,
+   "heat": 1,
+   "battle": "",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#7",
+   "encounter": "enc-toko-quiet-voice",
+   "choice": "risk-sabotage",
+   "intel": 4,
+   "cash": 200,
+   "intel_after": 4,
+   "toko": 0,
+   "heat": 1,
+   "battle": "",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1",
+   "encounter": "enc-bear-path",
+   "choice": "send-fixer",
+   "intel": 0,
+   "cash": 570,
+   "intel_after": 0,
+   "toko": 1,
+   "heat": 0,
+   "battle": "",
+   "bear_path": "complete"
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1",
+   "encounter": "enc-bear-path",
+   "choice": "send-fixer",
+   "intel": 1,
+   "cash": 570,
+   "intel_after": 1,
+   "toko": 1,
+   "heat": 0,
+   "battle": "",
+   "bear_path": "complete"
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1",
+   "encounter": "enc-bear-path",
+   "choice": "send-fixer",
+   "intel": 4,
+   "cash": 570,
+   "intel_after": 4,
+   "toko": 1,
+   "heat": 0,
+   "battle": "",
+   "bear_path": "complete"
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#1",
+   "encounter": "enc-bear-path",
+   "choice": "send-fixer",
+   "intel": 0,
+   "cash": 500,
+   "intel_after": 0,
+   "toko": 1,
+   "heat": 0,
+   "battle": "battle-karhupuisto-2v2",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#1",
+   "encounter": "enc-bear-path",
+   "choice": "send-fixer",
+   "intel": 1,
+   "cash": 500,
+   "intel_after": 1,
+   "toko": 1,
+   "heat": 0,
+   "battle": "battle-karhupuisto-2v2",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#1",
+   "encounter": "enc-bear-path",
+   "choice": "send-fixer",
+   "intel": 4,
+   "cash": 500,
+   "intel_after": 4,
+   "toko": 1,
+   "heat": 0,
+   "battle": "battle-karhupuisto-2v2",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#2",
+   "encounter": "enc-bear-path",
+   "choice": "send-fixer",
+   "intel": 0,
+   "cash": 500,
+   "intel_after": 0,
+   "toko": 1,
+   "heat": 0,
+   "battle": "battle-karhupuisto-2v2",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#2",
+   "encounter": "enc-bear-path",
+   "choice": "send-fixer",
+   "intel": 1,
+   "cash": 500,
+   "intel_after": 1,
+   "toko": 1,
+   "heat": 0,
+   "battle": "battle-karhupuisto-2v2",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#2",
+   "encounter": "enc-bear-path",
+   "choice": "send-fixer",
+   "intel": 4,
+   "cash": 570,
+   "intel_after": 4,
+   "toko": 1,
+   "heat": 0,
+   "battle": "",
+   "bear_path": "complete"
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#3",
+   "encounter": "enc-bear-path",
+   "choice": "send-fixer",
+   "intel": 0,
+   "cash": 500,
+   "intel_after": 0,
+   "toko": 1,
+   "heat": 0,
+   "battle": "battle-karhupuisto-2v2",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#3",
+   "encounter": "enc-bear-path",
+   "choice": "send-fixer",
+   "intel": 1,
+   "cash": 500,
+   "intel_after": 1,
+   "toko": 1,
+   "heat": 0,
+   "battle": "battle-karhupuisto-2v2",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#3",
+   "encounter": "enc-bear-path",
+   "choice": "send-fixer",
+   "intel": 4,
+   "cash": 500,
+   "intel_after": 4,
+   "toko": 1,
+   "heat": 0,
+   "battle": "battle-karhupuisto-2v2",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#4",
+   "encounter": "enc-bear-path",
+   "choice": "send-fixer",
+   "intel": 0,
+   "cash": 500,
+   "intel_after": 0,
+   "toko": 1,
+   "heat": 0,
+   "battle": "battle-karhupuisto-2v2",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#4",
+   "encounter": "enc-bear-path",
+   "choice": "send-fixer",
+   "intel": 1,
+   "cash": 500,
+   "intel_after": 1,
+   "toko": 1,
+   "heat": 0,
+   "battle": "battle-karhupuisto-2v2",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#4",
+   "encounter": "enc-bear-path",
+   "choice": "send-fixer",
+   "intel": 4,
+   "cash": 500,
+   "intel_after": 4,
+   "toko": 1,
+   "heat": 0,
+   "battle": "battle-karhupuisto-2v2",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#5",
+   "encounter": "enc-bear-path",
+   "choice": "send-fixer",
+   "intel": 0,
+   "cash": 500,
+   "intel_after": 0,
+   "toko": 1,
+   "heat": 0,
+   "battle": "battle-karhupuisto-2v2",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#5",
+   "encounter": "enc-bear-path",
+   "choice": "send-fixer",
+   "intel": 1,
+   "cash": 500,
+   "intel_after": 1,
+   "toko": 1,
+   "heat": 0,
+   "battle": "battle-karhupuisto-2v2",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#5",
+   "encounter": "enc-bear-path",
+   "choice": "send-fixer",
+   "intel": 4,
+   "cash": 500,
+   "intel_after": 4,
+   "toko": 1,
+   "heat": 0,
+   "battle": "battle-karhupuisto-2v2",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#6",
+   "encounter": "enc-bear-path",
+   "choice": "send-fixer",
+   "intel": 0,
+   "cash": 570,
+   "intel_after": 0,
+   "toko": 1,
+   "heat": 0,
+   "battle": "",
+   "bear_path": "complete"
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#6",
+   "encounter": "enc-bear-path",
+   "choice": "send-fixer",
+   "intel": 1,
+   "cash": 570,
+   "intel_after": 1,
+   "toko": 1,
+   "heat": 0,
+   "battle": "",
+   "bear_path": "complete"
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#6",
+   "encounter": "enc-bear-path",
+   "choice": "send-fixer",
+   "intel": 4,
+   "cash": 570,
+   "intel_after": 4,
+   "toko": 1,
+   "heat": 0,
+   "battle": "",
+   "bear_path": "complete"
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#7",
+   "encounter": "enc-bear-path",
+   "choice": "send-fixer",
+   "intel": 0,
+   "cash": 500,
+   "intel_after": 0,
+   "toko": 1,
+   "heat": 0,
+   "battle": "battle-karhupuisto-2v2",
+   "bear_path": ""
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#7",
+   "encounter": "enc-bear-path",
+   "choice": "send-fixer",
+   "intel": 1,
+   "cash": 570,
+   "intel_after": 1,
+   "toko": 1,
+   "heat": 0,
+   "battle": "",
+   "bear_path": "complete"
+  },
+  {
+   "content_id": "piritori-era1-seven-day-slice-v1#7",
+   "encounter": "enc-bear-path",
+   "choice": "send-fixer",
+   "intel": 4,
+   "cash": 570,
+   "intel_after": 4,
+   "toko": 1,
+   "heat": 0,
+   "battle": "",
+   "bear_path": "complete"
+  }
+ ],
+ "night_bill": [
+  {
+   "cash": 160,
+   "crew": [],
+   "one_job": [],
+   "cash_after": 160,
+   "debt_after": 355
+  },
+  {
+   "cash": 160,
+   "crew": [
+    "crew-slot-runner"
+   ],
+   "one_job": [],
+   "cash_after": 142,
+   "debt_after": 355
+  },
+  {
+   "cash": 160,
+   "crew": [
+    "crew-slot-runner",
+    "crew-slot-muscle",
+    "crew-slot-watcher"
+   ],
+   "one_job": [],
+   "cash_after": 90,
+   "debt_after": 355
+  },
+  {
+   "cash": 20,
+   "crew": [
+    "crew-slot-runner",
+    "crew-slot-muscle",
+    "crew-slot-watcher"
+   ],
+   "one_job": [],
+   "cash_after": 0,
+   "debt_after": 405
+  },
+  {
+   "cash": 0,
+   "crew": [
+    "crew-slot-runner",
+    "crew-slot-muscle"
+   ],
+   "one_job": [],
+   "cash_after": 0,
+   "debt_after": 401
+  },
+  {
+   "cash": 160,
+   "crew": [
+    "crew-slot-runner",
+    "crew-slot-muscle"
+   ],
+   "one_job": [
+    "crew-slot-runner"
+   ],
+   "cash_after": 132,
+   "debt_after": 355
   }
  ],
  "fighters": [
