@@ -1,4 +1,6 @@
 > [!WARNING]
+
+> **History, 23 December 2026.** It says Piritori has no combat; it has had fights since C.19. What to do next is [TODO.md](TODO.md).
 > **LEGACY PRODUCTION HISTORY.** Active direction now lives in
 > [DESIGN_AUTHORITY.md](DESIGN_AUTHORITY.md), the GDD and
 > [art-library/APPROVALS.md](art-library/APPROVALS.md). This file is retained for

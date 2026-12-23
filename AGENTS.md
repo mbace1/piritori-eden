@@ -1,8 +1,9 @@
 # Piritori agent startup
 
-Read `ROADMAP.md` first (2026-10-25): the plan of record. Act I v4.79 is live;
-every fight but training is fought in Night Shift (`web/crew-run/`); the next
-step is G0/G1, play it and then make the fight a fight. The September pointers
+Read `TODO.md` first (2026-12-23): the one list of what is open and in what
+order. Add what you find there, never to a new list. `ROADMAP.md` says why, and
+`VERSIONS.md` what is live. Every fight but training is fought in Night Shift
+(`web/crew-run/`). The September pointers
 (`CLAUDE_TAKEOVER.md`, the M1/M2 brief at v4.51) are history: M1 and M2 shipped.
 
 Then read `ACTIVE_CONTEXT.md`, keeping historical release sections separate

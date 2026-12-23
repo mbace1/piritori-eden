@@ -1,5 +1,7 @@
 # ROADMAP: the one plan for Act I (producer's cut)
 
+> **What to do next is [TODO.md](TODO.md)** (23 December 2026): every open item from every plan, checked in the code, in order. This document keeps the reasons, the fight targets (§5) and the release rules (§6). Where the order differs, TODO wins.
+
 ## Check-in, 23 December 2026: the 50% below counts one chapter of four
 
 **The whole game, form by form, is in [design/COMPLETE_GAME_PLAN.md](design/COMPLETE_GAME_PLAN.md). It is proposed; the owner has not read it yet.**

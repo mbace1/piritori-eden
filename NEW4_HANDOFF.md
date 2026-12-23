@@ -1,5 +1,7 @@
 # new4 handoff
 
+> **History, 23 December 2026.** Parked by the owner on 2 October (stand-ins only), and ten other people have been on trial since v4.105. What to do next is [TODO.md](TODO.md).
+
 ## Owner requirements
 
 - Consolidate the six distinct characters represented by new1/new2/new3.

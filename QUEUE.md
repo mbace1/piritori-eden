@@ -1,5 +1,7 @@
 # QUEUE
 
+> **History since 23 December 2026. Add nothing here.** What is still open was moved to [TODO.md](TODO.md); the rows, with line numbers in this file, are in [design/TODO_SOURCES.md](design/TODO_SOURCES.md), part 5.
+
 > **Triage, 2026-10-25 (producer audit; the plan is [ROADMAP.md](ROADMAP.md)).** Line numbers below were read before this note was added: add 31 to find them now.
 >
 > - **About half of this file is overtaken.** Every fight item about the formation board, the Godot stage, `cast3d` or `stage3d` predates Night Shift, which now plays every Act I fight but training. Nothing below mentions Night Shift.

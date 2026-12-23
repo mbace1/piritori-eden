@@ -1,8 +1,8 @@
 # Working rules — Piritori → Eden
 
-## Current state — 2026-10-25
+## Current state — 2026-12-23
 
-**Read [ROADMAP.md](ROADMAP.md) first.** It is the plan of record: Act I v4.79 is live on the hub, every fight but the training fight is fought in Night Shift (`web/crew-run/`), and the next step is G0/G1 (play it, then make the fight a fight). The September pointers that used to stand here (v4.40 pickup, the M1/M2 takeover at v4.51) are history; M1 and M2 shipped as v4.52–v4.54. The working rules below still apply.
+**Read [TODO.md](TODO.md) first.** It is the one list of what is open and in what order; unless the owner asks for something else, work from it, and add what you find there, never to a new list. [ROADMAP.md](ROADMAP.md) says why. Every fight but the training fight is fought in Night Shift (`web/crew-run/`); [VERSIONS.md](VERSIONS.md) says what is live. The September pointers that used to stand here (v4.40 pickup, the M1/M2 takeover at v4.51) are history; M1 and M2 shipped as v4.52–v4.54. The working rules below still apply.
 
 Read this before every session. These rules outrank convenience, speed,
 and your own judgment about what would be tidier. If a rule blocks you,
