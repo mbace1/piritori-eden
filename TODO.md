@@ -9,10 +9,10 @@ The roadmaps, plans, briefs, queues and decisions in this repository and the 23 
 - S, M and L are sizes. Tick a line only when it is live and somebody can play it.
 - Found something? Add one line here. Do not start another list.
 
-## In progress
+## Just finished
 
-- [ ] **1. Fights have sound** (web, v4.106). Built and tested, on its way to the hub. Nobody has heard it yet. *Yes, S*
-- [ ] **2. Godot: the same sound, and the new 3D people on trial** (`?people=new`). Built, tested and published. Stand-ins stay the default in both builds. *Yes, S*
+- [x] **1. Fights have sound** (web, v4.106). Live on the hub since 23 December. Nobody has listened to it on a phone yet (question B). *Yes, S*
+- [x] **2. Godot: the same sound, and the new 3D people on trial** (`?people=new`). Published on its own page since 23 December. Stand-ins stay the default in both builds until question A is answered. *Yes, S*
 
 ## Next: chapter 1 is fair, clear and winnable (web, in this order)
 
