@@ -16,6 +16,10 @@ node tools/build-map-geometry.mjs      # structural SVG -> data/map-geometry.jso
 node tools/build-map-geometry.mjs --check
 node tools/build-night-places.mjs      # web/crew-run/layouts.js -> data/night-places.json, and the kit it stands on
 node tools/build-night-places.mjs --check
+node tools/build-night-people.mjs      # the ten bodies of web/fight-module -> data/night/people/ and data/night-people.json
+node tools/build-night-people.mjs --check
+node tools/build-night-sounds.mjs      # web/fight-module/fight-sounds.js -> data/night/sounds/, played out by the web's own synth
+node tools/build-night-sounds.mjs --check
 node tools/check-locale.mjs            # gate: locale coverage and drift
 ```
 
@@ -60,9 +64,14 @@ godot --headless --path . res://tests/test_night.tscn       # Night Shift's rule
 godot --headless --path . res://tests/test_night_actor.tscn # Night Shift's people: every pose, against the web's
 godot --headless --path . res://tests/test_night_ui.tscn    # Night Shift played with pad, keys, mouse and finger
 godot --headless --path . res://tests/test_night_place.tscn # the four Night Shift places, their cutaway and camera
+godot --headless --path . res://tests/test_night_person.tscn # the people on trial, joint by joint, against the web's
+godot --headless --path . res://tests/test_night_views.tscn  # their cameras, against the web's
+godot --headless --path . res://tests/test_night_people.tscn # and whole fights with them: same result, nothing left behind
+godot --headless --path . res://tests/test_night_sound.tscn  # a fight's sounds, measured out of the mixer
 node tools/web-reference.mjs --check                        # the web numbers test_story holds to
 godot --path . res://tools/capture_battle.tscn   # battle screenshot; PIRITORI_SHOT_BATTLE picks the battle id
 godot --path . res://tools/capture_night.tscn  # a Night Shift fight, start to end; PIRITORI_SHOT_SIZE/LANG/KIT/GOAL/DEVICE
+godot --path . --fixed-fps 20 res://tools/capture_night_blows.tscn  # one blow or shot, frame by frame, with the people on trial; PIRITORI_SHOT_WHAT
 godot --path . res://tools/capture_night_place.tscn  # a Night Shift place; PIRITORI_SHOT_KIT and _ANGLE pick which and from where
 godot --path . res://tools/capture.tscn          # write screenshots (needs a GPU)
 ```
@@ -112,6 +121,11 @@ scenes/road_stage.gd    what happened on the road, on its card (web v4.58)
 scenes/night_place.gd   the set of a Night Shift fight, in 3D from data/night-places.json;
                         it carries its own light, because the renderer tone-maps each
                         shadowed lamp apart (night_place.gdshaderinc, night_tone.gdshaderinc)
+scenes/night_person.gd  one of the people on trial (`?people=new`): a skinned body, posed joint by
+                        joint. night_actor.gd is the stand-in, and the default
+scripts/night/          the fight's rules (night_rules, night_fight), its door to the campaign
+                        (night_outing), and for the people on trial: who plays whom (night_people),
+                        their poses, the cameras (night_views) and the staging of a blow (night_staging)
 scenes/story_ledger.gd  MISSIONS: briefings and the case board (web v4.62)
 scripts/city/           road, market_model + board, toko, story, visits, chapter — the
                         rules the web keeps in web/js/v3/{road,board,toko,story,visits,chapter}.js

@@ -14,7 +14,7 @@
  * verifies is a second lineage, which is the failure this repo has paid for
  * three times in eeri/.
  */
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -103,11 +103,15 @@ if (existsSync(artManifestPath)) {
   // pack — 11 of 19 assets synced and the modular system never arrived.
   const files = [];
   for (const asset of manifest.assets ?? []) {
+    // Godot cannot open these as they are registered (KHR_mesh_quantization):
+    // tools/build-night-people.mjs checks and converts them, into data/night/people.
+    if (asset.role === 'fight-body') continue;
     if (asset.file) files.push([asset.id, asset.file]);
     for (const m of asset.members ?? []) if (m.file) files.push([m.id ?? asset.id, m.file]);
     for (const f of asset.frames ?? []) if (f.file) files.push([`${asset.id}:${f.pose}`, f.file]);
   }
 
+  if (!check) rmSync(resolve(artDest, 'fight3d'), { recursive: true, force: true }); // from before that
   for (const [assetId, relFile] of files) {
     const asset = { id: assetId, file: relFile };
     const srcPath = resolve(piritori, 'art/v3', asset.file);

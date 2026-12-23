@@ -350,6 +350,12 @@ func _test_devices() -> void:
 	check("B comes back to yours", _s._cell() == _s.fight.selected()["cell"])
 	await _pad(JOY_BUTTON_START)
 	check("Start asks once when somebody can still act", _s.fight.b["round"] == 1 and _s._say.text.begins_with("Still able"), _s._say.text)
+	# Lit means dark words, so the ground has to be the light one. It once was not,
+	# and the button read as switched off just when it was asked for.
+	var lit: NightButton = _s._buttons["end"]
+	var ground: Color = (lit.get_theme_stylebox("normal") as StyleBoxFlat).bg_color
+	var ink: Color = lit.get_theme_color("font_color")
+	check("and the button it asks for can be read", absf(ground.get_luminance() - ink.get_luminance()) > 0.3, "%s on %s" % [ink.to_html(), ground.to_html()])
 	await _pad(JOY_BUTTON_START)
 	await _settled()
 	check("  and ends the round the second time", _s.fight.b["round"] == 2)

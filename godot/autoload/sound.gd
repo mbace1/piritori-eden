@@ -28,6 +28,11 @@ const CONFIG_PATH := "user://piritori-settings.cfg"
 const RATE := 22050
 const BUS := &"Master"
 const VOICES := 6
+const FIGHT_DIR := "res://data/night/sounds/"
+## A blow, the step before it, a fall and somebody else's feet, all at once.
+const FIGHT_VOICES := 10
+## The web's own output gain, and what Godot's panner takes off the middle.
+const FIGHT_LEVEL := 0.9 * 2.0
 
 var on := true
 var _awake := false
@@ -35,6 +40,12 @@ var _rain: AudioStreamPlayer
 var _hum: AudioStreamPlayer
 var _voices: Array[AudioStreamPlayer] = []
 var _next_voice := 0
+var _fight_voices: Array[AudioStreamPlayer2D] = []
+var _next_fight := 0
+var _takes := {}
+var _book := {}
+var _hidden := false
+var _on_hidden: JavaScriptObject
 var _bell_timer: Timer
 var _cache: Dictionary = {}
 ## The bell's schedule is presentation, not a rule, but it is still seeded:
@@ -48,6 +59,21 @@ var played: PackedStringArray = []
 func _ready() -> void:
 	on = _load_pref()
 	_bell_rng.seed = 20030103
+	if OS.has_feature("web"):
+		# A page nobody is looking at is quiet. The browser stops drawing it but
+		# would let the rain play on.
+		_on_hidden = JavaScriptBridge.create_callback(func(_args): hush(bool(JavaScriptBridge.eval("document.hidden", true))))
+		JavaScriptBridge.get_interface("document").addEventListener("visibilitychange", _on_hidden)
+
+
+## Silence without forgetting anything: the page went out of sight, or came back.
+func hush(hidden: bool) -> void:
+	_hidden = hidden
+	_mute()
+
+
+func _mute() -> void:
+	AudioServer.set_bus_mute(AudioServer.get_bus_index(BUS), _hidden or not on)
 
 
 func _load_pref() -> bool:
@@ -69,7 +95,7 @@ func wake() -> void:
 	if _awake or not on:
 		return
 	_awake = true
-	AudioServer.set_bus_mute(AudioServer.get_bus_index(BUS), false)
+	_mute()
 	_rain = _player()
 	_rain.stream = _bed("rain")
 	_rain.volume_db = linear_to_db(0.05)
@@ -78,6 +104,16 @@ func wake() -> void:
 	_hum.volume_db = linear_to_db(0.09)
 	for i in VOICES:
 		_voices.append(_player())
+	for i in FIGHT_VOICES:
+		# Only ever left or right, never nearer or further: the whole board is
+		# one picture, and it is the picture that says how far away things are.
+		var p := AudioStreamPlayer2D.new()
+		p.bus = BUS
+		p.max_distance = 1000000.0
+		p.attenuation = 0.0001
+		p.panning_strength = 0.9
+		add_child(p)
+		_fight_voices.append(p)
 	_rain.play()
 	_hum.play()
 	_bell_timer = Timer.new()
@@ -107,7 +143,7 @@ func set_sound(value: bool) -> void:
 	_save_pref()
 	if not on:
 		_close()
-		AudioServer.set_bus_mute(AudioServer.get_bus_index(BUS), true)
+		_mute()
 	else:
 		wake()
 
@@ -124,6 +160,10 @@ func _close() -> void:
 		p.stop()
 		p.queue_free()
 	_voices.clear()
+	for p in _fight_voices:
+		p.stop()
+		p.queue_free()
+	_fight_voices.clear()
 	if _bell_timer != null:
 		_bell_timer.stop()
 		_bell_timer.queue_free()
@@ -135,15 +175,16 @@ func state() -> Dictionary:
 	var routed := true
 	var all: Array = []
 	all.append_array(_voices)
+	all.append_array(_fight_voices)
 	if _rain != null:
 		all.append_array([_rain, _hum])
 	for p in all:
-		if (p as AudioStreamPlayer).bus != BUS:
+		if p.bus != BUS:
 			routed = false
 	return {
 		"on": on,
 		"running": _awake and _rain != null and _rain.playing,
-		"players": _voices.size() + (2 if _rain != null else 0),
+		"players": _voices.size() + _fight_voices.size() + (2 if _rain != null else 0),
 		"routed_to_master": routed,
 		"master_muted": AudioServer.is_bus_mute(AudioServer.get_bus_index(BUS)),
 	}
@@ -198,11 +239,44 @@ func arrival() -> void:
 	_play("bell", _cue("bell"), 1.0, 2.3)
 
 
-## A Night Shift fight: "hit", "miss", "guard", "shot", "reload", "down",
-## "siren". The web's fight is silent, so these are this build's own, made from
-## the same two voices as everything else here.
-func fight(what: String) -> void:
-	_play("fight-" + what, _cue("fight-" + what))
+## One sound of a Night Shift fight, by the web's own name for it
+## (`fight-module/fight-sounds.js`: "hit-bat", "swing-knife", "guard", "shot"...).
+## Each is the web's own recipe, worked out by the web's own synth before the
+## build (`tools/build-night-sounds.mjs`), so a fight sounds the same in both.
+##
+## `across` is where on the screen it happens, -1 to 1; `level` a share of usual.
+func fight(what: String, across: float = 0.0, level: float = 1.0) -> void:
+	if not _awake or _fight_voices.is_empty():
+		return
+	var takes := int(_fight_book().get(what, {}).get("takes", 0))
+	if takes == 0:
+		push_error("Sound: a fight has no sound called '%s'" % what)
+		return
+	var n: int = _takes.get(what, 0)
+	_takes[what] = n + 1
+	var p := _fight_voices[_next_fight % _fight_voices.size()]
+	_next_fight += 1
+	p.stream = load("%s%s-%d.wav" % [FIGHT_DIR, what, n % takes])
+	# The same step comes round again a little higher or lower.
+	p.pitch_scale = 1.0 + ((n * 5) % 7 - 3) * 0.018 if takes > 1 else 1.0
+	p.volume_db = linear_to_db(maxf(level * FIGHT_LEVEL, 0.0001))
+	var view := get_viewport().get_visible_rect().size
+	p.position = view * Vector2(0.5 + clampf(across, -1.0, 1.0) * 0.5, 0.5)
+	p.play()
+	played.append("fight-" + what)
+
+
+## How long before a swing arrives its sound has to start, in seconds.
+func fight_lead(what: String) -> float:
+	return float(_fight_book().get(what, {}).get("lead", 0.0))
+
+
+## name -> {takes, lead}. Empty when the generator has not been run.
+func _fight_book() -> Dictionary:
+	if _book.is_empty():
+		var text := FileAccess.get_file_as_string(FIGHT_DIR + "sounds.json")
+		_book = JSON.parse_string(text) if text != "" else {}
+	return _book
 
 
 # ── synthesis ─────────────────────────────────────────────────────────────
@@ -303,33 +377,6 @@ func _cue(key: String) -> AudioStreamWAV:
 			_burst(buf, 0.0, 0.3, 0.12, 300.0, 1200.0)
 		"brakes":
 			buf = _brakes()
-		"fight-hit":
-			buf = _silence(0.35)
-			_burst(buf, 0.0, 0.10, 0.55, 90.0, 420.0)
-			_tone(buf, 74.0, 0.0, 0.16, 0.30, "sine")
-		"fight-miss":
-			buf = _silence(0.3)
-			_burst(buf, 0.0, 0.16, 0.16, 700.0, 1900.0)
-		"fight-guard":
-			buf = _silence(0.35)
-			_burst(buf, 0.0, 0.07, 0.35, 500.0, 1500.0)
-			_tone(buf, 196.0, 0.0, 0.14, 0.12, "triangle")
-		"fight-shot":
-			buf = _silence(0.6)
-			_burst(buf, 0.0, 0.05, 0.75, 900.0, 5200.0)
-			_burst(buf, 0.01, 0.40, 0.40, 80.0, 500.0)
-		"fight-reload":
-			buf = _silence(0.5)
-			_burst(buf, 0.0, 0.04, 0.24, 2200.0, 5000.0)
-			_burst(buf, 0.20, 0.05, 0.28, 1500.0, 3600.0)
-		"fight-down":
-			buf = _silence(0.7)
-			_burst(buf, 0.0, 0.22, 0.50, 60.0, 260.0)
-			_tone(buf, 55.0, 0.0, 0.35, 0.28, "sine")
-		"fight-siren":
-			buf = _silence(2.2)
-			for i in 4:
-				_tone(buf, 660.0 if i % 2 == 0 else 494.0, i * 0.5, 0.5, 0.05, "triangle")
 	_cache[key] = _wav(buf)
 	return _cache[key]
 

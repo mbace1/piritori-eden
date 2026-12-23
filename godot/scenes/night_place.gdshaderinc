@@ -1,7 +1,8 @@
 // The web's light, in the web's numbers — the surface of everything a night
 // place is made of (night_place.gd picks the defines).
 //
-// WHY THE LAMPS ARE WORKED OUT HERE and not left to Godot's own light loop:
+// WHY THE LAMPS ARE WORKED OUT IN A SHADER (night_light.gdshaderinc) and not left
+// to Godot's own light loop:
 //   - three.js and Godot soften a spot cone differently, and three's hemisphere
 //     light and captured surroundings have no Godot light to stand in for them;
 //   - in the Compatibility renderer a light WITH a shadow is drawn in a second
@@ -13,34 +14,14 @@
 // Defines: RECEIVES (takes the shadowed lamp's shadow), MAPPED (painted
 // plaster by UV), TILED (painted by world position), PAVING (the wet setts),
 // MASONRY / PAINTWORK (wear), LETTERED (police tape), BELOW (goes under the
-// ground, so it must be cut out of the reflection).
+// ground, so it must be cut out of the reflection), HELD (in somebody's hand).
 
-#include "res://scenes/night_tone.gdshaderinc"
-
-#define LAMPS 4
+#include "res://scenes/night_light.gdshaderinc"
 
 uniform vec3 colour = vec3(1.0);
 uniform float rough = 0.7;
 uniform float metal = 0.0;
 uniform vec3 emit = vec3(0.0);
-
-uniform vec3 sky_light;
-uniform vec3 ground_light;
-uniform vec3 around_mean;
-uniform vec3 around_x;
-uniform vec3 around_y;
-uniform vec3 around_z;
-uniform vec3 moon_toward;
-uniform vec3 moon_light;
-uniform vec3 rear_at;
-uniform vec3 rear_light;
-uniform vec3 lamp_at[LAMPS];
-uniform vec3 lamp_toward[LAMPS];
-uniform vec3 lamp_light[LAMPS];
-uniform int lamps = 0;
-uniform int shadowed = -1; // the lamp with the shadow map, or none
-uniform vec3 air;
-uniform vec2 air_reach = vec2(22.0, 50.0);
 
 #if defined(MAPPED) || defined(TILED)
 uniform sampler2D paint : source_color, repeat_enable, filter_linear_mipmap;
@@ -64,34 +45,6 @@ varying vec3 world_facing;
 void vertex() {
 	world_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_facing = mat3(MODEL_MATRIX) * NORMAL;
-}
-
-// ---- three's standard material ----------------------------------------------
-
-vec3 bounce(vec3 matte, vec3 gloss, float r, vec3 n, vec3 v, vec3 l) {
-	float nl = clamp(dot(n, l), 0.0, 1.0);
-	vec3 h = normalize(l + v);
-	float nv = clamp(dot(n, v), 0.0, 1.0);
-	float nh = clamp(dot(n, h), 0.0, 1.0);
-	float vh = clamp(dot(v, h), 0.0, 1.0);
-	float edge = exp2((-5.55473 * vh - 6.98316) * vh);
-	float a2 = r * r * r * r;
-	float shade = 0.5 / max(nl * sqrt(a2 + (1.0 - a2) * nv * nv) + nv * sqrt(a2 + (1.0 - a2) * nl * nl), 0.000001);
-	float d = nh * nh * (a2 - 1.0) + 1.0;
-	return (matte + (gloss * (1.0 - edge) + edge) * shade * a2 / (d * d)) * nl / PI;
-}
-
-float falloff(float d, float range, float decay) {
-	float window = clamp(1.0 - pow(d / range, 4.0), 0.0, 1.0);
-	return window * window / max(pow(d, decay), 0.01);
-}
-
-float cone(float c) {
-	return smoothstep(0.581683, 0.989864, c);
-}
-
-vec3 around(vec3 n) {
-	return max(around_mean + around_x * n.x + around_y * n.y + around_z * n.z, 0.0);
 }
 
 float hash(vec2 p, vec3 seed) {
@@ -159,34 +112,14 @@ void fragment() {
 	vec3 matte = base * (1.0 - metal);
 	vec3 gloss = mix(vec3(0.04), base, metal);
 
-	vec3 lit = glow + matte * mix(ground_light, sky_light, 0.5 * n.y + 0.5) / PI + matte * around(n);
-	float nv = clamp(dot(n, v), 0.0, 1.0);
-	vec4 e = r * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04);
-	float ab = min(e.x * e.x, exp2(-9.28 * nv)) * e.x + e.y;
-	lit += around(reflect(-v, n)) * (gloss * (-1.04 * ab + e.z) + 1.04 * ab + e.w);
-	lit += moon_light * bounce(matte, gloss, r, n, v, moon_toward);
-	vec3 to_rear = rear_at - world_at;
-	float far = length(to_rear);
-	lit += rear_light * falloff(far, 9.0, 2.0) * bounce(matte, gloss, r, n, v, to_rear / far);
-	vec3 one = vec3(0.0);
-	for (int i = 0; i < lamps; i++) {
-		vec3 to_lamp = lamp_at[i] - world_at;
-		float d = length(to_lamp);
-		to_lamp /= d;
-		vec3 add = lamp_light[i] * falloff(d, 19.0, 1.6) * cone(dot(-to_lamp, lamp_toward[i])) * bounce(matte, gloss, r, n, v, to_lamp);
+	bool apart = false;
 #ifdef RECEIVES
-		if (i == shadowed && !mirror) {
-			one = add;
-			// Godot's own spot formula, so light() can divide it out again and
-			// be left with the shadow alone.
-			float edge = max(0.0001, (1.0 - max(dot(-to_lamp, lamp_toward[i]), 0.581683)) / (1.0 - 0.581683));
-			float w = max(1.0 - pow(d / 19.0, 4.0), 0.0);
-			key_reach = w * w * pow(max(d, 0.0001), -1.6) * (1.0 - edge);
-			continue;
-		}
+	apart = !mirror;
 #endif
-		lit += add;
-	}
+	vec3 one;
+	vec3 one_way;
+	float one_reach;
+	vec3 lit = glow + light_on(world_at, n, v, matte, gloss, r, apart, one, one_reach, one_way);
 #ifdef PAVING
 	if (mirror_ready) {
 		vec4 m = mirror_view * vec4(world_at, 1.0);
@@ -202,11 +135,12 @@ void fragment() {
 		}
 	}
 #endif
-	float haze = smoothstep(air_reach.x, air_reach.y, -(VIEW_MATRIX * vec4(world_at, 1.0)).z);
+	float haze = haze_at(-(VIEW_MATRIX * vec4(world_at, 1.0)).z);
 	lit = mix(lit, air, haze);
 #ifdef RECEIVES
 	unshadowed = lit;
 	key = one * (1.0 - haze);
+	key_reach = one_reach;
 	mirroring = mirror || shadowed < 0 ? 1.0 : 0.0;
 	ALBEDO = vec3(0.0);
 	SPECULAR = 0.0;

@@ -486,6 +486,16 @@ night.leave_title,Pull out?,Peräännytäänkö?,引き上げるか？
 night.leave_cost,Everyone still standing gets out. The job is lost.,Kaikki pystyssä olevat pääsevät ulos. Keikka menetetään.,立っている者は全員逃げられる。仕事は失敗になる。
 night.leave_behind,Left behind: %s.,Jää jälkeen: %s.,置き去りになる: %s。
 night.stay,Stay in it,Jäädään,踏みとどまる
+night.view,View,Näkymä,表示
+night.view_trial,View · trial,Näkymä · kokeilu,表示・試用
+night.options,How it is shown,Miten taistelu näytetään,表示の設定
+night.go_on,Back to the fight,Takaisin taisteluun,戦いに戻る
+night.trial,"New people, on trial. They change how the fight looks and nothing about how it is decided.","Uudet hahmot, kokeilussa. Ne muuttavat taistelun ulkonäköä, eivät sitä, miten se ratkeaa.",新しい人物を試用中です。見た目だけが変わり、勝敗のルールは変わりません。
+night.close_views,Close views: %s,Lähikuvat: %s,接近カメラ：%s
+night.on,on,päällä,オン
+night.off,off,pois,オフ
+night.pace,Pace: %s×,Tahti: %s×,速さ：%s×
+night.stand_ins,Back to stand-ins,Takaisin sijaishahmoihin,仮の人物に戻す
 night.r_home,%s: home.,%s: kotona.,%s: 無事に帰った。
 night.r_hurt,"%s: home, hurt.","%s: kotona, loukkaantunut.",%s: 帰ったが怪我をした。
 night.r_carried,%s: went down and was carried out.,%s: kaatui ja kannettiin ulos.,%s: 倒れて担ぎ出された。

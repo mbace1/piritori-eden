@@ -5,9 +5,9 @@ extends Button
 ## finger. The pad's four faces are drawn, not typed, because no font here has
 ## them; a PlayStation pad gets its own shapes.
 
-const PAD := {"do": 0, "brace": 2, "extra": 3, "next": "RB", "leave": "SELECT", "end": "START"}
-const PAD_PS := {"next": "R1", "leave": "CREATE", "end": "OPTIONS"}
-const KEYS := {"do": "ENTER", "brace": "B", "extra": "F", "next": "TAB", "leave": "L", "end": "E"}
+const PAD := {"do": 0, "brace": 2, "extra": 3, "next": "RB", "leave": "SELECT", "end": "START", "view": "RS"}
+const PAD_PS := {"next": "R1", "leave": "CREATE", "end": "OPTIONS", "view": "R3"}
+const KEYS := {"do": "ENTER", "brace": "B", "extra": "F", "next": "TAB", "leave": "L", "end": "E", "view": "V"}
 const LETTERS := ["A", "B", "X", "Y"]
 const FACE := [Color("#8FD694"), Color("#F08C7A"), Color("#7DB3F0"), Color("#F2C94C")]
 const FACE_PS := [Color("#8FB4F0"), Color("#F08C9A"), Color("#E6A0DC"), Color("#7FDCC0")]
@@ -33,6 +33,7 @@ func light(on: bool) -> void:
 		return
 	_lit = on
 	theme_type_variation = PiritoriChrome.LIT if on else &"Button"
+	_fit_text()  # the ground changes with the ink, or it is dark on dark
 
 
 func show_as(words: String, enabled: bool, device: String) -> void:

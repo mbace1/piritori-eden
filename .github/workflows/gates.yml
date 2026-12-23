@@ -47,6 +47,8 @@ jobs:
           node tools/sync-data.mjs
           node tools/build-map-geometry.mjs
           node tools/build-night-places.mjs
+          node tools/build-night-people.mjs
+          node tools/build-night-sounds.mjs
 
       - name: the canon seams have not drifted
         working-directory: godot
@@ -54,6 +56,8 @@ jobs:
           node tools/sync-data.mjs --check
           node tools/build-map-geometry.mjs --check
           node tools/build-night-places.mjs --check
+          node tools/build-night-people.mjs --check
+          node tools/build-night-sounds.mjs --check
 
       # The road's roll and the board's prices are deterministic from the save,
       # and the port must match the web build to the number. This re-runs the
@@ -165,6 +169,28 @@ jobs:
       - name: the four night places stand as the web's do
         working-directory: godot
         run: godot --headless --path . res://tests/test_night_place.tscn
+
+      # The people on trial (`?people=new`), one body at a time: every joint of
+      # every pose, and who is played by whom.
+      - name: Night Shift's new people move as they do on the web
+        working-directory: godot
+        run: |
+          node tools/night-person-vectors.mjs --check
+          godot --headless --path . res://tests/test_night_person.tscn
+
+      # Then in a fight: off until asked for, the same result as with stand-ins,
+      # and a close view that gives everything back.
+      - name: Night Shift's new people change nothing but the picture
+        working-directory: godot
+        run: |
+          node tools/night-view-vectors.mjs --check
+          godot --headless --path . res://tests/test_night_views.tscn
+          godot --headless --path . res://tests/test_night_people.tscn
+
+      # The web's own sounds, measured as they come out of the mixer.
+      - name: a fight sounds as it does on the web
+        working-directory: godot
+        run: godot --headless --path . res://tests/test_night_sound.tscn
 
   web-state:
     name: browser campaign state

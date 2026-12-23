@@ -52,7 +52,7 @@ if [ "${PIRITORI_TEST_NO_IMPORT:-0}" != "1" ]; then
 	echo
 fi
 
-ALL_TESTS=(test_spine test_shell test_locale test_battle test_battle_ui test_playthrough test_story test_night test_night_actor test_night_place test_night_ui)
+ALL_TESTS=(test_spine test_shell test_locale test_battle test_battle_ui test_playthrough test_story test_night test_night_actor test_night_place test_night_ui test_night_person test_night_views test_night_people test_night_sound)
 TESTS=("$@")
 if [ ${#TESTS[@]} -eq 0 ]; then
 	TESTS=("${ALL_TESTS[@]}")

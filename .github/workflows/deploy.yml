@@ -75,6 +75,8 @@ jobs:
           node tools/sync-data.mjs
           node tools/build-map-geometry.mjs
           node tools/build-night-places.mjs
+          node tools/build-night-people.mjs
+          node tools/build-night-sounds.mjs
 
       # See gates.yml for why this runs twice: a cold .godot/ has been seen to
       # segfault on the first pass after doing most of the work.

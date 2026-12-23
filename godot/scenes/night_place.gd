@@ -17,7 +17,11 @@ extends Node3D
 ## works its own lamps out (night_place.gdshaderinc says why), so the Light3D
 ## nodes skip it and light the people alone. The shadowed lamp costs a second
 ## draw of whatever takes its shadow, so only the ground and what stands on it
-## does. Anything on the default layer 1 — a fighter — is lit by all of them.
+## does. Anything on the default layer 1 — a stand-in — is lit by all of them.
+## A real person (NightPerson) works the light out the way the set does, on a
+## layer of their own: the shadowed lamp reaches it, the reflection does not see
+## it. Say `real_people = true` before `build` and the place is lit as the web
+## lights it for them, which is brighter.
 
 const CELL := 1.17
 const DATA := "res://data/night-places.json"
@@ -26,6 +30,7 @@ const SHADER := "res://scenes/night_place.gdshaderinc"
 const FONT := "res://ui/fonts/BarlowCondensed-SemiBold.ttf"
 const FALLBACK := "courtyard"
 
+const LAYER_PERSON := 1 << 16
 const LAYER_SET := 1 << 17
 const LAYER_COVER := 1 << 18
 const LAYER_GROUND := 1 << 19
@@ -66,6 +71,8 @@ static var _font: Font
 var kit_name := ""
 ## Motifs a place asked for and the kit does not have. Empty, or it is a bug.
 var missing: Array[String] = []
+## The web turns its lights up when real people stand in the place.
+var real_people := false
 
 var _place: Dictionary = {}
 var _look: Dictionary = {}
@@ -75,6 +82,9 @@ var _pieces: Array[Dictionary] = []
 var _batches: Array[Dictionary] = []
 var _card_batches: Array[Dictionary] = []
 var _parts: Dictionary = {}
+var _signs: Array[Node3D] = []
+## What can stand in front of somebody; read off the pieces when first asked.
+var _solid: Array[Dictionary] = []
 var _set: Node3D
 var _mirror: SubViewport
 var _mirror_eye: Camera3D
@@ -104,6 +114,8 @@ func build(kit: String, cover: Dictionary, marks: Dictionary = {}) -> void:
 	kit_name = kit if places.has(kit) else FALLBACK
 	_place = places[kit_name]
 	_look = book["look"]
+	if real_people:
+		_light_for_people()
 	_set = Node3D.new()
 	_set.name = kit_name
 	add_child(_set)
@@ -130,15 +142,11 @@ func cutaway(camera: Camera3D) -> void:
 	if _lifts.is_empty():
 		return
 	var look := -camera.global_basis.z
-	var h := Vector2(look.x, look.z).length()
-	if h == 0.0:
-		h = 1.0
 	var changed := false
 	for lift in _lifts:
 		if lift["low"]:
 			continue
-		var normal: Vector2 = lift["normal"]
-		var shown := -(normal.x * look.x + normal.y * look.z) / h > -0.1
+		var shown := _stands(lift, look)
 		if shown == lift["shown"]:
 			continue
 		lift["shown"] = shown
@@ -148,6 +156,61 @@ func cutaway(camera: Camera3D) -> void:
 	if changed:
 		_show_kit()
 	_aim_mirror(camera, changed)
+
+
+## Whether a run of buildings stands when seen along `look`.
+static func _stands(lift: Dictionary, look: Vector3) -> bool:
+	var normal: Vector2 = lift["normal"]
+	return lift["low"] or -(normal.x * look.x + normal.y * look.z) / maxf(0.0001, Vector2(look.x, look.z).length()) > -0.1
+
+
+## In a close view of somebody at `near`, a sign that hangs between them and the
+## camera is taken down (web `locations.js` `clearView`). INF puts them all back.
+func clear_view(camera: Camera3D, near: Vector3 = Vector3.INF) -> void:
+	var look := -camera.global_basis.z
+	var edge := -INF if near == Vector3.INF else near.dot(look) - 0.4
+	for board in _signs:
+		board.visible = board.global_position.dot(look) > edge
+
+
+## Whether anything of the place stands between `point` and a camera looking
+## along `look`: the real shapes of whatever would be standing in that view.
+func in_the_way(point: Vector3, look: Vector3) -> bool:
+	# Past the reach of an arm, and no further than the board is wide.
+	var from := point - look * 0.3
+	var to := point - look * 9.0
+	for solid in _solids():
+		if solid["lift"] >= 0 and not _stands(_lifts[solid["lift"]], look):
+			continue
+		if not (solid["box"] as AABB).intersects_segment(from, to):
+			continue
+		var back: Transform3D = solid["back"]
+		if not (solid["shape"] as TriangleMesh).intersect_segment(back * from, back * to).is_empty():
+			return true
+	return false
+
+
+## Everything that can hide a person, once: {box, back, shape, lift}.
+func _solids() -> Array[Dictionary]:
+	if not _solid.is_empty():
+		return _solid
+	for batch in _batches:
+		var mesh: Mesh = (batch["many"] as MultiMesh).mesh
+		var shape := mesh.generate_triangle_mesh()
+		if shape == null:
+			continue
+		for i in (batch["at"] as Array).size():
+			var at: Transform3D = batch["at"][i]
+			var box := at * mesh.get_aabb()
+			if box.end.y > 0.35:
+				_solid.append({"box": box, "back": at.affine_inverse(), "shape": shape, "lift": batch["lifts"][i]})
+	for i in _lifts.size() + 1:
+		var root: Node3D = _set if i == _lifts.size() else _lifts[i]["node"]
+		for node in root.get_children():
+			if node is MeshInstance3D and (node as MeshInstance3D).mesh.get_aabb().end.y > 0.35:
+				var mesh := (node as MeshInstance3D).mesh
+				_solid.append({"box": mesh.get_aabb(), "back": Transform3D.IDENTITY, "shape": mesh.generate_triangle_mesh(), "lift": -1 if i == _lifts.size() else i})
+	return _solid
 
 
 ## The web's battle camera (web/fight-module/framing.js `fitBattleCamera`): the
@@ -550,6 +613,7 @@ func _place_signs() -> void:
 		holder.name = "sign-" + String(board["text"]).to_lower().replace(" ", "-")
 		holder.transform = Transform3D(Basis(Vector3.UP, board["turn"]), _v3(board["at"]))
 		(_lifts[lift]["node"] if lift >= 0 else _set).add_child(holder)
+		_signs.append(holder)
 
 		var body := {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "uv": PackedVector2Array()}
 		var half := Vector3((size.x + 0.06) / 2, (size.y + 0.06) / 2, 0.03 if blade else 0.045)
@@ -687,10 +751,24 @@ func _lay(title: String, mesh: Mesh, material: Material, parent: Node3D) -> void
 
 # ---- light ------------------------------------------------------------------
 
+## The web's other set of lights. Copies, because the book is shared.
+func _light_for_people() -> void:
+	var up: Dictionary = _look["people"]
+	_look = _look.duplicate(true)
+	_look["sky"] = up["sky"]
+	_look["ground"] = up["ground"]
+	_look["moon"]["intensity"] = up["moon"]
+	_look["spot"]["range"] = up["reach"]
+	_place = _place.duplicate(true)
+	_place["probe"] = _place["probe_people"]
+	for lamp: Dictionary in _place["lamps"]:
+		lamp["intensity"] = up["shadowed_lamp"] if lamp["shadow"] else up["lamp"]
+
+
 ## The set lights itself; these are the same sky, moon and lamps for whoever
 ## stands in it, and the tone everything is seen through.
 func _light_the_people() -> void:
-	var people := 0xFFFFF & ~(LAYER_SET | LAYER_COVER | LAYER_GROUND)
+	var people := 0xFFFFF & ~(LAYER_PERSON | LAYER_SET | LAYER_COVER | LAYER_GROUND)
 	var air := Environment.new()
 	air.background_mode = Environment.BG_COLOR
 	air.background_color = Color(String(_look["background"]))
@@ -752,7 +830,7 @@ func _light_the_people() -> void:
 			light.shadow_bias = 0.0
 			light.shadow_normal_bias = 0.0
 			light.light_energy *= SHADOWED_SHARE
-			light.light_cull_mask = people | LAYER_COVER | LAYER_GROUND
+			light.light_cull_mask = people | LAYER_PERSON | LAYER_COVER | LAYER_GROUND
 		var at := _v3(lamp["at"])
 		light.transform = Transform3D(Basis.looking_at(_v3(lamp["toward"]) - at), at)
 		add_child(light, true)
@@ -871,6 +949,8 @@ func _surface(defines: Array[String]) -> ShaderMaterial:
 		var modes := "cull_back" if "TILED" in defines else "cull_disabled"
 		modes += ", fog_disabled, " + ("ambient_light_disabled" if "RECEIVES" in defines else "unshaded")
 		var code := "shader_type spatial;\nrender_mode %s;\n" % modes
+		if "HELD" in defines:
+			code += "stencil_mode write, compare_always, 1;\n"
 		for d in defines:
 			code += "#define %s\n" % d
 		var shader := Shader.new()
@@ -878,6 +958,12 @@ func _surface(defines: Array[String]) -> ShaderMaterial:
 		_shaders[key] = shader
 	var skin := ShaderMaterial.new()
 	skin.shader = _shaders[key]
+	light_up(skin)
+	return skin
+
+
+## Give a material this place's light: every uniform of night_light.gdshaderinc.
+func light_up(skin: ShaderMaterial) -> void:
 	var probe: Dictionary = _place["probe"]
 	var moon: Dictionary = _look["moon"]
 	var lamps: Array = _place["lamps"]
@@ -900,12 +986,25 @@ func _surface(defines: Array[String]) -> ShaderMaterial:
 		"around_mean": _v3(probe["mean"]), "around_x": _v3(probe["x"]), "around_y": _v3(probe["y"]), "around_z": _v3(probe["z"]),
 		"moon_toward": _v3(moon["from"]).normalized(), "moon_light": _beam(moon["colour"], moon["intensity"]),
 		"rear_at": _v3(_place["rear"]), "rear_light": _beam(_look["rear"]["colour"], _look["rear"]["intensity"]),
-		"lamp_at": at, "lamp_toward": toward, "lamp_light": light, "lamps": lamps.size(), "shadowed": shadowed,
+		"lamp_at": at, "lamp_toward": toward, "lamp_light": light, "lamp_range": _look["spot"]["range"], "lamps": lamps.size(), "shadowed": shadowed,
 		"air": _before_tone(Color(String(_look["fog"]))), "air_reach": Vector2(_look["fog_from"], _look["fog_to"]),
 	}
 	for name: String in values:
 		skin.set_shader_parameter(name, values[name])
-	return skin
+
+
+## The plain stuff of the set in any colour, for a thing somebody is holding.
+## It marks the stencil as its holder does (night_person.gdshaderinc says why).
+func plain(colour: Color, rough: float, metal: float) -> ShaderMaterial:
+	var key := "held %s %s %s" % [colour.to_html(), rough, metal]
+	if not _materials.has(key):
+		var skin := _surface(["HELD"])
+		var c := colour.srgb_to_linear()
+		skin.set_shader_parameter("colour", Vector3(c.r, c.g, c.b))
+		skin.set_shader_parameter("rough", rough)
+		skin.set_shader_parameter("metal", metal)
+		_materials[key] = skin
+	return _materials[key]
 
 
 static func _beam(hex: String, intensity: float) -> Vector3:
@@ -1049,6 +1148,8 @@ func _clear() -> void:
 	_batches.clear()
 	_card_batches.clear()
 	_parts.clear()
+	_signs.clear()
+	_solid.clear()
 	_mirror_seen = Projection()
 	_mirror_wanted = false
 	_mirror_wait = 0.0

@@ -37,9 +37,9 @@ const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 /** Where the transcribed numbers were read, and what those files were then. */
 const READ_FROM = {
-  'crew-run/locations.js': 'bb627e305fd13ef7ddd6c6642f7bbbffdd1eeb3dafb401b5d7d60f6417d89bde',
+  'crew-run/locations.js': '0243f45a4fe5cb86c28ec61ef14a3b24bd8c6e8013d743bc57a83bcd3e3e8ef0',
   'crew-run/weathered-material.js': 'cdde3a99ae08294a0b70ae30f81ded350c93fd83e1c11dc4b9ba35d9a23a9262',
-  'bear-path/development-look.js': '1687ef8804868ded38d3ef728e80c61b11518601d9c72efec7965f4976f16118',
+  'bear-path/development-look.js': '25ff8e0511383a3ae95253d72ccf9440f7101df3b08825e6f8f7a2b629e5d1dd',
   'bear-path/rain-surface.js': 'dd2f87bce3ae0ca28c8f44b41c3a2acd0d5f05fa82cbb1c3a99ce6ddc0b96318',
   'bear-path/planar-reflection.js': 'e162a097b6b04982b1d402d6b3f0a130379f4dbe0042744e21cc1a937f8db7ca',
 };
@@ -131,6 +131,16 @@ const PROBE = {
   quay: { mean: [0.01769, 0.01908, 0.01901], x: [-0.00291, -0.00104, 0.00018], y: [0.00214, 0.00019, -0.00032], z: [-0.01791, -0.01187, -0.0044] },
 };
 
+/** The same photograph when real people stand in the place, because the web then
+ *  turns its lights up (below). Measured the same day by reading that camera's
+ *  six pictures back; it finds the numbers above again to within 0.007. */
+const PROBE_PEOPLE = {
+  courtyard: { mean: [0.03128, 0.02746, 0.02323], x: [-0.00792, -0.00436, -0.00092], y: [0.00596, 0.00167, -0.00005], z: [-0.02651, -0.01553, -0.00678] },
+  street: { mean: [0.03491, 0.0345, 0.03154], x: [0.00316, 0.00257, 0.00211], y: [-0.00535, -0.00985, -0.01079], z: [-0.01451, -0.01116, -0.00703] },
+  yard: { mean: [0.02308, 0.02492, 0.02273], x: [-0.00054, -0.00001, 0.00042], y: [-0.0013, -0.00216, -0.00134], z: [-0.01894, -0.01593, -0.00819] },
+  quay: { mean: [0.02197, 0.02398, 0.02252], x: [-0.00161, -0.00065, 0.00022], y: [-0.00113, -0.00207, -0.00131], z: [-0.01797, -0.01428, -0.00711] },
+};
+
 /** What every place shares: the sky, the moon and the air. */
 const LOOK = {
   background: '#0c1922', fog: '#173040', fog_from: 22, fog_to: 50, exposure: 1.02,
@@ -139,6 +149,10 @@ const LOOK = {
   // three's spot cone: angle .95 rad, the outer 85% of it a soft edge.
   spot: { range: 19, decay: 1.6, angle: 0.95, penumbra: 0.85 },
   rear: { colour: '#ffbd73', intensity: 24, range: 9, decay: 2 },
+  // What is different when real people stand in it (locations.js, opts.people).
+  people: {
+    sky: times(linear(0xa4bfd0), 1.25), ground: times(linear(0x344343), 1.25), moon: 1.7, reach: 21, lamp: 46, shadowed_lamp: 58,
+  },
   glow: 0.65, sign_glow: 0.85, sign_spill: 0.42,
   floor: { colour: linear(0x3b474a), rough: 0.7, tile: [46, 50] },
   paving: { colour: linear(0x5d727e), centre: [0, -0.5], size: [20, 26], repeat: [4.2, 5.6] },
@@ -287,7 +301,7 @@ function place(id) {
     floor: [fx0, fx1, fz0, fz1],
     // The wet paving stops where the ground does.
     paving: [px - pw / 2, layout.floor ? Math.min(px + pw / 2, layout.floor[1]) : px + pw / 2, pz - pd / 2, pz + pd / 2],
-    probe: PROBE[id], materials: materials(yard), aftermath: aftermath(layout, owner),
+    probe: PROBE[id], probe_people: PROBE_PEOPLE[id], materials: materials(yard), aftermath: aftermath(layout, owner),
   };
 }
 

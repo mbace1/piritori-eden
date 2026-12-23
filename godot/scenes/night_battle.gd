@@ -21,8 +21,13 @@ const BECAME := {"home": "night.r_home", "hurt": "night.r_hurt", "carried": "nig
 	"missing": "night.r_missing", "arrested": "night.r_arrested"}
 
 const WALK := 2.6              ## metres a second along a route
+const WALK_PEOPLE := 2.1       ## the web's: a real body at 2.6 is running
 const ANGLE := 0.65            ## the web's default view
 const MIN_TOUCH := 46.0
+const SETTINGS := "user://piritori-settings.cfg"
+const PACES: Array[float] = [1.0, 1.5, 2.0]
+## What a turn somebody is hurrying along still plays (the web's IN_A_HURRY).
+const HEARD_IN_A_HURRY: Array[String] = ["hit-", "guard", "wall", "shot", "fall", "sirens"]
 
 const YOU := PiritoriPalette.YOU
 const THEM := Color("#E3A18A")
@@ -49,6 +54,23 @@ var outing := {}
 var busy := false
 ## 1 at normal speed; holding the button hurries the playback along.
 var _rush := 1.0
+## The people of v4.105, on trial (`DESIGN_AUTHORITY.md`, 2026-12-23): stand-ins
+## play every fight until somebody turns these on with `?people=new`.
+var people := false
+## With them, blows and shots are shown close up. Theirs to turn off.
+var close_views := true
+var pace := 1.0
+var _staging: NightStaging
+## The planning view as it was last drawn, and the close view over it.
+var _wide := {}
+var _focus := {}
+## Rivals who were up when this turn began: whoever falls in it stays in the
+## picture until it has been played.
+var _standing := {}
+## The mouse or a finger put the cursor there, so it is in view already.
+var _pointed := false
+var _strides := 0.0            ## metres walked since they set off
+var _turned := false
 
 var _view: SubViewport
 var _screen: TextureRect
@@ -78,6 +100,7 @@ var _top: PanelContainer
 var _title: Label
 var _job: Label
 var _round: Label
+var _options: NightButton
 var _heat: Control
 var _heat_words: Label
 var _dock: PanelContainer
@@ -97,6 +120,7 @@ var _s := 1.0
 
 func begin(config: Dictionary) -> void:
 	outing = config["outing"]
+	_load_options()
 	# Nothing has been pressed yet: a phone is not told about its Enter key.
 	if DisplayServer.is_touchscreen_available():
 		_device = "touch"
@@ -129,13 +153,7 @@ func _build_world() -> void:
 	_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_screen)
 
-	_place = NightPlace.new()
-	_view.add_child(_place)
-	var cover := {}
-	for cell in fight.b["cover"]:
-		var c: Dictionary = fight.b["cover"][cell]
-		cover[cell] = {"hardBlock": c["hard"], "softBlock": c["soft"], "edge": c["edge"]}
-	_place.build(String(outing.get("kit", "courtyard")), cover, outing.get("marks", {}))
+	_put_place()
 
 	_camera = Camera3D.new()
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -158,13 +176,66 @@ func _build_world() -> void:
 	_sirens.omni_range = 9.0
 	_view.add_child(_sirens)
 
+	_put_people()
+
+
+## The place, lit for whoever is going to stand in it.
+func _put_place() -> void:
+	if _place != null:
+		_place.free()
+	_place = NightPlace.new()
+	_place.real_people = people
+	_view.add_child(_place)
+	var cover := {}
+	for cell in fight.b["cover"]:
+		var c: Dictionary = fight.b["cover"][cell]
+		cover[cell] = {"hardBlock": c["hard"], "softBlock": c["soft"], "edge": c["edge"]}
+	_place.build(String(outing.get("kit", "courtyard")), cover, outing.get("marks", {}))
+
+
+## Everybody in the fight, as stand-ins or as the people on trial.
+func _put_people() -> void:
+	for a in _actors.values():
+		a.free()
+	_actors.clear()
+	_focus = {}
+	_wide = {}
+	if _staging != null:
+		_staging.free()
+		_staging = null
+	var bodies := _cast() if people else {}
 	for u in NightRules.units(fight.b):
-		var a := NightActor.new()
+		var a: NightActor = NightPerson.new() if people else NightActor.new()
 		_view.add_child(a)
+		# This scene is their clock, so that a hurried turn is hurried in full.
+		a.set_process(false)
 		var look: Dictionary = u.duplicate()
 		look["appearanceSeed"] = u["appearance_seed"]
+		if people:
+			look["body"] = bodies[u["id"]]
 		a.setup(look)
+		a.face(Vector3(0, 0, -1 if u["side"] == "player" else 1))
 		_actors[u["id"]] = a
+	if people:
+		_staging = NightStaging.new(self)
+		_view.add_child(_staging)
+
+
+## Who is played by which body. The whole crew is cast, not only the three who
+## went, so everybody keeps theirs whoever they are sent out with.
+func _cast() -> Dictionary:
+	var lead := String(fight.b["mission"]["protagonist"])
+	var crew: Array = []
+	var known := {}
+	for id in [lead] + Array(GameState.roster) + fight.b["players"].map(func(p): return p["id"]):
+		if not known.has(id):
+			known[id] = true
+			crew.append({"id": id, "aptitudes": Array(GameState.aptitudes_of(id)), "role": NightRules.find(fight.b["players"], id).get("role", "")})
+	return NightPeople.cast_fight(crew, fight.b["enemies"], lead)
+
+
+func actor(id: String) -> NightActor:
+	return _actors[id]
 
 
 ## Put everyone where the board says they are.
@@ -176,6 +247,8 @@ func _sync() -> void:
 		a.position = NightPlace.cell_to_world(u["cell"])
 		if u["alive"]:
 			_stand(u)
+		elif people and a.current_mode() != "down":
+			a.play("down", 0.01)
 
 
 ## Anyone beside a low wall crouches behind it, facing over it.
@@ -186,10 +259,19 @@ func _stand(u: Dictionary) -> void:
 	if a.covered:
 		var d: Vector2i = NightRules.EDGES[walls[0]["edge"]]
 		a.face(Vector3(d.x, 0, -d.y))
+	elif people:
+		pass # They turn to the nearest rival by themselves.
 	elif u["side"] == "player":
 		a.face(Vector3(0, 0, -1))
 	else:
 		a.face(Vector3(0, 0, 1))
+
+
+func stance(id: String) -> void:
+	var u := NightRules.find(NightRules.units(fight.b), id)
+	_actors[id].peek = 0.0
+	if _actors[id].current_mode() != "down":
+		_stand(u)
 
 
 # ── the panels ─────────────────────────────────────────────────────────────
@@ -229,6 +311,10 @@ func _build_hud() -> void:
 	_round = _label(row, 18, PiritoriPalette.TEXT, true)
 	_round.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_round.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_options = NightButton.new("view", "", false)
+	_options.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_options.pressed.connect(_ask_options)
+	row.add_child(_options)
 
 	_dock = PanelContainer.new()
 	_dock.add_theme_stylebox_override("panel", PiritoriChrome.bar(true))
@@ -331,6 +417,7 @@ func _layout() -> void:
 	var pixels := size * (window.x / maxf(1.0, logical.x))
 	pixels *= minf(1.0, 1920.0 / maxf(pixels.x, pixels.y))
 	_view.size = Vector2i(pixels.max(Vector2(64, 64)))
+	NightPerson.pixel_ratio = _view.size.x / maxf(1.0, size.x * css)
 	_look()
 
 
@@ -353,12 +440,114 @@ func _place_bars() -> void:
 	_look()
 
 
-func _look() -> void:
+func _look(ease_by: float = 1.0) -> void:
 	if _screen.size.x < 2.0:
 		return
-	NightPlace.fit_camera(_camera, _screen.size, _angle, _zoom)
+	if people:
+		_look_at_people(ease_by)
+	else:
+		NightPlace.fit_camera(_camera, _screen.size, _angle, _zoom)
 	_place.cutaway(_camera)
+	_place.clear_view(_camera, _focus["from"] if _close() else Vector3.INF)
 	_tags.queue_redraw()
+
+
+## Whoever is in a blow, close up; everybody else, from the planning view.
+func _close() -> bool:
+	return _focus.get("strength", 0.0) > 0.3
+
+
+func _look_at_people(ease_by: float) -> void:
+	if not _turned:
+		# Straight up the board on a tall phone, corner-on where there is width.
+		_turned = true
+		if _screen.size.x < _screen.size.y:
+			_angle = 0.3
+	_wide = NightViews.people(_in_view(), _screen.size, _angle, _zoom, _wide, ease_by)
+	var view := _wide
+	if not _focus.is_empty():
+		view = NightViews.blend(_wide, _close_view(_focus, _focus["turned"]), _focus["strength"])
+	var knock := _staging.jolt() * float(view["span"])
+	if knock != Vector2.ZERO:
+		view = view.duplicate()
+		view["centre"] += knock
+	NightViews.apply(_camera, view)
+
+
+## Who the camera keeps in view: everybody still in it, the crew on the ground,
+## and while there is a move to make, every tile it could end on.
+func _in_view() -> Array:
+	var seen: Array = []
+	for u in NightRules.units(fight.b):
+		if not u["evacuated"] and (u["alive"] or u["side"] == "player" or busy and _standing.has(u["id"])):
+			seen.append(_actors[u["id"]].position)
+	if busy or not fight.active():
+		return seen
+	var u := fight.selected()
+	if u["alive"] and not fight.b["moved"].has(u["id"]):
+		for cell in NightRules.routes(fight.b, u):
+			seen.append(NightPlace.cell_to_world(cell))
+	if not _pointed:
+		seen.append(NightPlace.cell_to_world(_cell()))
+	return seen
+
+
+func _close_view(f: Dictionary, turned: float) -> Dictionary:
+	if f["kind"] == "blow":
+		return NightViews.blow(f["from"], f["to"], f["fall"], _screen.size, _angle, turned)
+	return NightViews.solo(f["from"], f["way"], f["line"], f["fall"], _screen.size, _angle, turned)
+
+
+## Bring the camera in on a blow (`kind` "blow": from, to, fall) or on one end of
+## a shot ("solo": from, way, line, fall). `strength` 1 cuts to it.
+func open_view(f: Dictionary, strength: float = 0.0) -> void:
+	if not close_views:
+		return
+	f["strength"] = 1.0 if NightActor.reduced_motion else strength
+	f["turned"] = _clear_turn(f)
+	_focus = f
+	_look()
+
+
+func view_strength(amount: float) -> void:
+	if not _focus.is_empty() and not NightActor.reduced_motion:
+		_focus["strength"] = amount
+
+
+func close_view() -> void:
+	_focus = {}
+	_look()
+
+
+func camera_basis() -> Basis:
+	return _camera.global_basis
+
+
+## Which way round the close view is taken, once, before it opens: past the
+## scenery standing under that view, and past everybody who is not in it.
+func _clear_turn(f: Dictionary) -> float:
+	var spots: Array = [f["from"]] if f["kind"] == "solo" else [f["from"], f["to"]]
+	var mine: Array = [f["subject"]] if f["kind"] == "solo" else [f["id"], f["target"]]
+	var others: Array = []
+	for u in NightRules.units(fight.b):
+		var a: NightActor = _actors[u["id"]]
+		if a.visible and a.current_mode() != "down" and not u["id"] in mine:
+			others.append(a.position)
+	var hidden := func(view: Dictionary) -> float:
+		var look: Vector3 = -(view["turn"] as Basis).z
+		var n := 0
+		for spot: Vector3 in spots:
+			for y: float in [0.5, 1.05, 1.6]:
+				var p := Vector3(spot.x, y, spot.z)
+				var behind := false
+				for o: Vector3 in others:
+					var near := Geometry3D.get_closest_points_between_segments(p - look * 0.3, p - look * 9.0, o, o + Vector3(0, 1.85, 0))
+					if near[0].distance_to(near[1]) < 0.4:
+						behind = true
+				if behind or _place.in_the_way(p, look):
+					n += 1
+		return n
+	return NightViews.clear_turn(func(t: float) -> Dictionary: return _close_view(f, t), hidden)
 
 
 # ── what the cursor means ──────────────────────────────────────────────────
@@ -561,6 +750,10 @@ func _next_target(step: int) -> void:
 func order(type: String, value: String = "") -> bool:
 	if busy or _modal != null and type != "police":
 		return false
+	var called: bool = fight.b["mission"]["police"]["after_round"] >= 0
+	var up := {}
+	for u in NightRules.alive(fight.b):
+		up[u["id"]] = true
 	var said := fight.command(type, value)
 	if not said["ok"]:
 		_nudge()
@@ -572,10 +765,13 @@ func order(type: String, value: String = "") -> bool:
 		return true
 	busy = true
 	_rush = 1.0
+	_standing = up
 	refresh()
 	await _play(said["events"])
 	busy = false
 	_sync()
+	if fight.police_waiting() or int(fight.b["mission"]["police"]["after_round"]) >= 0 and not called:
+		hear("sirens", NightPlace.cell_to_world("2,%d" % maxi(0, fight.b["mission"]["police"]["y"])), 1.0 if fight.police_waiting() else 0.55)
 	if not fight.active():
 		refresh()
 		_ask_result()
@@ -594,13 +790,65 @@ func order(type: String, value: String = "") -> bool:
 
 # ── playing back what happened ─────────────────────────────────────────────
 
+func _rate() -> float:
+	return _rush * (pace if people else 1.0)
+
+
 func _wait(seconds: float) -> void:
-	var left := seconds
-	while left > 0.0:
+	await tween(seconds)
+
+
+## Calls `each` with 0 to 1 over `seconds` of the fight's own time.
+func tween(seconds: float, each: Callable = Callable()) -> void:
+	var t := 0.0
+	while t < 1.0:
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return
-		left -= get_process_delta_time() * _rush
+		t = minf(1.0, t + get_process_delta_time() * _rate() / maxf(0.001, seconds))
+		if each.is_valid():
+			each.call(t)
+
+
+func later(seconds: float, what: Callable) -> void:
+	await tween(seconds)
+	if is_inside_tree():
+		what.call()
+
+
+## One of the web's fight sounds, from where on the screen it happens.
+func hear(what: String, at: Vector3, level: float = 1.0) -> void:
+	if _rate() > 2.5 and not HEARD_IN_A_HURRY.any(func(k): return what.begins_with(k)):
+		return
+	Sound.fight(what, _to_screen(at).x / maxf(1.0, _screen.size.x) * 2.0 - 1.0, level)
+
+
+## Called with how far through `seconds` of wind-up somebody is, and heard just
+## early enough to be loudest as the swing arrives.
+func air(a: NightActor, seconds: float) -> Callable:
+	var what := "swing-" + _held(a)
+	var lead := Sound.fight_lead(what)
+	var gone := [false]
+	return func(t: float) -> void:
+		if not gone[0] and seconds * (1.0 - t) / _rate() <= lead:
+			gone[0] = true
+			hear(what, a.position)
+
+
+func _held(a: NightActor) -> String:
+	var id: String = _actors.find_key(a)
+	match String(NightRules.find(NightRules.units(fight.b), id)["equipment"]):
+		"folding-knife": return "knife"
+		"first-handgun": return "gun"
+		"", "none", "fists", "unarmed": return "fists"
+	return "bat"
+
+
+## The wall a shot went into: the middle of the edge that stopped it.
+func cover_point(f: Dictionary) -> Vector3:
+	var d: Vector2i = NightRules.EDGES.get(f["cover_edge"], Vector2i.ZERO)
+	return NightPlace.cell_to_world(f["cover_anchor"] if f["cover_anchor"] != "" else f["to"]) \
+		+ Vector3(d.x, 0, -d.y) * NightPlace.CELL * 0.5 + Vector3(0, 0.6, 0)
 
 
 func _play(events: Array) -> void:
@@ -615,39 +863,48 @@ func _play(events: Array) -> void:
 				await _swing(a, _actors[e["target"]], e)
 			"brace":
 				a.play("brace", 0.5)
-				Sound.fight("guard")
+				hear("cloth", a.position)
 				_shown[e["id"]]["guard"] = NightRules.find(NightRules.units(fight.b), e["id"])["guard"]
-				_float(a, tr("night.f_brace"), YOU)
+				_float(a.position + Vector3(0, 1.5, 0), tr("night.f_brace"), YOU)
 				await _wait(0.4)
 			"reload":
 				a.play("reload", 0.6)
-				Sound.fight("reload")
-				_float(a, tr("night.f_reload"), GOLD)
+				hear("reload", a.position)
+				_float(a.position + Vector3(0, 1.5, 0), tr("night.f_reload"), GOLD)
 				await _wait(0.5)
 			"item":
 				a.play("item", 0.6)
+				hear("bandage", a.position)
 				_shown[e["id"]]["hp"] = maxi(0, NightRules.find(NightRules.units(fight.b), e["id"])["hp"])
 				await _wait(0.5)
 			"help":
 				a.play("item", 0.5)
+				hear("bandage", a.position)
 				await _wait(0.4)
 				_actors[e["target"]].play("rise", 0.7)
+				hear("cloth", _actors[e["target"]].position)
 				await _wait(0.6)
 			"extract":
 				if a.visible and a.current_mode() != "down":
 					await _leave(a)
 				a.visible = false
 			"hold":
-				_float(a, tr("night.f_hold"), PiritoriPalette.TEXT_DIM)
+				_float(a.position + Vector3(0, 1.5, 0), tr("night.f_hold"), PiritoriPalette.TEXT_DIM)
 				await _wait(0.3)
 
 
 func _walk(a: NightActor, path: Array) -> void:
 	a.covered = false
 	a.play("walk", 10.0)
+	_strides = 0.0
 	for cell in path:
 		await _step(a, NightPlace.cell_to_world(cell))
 	a.play("idle")
+	if people and not path.is_empty():
+		var walls := NightRules.cover_edges(fight.b, path[-1])
+		if not walls.is_empty():
+			a.covered = true
+			a.face(Vector3(NightRules.EDGES[walls[0]["edge"]].x, 0, -NightRules.EDGES[walls[0]["edge"]].y))
 
 
 ## Off the near edge of the board and gone.
@@ -662,19 +919,28 @@ func _step(a: NightActor, to: Vector3) -> void:
 	if d.length() < 0.01:
 		return
 	a.face(d)
-	var seconds := d.length() / WALK
+	var seconds := d.length() / (WALK_PEOPLE if people else WALK)
 	var t := 0.0
 	while t < 1.0:
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return
-		t = minf(1.0, t + get_process_delta_time() * _rush / seconds)
+		var by := minf(1.0 - t, get_process_delta_time() * _rate() / seconds)
+		t += by
 		a.position = from.lerp(to, t)
+		# A foot is heard once a stride, whoever is walking.
+		var stride := 0.775 if people else 0.68
+		var feet := int(_strides / stride)
+		_strides += by * d.length()
+		if int(_strides / stride) > feet:
+			hear("step", a.position, 1.0 if a.position.z > 0.0 else 0.8)
 		_tags.queue_redraw()
 
 
 func _swing(a: NightActor, t: NightActor, e: Dictionary) -> void:
-	var f: Dictionary = e["forecast"]
+	if people:
+		await _staging.attack(e)
+		return
 	var gun: bool = _is_gun(e["id"])
 	var d := t.position - a.position
 	a.covered = false
@@ -682,40 +948,28 @@ func _swing(a: NightActor, t: NightActor, e: Dictionary) -> void:
 	a.play("shoot" if gun else "strike", 0.85)
 	# A blow is a short step in, and back (web `main.js`).
 	var home := a.position
-	var lean := create_tween()
-	if not gun:
-		lean.tween_property(a, "position", home + d.normalized() * 0.16, 0.24)
-		lean.tween_property(a, "position", home, 0.30)
+	if gun:
+		await _wait(0.32)
+		hear("shot", a.position)
 	else:
-		lean.tween_interval(0.01)
-	await _wait(0.32)
-	Sound.fight("shot" if gun else ("hit" if e["hit"] else "miss"))
-	var s: Dictionary = _shown[e["target"]]
-	match e["impact"]:
-		"body":
-			s["hp"] = maxi(0, s["hp"] - f["hp"])
-			s["guard"] = maxi(0, s["guard"] - f["guard"])
-			_float(t, "−%d" % f["hp"], DANGER, true)
-			t.face(-d)
-			t.play("hit", 0.55)
-		"guard":
-			s["guard"] = maxi(0, s["guard"] - f["guard"])
-			_float(t, tr("night.f_guard") % f["guard"], YOU)
-			t.face(-d)
-			t.play("brace", 0.55)
-			if not gun:
-				Sound.fight("guard")
-		"cover":
-			_float(t, tr("night.f_wall"), GOLD)
-		_:
-			_float(t, tr("night.f_miss"), PiritoriPalette.TEXT_DIM)
-	await _wait(0.5)
-	lean.kill()
+		var arrives := air(a, 0.32)
+		await tween(0.32, func(k: float) -> void:
+			arrives.call(k)
+			a.position = home + d.normalized() * 0.16 * k)
+	if not is_inside_tree():
+		return
+	if e["impact"] in ["body", "guard"]:
+		t.face(-d)
+		t.play("hit" if e["impact"] == "body" else "brace", 0.55)
+	landed(e, t.position + Vector3(0, 1.5, 0))
+	await tween(0.5, func(k: float) -> void: a.position = home + d.normalized() * 0.16 * maxf(0.0, 1.0 - k * 1.7) * (0.0 if gun else 1.0))
+	if not is_inside_tree():
+		return
 	a.position = home
 	if e["down"]:
 		t.play("down", 0.7)
-		Sound.fight("down")
-		_float(t, tr("night.f_down"), DANGER, true)
+		_float(t.position, tr("night.f_down"), DANGER, true)
+		later(0.55, func() -> void: hear("fall", t.position))
 		await _wait(0.7)
 	else:
 		_stand(NightRules.find(NightRules.units(fight.b), e["target"]))
@@ -724,21 +978,57 @@ func _swing(a: NightActor, t: NightActor, e: Dictionary) -> void:
 		a.play("idle")
 
 
+## The moment a blow lands or a bullet arrives, whoever is showing it: what is
+## heard, what the tags say from now on, and the words over the head.
+func landed(e: Dictionary, at: Vector3) -> void:
+	var f: Dictionary = e["forecast"]
+	var with := _held(_actors[e["id"]])
+	var s: Dictionary = _shown[e["target"]]
+	var hit: NightActor = _actors[e["target"]]
+	var over := hit.position + Vector3(0, hit.head_height() + 0.12 if people else 1.5, 0)
+	match e["impact"]:
+		"body":
+			hear("hit-" + with, at, 1.12 if e["down"] else 1.0)
+			s["hp"] = maxi(0, s["hp"] - f["hp"])
+			s["guard"] = maxi(0, s["guard"] - f["guard"])
+			var words := "−%d" % f["hp"]
+			if people and e["down"]:
+				words += "   " + tr("night.f_down")
+			_float(over, words, DANGER, true, e["target"])
+		"guard":
+			hear("guard", at)
+			s["guard"] = maxi(0, s["guard"] - f["guard"])
+			_float(over, tr("night.f_guard") % f["guard"], YOU, false, e["target"])
+		"cover":
+			hear("wall", at)
+			_float(over, tr("night.f_wall"), GOLD, false, e["target"])
+		_:
+			hear("miss-gun" if with == "gun" else "miss", at)
+			_float(over, tr("night.f_miss"), PiritoriPalette.TEXT_DIM, false, e["target"])
+
+
 func _is_gun(id: String) -> bool:
 	return NightRules.weapon(NightRules.find(NightRules.units(fight.b), id))["magazine"] > 0
 
 
-func _float(a: NightActor, text: String, color: Color, big: bool = false) -> void:
-	_floats.append({"at": a.position + Vector3(0, 1.5, 0), "text": text, "color": color, "big": big, "t": 0.0})
+## Words that rise and fade: from a point, or over the tag of whoever `over` is.
+func _float(at: Vector3, text: String, color: Color, big: bool = false, over: String = "") -> void:
+	_floats.append({"at": at, "over": over, "text": text, "color": color, "big": big, "t": 0.0})
 
 
 func _process(delta: float) -> void:
 	if fight == null:
 		return
+	var game := delta * _rate()
+	for a in _actors.values():
+		a.advance(game)
+	if people:
+		_staging.tick(game, _close())
+		_look(1.0 if NightActor.reduced_motion else 1.0 - exp(-5.0 * delta))
 	if busy:
 		_tags.queue_redraw()
 	for i in range(_floats.size() - 1, -1, -1):
-		_floats[i]["t"] += delta * _rush / 1.1
+		_floats[i]["t"] += game / 1.1
 		if _floats[i]["t"] >= 1.0:
 			_floats.remove_at(i)
 		_tags.queue_redraw()
@@ -799,6 +1089,7 @@ func refresh() -> void:
 	_buttons["leave"].show_as(tr("night.leave"), not busy, _device)
 	_buttons["end"].show_as(tr("night.end"), not busy, _device)
 	_buttons["end"].light(_idle().is_empty() or _end_asked)
+	_options.show_as(tr("night.view_trial" if people else "night.view"), not busy, _device)
 	for id in _actors:
 		_actors[id].set_selected(id == b["selected"] and not busy)
 	_draw_ground(want)
@@ -929,7 +1220,7 @@ func _draw_tags() -> void:
 	var bodies: Array = []
 	for u in NightRules.units(b):
 		var a: NightActor = _actors[u["id"]]
-		if not a.visible or u["evacuated"] and not busy:
+		if not a.visible or u["evacuated"] and not busy or _close() and not u["id"] in [_focus["id"], _focus["target"]]:
 			continue
 		var player: bool = u["side"] == "player"
 		var down: bool = a.current_mode() == "down"
@@ -976,6 +1267,9 @@ func _draw_tags() -> void:
 	for f in _floats:
 		var px := int((26.0 if f["big"] else 19.0) * _s)
 		var at := _to_screen(f["at"] + Vector3(0, f["t"] * 0.7, 0))
+		if people and _tag_rects.has(f["over"]):
+			var tag: Rect2 = _tag_rects[f["over"]]
+			at = Vector2(tag.get_center().x, maxf(px * 1.1, tag.position.y - (6.0 + 22.0 * f["t"]) * _s))
 		var wide := PiritoriFonts.display(700).get_string_size(f["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		var alpha := clampf((1.0 - f["t"]) * 2.5, 0.0, 1.0)
 		var p := at - Vector2(wide * 0.5, 0)
@@ -1203,6 +1497,66 @@ func _ask_leave() -> void:
 	_modal.set_meta("back", true)
 
 
+func _load_options() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS)
+	people = bool(cfg.get_value("night", "people", false))
+	close_views = bool(cfg.get_value("night", "close_views", true))
+	pace = float(cfg.get_value("night", "pace", 1.0))
+	# The same link as the web's, remembered the same way. It is followed once, so
+	# that whoever then goes back to stand-ins keeps them.
+	var asked := DebugEntry.get_str("people")
+	DebugEntry.params.erase("people")
+	if asked in ["new", "old"] and people != (asked == "new"):
+		people = asked == "new"
+		_keep("people", people)
+	# A missing picture never costs anybody a fight.
+	people = people and FileAccess.file_exists(NightPeople.DATA) and ResourceLoader.exists(NightPerson.BODY % NightPeople.names()[0])
+
+
+func _keep(key: String, value: Variant) -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS)
+	cfg.set_value("night", key, value)
+	cfg.save(SETTINGS)
+
+
+## How the fight is shown. Nothing in here changes a fight.
+func _ask_options(at: int = 0) -> void:
+	if busy or _modal != null and not _modal.has_meta("options"):
+		return
+	var again := func(line: int) -> void: _ask_options(line)
+	var answers: Array = [[tr("night.go_on"), _close_ask],
+		[tr("ui.sound_on") if Sound.on else tr("ui.sound_off"), func() -> void:
+			Sound.set_sound(not Sound.on)
+			again.call(1)]]
+	var lines: Array = []
+	if people:
+		lines.append([tr("night.trial"), GOLD])
+		answers.append([tr("night.close_views") % tr("night.on" if close_views else "night.off"), func() -> void:
+			close_views = not close_views
+			_keep("close_views", close_views)
+			again.call(2)])
+		answers.append([tr("night.pace") % String.num(pace, 1).trim_suffix(".0"), func() -> void:
+			pace = PACES[(PACES.find(pace) + 1) % PACES.size()]
+			_keep("pace", pace)
+			again.call(3)])
+		answers.append([tr("night.stand_ins"), func() -> void:
+			people = false
+			_keep("people", false)
+			_close_ask()
+			_angle = ANGLE
+			_put_place()
+			_put_people()
+			_sync()
+			_layout()
+			refresh()])
+	_ask(tr("night.options"), lines, answers)
+	_modal.set_meta("back", true)
+	_modal.set_meta("options", true)
+	(_modal.find_children("*", "Button", true, false)[at] as Button).grab_focus()
+
+
 func _ask_result() -> void:
 	var lines: Array = []
 	for c in NightOuting.changes(fight):
@@ -1244,6 +1598,7 @@ func _step_for(dir: Vector2) -> Vector2i:
 func _move_cursor(dir: Vector2) -> void:
 	if busy or _modal != null:
 		return
+	_pointed = false
 	var to := _cursor + _step_for(dir)
 	_cursor = Vector2i(clampi(to.x, 0, NightRules.LANES - 1), clampi(to.y, 0, NightRules.ROWS - 1))
 	_end_asked = false
@@ -1300,6 +1655,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			JOY_BUTTON_RIGHT_SHOULDER: _press("next")
 			JOY_BUTTON_START: _press("end")
 			JOY_BUTTON_BACK: _press("leave")
+			JOY_BUTTON_RIGHT_STICK: _ask_options()
 			JOY_BUTTON_DPAD_LEFT: _move_cursor(Vector2.LEFT)
 			JOY_BUTTON_DPAD_RIGHT: _move_cursor(Vector2.RIGHT)
 			JOY_BUTTON_DPAD_UP: _move_cursor(Vector2.UP)
@@ -1328,6 +1684,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				if once: _press("end")
 			KEY_L:
 				if once: _press("leave")
+			KEY_V:
+				if once: _ask_options()
 			KEY_ESCAPE: _home()
 			_: return
 		accept_event()
@@ -1357,6 +1715,7 @@ func _gui_input(event: InputEvent) -> void:
 			var c := _pick(event.position)
 			if c != Vector2i(-1, -1) and c != _cursor:
 				_cursor = c
+				_pointed = true
 				_end_asked = false
 				_use("keys")
 				refresh()
@@ -1388,6 +1747,7 @@ func _tap(at: Vector2, finger: bool) -> void:
 	if c == Vector2i(-1, -1):
 		return
 	_use("touch" if finger else "keys")
+	_pointed = true
 	_cursor = c
 	_end_asked = false
 	var want := intent()
