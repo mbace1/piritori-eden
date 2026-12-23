@@ -1,6 +1,10 @@
 // Conservative startup budgets. A fast desktop test is not a mobile GPU test.
-export function renderProfile({touch=false,recovered=false}={}) {
+// `pixels` is the real-people fight (quality.js): as sharp as this device has
+// shown it can hold, edges smoothed by the canvas itself, and on a phone no
+// shadow maps, because the people carry their own shadow.
+export function renderProfile({touch=false,recovered=false,pixels=0}={}) {
   const light=touch||recovered;
+  if(pixels)return {name:light?'mobile':'desktop',fps:light?30:60,pixelRatio:3,maxPixels:pixels,textureSize:light?1024:2048,shadows:!light,antialias:true,edgeSmoothing:false};
   return {name:light?'mobile':'desktop',fps:light?30:60,pixelRatio:light?1:1.5,
     maxPixels:light?650000:1800000,textureSize:light?1024:2048,
     shadows:!light,antialias:!light,edgeSmoothing:light};

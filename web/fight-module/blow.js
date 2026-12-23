@@ -1,0 +1,124 @@
+import * as T from 'three';
+import {personLight} from './person-look.js?v=1';
+
+// How one swing or one shot is SHOWN with real bodies: turn to face, a close
+// view, a step in, contact, a held beat, the fall, and back to the board.
+// Nothing here decides anything. The rules have already said who was hit; this
+// file is told and acts it out.
+//
+// `at` is what main.js lends it: {world, actor, units, tween, focus:{open, to,
+// close}, stance, tracer, callout, calm}. What a blow did is said over the head
+// of whoever took it, never in the panel: a new line there would resize the
+// picture on the very frame it lands.
+const REACH={bat:.98,knife:.86,fists:.80},SWING=.95,LANDS=.44,SHOT=.75,FIRES=.39;
+// Seconds both bodies are held still when it lands, and how far a body is
+// shoved. A knockdown gets half as much again.
+const HELD={body:.13,guard:.07},SHOVED={body:.20,guard:.08},JOLT={body:.65,guard:.4};
+
+export function createStaging(at){
+  let jolt=null,sweeping=null,bursts=[];const trail=[];let ribbon=null;
+  const flat=v=>v.setY(0),facing=d=>Math.atan2(d.x,d.z),near=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+  const swing=t=>t*t*(3-2*t);
+
+  // ── What is drawn besides the people ──
+  function star(points,inner,outer){const s=new T.Shape();for(let i=0;i<points*2;i++){const a=i/points*Math.PI,r=i%2?inner:outer*(.72+.28*Math.abs(Math.sin(i*2.3)));i?s.lineTo(Math.cos(a)*r,Math.sin(a)*r):s.moveTo(Math.cos(a)*r,Math.sin(a)*r);}return new T.ShapeGeometry(s);}
+  // Where it lands: a flat inked burst, on screen for a quarter of a second.
+  function burst(where,kind,size,quaternion){
+    const g=new T.Group(),colours=[[1.16,0x0a0705],[1,kind==='body'?0xd9482f:kind==='cover'?0xb7aa92:0x86b9bd],[.58,0xf7e8c6]];
+    colours.forEach(([k,color],i)=>{const o=new T.Mesh(star(9,size*.46*k,size*k),new T.MeshBasicMaterial({color,transparent:true,depthTest:false,depthWrite:false}));o.position.z=i*.004;o.renderOrder=20+i;o.raycast=()=>{};g.add(o);});
+    g.position.copy(where);g.quaternion.copy(quaternion);g.rotateZ(.3);at.world().add(g);bursts.push({g,t:0});
+  }
+  const clear=o=>{o.traverse(n=>{n.geometry?.dispose();n.material?.dispose();});o.removeFromParent();};
+  // What the weapon leaves in the air: a pale ribbon that dies almost at once.
+  function sweep(dt){
+    const a=sweeping;for(const p of trail)p.life-=dt*(a?.hold>0?.15:1);while(trail.length&&trail[0].life<=0)trail.shift();
+    if(a&&a.mode==='strike'&&!(a.hold>0)){const t=a.elapsed/a.duration;if(t>.385&&t<.60){a.group.updateMatrixWorld(true);const tip=a.tip(new T.Vector3());trail.push({tip,root:a.prop.getWorldPosition(new T.Vector3()).lerp(tip,.45),life:.13});}}
+    if(ribbon)ribbon.visible=trail.length>1;if(trail.length<2)return;
+    if(!ribbon){ribbon=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:0xf4dfb8,transparent:true,opacity:.42,side:T.DoubleSide,depthWrite:false}));ribbon.frustumCulled=false;ribbon.raycast=()=>{};}
+    if(ribbon.parent!==at.world())at.world().add(ribbon);
+    const points=[],index=[],n=trail.length;trail.forEach((p,i)=>{const r=p.tip.clone().lerp(p.root,i/(n-1));points.push(...p.tip.toArray(),...r.toArray());if(i)index.push(i*2-2,i*2-1,i*2,i*2-1,i*2+1,i*2);});
+    ribbon.geometry.dispose();ribbon.geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(points,3)).setIndex(index);
+  }
+
+  // ── The two actions ──
+  // Contact: the exact frame it lands on, held, with everything at once.
+  async function land(a,b,e,kind,where,d,quaternion){
+    const calm=at.calm(),there=b.group.position.clone(),big=e.down?1.35:1,held=calm?0:(HELD[kind]||0)*big,push=(SHOVED[kind]||0)*big;
+    if(kind==='body')b.play(e.down?'down':'hit',e.down?1.05:.62);
+    if(kind!=='miss')burst(where.clone().addScaledVector(d,-.12),kind,(kind!=='body'?.20:a.kind==='gun'?.20:.28)*big,quaternion);
+    a.stop(held);b.stop(held);if(!calm&&JOLT[kind])jolt={power:e.down?1:JOLT[kind],t:0};
+    const words=at.callout(where,kind,b,e);await at.tween(held+.01,()=>{});
+    const shoved=there.clone().addScaledVector(d,push);
+    await Promise.all([words,at.tween(.42,t=>b.group.position.lerpVectors(there,shoved,1-(1-t)**3))]);
+    if(e.down)await at.tween(.45,()=>{});
+    return {there,shoved};
+  }
+  function settle(a,b,e){a.play('idle');at.stance(a,e.forecast.from);if(!e.down){b.play('idle');at.stance(b,e.forecast.to);}}
+  function faceOff(a,b,d,seconds=.34){const from=b.group.rotation.y,turn=near(from,facing(d.clone().negate()));a.group.rotation.y=facing(d);return b.down?null:at.tween(seconds,t=>{b.group.rotation.y=from+turn*swing(t);});}
+
+  async function blow(e){
+    const a=at.actor(e.id),b=at.actor(e.target),home=a.group.position.clone(),there=b.group.position.clone(),d=flat(there.clone().sub(home)),gap=d.length(),kind=e.impact;d.normalize();
+    a.covered=b.covered=false;a.play('idle');const step=home.clone().addScaledVector(d,Math.max(0,gap-REACH[a.kind]));
+    const token=at.focus.open({kind:'blow',id:e.id,target:e.target,from:step.clone(),to:there.clone(),fall:e.down?d.clone():null});
+    try{
+      await Promise.all([at.focus.to(1,token,.34),faceOff(a,b,d)]);
+      a.play('strike',SWING);sweeping=a;trail.length=0;if(kind==='guard')b.play('brace',.8);
+      let gone=false;await at.tween(SWING*LANDS,t=>{a.group.position.lerpVectors(home,step,swing(Math.max(0,(t-.35)/.65)));if(kind==='miss'&&t>.78&&!gone){gone=true;b.play('dodge',.7);}});
+      a.at('strike',LANDS);
+      const where=there.clone().addScaledVector(d,kind==='miss'?-.04:-.14).setY(b.height*(kind==='body'?.83:kind==='miss'?.94:.79));
+      const after=await land(a,b,e,kind,where,d,at.focus.quaternion());
+      await Promise.all([at.focus.to(0,token,.34),at.tween(.34,t=>{const k=swing(t);a.group.position.lerpVectors(step,home,k);if(!e.down)b.group.position.lerpVectors(after.shoved,there,k);})]);
+    }finally{sweeping=null;a.group.position.copy(home);if(!e.down)b.group.position.copy(there);at.focus.close(token);}
+    settle(a,b,e);
+  }
+
+  // A shot is two pictures: who fires, then who it was fired at. The street
+  // between them can be the length of the board, and on a phone one picture of
+  // both would make two dots of them.
+  async function shot(e){
+    const a=at.actor(e.id),b=at.actor(e.target),there=b.group.position.clone(),d=flat(there.clone().sub(a.group.position)).normalize(),kind=e.impact;
+    at.stance(a,e.forecast.from);at.stance(b,e.forecast.to);const hidden=a.covered;
+    const view=(on,way,fall=null)=>({kind:'solo',id:e.id,target:e.target,subject:on.id,from:on.group.position.clone(),way,line:d,fall,strength:1});
+    let token=at.focus.open(view(a,d));
+    try{
+      a.play('grip',.3);a.group.rotation.y=facing(d);if(!b.covered)faceOff(a,b,d,.3);
+      await at.tween(.42,t=>{if(hidden)a.peek=Math.max(a.peek,Math.min(1,t*2.2));});
+      a.play('shoot',SHOT);await at.tween(SHOT*(FIRES-.12),()=>{});a.at('shoot',FIRES);
+      const where=there.clone().addScaledVector(d,-.14).setY((kind==='miss'?.98:.72)*b.height-(b.duck||0));
+      if(kind==='miss')where.addScaledVector(new T.Vector3(-d.z,0,d.x),.34);else if(kind==='cover')where.copy(at.coverPoint(e.forecast.coverPoint)).setY(.6);
+      if(kind==='guard')b.play('brace',.7);else if(kind!=='body'&&!b.covered)b.play('dodge',.7);
+      if(!at.calm())jolt={power:.5,t:0};await Promise.all([at.tracer(a,where),at.tween(.2,()=>{})]);
+      token=at.focus.open(view(b,d.clone().negate(),e.down?d.clone():null));
+      const after=await land(a,b,e,kind,where,d,at.focus.quaternion());
+      if(!e.down)await at.tween(.2,t=>b.group.position.lerpVectors(after.shoved,there,swing(t)));
+    }finally{a.peek=0;if(!e.down)b.group.position.copy(there);at.focus.close(token);}
+    settle(a,b,e);
+  }
+
+  return {
+    attack:e=>at.actor(e.id).kind==='gun'?shot(e):blow(e),
+    /** Every frame: who looks at whom, who is dimmed, what is still in the air. */
+    tick(dt,focus){
+      const pair=['gun','blow','solo'].includes(focus?.kind)&&focus.strength>.3?[focus.id,focus.target]:null,units=at.units(),seen=units.filter(u=>u.alive&&!u.waiting&&!u.evacuated);
+      for(const u of units){const a=at.actor(u.id);if(!a?.real)continue;
+        a.dim.value=T.MathUtils.damp(a.dim.value,pair&&!pair.includes(a.id)?1:0,16,dt);a.ring.visible=!pair;
+        // Nobody stands with their back to a fight: turn to the nearest rival.
+        if(a.calm||a.mode!=='idle'||a.covered||a.down||pair?.includes(a.id))continue;
+        let best=null,far=Infinity;for(const v of seen){if(v.side===u.side)continue;const n=at.actor(v.id).group.position.distanceToSquared(a.group.position);if(n<far){far=n;best=at.actor(v.id);}}
+        if(best){const now=a.group.rotation.y,to=facing(best.group.position.clone().sub(a.group.position));a.group.rotation.y=now+near(now,to)*(1-Math.exp(-6*dt));}
+      }
+      sweep(dt);bursts=bursts.filter(b=>{b.t+=dt/.24;const t=b.t;if(t>=.6){clear(b.g);return false;}b.g.scale.setScalar(t<.3?.55+t*1.7:1.06+(t-.3)*.3);return true;});
+      if(jolt&&(jolt.t+=dt)>.32)jolt=null;
+    },
+    /** Draw one frame, with the camera shaken if something has just landed. */
+    draw(camera,{width,height,ratio,span},render){
+      personLight.view.value.set(width,height);personLight.line.value=Math.max(1,1.25*ratio*Math.min(2.2,Math.max(1,9/(span||11))));
+      if(!jolt)return render();
+      const eye=camera.position.clone(),left=1-jolt.t/.32,size=(camera.top-camera.bottom)*.012*jolt.power*left*left;
+      camera.position.add(new T.Vector3(Math.sin(jolt.t*92)*size,Math.cos(jolt.t*71)*size*.7,0).applyQuaternion(camera.quaternion));
+      try{render();}finally{camera.position.copy(eye);}
+    },
+    /** The fight was replaced or the graphics went: drop whatever is mid-air. */
+    clear(){jolt=sweeping=null;trail.length=0;if(ribbon)ribbon.visible=false;for(const b of bursts)clear(b.g);bursts=[];},
+  };
+}

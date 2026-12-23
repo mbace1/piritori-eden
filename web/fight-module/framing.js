@@ -19,6 +19,26 @@ export function fitBattleCamera(camera,{width,height,angle,zoom,lanes,rows,cell,
   return {overviewSpan,span,zoom,angle,elevation,aspect,safeInset:{top,bottom,side}};
 }
 
+// Frame the people instead of the car park: everybody in `points`, a step of
+// room round them, and never past the edge of the board. The window eases from
+// where it was (`last`) so a step or a fall never makes the picture jump; a turn
+// of the camera, a zoom or a new screen size starts it fresh.
+export function fitPeople(camera,{points,width,height,angle,zoom,lanes,rows,cell,last=null,ease=1}) {
+  const aspect=width/height,down=30,back=13,room=.9,top=40,bottom=14;
+  camera.position.set(Math.sin(angle)*back,.55+back*Math.tan(down*Math.PI/180),Math.cos(angle)*back);
+  camera.lookAt(0,.55,0);camera.updateMatrixWorld(true);
+  const edgeX=lanes*cell/2+.1,edgeZ=rows*cell/2+.1,within=(v,m)=>Math.max(-m,Math.min(m,v)),seen=[];
+  for(const p of points.length?points:[new T.Vector3()])for(const dx of [-room,room])for(const dz of [-room,room])for(const y of [0,2])
+    seen.push(new T.Vector3(within(p.x+dx,edgeX),y,within(p.z+dz,edgeZ)).applyMatrix4(camera.matrixWorldInverse));
+  const xs=seen.map(p=>p.x),ys=seen.map(p=>p.y),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+  const goal={cx:(minX+maxX)/2,cy:(minY+maxY)/2,overviewSpan:Math.max(5.6,(maxX-minX)/(aspect*.96),(maxY-minY)/Math.max(.3,1-(top+bottom)/height))};
+  const key=[width,height,angle,zoom].join(),from=last?.key===key?last.eased:goal,eased=Object.fromEntries(Object.keys(goal).map(k=>[k,from[k]+(goal[k]-from[k])*ease]));
+  const span=eased.overviewSpan/zoom,cx=eased.cx,cy=eased.cy+(top-bottom)*span/(2*height);
+  Object.assign(camera,{left:cx-span*aspect/2,right:cx+span*aspect/2,top:cy+span/2,bottom:cy-span/2});
+  camera.updateProjectionMatrix();
+  return {overviewSpan:eased.overviewSpan,span,zoom,angle,elevation:down,aspect,safeInset:{top,bottom,side:0},key,eased,cx,cy};
+}
+
 export const intersects=(a,b,gap=0)=>a.x<b.x+b.width+gap&&a.x+a.width+gap>b.x&&a.y<b.y+b.height+gap&&a.y+a.height+gap>b.y;
 
 // Small deterministic screen-space layout. Try nearby positions above each

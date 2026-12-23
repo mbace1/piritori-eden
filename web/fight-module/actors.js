@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {makeStandIn} from './stand-in.js?v=8';
 import {GLTFLoader} from '../vendor/jsm/loaders/GLTFLoader.js?v=1';
-import {limitTextures} from './render-profile.js?v=3';
+import {limitTextures} from './render-profile.js?v=4';
 import {bakedMotionPlayer} from './motion-player.js?v=2';
 
 export async function loadFighters(manifest,{textureSize=2048}={}) {

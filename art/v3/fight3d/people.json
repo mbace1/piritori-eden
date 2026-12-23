@@ -1,0 +1,116 @@
+{
+ "recipe": 2,
+ "made_by": "web/tools/build-fight-people.mjs",
+ "people": {
+  "hired-b": {
+   "file": "hired-b.glb",
+   "height": 1.8,
+   "triangles": 10390,
+   "points": 8125,
+   "texture": 512,
+   "bytes": 441020,
+   "sha256": "90ded5ce983e0be34360464988ead77be2408c46b4cf183d597dbe1f5c9409e0",
+   "master": "cast3d/hired-b-v01.glb",
+   "master_sha256": "31d1afaa69f97db0e0f81eca732f9d8c3c2fe973cbc96ac6bfff412de6af03e4"
+  },
+  "hired": {
+   "file": "hired.glb",
+   "height": 1.78,
+   "triangles": 6533,
+   "points": 7281,
+   "texture": 512,
+   "bytes": 367676,
+   "sha256": "91c2a56ce908b38aa85e16cc3ae787029b782bd6ca4f77321d5fa0d11a04084a",
+   "master": "cast3d/hired-v01.glb",
+   "master_sha256": "19fc1dde478cdfa2002fba0a57f3c90168ff45b8a84fc9faf6d58a61f739b54f"
+  },
+  "driver": {
+   "file": "driver.glb",
+   "height": 1.8,
+   "triangles": 12515,
+   "points": 13342,
+   "texture": 512,
+   "bytes": 600200,
+   "sha256": "a6e8f13cff1b51acbcb73bbf10a0f6731900fcdbf93a6485f7599138220ebda2",
+   "master": "cast3d/driver-v01.glb",
+   "master_sha256": "f215f9496c68e5fa314e0d91223b1e81c11d03dc23d9cbbd887665fe642b4c3d"
+  },
+  "runner": {
+   "file": "runner.glb",
+   "height": 1.72,
+   "triangles": 12519,
+   "points": 13957,
+   "texture": 512,
+   "bytes": 653300,
+   "sha256": "c6db6dbaec78222868e6600b5ac15e5397765e5eaa7daf9da30721ab1d2c9447",
+   "master": "cast3d/runner-v01.glb",
+   "master_sha256": "6ae09acf9a73b0fa83e335036452946d04ab5a1b0218f0013668ab9b1fb9bf01"
+  },
+  "fixer": {
+   "file": "fixer.glb",
+   "height": 1.7,
+   "triangles": 12340,
+   "points": 13657,
+   "texture": 512,
+   "bytes": 616260,
+   "sha256": "47e67c605118391416cddac57d70f6de9d8bd264ce0344f3a52e570f36b7bf1e",
+   "master": "cast3d/fixer-v01.glb",
+   "master_sha256": "42188c04429cb7ff773dad43d9ce67b606c7c66072789d5f89916dce7b55543c"
+  },
+  "watcher": {
+   "file": "watcher.glb",
+   "height": 1.74,
+   "triangles": 12483,
+   "points": 12672,
+   "texture": 512,
+   "bytes": 583120,
+   "sha256": "5212dc4c22adad59e7dc4f2353b52b3970e86660995ab72fc52433ccad068365",
+   "master": "cast3d/watcher-v01.glb",
+   "master_sha256": "77b7c67e293ca8889c7a378776d5139556212dbd0d0f9cb315e254a1044a6154"
+  },
+  "muscle": {
+   "file": "muscle.glb",
+   "height": 1.9,
+   "triangles": 12448,
+   "points": 13935,
+   "texture": 512,
+   "bytes": 624128,
+   "sha256": "d02a22394b1be06ab589c8031fcff4be62beefa914b004b4d19aa41b21c3e9fe",
+   "master": "cast3d/muscle-v01.glb",
+   "master_sha256": "d38fdfb8bfdb441a1463024541fda0e1f39e68e6df5a0fe4a20d70f6df8efa17"
+  },
+  "enforcer": {
+   "file": "enforcer.glb",
+   "height": 1.92,
+   "triangles": 16059,
+   "points": 12911,
+   "texture": 512,
+   "bytes": 587456,
+   "sha256": "03903afd6a6197665216f6adf037b753108f1c63431cf157e79551f54b339eb8",
+   "master": "cast3d/enforcer-v01.glb",
+   "master_sha256": "2f4dd9934195ee5d55cb9c9fe55fbd8e569f0297073d1fbfd864a00252da6df6"
+  },
+  "bruiser": {
+   "file": "bruiser.glb",
+   "height": 1.88,
+   "triangles": 15512,
+   "points": 16938,
+   "texture": 1024,
+   "bytes": 951824,
+   "sha256": "f711c0ae3b545e7e5b6b4477973135d4c531f48e89b4b0a8adab50ad5bdb523d",
+   "master": "cast3d/f01-heavy-bruiser-v02.glb",
+   "master_sha256": "282f1826a4c90d3516638dbcc11f4f426766301a2da5bc85ac35448414cea2ee"
+  },
+  "raver": {
+   "file": "raver.glb",
+   "height": 1.82,
+   "triangles": 20431,
+   "points": 18807,
+   "texture": 512,
+   "bytes": 803532,
+   "sha256": "8278a8072e35bf8bef3c5925cf1aadcbadb034e7acde7f9c241c87a32ad6454c",
+   "master": "cast3d/street-raver-v01.glb",
+   "master_sha256": "c015bcddab9143e5f593ead63202a82af05aa672c7c6569321686c486a5f38a7"
+  }
+ }
+}

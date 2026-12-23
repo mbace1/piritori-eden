@@ -187,6 +187,9 @@ for (const f of ['index.html', 'fighter-test.html', 'fighter-test.css', 'js/v3/a
   'crew-run/index.html', 'crew-run/startup.js', 'crew-run/fight-log.js', 'js/v3/playlog.js',
   'crew-run/assets/kallio-kit-v02.glb',
   'crew-run/assets/kallio-kit-v02.manifest.json', 'fight-module/main.js', 'bear-path/park.js',
+  // The people on trial (?people=new): Night Shift asks for them by name.
+  'fight-module/body.js', 'fight-module/blow.js', 'fight-module/people.js', 'art/v3/fight3d/people.json',
+  ...['bruiser', 'driver', 'enforcer', 'fixer', 'hired-b', 'hired', 'muscle', 'raver', 'runner', 'watcher'].map(n => `art/v3/fight3d/${n}.glb`),
   'vendor/three.module.min.js',
   'art/v3/cast3d/clips/muscle-idle-v01.glb',
   'art/v3/cast3d/f01-heavy-bruiser-v02.glb',

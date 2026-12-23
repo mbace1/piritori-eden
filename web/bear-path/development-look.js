@@ -66,12 +66,15 @@ export function developmentLook(world,renderer,group,groundMaterial,mats,directe
           for(int i=0;i<12;i++){if(i>=labCount)break;vec4 person=labPeople[i];
             vec2 delta=(labView.xy-person.xy)/vec2(.72,person.w);
             float mask=1.0-smoothstep(.78,1.0,length(delta));
+            ${surfaceOptions.dots?`// Printed dots instead of a hard round bite: small where the hole ends.
+            vec2 dotCell=gl_FragCoord.xy/7.;dotCell.x+=mod(floor(dotCell.y),2.)*.5;
+            float dots=length(fract(dotCell)-.5)*1.42;mask=1.0-smoothstep(.45,1.0,length(delta));`:''}
             float dither=fract(dot(floor(gl_FragCoord.xy),vec2(.75487766,.56984029)));
             // Include the figure's full view-depth extent. A centre-only
             // threshold left near benches covering legs at back-row cells.
-            if(labView.z>person.z-.95 && ${surfaceOptions.courtyard?'mask>.5':'mask>dither'})discard;
+            if(labView.z>person.z-.95 && ${surfaceOptions.dots?'mask>.04&&dots<mask*1.5':surfaceOptions.courtyard?'mask>.5':'mask>dither'})discard;
           }`);
-      };material.customProgramCacheKey=()=>priorKey+'-c14-cutaway-'+(foliage?'foliage':'solid');material.needsUpdate=true;
+      };material.customProgramCacheKey=()=>priorKey+'-c14-cutaway-'+(foliage?'foliage':'solid')+(surfaceOptions.dots?'-dots':'');material.needsUpdate=true;
     }
   });
   const point=new T.Vector3();let tracked=[];

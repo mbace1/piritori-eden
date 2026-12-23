@@ -1,8 +1,8 @@
 import * as T from 'three';
 import {GLTFLoader} from '../vendor/jsm/loaders/GLTFLoader.js?v=1';
 import {EDGES} from '../fight-module/cover-edges.js?v=2';
-import {developmentLook} from '../bear-path/development-look.js?v=6';
-import {limitTextures} from '../fight-module/render-profile.js?v=3';
+import {developmentLook} from '../bear-path/development-look.js?v=7';
+import {limitTextures} from '../fight-module/render-profile.js?v=4';
 import {weatheredMaterial} from './weathered-material.js?v=2';
 import {LAYOUTS,lay,facing,footprint} from './layouts.js?v=7';
 
@@ -26,7 +26,7 @@ export async function loadLocationAssets(profile){
 export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
  const yard=id==='yard'||id==='quay',group=new T.Group();group.name=id;world.add(group);
  world.background=new T.Color('#0c1922');world.fog=new T.Fog('#173040',22,50);renderer.toneMappingExposure=1.02;
- const hemi=new T.HemisphereLight(0xa4bfd0,0x344343,.94),moon=new T.DirectionalLight(0xb9d4e1,1.14);moon.position.set(-5,11,6);world.add(hemi,moon);
+ const hemi=new T.HemisphereLight(0xa4bfd0,0x344343,opts.people?1.25:.94),moon=new T.DirectionalLight(0xb9d4e1,opts.people?1.7:1.14);moon.position.set(-5,11,6);world.add(hemi,moon);
  const model=assets.model;model.updateMatrixWorld(true);const mats={},bins=new Map(),dummy=new T.Object3D();
  model.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(!mats[m.name]){const n=m.clone();if(['plaster','stone','brick'].includes(m.name)){n.map=assets.texture;n.roughness=.79;}if(m.name==='plaster')n.color.setHex(0xc3b9a2);if(m.name==='stone')n.color.setHex(0x858e89);if(m.name==='brick')n.color.setHex(yard?0x967760:0x9a8674);if(m.name==='lit'){n.emissive.setHex(0xffb75e);n.emissiveIntensity=.75;}mats[m.name]=n;}});
  mats.granite=mats.stone;
@@ -165,7 +165,7 @@ export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
  const floorMat=new T.MeshStandardMaterial({color:0x3b474a,roughness:.7,map:assets.texture}),[fx0,fx1,fz0,fz1]=layout.floor??[-23,23,-25,25],floor=new T.Mesh(metric(new T.PlaneGeometry(fx1-fx0,fz1-fz0),46,50),floorMat);floor.rotation.x=-Math.PI/2;floor.position.set((fx0+fx1)/2,0,(fz0+fz1)/2);floor.receiveShadow=true;group.add(floor);
  // One shadowed practical. Other pools and the sky fill have no shadow maps.
  for(const [i,[x,y,z,r]]of lamps.entries()){
-  const light=new T.SpotLight(i===1?0x9bc4d2:0xffc481,i===2?30:24,19,.95,.85,1.6);light.position.set(x+(r?.5:0),y,z+(r?0:.55));light.target.position.set(x*.20,0,z*.22);light.castShadow=i===2;light.shadow.mapSize.set(1024,1024);light.shadow.normalBias=.035;world.add(light,light.target);
+  const light=new T.SpotLight(i===1?0x9bc4d2:0xffc481,opts.people?i===2?58:46:i===2?30:24,opts.people?21:19,.95,.85,1.6);light.position.set(x+(r?.5:0),y,z+(r?0:.55));light.target.position.set(x*.20,0,z*.22);light.castShadow=i===2;light.shadow.mapSize.set(1024,1024);light.shadow.normalBias=.035;world.add(light,light.target);
  }
  const rear=new T.PointLight(0xffbd73,24,9,2);rear.position.set(...(layout.rear??[yard?1:0,2.5,yard?-7.1:-8]));world.add(rear);
  const cc=document.createElement('canvas');cc.width=cc.height=64;const cx=cc.getContext('2d'),g=cx.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,222,170,.7)');g.addColorStop(.2,'rgba(255,190,110,.18)');g.addColorStop(1,'rgba(255,170,80,0)');cx.fillStyle=g;cx.fillRect(0,0,64,64);
@@ -224,7 +224,7 @@ export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
    for(let i=0;i<9;i++){const x=40+rnd()*48,y=40+rnd()*48,r=12+rnd()*26,gr=cx.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(58,10,8,.75)');gr.addColorStop(.7,'rgba(42,8,6,.45)');gr.addColorStop(1,'rgba(30,6,5,0)');cx.fillStyle=gr;cx.fillRect(0,0,128,128);}
    const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;const stain=new T.Mesh(new T.PlaneGeometry(1.2,1.2),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}));stain.name='aftermath-stain';stain.rotation.x=-Math.PI/2;stain.position.set(sx,.014,sz);group.add(stain);}
  }
- const lab=developmentLook(world,renderer,group,floorMat,mats,true,{courtyard:true,pavingTexture:assets.pavingTexture,lights:lamps.map(([x,y,z])=>[x,y,z])});let clock=0;
+ const lab=developmentLook(world,renderer,group,floorMat,mats,true,{courtyard:true,dots:!!opts.people,pavingTexture:assets.pavingTexture,lights:lamps.map(([x,y,z])=>[x,y,z])});let clock=0;
  // The wet paving stops where the ground does.
  const wet=layout.floor&&group.getObjectByName('wet-paving');
  if(wet){const p=wet.geometry.parameters,x0=wet.position.x-p.width/2,x1=Math.min(wet.position.x+p.width/2,layout.floor[1]);wet.geometry.dispose();wet.geometry=metric(new T.PlaneGeometry(x1-x0,p.height),p.width,p.height);wet.position.x=(x0+x1)/2;}
@@ -242,6 +242,8 @@ export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
  function cutaway(camera){camera.getWorldDirection(look);const h=Math.hypot(look.x,look.z)||1;let changed=false;
   for(const r of runs){if(r.low)continue;const v=-(r.normal[0]*look.x+r.normal[1]*look.z)/h>-.1;if(v!==r.visible){r.visible=v;r.group.visible=v;changed=true;}}
   if(changed){for(const b of batches){b.owners.forEach((o,i)=>b.mesh.setMatrixAt(i,o&&!o.visible?hidden:b.matrices[i]));b.mesh.instanceMatrix.needsUpdate=true;}showPlinths();}}
- showPlinths();
- return {name:LOCATIONS[id],setStyle(){},update(camera,...rest){cutaway(camera);return lab.update?.(camera,...rest);},beforeRender:lab.beforeRender,recover:lab.recover,tick(dt){clock+=dt;for(const s of signs){if(!s.flicker)continue;const on=Math.sin(clock*1.3)<.82||Math.sin(clock*23)>-.2;s.face.color.setScalar(on?1:.35);s.glow.material.opacity=on?s.base[0]:.12;s.spill.material.opacity=on?s.base[1]:.06;}wisps.forEach((s,i)=>{s.position.x=wispX+(i-2)*.7+Math.sin(clock*.17+i)*.4;s.material.opacity=.035+.015*Math.sin(clock*.3+i);});},metrics:()=>({location:id,kitBytes:assets.bytes,textureSizes:[assets.texture,assets.pavingTexture].map(t=>[t.image.width,t.image.height]),motifs:assets.manifest.motifs,instancedBatches:bins.size,development:lab.metrics(),lights:'3 practical spots / 1 shadow map + sky + passage spill',campaignSiteBound:false,signs:signs.length,aftermath:['tape','glass','stain'].filter(k=>group.getObjectByName('aftermath-'+k)||runs.some(r=>r.group.getObjectByName('aftermath-'+k))),runs:runs.length,hiddenRuns:runs.filter(r=>!r.visible).length,plinths:plinths.length,plinthsShown}),aftermath(){}};
+ showPlinths();const signGroups=[];group.traverse(o=>{if(o.name.startsWith('sign-'))signGroups.push(o);});
+ return {name:LOCATIONS[id],group,setStyle(){},update(camera,...rest){cutaway(camera);return lab.update?.(camera,...rest);},
+  // A close view stands among the neon: no sign between the camera and `near`.
+  clearView(camera,near){const at=new T.Vector3();camera.getWorldDirection(look);const edge=near?near.dot(look)-.4:-Infinity;for(const o of signGroups)o.visible=o.getWorldPosition(at).dot(look)>edge;},beforeRender:lab.beforeRender,recover:lab.recover,tick(dt){clock+=dt;for(const s of signs){if(!s.flicker)continue;const on=Math.sin(clock*1.3)<.82||Math.sin(clock*23)>-.2;s.face.color.setScalar(on?1:.35);s.glow.material.opacity=on?s.base[0]:.12;s.spill.material.opacity=on?s.base[1]:.06;}wisps.forEach((s,i)=>{s.position.x=wispX+(i-2)*.7+Math.sin(clock*.17+i)*.4;s.material.opacity=.035+.015*Math.sin(clock*.3+i);});},metrics:()=>({location:id,kitBytes:assets.bytes,textureSizes:[assets.texture,assets.pavingTexture].map(t=>[t.image.width,t.image.height]),motifs:assets.manifest.motifs,instancedBatches:bins.size,development:lab.metrics(),lights:'3 practical spots / 1 shadow map + sky + passage spill',campaignSiteBound:false,signs:signs.length,aftermath:['tape','glass','stain'].filter(k=>group.getObjectByName('aftermath-'+k)||runs.some(r=>r.group.getObjectByName('aftermath-'+k))),runs:runs.length,hiddenRuns:runs.filter(r=>!r.visible).length,plinths:plinths.length,plinthsShown}),aftermath(){}};
 }

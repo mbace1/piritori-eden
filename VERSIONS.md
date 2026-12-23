@@ -1,3 +1,34 @@
+## v4.105 — 2026-12-23
+
+**Fights with real people in them, on trial** (owner, 2026-12-23: *"Can you overhaul fights with good 3d? … C19 was the latest battle … C19 looks awful"*). The rules, the places and the turn order of Night Shift are untouched. What changed is who you see and how a blow is shown.
+
+**Nothing changes for anybody who does not ask for it.** The ruling of 2 October stands (*"Stand ins should be the only characters used until others are proven to work"*): stand-ins stay the default. `crew-run/?people=new` turns the new people on for that browser, in Act I's fights too; the header says TRIAL, and VIEW → *Back to stand-ins* turns them off.
+
+- **Ten bodies** (`art/v3/fight3d/`), built from the `cast3d` masters by `web/tools/build-fight-people.mjs`: metres, feet on the floor, fingers closed round what they hold, no seams of pale ground, 360–930 KB each. The masters are not changed.
+  - Who looks like whom follows the **first aptitude**, as in Act I (`people.js`). Nobody shares a body while there is one left, and a crew member keeps theirs whoever they go out with.
+  - **Aatami has no 3D body.** The `hired` body only holds his place. An owner question, not a decision.
+  - The old lady is not in fights.
+- **How they are drawn** (`person-look.js`): two hard steps of warm light, a broken pale edge on the lamp's side, an ink line of one thickness, after the battle pictures. Whoever is hidden shows through as printed dots.
+- **How they move** (`body-poses.js`, `body.js`): our own keyframes on one shared 24-joint skeleton, feet planted, hands reaching the thing they hold. No bought clips.
+- **How a blow is shown** (`blow.js`, `blow-camera.js`):
+  - A swing: face each other, a close view, a step in, contact held for a moment, the shove, the fall.
+  - A shot is two pictures: who fires, then who it was fired at. One picture of both was two dots on a phone.
+  - The close view swings up to 50° to see past a bin, a wall or a bystander. A sign in front of it is not drawn.
+  - The damage is said over the head, never in the panel, which would have resized the picture on the frame it lands.
+- **The planning view frames the people**, not the whole car park, and follows them. While a move is being chosen it also holds every tile that can be reached. Oblique and Overhead still show the whole board.
+- **Pace: 1×, 1.5× or 2×** in VIEW, remembered. A tap on the board while a turn plays hurries it. FOCUS OFF turns the close views off.
+- **Sharp where the device can hold it** (`quality.js`): a phone starts low, steps up while it keeps 30 frames a second, steps down when it does not, and remembers. No shadow maps on a phone. Edges are smoothed by the canvas itself.
+- **If one body cannot be loaded, stand-ins play that fight.** Reduced motion: no shake, no held beat, cuts instead of moves.
+- **Gates:** `fight-people.mjs` (the switch, the casting, sharpness, 960 poses, the files against their masters and the register, one token a module) and `fight-people-browser.cjs` (off unless asked; a missing body; a round by hand on a phone; graphics lost and back; the park with reduced motion).
+- **Not there yet:** sound, bodies in Finnish winter coats, a face for Aatami, and the Godot side.
+- **Cache:** main v62, startup v37, ui v40, locations v12, portraits v3, park v13, development-look v7, framing v4, render-profile v4, actors, assets and presentation up by one; app v72. The label is v4.105.
+- **Owner played: pending.** The question for the phone: *are these the people?*
+
+### Port
+
+- **RULES:** nothing.
+- **PRESENTATION:** not to be ported yet. When the owner says yes, the default moves in both builds together; the poses are plain numbers so they can cross as data.
+
 ## v4.104 · Godot catches up, part 1 — 2026-12-23
 
 **Night Shift is playable in the Godot build, with a controller** (owner, 2026-12-23: *"can you start godot version here too?"*, which ends the pause of 26 October). The web game has not changed in this entry; its label stays v4.104.

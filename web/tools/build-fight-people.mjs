@@ -1,0 +1,226 @@
+#!/usr/bin/env node
+/**
+ * Fight people — turns the registered cast3d bodies into the ones a fight uses.
+ *
+ *   NODE_PATH=$(npm root -g) node web/tools/build-fight-people.mjs          build
+ *   node web/tools/build-fight-people.mjs --check                          no browser
+ *
+ * The cast3d files are masters and are never changed. Each is a street figure
+ * made for a still: an open hand, a walk clip nobody plays here, a texture
+ * whose hundreds of scraps sit on a pale ground, and full 32-bit numbers. In a
+ * fight that shows as fingers splayed round a bat, cream specks on black cloth
+ * and a megabyte a head on a phone. So, once, here:
+ *
+ *   1. metres, feet on the floor, at the height the person stands (HEIGHT);
+ *   2. the fingers rolled into the palm, since the skeleton stops at the wrist;
+ *   3. the ground between texture scraps filled with the nearest scrap's own
+ *      colour, so nothing pale leaks in along a seam (what was painted inside
+ *      a scrap, a face above all, is left exactly as it was);
+ *   4. every point keeps its own colour too (`_PAINT`), which is what is drawn
+ *      when the person is too far away for the scraps to be told apart;
+ *   5. side stripes and sportswear marks painted out (art canon: no three
+ *      stripes, no trefoil);
+ *   6. small numbers instead of large ones, and no clip.
+ *
+ * `people.json` records each master's hash; `--check` proves the masters and
+ * the built files are still the ones that were built together. Building also
+ * writes the ten rows in the art register (art/v3/manifest.json); a derivative
+ * carries its master's own approval, never a better one.
+ */
+import { createHash } from 'node:crypto';
+import { createServer } from 'node:http';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, extname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const masters = join(repo, 'art/v3/cast3d'), out = join(repo, 'art/v3/fight3d'), index = join(out, 'people.json');
+
+// Who can be in a fight, how tall they stand, and what gets painted out.
+export const PEOPLE = {
+  'hired-b': { from: 'hired-b-v01', height: 1.80 },
+  hired: { from: 'hired-v01', height: 1.78, plainTrousers: true },
+  driver: { from: 'driver-v01', height: 1.80 },
+  runner: { from: 'runner-v01', height: 1.72, plainTrousers: true },
+  fixer: { from: 'fixer-v01', height: 1.70 },
+  watcher: { from: 'watcher-v01', height: 1.74 },
+  muscle: { from: 'muscle-v01', height: 1.90 },
+  enforcer: { from: 'enforcer-v01', height: 1.92 },
+  bruiser: { from: 'f01-heavy-bruiser-v02', height: 1.88 },
+  raver: { from: 'street-raver-v01', height: 1.82 },
+};
+const sha = file => createHash('sha256').update(readFileSync(file)).digest('hex');
+const RECIPE = 2;
+
+if (process.argv.includes('--check')) {
+  const built = existsSync(index) ? JSON.parse(readFileSync(index, 'utf8')) : null, wrong = [];
+  if (built?.recipe !== RECIPE) wrong.push('people.json is missing or from another recipe');
+  for (const [id, p] of Object.entries(PEOPLE)) {
+    const row = built?.people[id];
+    if (!row) { wrong.push(`${id} was never built`); continue; }
+    if (sha(join(masters, `${p.from}.glb`)) !== row.master_sha256) wrong.push(`${id}: its master changed since it was built`);
+    if (!existsSync(join(out, row.file)) || sha(join(out, row.file)) !== row.sha256) wrong.push(`${id}: ${row.file} is not the file that was built`);
+    if (row.height !== p.height) wrong.push(`${id}: stands ${row.height}, asked for ${p.height}`);
+  }
+  if (wrong.length) { console.error(`FAIL fight people\n  ${wrong.join('\n  ')}\n  rebuild: node web/tools/build-fight-people.mjs`); process.exit(1); }
+  console.log(`fight people: ${Object.keys(PEOPLE).length} bodies match their masters`);
+  process.exit(0);
+}
+
+// One row a body in the art register, in place, so a rebuild leaves no old hash.
+function register(people) {
+  const file = join(repo, 'art/v3/manifest.json');
+  let text = readFileSync(file, 'utf8');
+  const rows = JSON.parse(text).assets;
+  for (const [id, row] of Object.entries(people)) {
+    const master = rows.find(a => a.file === row.master);
+    if (!master) throw new Error(`${row.master} is not in the art register`);
+    const entry = {
+      id: `fight3d-${id}`, kind: 'mesh-3d', file: `fight3d/${row.file}`, source: row.master, source_version: master.source_version,
+      approval_status: master.approval_status, production_status: 'playable-test-only', layer: 'unit-3d', era: '2003', role: 'fight-body',
+      format: 'glb', triangle_count: row.triangles, bone_count: 24, baked_text: false, baked_ui: false, sha256: row.sha256, bytes: row.bytes,
+      note: 'Built from its master by web/tools/build-fight-people.mjs for Night Shift behind ?people=new. Stand-ins stay the default until the owner has seen these on a phone and said yes (ruling of 2026-10-02).',
+    };
+    // Only these rows are touched: everybody else's keep their own layout.
+    const block = JSON.stringify(entry, null, 2).replace(/^/gm, '    '), mine = new RegExp(`    \\{\\n      "id": "${entry.id}",[\\s\\S]*?\\n    \\}`);
+    text = mine.test(text) ? text.replace(mine, () => block) : text.replace(/\n    \}\n  \]\n\}\n$/, () => `\n    },\n${block}\n  ]\n}\n`);
+  }
+  JSON.parse(text); writeFileSync(file, text);
+}
+
+// Everything below runs in the page: it needs a real image decoder.
+async function prepare({ id, from, height, plainTrousers }) {
+  const T = await import('three'), { GLTFLoader } = await import('/web/vendor/jsm/loaders/GLTFLoader.js');
+  const gltf = await new GLTFLoader().loadAsync(`/art/v3/cast3d/${from}.glb`);
+  let mesh; gltf.scene.traverse(n => { if (n.isSkinnedMesh) mesh = n; });
+  const g = mesh.geometry, pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, idx = g.index;
+  const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), names = mesh.skeleton.bones.map(b => b.name);
+  // The bind pose, read from the skin itself: the files' own node poses differ.
+  const bind = mesh.skeleton.boneInverses.map(m => m.clone().invert());
+  const box = new T.Box3().setFromBufferAttribute(pos), s = height / (box.max.y - box.min.y);
+  const fit = new T.Matrix4().makeScale(s, s, s).multiply(new T.Matrix4().makeTranslation(0, -box.min.y, 0));
+  for (let i = 0; i < pos.count; i++) { const v = V().fromBufferAttribute(pos, i).applyMatrix4(fit); pos.setXYZ(i, v.x, v.y, v.z); }
+  const joints = bind.map((m, i) => { const p = V(), q = new T.Quaternion(), k = V(); fit.clone().multiply(m).decompose(p, q, k); return { name: names[i], parent: mesh.skeleton.bones[i].parent?.isBone ? names.indexOf(mesh.skeleton.bones[i].parent.name) : -1, p, q: q.normalize() }; });
+  const at = name => joints[names.indexOf(name)].p;
+
+  // Roll everything past the knuckles onto a small circle under the palm.
+  for (const side of ['Left', 'Right']) {
+    const hand = names.indexOf(side + 'Hand'), wrist = at(side + 'Hand'), ax = wrist.clone().sub(at(side + 'ForeArm')).normalize();
+    const down = V(0, -1, 0).addScaledVector(ax, ax.y).normalize(), across = ax.clone().cross(down), ids = []; let reach = 0;
+    for (let i = 0; i < pos.count; i++) {
+      let w = 0; for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === hand) w += sw.getComponent(i, k);
+      if (w < .5) continue;
+      const d = V().fromBufferAttribute(pos, i).sub(wrist).dot(ax); if (d > 0) { ids.push(i); reach = Math.max(reach, d); }
+    }
+    const knuckle = reach * .50, radius = reach * .17;
+    for (const i of ids) {
+      const v = V().fromBufferAttribute(pos, i).sub(wrist); let d = v.dot(ax), h = v.dot(down); const c = v.dot(across);
+      if (d > knuckle) { const turn = Math.min(3.9, (d - knuckle) / radius * .82), r = radius - h * .75; d = knuckle + Math.sin(turn) * r; h = radius - Math.cos(turn) * r; }
+      v.copy(wrist).addScaledVector(ax, d).addScaledVector(down, h).addScaledVector(across, c * .94); pos.setXYZ(i, v.x, v.y, v.z);
+    }
+  }
+  g.computeVertexNormals();
+  // Points split along a texture seam must still share one normal, or the
+  // light breaks along the cut.
+  const shared = new Map(); for (let i = 0; i < pos.count; i++) { const k = [pos.getX(i), pos.getY(i), pos.getZ(i)].map(n => Math.round(n * 4000)).join(); (shared.get(k) || shared.set(k, []).get(k)).push(i); }
+  for (const list of shared.values()) { if (list.length < 2) continue; const n = V(); for (const i of list) n.add(V(nor.getX(i), nor.getY(i), nor.getZ(i))); n.normalize(); for (const i of list) nor.setXYZ(i, n.x, n.y, n.z); }
+
+  // ── the texture ──
+  const image = mesh.material.map.image, size = Math.min(1024, image.width > 1024 ? 1024 : image.width), canvas = document.createElement('canvas'); canvas.width = canvas.height = size;
+  const x = canvas.getContext('2d', { willReadFrequently: true }); x.drawImage(image, 0, 0, size, size); const img = x.getImageData(0, 0, size, size), px = img.data;
+  const flat = document.createElement('canvas'); flat.width = flat.height = size; const f = flat.getContext('2d', { willReadFrequently: true });
+  const tri = t => [0, 1, 2].map(k => { const i = idx.getX(t * 3 + k); return [uv.getX(i) * size, uv.getY(i) * size]; }), tris = idx.count / 3;
+  const path = pts => { f.beginPath(); pts.forEach(([a, b], i) => i ? f.lineTo(a, b) : f.moveTo(a, b)); f.closePath(); };
+  if (plainTrousers) {
+    // The pale marks on the legs take the cloth's own colour.
+    const leg = new Set(['LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'Hips'].map(n => names.indexOf(n)));
+    const legs = i => { let w = 0; for (let k = 0; k < 4; k++) if (leg.has(si.getComponent(i, k))) w += sw.getComponent(i, k); return w; };
+    const top = at('LeftUpLeg').y + .10, bottom = at('LeftFoot').y + .035; f.fillStyle = '#fff'; f.strokeStyle = '#fff'; f.lineWidth = 1.5;
+    for (let t = 0; t < tris; t++) { const a = [0, 1, 2].map(k => idx.getX(t * 3 + k)); if (a.every(i => legs(i) > .6 && pos.getY(i) > bottom && pos.getY(i) < top)) { path(tri(t)); f.fill(); f.stroke(); } }
+    const mask = f.getImageData(0, 0, size, size).data, cloth = [[], [], []], pale = [];
+    for (let i = 0; i < size * size; i++) { if (mask[i * 4 + 3] < 128) continue; const c = [px[i * 4], px[i * 4 + 1], px[i * 4 + 2]], hi = Math.max(...c), lo = Math.min(...c); if (lo > 96 && hi - lo < 64) pale.push(i); else c.forEach((v, k) => cloth[k].push(v)); }
+    const median = cloth.map(l => l.sort((a, b) => a - b)[l.length >> 1]);
+    for (const i of pale) { const grain = (px[i * 4] / 255 - .8) * 18; median.forEach((v, k) => { px[i * 4 + k] = Math.max(0, Math.min(255, v + grain)); }); }
+    window.__plain = { pale: pale.length, median };
+    f.clearRect(0, 0, size, size);
+  }
+  // The painted detail is kept exactly as it is: an eye is three texels wide.
+  // Only what lies between scraps is filled, and the outermost texel of a
+  // scrap where the pale ground has already leaked into it.
+  // A texel belongs to a scrap when its centre does. (Asking the canvas how
+  // much of it is covered does not work: these triangles are four texels
+  // across, and a soft edge between two of them reads as a hole.)
+  const n = size * size, cover = new Uint8Array(n), owner = new Int32Array(n).fill(-1), inside = i => cover[i] === 1;
+  for (let t = 0; t < tris; t++) {
+    const [[ax, ay], [bx, by], [cx, cy]] = tri(t), area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); if (Math.abs(area) < 1e-9) continue;
+    for (let y = Math.max(0, Math.floor(Math.min(ay, by, cy) - .5)); y <= Math.min(size - 1, Math.ceil(Math.max(ay, by, cy))); y++) for (let q = Math.max(0, Math.floor(Math.min(ax, bx, cx) - .5)); q <= Math.min(size - 1, Math.ceil(Math.max(ax, bx, cx))); q++) {
+      const px = q + .5, py = y + .5, u = ((bx - px) * (cy - py) - (by - py) * (cx - px)) / area, v = ((cx - px) * (ay - py) - (cy - py) * (ax - px)) / area;
+      if (u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6) cover[y * size + q] = 1;
+    }
+  }
+  const near = i => [i % size ? i - 1 : -1, i % size < size - 1 ? i + 1 : -1, i - size, i + size < n ? i + size : -1].filter(j => j >= 0), luma = i => px[i * 4] * .30 + px[i * 4 + 1] * .59 + px[i * 4 + 2] * .11;
+  let edge = []; for (let i = 0; i < n; i++) if (inside(i)) { owner[i] = i; edge.push(i); }
+  for (const i of edge) { const round = near(i), out = round.filter(j => !inside(j)); if (!out.length) continue; const inner = round.find(j => inside(j) && near(j).every(inside)); if (inner !== undefined && luma(i) - luma(inner) > 40 && out.some(j => luma(j) > luma(i) - 12)) owner[i] = inner; }
+  while (edge.length) { const next = []; for (const i of edge) for (const j of near(i)) if (owner[j] < 0) { owner[j] = owner[i]; next.push(j); } edge = next; }
+  const src = px.slice(); for (let i = 0; i < n; i++) if (owner[i] >= 0) for (let k = 0; k < 3; k++) px[i * 4 + k] = src[owner[i] * 4 + k];
+  x.putImageData(img, 0, 0);
+
+  // Each point's own colour, sampled a little inside its scrap.
+  const sum = new Float32Array(pos.count * 3); for (let t = 0; t < tris; t++) { const a = [0, 1, 2].map(k => idx.getX(t * 3 + k)), u = a.reduce((m, i) => m + uv.getX(i), 0) / 3, v = a.reduce((m, i) => m + uv.getY(i), 0) / 3; for (const i of a) { sum[i * 3] += u; sum[i * 3 + 1] += v; sum[i * 3 + 2]++; } }
+  const count = pos.count, paint = new Uint8Array(count * 4), P = new Float32Array(count * 3), N = new Int8Array(count * 4), U = new Uint16Array(count * 2), J = new Uint8Array(count * 4), W = new Uint8Array(count * 4), I = new Uint16Array(idx.count);
+  if (count > 65535) throw Error(`${id}: ${count} points is more than a 16-bit index holds`);
+  for (let i = 0; i < count; i++) {
+    const m = sum[i * 3 + 2] || 1, u = uv.getX(i) * .35 + sum[i * 3] / m * .65, v = uv.getY(i) * .35 + sum[i * 3 + 1] / m * .65, o = (Math.min(size - 1, Math.max(0, v * size | 0)) * size + Math.min(size - 1, Math.max(0, u * size | 0))) * 4;
+    paint.set([px[o], px[o + 1], px[o + 2], 255], i * 4); P.set([pos.getX(i), pos.getY(i), pos.getZ(i)], i * 3);
+    N.set([nor.getX(i), nor.getY(i), nor.getZ(i)].map(a => Math.round(Math.max(-1, Math.min(1, a)) * 127)), i * 4);
+    U.set([uv.getX(i), uv.getY(i)].map(a => Math.round(Math.max(0, Math.min(1, a)) * 65535)), i * 2);
+    // Weights in 255ths that still add up to exactly one.
+    const w = [0, 1, 2, 3].map(k => sw.getComponent(i, k)), total = w.reduce((a, b) => a + b, 0) || 1, whole = w.map(a => Math.round(a / total * 255)), most = whole.indexOf(Math.max(...whole)); whole[most] += 255 - whole.reduce((a, b) => a + b, 0);
+    W.set(whole, i * 4); J.set([0, 1, 2, 3].map(k => whole[k] ? si.getComponent(i, k) : 0), i * 4);
+  }
+  for (let i = 0; i < idx.count; i++) I[i] = idx.getX(i);
+  const jpeg = new Uint8Array(await (await new Promise(r => canvas.toBlob(r, 'image/jpeg', .92))).arrayBuffer());
+  const b64 = a => { const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let t = ''; for (let i = 0; i < b.length; i += 32768) t += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(t); };
+  const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < count; i++) for (let k = 0; k < 3; k++) { low[k] = Math.min(low[k], P[i * 3 + k]); high[k] = Math.max(high[k], P[i * 3 + k]); }
+  return { size, count, triangles: tris, low, high, plain: window.__plain || null, joints: joints.map(j => ({ name: j.name, parent: j.parent, p: j.p.toArray(), q: j.q.toArray() })), P: b64(P), N: b64(N), U: b64(U), J: b64(J), W: b64(W), C: b64(paint), I: b64(I), jpeg: b64(jpeg) };
+}
+
+// ── glTF ──
+const r6 = n => Math.round(n * 1e6) / 1e6;
+function quatMul([ax, ay, az, aw], [bx, by, bz, bw]) { return [aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx, aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz]; }
+function rotate([x, y, z, w], [a, b, c]) { const t = [2 * (y * c - z * b), 2 * (z * a - x * c), 2 * (x * b - y * a)]; return [a + w * t[0] + y * t[2] - z * t[1], b + w * t[1] + z * t[0] - x * t[2], c + w * t[2] + x * t[1] - y * t[0]]; }
+const undo = ([x, y, z, w]) => [-x, -y, -z, w];
+function write(id, d) {
+  const chunks = [], views = [], accessors = []; let at = 0;
+  const view = (buf, target, stride) => { const pad = (4 - at % 4) % 4; if (pad) { chunks.push(Buffer.alloc(pad)); at += pad; } views.push({ buffer: 0, byteOffset: at, byteLength: buf.length, ...(target ? { target } : {}), ...(stride ? { byteStride: stride } : {}) }); chunks.push(buf); at += buf.length; return views.length - 1; };
+  const acc = (key, componentType, type, stride, extra = {}) => { accessors.push({ bufferView: view(Buffer.from(d[key], 'base64'), key === 'I' ? 34963 : 34962, stride), componentType, count: key === 'I' ? d.triangles * 3 : d.count, type, ...extra }); return accessors.length - 1; };
+  const attributes = { POSITION: acc('P', 5126, 'VEC3', 12, { min: d.low, max: d.high }), NORMAL: acc('N', 5120, 'VEC3', 4, { normalized: true }), TEXCOORD_0: acc('U', 5123, 'VEC2', 4, { normalized: true }), JOINTS_0: acc('J', 5121, 'VEC4', 4), WEIGHTS_0: acc('W', 5121, 'VEC4', 4, { normalized: true }), _PAINT: acc('C', 5121, 'VEC4', 4, { normalized: true }) };
+  const indices = acc('I', 5123, 'SCALAR');
+  const inverse = new Float32Array(d.joints.length * 16);
+  d.joints.forEach((j, i) => { const q = undo(j.q), cols = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(v => rotate(q, v)), t = rotate(q, j.p.map(n => -n)); cols.forEach((c, k) => inverse.set([...c, 0], i * 16 + k * 4)); inverse.set([...t, 1], i * 16 + 12); });
+  accessors.push({ bufferView: view(Buffer.from(inverse.buffer)), componentType: 5126, count: d.joints.length, type: 'MAT4' });
+  const image = view(Buffer.from(d.jpeg, 'base64'));
+  const nodes = d.joints.map((j, i) => { const parent = d.joints[j.parent], q = parent ? quatMul(undo(parent.q), j.q) : j.q, p = parent ? rotate(undo(parent.q), j.p.map((n, k) => n - parent.p[k])) : j.p, children = d.joints.flatMap((c, k) => c.parent === i ? [k] : []); return { name: j.name, translation: p.map(r6), rotation: q.map(r6), ...(children.length ? { children } : {}) }; });
+  const joints = d.joints.map((_, i) => i), root = d.joints.findIndex(j => j.parent < 0);
+  nodes.push({ name: id, mesh: 0, skin: 0 });
+  const json = { asset: { version: '2.0', generator: 'piritori build-fight-people' }, extensionsUsed: ['KHR_mesh_quantization'], extensionsRequired: ['KHR_mesh_quantization'], scene: 0, scenes: [{ nodes: [root, nodes.length - 1] }], nodes, meshes: [{ name: id, primitives: [{ attributes, indices, material: 0 }] }], skins: [{ joints, skeleton: root, inverseBindMatrices: accessors.length - 1 }], materials: [{ name: id, pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicFactor: 0, roughnessFactor: .92 } }], textures: [{ source: 0, sampler: 0 }], samplers: [{ magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 }], images: [{ bufferView: image, mimeType: 'image/jpeg' }], accessors, bufferViews: views, buffers: [{ byteLength: at }] };
+  let text = Buffer.from(JSON.stringify(json)); text = Buffer.concat([text, Buffer.alloc((4 - text.length % 4) % 4, 32)]); let bin = Buffer.concat(chunks); bin = Buffer.concat([bin, Buffer.alloc((4 - bin.length % 4) % 4)]);
+  const head = Buffer.alloc(12), h1 = Buffer.alloc(8), h2 = Buffer.alloc(8); head.writeUInt32LE(0x46546c67, 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(28 + text.length + bin.length, 8); h1.writeUInt32LE(text.length, 0); h1.writeUInt32LE(0x4e4f534a, 4); h2.writeUInt32LE(bin.length, 0); h2.writeUInt32LE(0x004e4942, 4);
+  return Buffer.concat([head, h1, text, h2, bin]);
+}
+
+const { createRequire } = await import('node:module');
+const { chromium } = createRequire(import.meta.url)('playwright');
+const mime = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html' };
+const server = createServer((q, r) => { const p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p === '/') { r.writeHead(200, { 'content-type': 'text/html' }); r.end('<script type="importmap">{"imports":{"three":"/web/vendor/three.module.min.js"}}</script>'); return; } const f = join(repo, p); if (!f.startsWith(repo) || !existsSync(f) || statSync(f).isDirectory()) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': mime[extname(f)] || 'application/octet-stream' }); r.end(readFileSync(f)); });
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const browser = await chromium.launch(), rows = {};
+await Promise.all(Object.entries(PEOPLE).map(async ([id, p]) => {
+  const page = await browser.newPage(); await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  const d = await page.evaluate(`(${prepare})(${JSON.stringify({ id, ...p })})`), glb = write(id, d), file = `${id}.glb`; writeFileSync(join(out, file), glb); await page.close();
+  rows[id] = { file, height: p.height, triangles: d.triangles, points: d.count, texture: d.size, bytes: glb.length, sha256: sha(join(out, file)), master: `cast3d/${p.from}.glb`, master_sha256: sha(join(masters, `${p.from}.glb`)) };
+  console.log(`${id.padEnd(9)} ${(statSync(join(masters, `${p.from}.glb`)).size / 1024 | 0)} KB -> ${glb.length / 1024 | 0} KB, ${d.triangles} triangles, texture ${d.size}${d.plain ? `, ${d.plain.pale} pale leg texels painted ${d.plain.median}` : ''}`);
+}));
+await browser.close(); server.close();
+writeFileSync(index, JSON.stringify({ recipe: RECIPE, made_by: 'web/tools/build-fight-people.mjs', people: Object.fromEntries(Object.keys(PEOPLE).map(id => [id, rows[id]])) }, null, 1) + '\n');
+register(JSON.parse(readFileSync(index, 'utf8')).people);

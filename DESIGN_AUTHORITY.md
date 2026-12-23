@@ -2,6 +2,14 @@
 
 > **Plan of record, 2026-10-25: [ROADMAP.md](ROADMAP.md).** Owner: *"Check all documentation to see if we are going with the plans, adjust pipeline roadmap and plan accordingly. Act as a super producer focused on gameplay."* The rulings below stand; the roadmap orders the work and names the decisions still open (its §8).
 
+## Owner direction, 2026-12-23 — fights in good 3D
+
+*"Can you overhaul fights with good 3d?"*, *"Do lots of research. C19 was the latest battle."*, *"But C19 looks awful"*, *"Only ask design and high level questions to guide"*.
+
+- **Read as:** keep Night Shift's rules, places and planning view (C.19); replace how the people and the fighting look and move.
+- **The 2 October ruling is not lifted.** The new people are a labelled trial behind `?people=new` (v4.105). Stand-ins stay the default in every version until the owner has seen the new ones on a phone and says yes; then the default moves in the web and Godot builds together.
+- **Waiting for the owner:** are these the people; is the ink look right; who stands in for Aatami, who has no 3D body.
+
 ## Owner direction, 2026-12-23 — Godot starts again
 
 *"can you start godot version here too?"* This ends the pause of 26 October (*"No Godot until later"*).
