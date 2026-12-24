@@ -3,14 +3,17 @@
 // to press instead, so a square or a person that cannot be touched is a fault in
 // the game, and this fails rather than find another way round.
 const assert=require('node:assert/strict');
+// A slow machine draws once or twice a second, and a tap is heard with the next
+// picture: wait for pictures here, not for milliseconds.
+const pictures=p=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,0)))));
 // The board glides to fit whoever is chosen: wait for it to stand still, as a finger would.
-const still=async p=>{for(let was='',i=0;i<60;i++){const now=await p.evaluate(()=>fightModule.view().cells.slice(0,8).map(c=>Math.round(c.x)+','+Math.round(c.y)).join(' '));if(now===was)return;was=now;await p.waitForTimeout(120);}assert.fail('the board never comes to rest');};
+const still=async p=>{for(let was='',i=0;i<60;i++){await pictures(p);const now=await p.evaluate(()=>fightModule.view().cells.slice(0,8).map(c=>Math.round(c.x)+','+Math.round(c.y)).join(' '));if(now===was)return;was=now;await p.waitForTimeout(120);}assert.fail('the board never comes to rest');};
 const places=async(p,cell,id)=>(await still(p),p.evaluate(([cell,id])=>{
   const box=document.getElementById('arena').getBoundingClientRect(),v=fightModule.view(),u=v.points.find(u=>u.id===id);
   const on=cell?[v.cells.find(c=>c.cell===cell)]:[.5,.3,.12,.72].map(k=>({x:u.head.x+(u.feet.x-u.head.x)*k,y:u.head.y+(u.feet.y-u.head.y)*k}));
   return on.map(q=>({x:box.left+q.x,y:box.top+q.y,over:document.elementFromPoint(box.left+q.x,box.top+q.y)?.id||'something else'}));
 },[cell,id]));
-async function touch(p,at){if(await p.evaluate(()=>navigator.maxTouchPoints>0))await p.touchscreen.tap(at.x,at.y);else await p.mouse.click(at.x,at.y);await p.waitForTimeout(120);}
+async function touch(p,at){if(await p.evaluate(()=>navigator.maxTouchPoints>0))await p.touchscreen.tap(at.x,at.y);else await p.mouse.click(at.x,at.y);await pictures(p);await p.waitForTimeout(120);}
 /** Touch a square. With Move chosen, that shows the way there and what it costs. */
 exports.touchCell=async(p,cell)=>{const [at]=await places(p,cell);assert.equal(at.over,'scene',`square ${cell} is in the open, not under a control (${JSON.stringify(at)})`);await touch(p,at);};
 /** Touch somebody. A rival with Attack chosen shows the odds; one of yours is selected. */

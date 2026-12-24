@@ -54,12 +54,23 @@ export class GLTFLoader {
 const dir = mkdtempSync(join(tmpdir(), 'night-person-'));
 mkdirSync(join(dir, 'web/fight-module'), { recursive: true });
 writeFileSync(join(dir, 'loader.mjs'), LOADER);
-for (const name of ['body', 'body-poses', 'person-look', 'people']) {
+// NOT PORTED YET (web v4.108): on the web a weapon drops beside whoever goes down
+// and stays there. Here it is still put away, as in v4.105, so the copy is told to
+// do that too. The recorded moves are not read either (node cannot fetch a file),
+// which leaves the written poses this port has. Both lines go when Godot gets the
+// new fight (TODO.md 3b).
+const PUT_AWAY = [["prop.visible=!['item','talk','rise','stand']", "prop.visible=!['item','talk','down','rise','stand']"], ["dropped=mode==='down'?", 'dropped=false?']];
+for (const name of ['body', 'body-poses', 'moves', 'person-look', 'people']) {
   writeFileSync(join(dir, 'web/fight-module', `${name}.mjs`), readFileSync(join(web, `${name}.js`), 'utf8')
     .replace("from 'three'", `from '${three}'`)
     .replace(/from '[^']*GLTFLoader\.js[^']*'/, "from '../../loader.mjs'")
     .replace(/from '\.\/([\w-]+)\.js(\?v=\d+)?'/g, "from './$1.mjs'")
     .replace("new URL('../../art/v3/fight3d/',import.meta.url)", `new URL('${pathToFileURL(join(repo, 'art/v3/fight3d')).href}/')`));
+}
+for (const [now, then] of PUT_AWAY) {
+  const file = join(dir, 'web/fight-module/body.mjs'), code = readFileSync(file, 'utf8');
+  if (!code.includes(now)) throw Error(`body.js no longer says ${now}: look at how a weapon is dropped again`);
+  writeFileSync(file, code.replace(now, then));
 }
 const load = (name) => import(pathToFileURL(join(dir, 'web/fight-module', `${name}.mjs`)).href);
 const body = await load('body'), people = await load('people');

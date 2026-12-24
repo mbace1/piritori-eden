@@ -309,7 +309,7 @@ let actionFocus=null,focusEnabled=false,focusSerial=0,aimPose=null;
 // With real people the close views are the fight, so they start on.
 const focusKey=wantsPeople?'piritori-people-focus':'piritori-c10-focus';
 try{focusEnabled=wantsPeople?localStorage.getItem(focusKey)!=='off':localStorage.getItem(focusKey)==='on';}catch{focusEnabled=wantsPeople;}
-function cancelFocus(){if(aimPose){const a=actors.get(aimPose.id);if(a){a.group.rotation.y=aimPose.rotation;a.peek=0;a.play('idle');}aimPose=null;}focusSerial++;actionFocus=null;tagsDirty=true;updateFocusButton();}
+function cancelFocus(){if(aimPose){const a=actors.get(aimPose.id);if(a){a.group.rotation.y=aimPose.rotation;a.peek=0;a.play('idle');}aimPose=null;}focusSerial++;actionFocus=null;tagsDirty=true;/* At once, not with the next picture: on a slow phone that is half a second later. */for(const el of [...labels.values(),...leaders.values()])el.style.visibility='';updateFocusButton();}
 function updateFocusButton(){if($('aim-preview')){$('aim-preview').textContent=actionFocus?.kind==='gun'?'Overview':'Aim view';$('aim-preview').setAttribute('aria-pressed',String(actionFocus?.kind==='gun'));}area.dataset.camera=actionFocus?.kind==='gun'?'aim':'overview';if($('actioncam')){$('actioncam').textContent='FOCUS '+(focusEnabled?'ON':'OFF');$('actioncam').setAttribute('aria-pressed',String(focusEnabled));}}
 // Both looks are one button apart, in VIEW, which every fight shows.
 const lookButton=(name,want,id)=>button(name,()=>{newPeople('?people='+want);const url=new URL(location.href);url.searchParams.delete('people');location.replace(url);},{id});
