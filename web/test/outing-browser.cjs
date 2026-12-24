@@ -193,6 +193,8 @@ server.listen(0, '127.0.0.1', async () => {
         await play(WAIT);
         ok(`${name}: the police were announced a round early, then came`, /POLICE HERE/.test(await page.locator('#mission-pressure').innerText()) && /^The police are here/.test(await page.locator('#mission-goal').innerText()));
         const backOff = page.locator('[data-police="BACK_OFF"]');
+        const cut = await page.locator('.police-ask, [data-police]').evaluateAll(es => es.map(e => { const r = e.getBoundingClientRect(); return [e.innerText.slice(0, 20), Math.round(r.left), Math.round(innerWidth - r.right)]; }).filter(v => v[1] < 0 || v[2] < 0));
+        ok(`${name}: the question and both answers are inside the screen`, !cut.length, JSON.stringify(cut));
         // Someone is down by now, so the question is a real one (v4.78): two
         // answers, each naming who it costs. Aatami is never taken.
         const asked = await backOff.innerText();

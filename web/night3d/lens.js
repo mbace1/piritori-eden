@@ -46,19 +46,20 @@ const LOW=33,HIGH=38,BACK=15,spare=createLens(),seen=new T.Vector3();
 /** Everybody in `points` inside the free part of the picture. `inset` is how
  *  much of each edge, in pixels, the controls lie over. Same answer shape as
  *  framing.js fitPeople, and the same easing. */
-export function fitNight(camera,{points,width,height,angle,zoom,lanes,rows,cell,last=null,ease=1,inset={top:70,bottom:120}}){
-  const aspect=width/height,DOWN=aspect<1?HIGH:LOW,room=.75,edgeX=lanes*cell/2+.1,edgeZ=rows*cell/2+.1,within=(v,m)=>Math.max(-m,Math.min(m,v)),corners=[];
+export function fitNight(camera,{points,width,height,angle,zoom,lanes,rows,cell,last=null,ease=1,inset={top:70,bottom:120,left:0}}){
+  const aspect=width/height,DOWN=aspect<1?HIGH:LOW,low=aspect>1&&height<520,room=low?.5:.75,edgeX=lanes*cell/2+.1,edgeZ=rows*cell/2+.1,within=(v,m)=>Math.max(-m,Math.min(m,v)),corners=[];
   camera.position.set(Math.sin(angle)*BACK,.55+BACK*Math.tan(DOWN*Math.PI/180),Math.cos(angle)*BACK);camera.lookAt(0,.55,0);camera.updateMatrixWorld(true);
   for(const p of points.length?points:[new T.Vector3()])for(const dx of [-room,room])for(const dz of [-room,room])for(const y of [0,2.1])corners.push(new T.Vector3(within(p.x+dx,edgeX),y,within(p.z+dz,edgeZ)));
   // How far the controls push the middle of the free picture up or down.
-  const free=Math.max(.35,1-(inset.top+inset.bottom)/height),least=aspect<1?8.4:7.6;
-  let cx=0,cy=0,span=11;const window=(x,y,s)=>{const mid=y+(inset.top-inset.bottom)*s/(2*height);Object.assign(camera,{left:x-s*aspect/2,right:x+s*aspect/2,top:mid+s/2,bottom:mid-s/2});};
+  const goal={cx:0,cy:0,overviewSpan:0,top:inset.top,bottom:inset.bottom,left:inset.left||0},free=Math.max(.35,1-(inset.top+inset.bottom)/height),wide=1-goal.left/width,least=aspect<1?8.4:low?5.8:7.6;
+  let cx=0,cy=0,span=11;const window=(x,y,s,edge=goal)=>{const mid=y+(edge.top-edge.bottom)*s/(2*height);x-=edge.left*s*aspect/(2*width);Object.assign(camera,{left:x-s*aspect/2,right:x+s*aspect/2,top:mid+s/2,bottom:mid-s/2});};
   for(let i=0;i<5;i++){
     window(cx,cy,span);spare.from(camera);let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
     for(const c of corners){seen.copy(c).project(spare);x0=Math.min(x0,seen.x);x1=Math.max(x1,seen.x);y0=Math.min(y0,seen.y);y1=Math.max(y1,seen.y);}
-    const mid=(inset.bottom-inset.top)/height;cx+=(x0+x1)/2*span*aspect/2;cy+=((y0+y1)/2-mid)*span/2;span=Math.max(least,span*Math.max((x1-x0)/2/.95,(y1-y0)/2/free));
+    const mid=(inset.bottom-inset.top)/height;cx+=((x0+x1)/2-goal.left/width)*span*aspect/2;cy+=((y0+y1)/2-mid)*span/2;span=Math.max(least,span*Math.max((x1-x0)/2/(.95*wide),(y1-y0)/2/free));
   }
-  const goal={cx,cy,overviewSpan:span},key=[width,height,angle,zoom,inset.top,inset.bottom].join(),from=last?.key===key?last.eased:goal,eased=Object.fromEntries(Object.keys(goal).map(k=>[k,from[k]+(goal[k]-from[k])*ease]));
-  const shown=eased.overviewSpan/zoom;window(eased.cx,eased.cy,shown);camera.updateProjectionMatrix();
+  // The edges glide too, so the picture opens up as the first card goes away.
+  Object.assign(goal,{cx,cy,overviewSpan:span});const key=[width,height,angle,zoom].join(),from=last?.key===key?last.eased:goal,eased=Object.fromEntries(Object.keys(goal).map(k=>[k,from[k]+(goal[k]-from[k])*ease]));
+  const shown=eased.overviewSpan/zoom;window(eased.cx,eased.cy,shown,eased);camera.updateProjectionMatrix();
   return {overviewSpan:eased.overviewSpan,span:shown,zoom,angle,elevation:DOWN,aspect,safeInset:{top:inset.top,bottom:inset.bottom,side:0},key,eased,cx:eased.cx,cy:eased.cy};
 }

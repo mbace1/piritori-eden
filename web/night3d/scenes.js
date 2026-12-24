@@ -72,10 +72,12 @@ export function createScenes(at){
     const arch=at.arch(),runs=ids.map((id,i)=>{const a=at.actor(id),u=at.units().find(v=>v.id===id),ours=u.side==='player',cells=wayOut(u.cell,ours?0:at.size()[1]-1),points=[a.group.position.clone(),...cells.slice(1).map(at.position)],last=points.at(-1).clone();
       if(ours)points.push(last.clone().add(new T.Vector3(0,0,3.6)));else if(at.out?.())points.push(...at.out().map(([x,z])=>new T.Vector3(x,0,z)));else if(arch)points.push(new T.Vector3(arch[0]+(i%2?.45:-.45),0,arch[2]+3.4),new T.Vector3(arch[0]+(i%2?.3:-.3),0,arch[2]+.6));else points.push(last.clone().add(new T.Vector3(last.x>0?1.4:-1.4,0,-3.2)));
       const lengths=points.slice(1).map((p,k)=>p.distanceTo(points[k]));return {a,ours,points,lengths,total:lengths.reduce((n,v)=>n+v,0),wait:i*.22};});
-    const longest=Math.max(...runs.map(r=>r.wait+r.total/RUN));for(const r of runs){r.a.covered=false;r.a.play(r.ours?'idle':'hit',.5);}
+    // Both sides gone: a breath on what is left behind.
+    const seen=runs.filter(r=>r.ours===runs[0].ours),longest=Math.max(...seen.map(r=>r.wait+r.total/RUN))+(seen.length<runs.length?1.2:0);for(const r of runs){r.a.covered=false;r.a.play(r.ours?'idle':'hit',.5);}
     // Seen from behind the ones who stayed, as wide as it takes to see them go.
-    const {camera,width,height}=at.view(),stay=at.units().filter(u=>u.alive&&!u.evacuated&&!ids.includes(u.id)).map(u=>at.actor(u.id)),ends=runs.map(r=>r.points.at(-1)),centre=[...runs.map(r=>r.points[0]),...ends].reduce((m,p)=>m.add(p),new T.Vector3()).multiplyScalar(.5/runs.length),toward=runs[0].ours?1:-1;
-    const shot=shotFrom(camera,centre.clone().setY(.9),new T.Vector3(1.6,5.2,-toward*9),[...[...runs.map(r=>r.points[0]),...ends].flatMap(p=>box(p,.5,0,2.1)),...stay.slice(0,2).flatMap(a=>box(a.group.position,.4,0,1.9))],{width,height,tall:.60,wide:.94});
+    // If both sides go, it is the first of them that is watched.
+    const {camera,width,height}=at.view(),stay=at.units().filter(u=>u.alive&&!u.evacuated&&!ids.includes(u.id)).map(u=>at.actor(u.id)),ends=seen.map(r=>r.points.at(-1)),centre=[...seen.map(r=>r.points[0]),...ends].reduce((m,p)=>m.add(p),new T.Vector3()).multiplyScalar(.5/seen.length),toward=runs[0].ours?1:-1;
+    const shot=shotFrom(camera,centre.clone().setY(.9),new T.Vector3(1.6,5.2,-toward*9),[...[...seen.map(r=>r.points[0]),...ends].flatMap(p=>box(p,.5,0,2.1)),...stay.slice(0,2).flatMap(a=>box(a.group.position,.4,0,1.9))],{width,height,tall:.60,wide:.94});
     const token=at.focus.open({kind:'scene',shot,strength:0});
     await at.focus.to(1,token,.45);let foot=0;
     await at.tween(longest,t=>{const s=t*longest;for(const r of runs){let d=Math.max(0,s-r.wait)*RUN,i=0;if(d<=0)continue;if(r.a.mode!=='walk'){r.a.play('walk');r.a.setWalkSpeed?.(RUN);}if(d>=r.total){r.a.group.visible=false;continue;}while(i<r.lengths.length-1&&d>r.lengths[i])d-=r.lengths[i++];

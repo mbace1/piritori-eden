@@ -17,6 +17,7 @@
 - **A fight opens on its moment.** The card players look up, stand, and turn. The choice's own words say it: *"The players stand up."* Nothing new was written.
 - **A side that breaks is seen leaving**, through the arch or round the corner, and your own crew walks back out the way it came.
 - **The police are lamps that go on**, then blue light across the ground when they are there.
+- **When the police end it, everybody runs, and whoever they take is the one left in the blue light:** lying where they fell, or standing there because they helped somebody else away. The answers and what they cost are the same as before.
 
 **How you touch it**
 
@@ -28,6 +29,8 @@
 - **Speed on a real phone is not known yet.** It sharpens or softens itself to keep up; measured here only on a machine without a graphics card.
 - **Aatami has no 3D body**, so somebody else's stands in, as in v4.105.
 - **Found by the tests on the way:** a sound level with the camera or behind it was placed nowhere at all. It has a side now.
+- **The first card no longer stands on the people.** Under them on an upright phone, beside them on a phone held sideways, and everybody is a good deal bigger in a sideways fight.
+- **Also found:** on a phone held upright the police's question ran off the left edge of the new controls. It fits now, and a test holds it there.
 - **Gates:** the browser fights are played by touching the board (`on-the-board.cjs`), so a square or a person that cannot be reached is a failure.
 
 ### Port
