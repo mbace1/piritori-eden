@@ -1,4 +1,4 @@
-## v4.108 — not released
+## v4.108 — 2026-12-24
 
 **The fight is a new picture** (owner, 2026-12-24: *"C19 was meant to be replaced with better 3d, upgrades all around"*). One large step instead of small ones. The rules, the places' layouts and every number are the same: a fight played with the same moves ends the same way.
 
@@ -25,6 +25,8 @@
 - For a keyboard or a screen reader the list of squares and rivals is still there; it shows when it is used.
 
 **The old look stays:** VIEW, *Old look*, and *New look* to come back. It also plays any fight whose new bodies will not load.
+
+**It is the fight everybody gets** (owner, 2026-12-24, after the preview: *"Go ahead, make it live"*). The people of v4.105 leave their trial with it.
 
 - **Speed on a real phone is not known yet.** It sharpens or softens itself to keep up; measured here only on a machine without a graphics card.
 - **Aatami has no 3D body**, so somebody else's stands in, as in v4.105.

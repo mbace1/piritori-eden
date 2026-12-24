@@ -28,7 +28,7 @@ assert(rig&&stage.includes("'scene-toko-rig-v01'"),'Registered Toko rig');
 assert.equal(rig.plate_asset_id,'scene-toko-noodles-empty-v01','Rig drawn over the empty bar');
 assert(c.encounters.concat(c.optional_visits??[]).filter(e=>e.participants?.includes('toko')).every(e=>e.scene_asset_id===rig.plate_asset_id),'Every Toko scene is the empty bar');
 for(const part of ['torso','head','hood_bare','brow_l','brow_r','eye_l','eye_r','counter','fore_r','note','hand_l'])assert(rig.members.some(m=>m.part===part),`rig part ${part}`);
-assert((await read('../index.html')).includes('ACT I · v4.107'));
+assert((await read('../index.html')).includes('ACT I · v4.108'));
 const fight=await read('../fight-module/main.js');
 assert(!fight.includes('loadFighters('),'playable fight routes never load candidate meshes');
 assert(fight.includes('makeActor({placeholder:true},u,world)'),'playable fight routes always build stand-ins');

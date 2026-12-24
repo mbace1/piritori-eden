@@ -8,10 +8,11 @@
 
 - **Read as:** one large step in place of small ones: the light, the camera, the ground, the places, the people, how they move, the effects and the controls. The rules, the places' layouts and the fights' numbers stay C.19's.
 - **Built on `feat/fight-3d-02`** with the new fight as what opens. The old one stays under VIEW, *Old look*, and still plays any fight whose new bodies will not load.
-- **Not released on this ruling alone.** 2 October (*"Stand ins should be the only characters used until others are proven to work"*) has not been lifted in so many words. The owner plays the preview on a phone first; the default moves for everybody on a yes.
+- **Live since v4.108.** Asked with the preview and a film whether it should be what everybody gets, and told that this lifts 2 October (*"Stand ins should be the only characters used until others are proven to work"*) for fights, the owner answered the same day: *"Go ahead, make it live and build the way out"*. In fights on the web the new people are the characters. Everywhere else 2 October stands. Godot follows when the new fight is brought over; until then its people stay a labelled trial.
+- **Next, by the same sentence: the way out.** Offering the other side a chance to walk away in the middle of a fight.
 - **Colour looks A to E are parked** by the second sentence.
 - **From the earlier ideas, built because they were already decided:** a fight opens on the moment its choice described, a side that breaks is seen leaving, and the police are seen arriving.
-- **From the earlier ideas, waiting for a yes:** a meeting that turns into the fight without leaving the place; their leader shouting; rivals who do their own job (run with the pack, guard the book); offering them a way out in the middle of it; the quiet after somebody dies; a late rival called in by their watcher.
+- **From the earlier ideas, waiting for a yes:** a meeting that turns into the fight without leaving the place; their leader shouting; rivals who do their own job (run with the pack, guard the book); the quiet after somebody dies; a late rival called in by their watcher.
 
 ## Owner direction, 2026-12-23 — the walk is the big map; a place is a still set
 

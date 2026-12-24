@@ -16,6 +16,9 @@ The roadmaps, plans, briefs, queues and decisions in this repository and the 23 
 - [x] **3. The game says only true things** (v4.107, web and Godot). Live on the hub since 23 December. About fifty choices, the job cards, Toko's tips and the fight's help page now say what happens, and 296 checks keep it so. *Mostly NEW, S*
   - Left over, small: the minutes a meeting on the road names cost nothing; tram 3 is drawn through Piritori, where it does not run; LOOK AROUND says the same stock sentences in many places.
 
+- [x] **3b. The new fight** (web, v4.108): C.19 replaced by real 3D, in all five places, for everybody. *Yes (24 December), L*
+  - Left over: how fast it is on a phone; a body of Aatami's own; bringing it to Godot (*L*).
+
 ## Next: chapter 1 is fair, clear and winnable (web, in this order)
 
 - [ ] **4. Shipment night: pick who goes and which way, and see the odds before you pay.** Built on `g2/shipment-night`, never released. *Yes (9 November), M*
@@ -45,7 +48,7 @@ The roadmaps, plans, briefs, queues and decisions in this repository and the 23 
 
 Fights:
 
-- [ ] **23. Talk your way out** in the middle of a fight. *L*
+- [ ] **23. The way out:** offer them a chance to walk away in the middle of a fight. *Yes (24 December), being built, L*
 - [ ] **24. Rivals who arrive late,** a watcher who uses the phone in their hand, and a boss who shouts from the corner. *M*
 - [ ] **25. More to do than hit:** push somebody, throw a bottle, break cover, more weapons that play differently, fights that are bigger or smaller than three a side. *Sizes: Yes (13 September), L*
 - [ ] **26. A quick way through a fight** for people who are here for the story. *M*
@@ -104,7 +107,7 @@ These hold something up. One word each is enough.
 
 | | Question | Holds up |
 |---|---|---|
-| **A** | The new people in fights: are these the people, is the ink look right, and may the bearded man in the vest stand in for Aatami for now? | 2, and a body of Aatami's own |
+| **A** | May the bearded man in the vest stand in for Aatami for now? (The new people and their look: yes, 24 December.) | a body of Aatami's own |
 | **B** | Fight sound: does anything sound wrong? Say which. | 1 |
 | **C** | Does the Godot fight open on your Pixel, and is it fun? | 22, 47 |
 | **D** | Chapter 2: the man in the camel coat who buys Kallio's debts. Yes or no? With it, the four suggested answers in [design/C19_SHOT_CALLER.md](design/C19_SHOT_CALLER.md). | 51, 52 |
