@@ -2,6 +2,19 @@
 
 > **Plan of record, 2026-10-25: [ROADMAP.md](ROADMAP.md).** Owner: *"Check all documentation to see if we are going with the plans, adjust pipeline roadmap and plan accordingly. Act as a super producer focused on gameplay."* The rulings below stand; the roadmap orders the work and names the decisions still open (its §8).
 
+## Owner direction, 2026-12-23 — the walk is the big map; a place is a still set
+
+*"Walk should likely be big map, not small map with character"*, *"Similar to taking tram. Locations are more stationary sets where you can choose to talk to NPCs and conduct business."*
+
+Said of the draft in PR #139, where Aatami walked in front of moving street pictures with a small map in the corner.
+
+- **Read as, travel:** the map fills the screen and Aatami's marker moves along the streets. No walking figure in front, no corner map while travelling.
+- **Read as, places:** a place is one still picture with the people who are there now. The player picks who to talk to: story, buying, selling, gear, hiring, a bowl at Toko's. Nothing opens by itself on arrival. This follows 12 September (a place holds several things to do), 23 October (whoever speaks is a waist-up cut-in) and 8 and 9 November (9:16, the interface at most half, one person on screen).
+- **Built as a preview** in `web/kallio-portrait/` on PR #139, days 1 to 4, on the shipped rules. Not merged and not in the hub game yet.
+- **Closest earlier ruling:** 24 August, of Toko's bar: *"where you chat and get info, the scene and Toko are slightly animated. this is the goal reference for conversations that don't happen on a fight area"* (`STAGE_SPEC.md` §6).
+- **Two changes from the game as it is, open to correction:** packs are bought and sold from the person in the place, not from the ledger's table, and new crew are met at Piritori, not hired from the ledger anywhere.
+- **Not answered yet:** whether a tram trip also plays on the big map, or inside the car as in Toko Move since v3.19.
+
 ## Owner direction, 2026-12-23 — fights in good 3D
 
 *"Can you overhaul fights with good 3d?"*, *"Do lots of research. C19 was the latest battle."*, *"But C19 looks awful"*, *"Only ask design and high level questions to guide"*.
