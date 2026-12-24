@@ -132,6 +132,9 @@ func _shown(fight: NightFight) -> Array:
 	for posture in NightFight.POSTURES:
 		var o := fight.police_outcome(posture)
 		out.append("%s %s/%s" % [posture, "+".join(o["taken"]), "+".join(o["saved"])])
+	var way := fight.way_out()
+	out.append("way out %s %d/%d %d,%d,%d,%d" % ["1" if way["takes"] else "0", way["score"], way["need"],
+		way["why"]["down"], way["why"]["fewer"], way["why"]["police"], way["why"]["ours"]])
 	return out
 
 

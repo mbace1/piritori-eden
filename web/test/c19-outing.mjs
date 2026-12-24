@@ -17,8 +17,8 @@ const doors = read('../../content/doors-v1.json');
 const { createState, SAVE_KEY, fighters, recordFight, fightsToday } = await import('../js/v3/state.js?v=17');
 const { stageFight, doorFightStage, roadFightStage } = await import('../js/v3/places.js?v=1');
 const { doorFightEffects, templateOf } = await import('../js/v3/doors.js?v=12');
-const O = await import('../js/v3/outing.js?v=10');
-const R = await import('../crew-run/run.js?v=30');
+const O = await import('../js/v3/outing.js?v=11');
+const R = await import('../crew-run/run.js?v=31');
 const { missionCue } = await import('../fight-module/readability.js?v=5');
 const { coordinate, routes, forecast, WEAPONS } = await import('../fight-module/tactics.js?v=11');
 const { nameFrom } = await import('../../people/roster.mjs?v=1');
@@ -443,6 +443,75 @@ const down = (b, id) => { const u = [...b.players, ...b.enemies].find(x => x.id 
   assert.ok(R.settle(run, fight), 'Night Shift closes its own run');
   assert.equal(run.last.campaignApplied, false, 'and says Kallio will not see it');
   assert.equal(JSON.stringify(campaign()), before, 'no wound, arrest, age or history written twice');
+}
+
+// ── the way out (v4.109, FIGHT_BRIEF.md §5) ────────────────────────────────
+// One of yours offers it, they take it when they have had enough, and nobody
+// needs a die to know which: the button says it first.
+{
+  const fresh = (id, anchor, more) => { const { outing } = actOne(id, anchor, { nonce: `way-${id}`, ...more }), { run, fight } = nightShift(outing); return { run, fight, b: fight.battle, m: fight.battle.mission }; };
+  const drop = (b, id) => { const e = b.enemies.concat(b.players).find(p => p.id === id); e.hp = 0; e.alive = false; };
+  const { run, fight, b, m } = fresh('hit-courtyard-ledger', 'torkkelinmaki');
+  const tough = b.enemies.find(e => e.tough), others = b.enemies.filter(e => !e.tough), up = b.players.find(p => p.id === 'crew-slot-runner');
+  assert.deepEqual(R.wayOut(b), { takes: false, score: 0, need: R.RULES.wayOut, why: { down: 0, fewer: 0, police: 0, ours: 0 } });
+
+  // Refused: nothing happens and nothing is spent.
+  const before = JSON.stringify(fight.snapshot()), asked = fight.history.length;
+  assert.equal(fight.command('offer').ok, false, 'nobody walks from a fight they are not losing');
+  assert.equal(JSON.stringify(fight.snapshot()), before); assert.equal(fight.history.length, asked);
+
+  drop(b, others[0].id);
+  assert.equal(R.wayOut(b).score, 2, 'one of them down, and fewer than you');
+  m.police.afterRound = b.round; assert.equal(R.wayOut(b).takes, true, 'and hearing the police is enough');
+  m.police.arrived = true; assert.equal(R.wayOut(b).takes, false, 'nobody bargains with the police in the yard');
+  m.police.arrived = false; m.police.afterRound = null;
+  others[0].alive = true; others[0].hp = 4; drop(b, tough.id);
+  assert.equal(R.wayOut(b).takes, true, 'the tough one weighs two');
+  drop(b, up.id); assert.equal(R.wayOut(b).takes, false, 'not while one of yours is on the ground');
+  up.alive = true; up.hp = up.maxHp;
+
+  fight.command('select', up.id);
+  const dice = b.rng, done = fight.command('offer');
+  assert.ok(done.ok); assert.equal(b.rng, dice, 'no die is rolled for it');
+  assert.deepEqual([b.status, b.result, m.end, m.routed], ['complete', 'win', 'walk', false]);
+  assert.ok(b.enemies.every(e => e.evacuated && !e.alive), 'the fallen go with them');
+  assert.ok(b.players.every(p => p.home));
+  assert.ok(R.settle(run, fight));
+  assert.equal(run.last.title, 'They walked away');
+  const after = campaign().outing, template = templateOf(doors, 'hit-courtyard-ledger');
+  assert.deepEqual([after.status, after.result, after.end], ['settled', 'win', 'walk']);
+  assert.deepEqual(O.outingLines(after), ['They took the way out, and their own with them. A Torkkelinmäki courtyard is yours.']);
+  assert.deepEqual(doorFightEffects(doors, after.door, after.result), template.fight.win, 'the job is done, and pays as done');
+  assert.deepEqual(O.outingSpoils(after, id => content.equipment.find(e => e.id === id)?.kind), [], 'but what they carried goes with them');
+
+  // Getting away with something: they let everybody through.
+  const away = fresh('pickup-yard-van', templateOf(doors, 'pickup-yard-van').anchors?.[0] ?? 'torkkelinmaki');
+  for (const e of away.b.enemies.slice(0, -1)) drop(away.b, e.id);
+  away.m.police.afterRound = away.b.round;
+  assert.ok(R.wayOut(away.b).takes); assert.ok(away.fight.command('offer').ok);
+  assert.deepEqual([away.b.result, away.m.end], ['win', 'walk']); assert.ok(away.b.players.every(p => p.extracted));
+  R.settle(away.run, away.fight); assert.equal(away.run.last.title, 'They let you through');
+  assert.match(O.outingLines(campaign().outing)[0], /^They let you through\. Everyone got out of /);
+}
+// Played for real, a fight that ends this way comes back from its save.
+{
+  let walked = 0;
+  for (let n = 0; n < 40 && walked < 3; n++) {
+    const { outing } = actOne('hit-courtyard-ledger', 'torkkelinmaki', { nonce: `walk-${n}` }), { run, fight } = nightShift(outing), b = fight.battle;
+    for (let i = 0; i < 40 && b.status === 'active' && !b.mission.police.arrived; i++) {
+      for (const p of b.players.filter(p => p.alive)) {
+        fight.command('select', p.id); if (fight.command('offer').ok) break;
+        const shots = () => b.enemies.some(e => e.alive && fight.command('attack', e.id).ok);
+        if (!shots()) { const near = [...routes(b, p).keys()].sort((x, y) => Math.min(...b.enemies.filter(e => e.alive).map(e => Math.abs(rowOf(e.cell) - rowOf(x)) + Math.abs(+e.cell[0] - +x[0]))) - Math.min(...b.enemies.filter(e => e.alive).map(e => Math.abs(rowOf(e.cell) - rowOf(y)) + Math.abs(+e.cell[0] - +y[0]))))[0]; if (near && near !== p.cell) fight.command('move', near); shots(); }
+      }
+      if (b.status === 'active') fight.command('end');
+    }
+    if (b.mission.end !== 'walk') continue;
+    walked++;
+    const back = R.restoreMission(content, run.active.config, JSON.parse(JSON.stringify(R.missionCheckpoint(fight))));
+    assert.equal(JSON.stringify(back.snapshot()), JSON.stringify(fight.snapshot()), 'the same fight, move for move');
+  }
+  assert.ok(walked, 'and it does happen in play');
 }
 
 console.log('C.19 outing v4.78: a job per fight (5 doors fight, 4 get away), road fights and both mission battles as outings, they break and run, Withdraw in every fight, the police announced and answered with Act I\'s two postures, arrests through Act I, Aatami never taken, and the receipt once — passed.');

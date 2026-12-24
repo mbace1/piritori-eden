@@ -35,8 +35,8 @@ const roadEvents = read('../../content/road-events-v1.json');
 const { createState, SAVE_KEY, fighters } = await import('../js/v3/state.js?v=17');
 const { stageFight, doorFightStage, roadFightStage, placeAt } = await import('../js/v3/places.js?v=1');
 const { templateOf } = await import('../js/v3/doors.js?v=12');
-const O = await import('../js/v3/outing.js?v=10');
-const R = await import('../crew-run/run.js?v=30');
+const O = await import('../js/v3/outing.js?v=11');
+const R = await import('../crew-run/run.js?v=31');
 const { threats, routes, forecast } = await import('../fight-module/tactics.js?v=11');
 if (process.env.RULES) Object.assign(R.RULES, JSON.parse(process.env.RULES));
 const { nameFrom } = await import('../../people/roster.mjs?v=1');
@@ -152,6 +152,14 @@ function focusedPolicy(fight) {
     order.some(e => fight.command('attack', e.id).ok);
   }
 }
+// Policy: the way out (v4.109). Any of the above, but whoever still has an
+// Action offers it the moment the other side would take it.
+const offering = policy => fight => {
+  const b = fight.battle, offer = () => b.status === 'active' && R.wayOut(b).takes && b.players.some(p => p.alive && !p.evacuated && !b.acted.includes(p.id) && fight.command('select', p.id).ok && fight.command('offer').ok);
+  if (offer()) return;
+  const command = fight.command, eager = { ...fight, command: (type, value) => { const r = command(type, value); if (r.ok && type === 'attack') offer(); return r; } };
+  policy(eager);
+};
 function play(outing, policy) {
   const fight = nightShift(outing), b = fight.battle;
   const hp0 = b.players.reduce((n, p) => n + p.hp, 0);
@@ -162,7 +170,7 @@ function play(outing, policy) {
     else fight.command('end');
   }
   const hp1 = b.players.reduce((n, p) => n + Math.max(0, p.alive || p.evacuated ? p.hp : 0), 0);
-  return { result: b.result, end: b.mission.end, rounds: b.round, routed: b.mission.routed, police: b.mission.police.arrived, hpLost: hp0 - hp1, downs: b.players.filter(p => p.wasDown || p.taken || (!p.alive && !p.evacuated)).length, stuck: b.status === 'active' };
+  return { result: b.result, end: b.mission.end, rounds: b.round, routed: b.mission.routed, walked: b.mission.end === 'walk', police: b.mission.police.arrived, hpLost: hp0 - hp1, downs: b.players.filter(p => p.wasDown || p.taken || (!p.alive && !p.evacuated)).length, stuck: b.status === 'active' };
 }
 
 const fights = [];
@@ -211,13 +219,15 @@ if (process.env.TRACE) {
   console.log('RESULT', b.result, 'round', b.round);
   process.exit(0);
 }
+const POLICIES = { run: runPolicy, fight: fightPolicy, careful: carefulPolicy, focused: focusedPolicy, escort: escortPolicy };
+for (const [name, policy] of Object.entries(POLICIES)) POLICIES[`${name}+offer`] = offering(policy);
 const SEEDS = Number(process.env.SEEDS || 12);
 const rows = [];
-for (const f of fights) for (const heat of [0, 2, 3]) for (const policyName of f.goal === 'getaway' ? ['run', 'fight', 'careful', 'escort'] : ['fight', 'careful', 'focused']) {
+for (const f of fights) for (const heat of [0, 2, 3]) for (const policyName of (f.goal === 'getaway' ? ['run', 'fight', 'careful', 'escort'] : ['fight', 'careful', 'focused']).flatMap(n => (process.env.OFFER === '0' ? [n] : [n, `${n}+offer`]))) {
   const res = [];
-  for (let s = 0; s < SEEDS; s += 1) res.push(play(f.make(heat, `m${s}h${heat}`), { run: runPolicy, fight: fightPolicy, careful: carefulPolicy, focused: focusedPolicy, escort: escortPolicy }[policyName]));
+  for (let s = 0; s < SEEDS; s += 1) res.push(play(f.make(heat, `m${s}h${heat}`), POLICIES[policyName]));
   const n = res.length, pct = k => Math.round(100 * res.filter(k).length / n);
   const avg = k => (res.reduce((a, r) => a + r[k], 0) / n).toFixed(1);
-  rows.push({ fight: f.name, goal: f.goal, heat, policy: policyName, win: pct(r => r.result === 'win'), withdraw: pct(r => r.result === 'withdraw'), loss: pct(r => r.result === 'loss'), rounds: avg('rounds'), routed: pct(r => r.routed), police: pct(r => r.police), hpLost: avg('hpLost'), downs: avg('downs'), downed: pct(r => r.downs > 0), stuck: pct(r => r.stuck) });
+  rows.push({ fight: f.name, goal: f.goal, heat, policy: policyName, win: pct(r => r.result === 'win'), withdraw: pct(r => r.result === 'withdraw'), loss: pct(r => r.result === 'loss'), rounds: avg('rounds'), routed: pct(r => r.routed), walked: pct(r => r.walked), police: pct(r => r.police), hpLost: avg('hpLost'), downs: avg('downs'), downed: pct(r => r.downs > 0), stuck: pct(r => r.stuck) });
 }
 console.log(JSON.stringify(rows));

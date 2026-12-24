@@ -103,6 +103,7 @@ server.listen(0, '127.0.0.1', async () => {
       ['phone', { width: 412, height: 915 }, true, 'win'],
       ['desktop', { width: 1280, height: 800 }, false, 'win'],
       ['phone', { width: 412, height: 915 }, true, 'police'],
+      ['phone', { width: 412, height: 915 }, true, 'walk'],
     ];
     for (const [view, vp, touch, kind] of scenarios) {
       const name = `${view}/${kind}`; if (process.argv[2] && process.argv[2] !== name) continue;
@@ -189,6 +190,24 @@ server.listen(0, '127.0.0.1', async () => {
       };
       if (kind === 'win') {
         await play(WIN);
+      } else if (kind === 'walk') {
+        // v4.109, the way out. Asked too early it says why, and costs nothing.
+        const was = await page.evaluate(() => JSON.stringify(fightModule.snapshot()));
+        await tap(page.locator('#way-out'));
+        ok(`${name}: too early, it says what is missing`, /None of theirs is down/.test(await page.locator('#tactical-preview p').innerText()) && !(await page.locator('#commit-preview').count())
+          && !(await page.locator('#way-out').evaluate(el => el.classList.contains('ready'))));
+        await tap(page.locator('#tactical-preview button'));
+        ok(`${name}: and asking cost nothing`, was === await page.evaluate(() => JSON.stringify(fightModule.snapshot())));
+        // The tough one is down and they are fewer: the button says so by itself.
+        await play(WIN.slice(0, 12));
+        const button = page.locator('#way-out');
+        ok(`${name}: the button lights when they have had enough`, await button.evaluate(el => el.classList.contains('ready')) && /they would take it/.test(await button.getAttribute('aria-label')));
+        const box = await button.boundingBox();
+        ok(`${name}: and it is big enough to press, inside the screen`, box.height >= 44 && box.width >= 44 && box.x >= 0 && box.x + box.width <= vp.width && box.y + box.height <= vp.height, JSON.stringify(box));
+        await tap(button);
+        ok(`${name}: it says what they will do before you agree`, /They leave, and take their own and their weapons with them/.test(await page.locator('#tactical-preview p').innerText()));
+        await tap(page.locator('#commit-preview')); await page.waitForTimeout(1200); await shot(page, `${view}-${kind}-offer`); await idle();
+        ok(`${name}: nobody of theirs is left behind`, await page.evaluate(() => fightModule.snapshot().units.filter(u => u.side === 'enemy' || /^opp-/.test(u.id)).every(u => u.evacuated && !u.alive)));
       } else {
         await play(WAIT);
         ok(`${name}: the police were announced a round early, then came`, /POLICE HERE/.test(await page.locator('#mission-pressure').innerText()) && /^The police are here/.test(await page.locator('#mission-goal').innerText()));
@@ -205,11 +224,12 @@ server.listen(0, '127.0.0.1', async () => {
         await tap(backOff); await idle();
       }
       const run = await page.evaluate(() => crewRun.snapshot());
-      const title = kind === 'win' ? 'They ran' : 'The police came';
-      ok(`${name}: it ended: ${title.toLowerCase()}`, run.phase === 'aftermath' && run.last.title === title && run.last.end === (kind === 'win' ? 'win' : 'police'), JSON.stringify({ phase: run.phase, title: run.last?.title, end: run.last?.end }));
+      const won = kind !== 'police', end = { win: 'win', walk: 'walk', police: 'police' }[kind];
+      const title = { win: 'They ran', walk: 'They walked away', police: 'The police came' }[kind];
+      ok(`${name}: it ended: ${title.toLowerCase()}`, run.phase === 'aftermath' && run.last.title === title && run.last.end === end, JSON.stringify({ phase: run.phase, title: run.last?.title, end: run.last?.end }));
       ok(`${name}: the result is one card over the scene`, (await page.locator('#crew-content h2').first().innerText()) === `${title}.` && await page.locator('#crew-home').isVisible() && !(await page.locator('.aftermath-grid').count()));
       camp = await campaign(page);
-      ok(`${name}: and it is in the campaign, settled`, camp.outing?.status === 'settled' && camp.outing.end === (kind === 'win' ? 'win' : 'police'));
+      ok(`${name}: and it is in the campaign, settled`, camp.outing?.status === 'settled' && camp.outing.end === end);
       await shot(page, `${view}-${kind}-result`);
 
       // ── back to Kallio: the strip, and the stakes once.
@@ -228,17 +248,17 @@ server.listen(0, '127.0.0.1', async () => {
         const fights = logged.filter(e => e.type === 'fight');
         await tap(page.locator('#pauseButton')); await tap(page.locator('[data-pause="playtest"]'));
         const notes = await page.locator('.playtest-notes').innerText();
-        ok(`${name}: the fight is in the playtest notes`, new RegExp(`Fights: 1 \\(1 ${kind === 'win' ? 'won' : 'ended by the police'}\\)`).test(notes), notes);
+        ok(`${name}: the fight is in the playtest notes`, new RegExp(`Fights: 1 \\(1 ${{ win: 'won', walk: 'ended with them walking away', police: 'ended by the police' }[kind]}\\)`).test(notes), notes);
         ok(`${name}: with the rounds' first taps among the slowest moments`, /on fight(-brief)? · .*→ fight:/.test(notes), notes);
         ok(`${name}: every tap named by its control, once`, fights.length === 1 && fights[0].outing === camp.outing.id && acts.includes('fight:crew-deploy') && acts.includes('fight:end')
-          && acts.includes(kind === 'win' ? 'fight:commit-preview' : 'fight:police-back-off') && !acts.some(a => /aatami|lan|reijo/i.test(a)), JSON.stringify({ acts, fights }));
+          && acts.includes(won ? 'fight:commit-preview' : 'fight:police-back-off') && !acts.some(a => /aatami|lan|reijo/i.test(a)), JSON.stringify({ acts, fights }));
         await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
       }
       const strip = await page.locator('.fight-strip').innerText().catch(() => '');
-      ok(`${name}: what changed is a strip on the map`, kind === 'win'
-        ? /They ran\. A Torkkelinmäki courtyard is yours\./i.test(strip) && /intel \+1/i.test(strip)
+      ok(`${name}: what changed is a strip on the map`, won
+        ? (kind === 'walk' ? /They took the way out, and their own with them\. A Torkkelinmäki courtyard is yours\./i : /They ran\. A Torkkelinmäki courtyard is yours\./i).test(strip) && /intel \+1/i.test(strip)
         : /The police came to A Torkkelinmäki courtyard\./i.test(strip) && /Jade Lantern Network -1/i.test(strip), strip);
-      ok(`${name}: the job's stakes, paid`, kind === 'win'
+      ok(`${name}: the job's stakes, paid`, won
         ? s.intel === (before.intel ?? 0) + 1 && s.relationships.jade_lantern_network === before.relationships.jade_lantern_network + 1
         : s.relationships.jade_lantern_network === before.relationships.jade_lantern_network - 1, JSON.stringify({ intel: [before.intel, s.intel], jade: [before.relationships.jade_lantern_network, s.relationships.jade_lantern_network] }));
       // G2 (v4.93): a win takes the fallen's weapons into the stash and says so

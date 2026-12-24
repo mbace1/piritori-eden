@@ -6,7 +6,7 @@ const base=process.env.CREW_RUN_URL||'http://127.0.0.1:8783/web/crew-run/',out=p
 const args=['--enable-unsafe-swiftshader',...(process.env.PIRITORI_SOFTWARE_RENDERER==='1'?['--use-angle=swiftshader']:[])],dpr=Number(process.env.ARENA_LAB_DPR||1);
 const idle=p=>p.waitForFunction(()=>window.fightModule&&!fightModule.metrics().busy&&!fightModule.metrics().layoutPaused,null,{timeout:120000});
 async function open(browser,{width,height,touch},query='',{fail=''}={}){
-  const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:dpr,hasTouch:!!touch,isMobile:!!touch}),p=await ctx.newPage(),errors=[],bodies=new Set();
+  const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:dpr,hasTouch:!!touch,isMobile:!!touch}),p=await ctx.newPage(),errors=[],bodies=new Set();ctx.setDefaultTimeout(120000);
   p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{const m=r.url().match(/fight3d\/([\w-]+)\.glb/);if(m)bodies.add(m[1]);});
   if(fail)await p.route(fail,r=>r.abort());
   await p.goto(base+query);await idle(p);return {p,ctx,errors,bodies,tap:async el=>{await el.scrollIntoViewIfNeeded();await el[touch?'tap':'click']();}};

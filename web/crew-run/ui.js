@@ -1,14 +1,25 @@
 import {missionCue} from '../fight-module/readability.js?v=5';
 import {LOCATIONS,locationId} from './locations.js?v=13';
-import {saveKey,OUTING_SAVE_KEY,policeOutcome,POLICE_AT,RULES,startHeat,carrierOf,newRun,available,rescueTarget,configure,toggleCrew,launch,launchConfig,waitNight,callReserve,makeMission,restoreMission,missionCheckpoint,settle,continueRun,loadRun} from './run.js?v=30';
-import {icon} from './icons.js?v=2';
+import {wayOut,saveKey,OUTING_SAVE_KEY,policeOutcome,POLICE_AT,RULES,startHeat,carrierOf,newRun,available,rescueTarget,configure,toggleCrew,launch,launchConfig,waitNight,callReserve,makeMission,restoreMission,missionCheckpoint,settle,continueRun,loadRun} from './run.js?v=31';
+import {icon} from './icons.js?v=3';
 import {coordinate} from '../fight-module/tactics.js?v=11';
-import {pulloutCost} from '../js/v3/outing.js?v=10';
+import {pulloutCost} from '../js/v3/outing.js?v=11';
 const $=id=>document.getElementById(id),text=(tag,value,className)=>{const e=document.createElement(tag);e.textContent=value;if(className)e.className=className;return e;};
 const dist=(a,b)=>{const[x,y]=a.split(',').map(Number),[u,v]=b.split(',').map(Number);return Math.abs(x-u)+Math.abs(y-v);};
-export function mountCrew({content,button,replaceSession,getSession,refresh,run,tile}){
+export function mountCrew({content,button,replaceSession,getSession,refresh,run,tile,pick}){
  let state,storageOK=true,loadError='',gone='',portrait=()=>'';
  // Back to the Act I map, which settles the outing the first time it sees it.
+ // The way out, in words, before it is offered: whether they would take it, and
+ // if not, what is in the way (run.js `wayOut`). Nobody spends a turn finding out.
+ function offer(){
+  const b=getSession().battle,{takes,score,need,why}=wayOut(b),near=need-score===1,last=b.enemies.filter(e=>e.rival&&e.alive).length===1;
+  const text=takes?`They have had enough. ${b.mission.goal==='getaway'?'They let everyone through':'They leave'}, and take their own and their weapons with them.`
+   :near&&!last?`Not yet. One more of theirs down${why.police?'':', or the police on their way,'} and they would.`
+   :near&&!why.police?'Not yet. With the police on their way they would.'
+   :why.ours&&score+why.ours>=need?`Not while ${why.ours===1?'one of yours is':'some of yours are'} down.`
+   :why.down?'Not yet. Too few of theirs are down.':'They won’t. None of theirs is down.';
+  return {takes,text};
+ }
  const home=()=>location.assign(new URL('../?outing=back',location.href).href);
  function face(p){const wrap=document.createElement('span');wrap.className='unit-portrait';const src=portrait(p);if(src){const img=document.createElement('img');img.src=src;img.alt='';img.width=80;img.height=94;wrap.append(img);}return wrap;}
  function stamp(value,kind=''){return text('span',value,'state-stamp '+kind);}
@@ -25,11 +36,15 @@ export function mountCrew({content,button,replaceSession,getSession,refresh,run,
   else card.append(stamp(p.missing?'RECOVER':'RESTING',p.missing?'missing':'resting'));const record=document.createElement('div');record.className='crew-record';record.append(text('p',`${p.fights} outings survived · ${p.wounds} wounds`),text('p',p.aptitudes.slice(0,2).join(' / '),'aptitudes'));if(p.memories[0])record.append(text('p',p.memories[0],'crew-memory'));card.append(record);return card;
  }
  function rules(){const d=document.createElement('details');d.className='field-notes';d.append(text('summary','Field notes · costs & pressure'));for(const line of ['Each person gets one Move and one Action, in either order.','Help an adjacent fallen ally once. Field kit: 3 HP; other kits: 1 HP.','Extract uses Action at any south-edge cell. Leave opponents alive if you can.','Pressure: enemy turn +1, gunshot +1, anyone down +2. At 5, arrivals are announced at A8 / F8 before entry. They cannot attack on entry.'])d.append(text('p',line));return d;}
+ function wayOutButton(){const el=button('Way out',()=>pick('offer'),{id:'way-out'});el.prepend(icon('offer'));return el;}
  function paintBattle(b,u){
   const selected=$('selected-unit');selected.replaceChildren();if(!u)return;selected.append(face(u));const info=document.createElement('div');info.className='selected-info';info.append(text('h2',u.name));const vitality=text('p',`HP ${u.hp}/${u.maxHp} · GUARD ${u.guard}${u.maxAmmo?' · AMMO '+u.ammo+'/'+u.maxAmmo:''}`,'vitality');const segments=document.createElement('span');segments.className='condition-pips';segments.setAttribute('aria-hidden','true');for(let i=0;i<u.maxHp;i++)segments.append(text('i','',i<u.hp?'filled':''));vitality.append(segments);info.append(vitality);const budget=document.createElement('p');budget.className='action-budget';budget.append(stamp(u.evacuated?'HOME':!u.alive?'DOWN':b.moved.includes(u.id)?'MOVE USED':'MOVE READY',b.moved.includes(u.id)?'used':''),stamp(!u.alive?'':b.acted.includes(u.id)?'ACTION USED':'ACTION READY',b.acted.includes(u.id)?'used':''));info.append(budget);selected.append(info);
   for(const el of document.querySelectorAll('#roster button')){const p=b.players.find(p=>p.id===el.dataset.unitid);el.setAttribute('aria-label',`${p.label} · ${p.name} · HP ${p.hp}/${p.maxHp} · ${p.evacuated?'home':p.alive?'select crew':'down'}`);el.replaceChildren(face(p),text('span',p.name.split(' ')[0],'roster-name'),text('small',p.evacuated?'HOME':!p.alive?'DOWN':`${p.hp}/${p.maxHp}`));el.classList.toggle('home',!!p.evacuated);}
   for(const el of document.querySelectorAll('#actions [data-action]')){const type=el.dataset.action;el.hidden=type==='reload'&&!u.maxAmmo||type==='item'&&!u.itemIds?.length;if(!el.querySelector('svg')){el.prepend(icon(type==='attack'?u.equipment:type==='item'?'medical':type));el.append(text('small','','command-cost'));}const spent=type==='move'?b.moved.includes(u.id):b.acted.includes(u.id);el.querySelector('.command-cost').textContent=spent?'USED':state.outing?'':type==='move'?'1 MOVE':'1 ACTION';}
-  $('actions').querySelector('[data-action=attack] svg')?.replaceWith(icon(u.equipment));$('actions').style.setProperty('--command-count',document.querySelectorAll('#actions [data-action]:not([hidden])').length);
+  // Always there, and it lights up once they would take it (FIGHT_BRIEF.md §5).
+  if(state.outing&&!$('way-out'))$('end').parentElement===$('actions')?$('end').before(wayOutButton()):$('actions').append(wayOutButton());
+  if($('way-out')){const el=$('way-out'),law=b.mission?.police;el.disabled=document.body.classList.contains('resolving')||b.status!=='active'||!u.alive||b.acted.includes(u.id)||!!law?.arrived;el.classList.toggle('ready',!el.disabled&&wayOut(b).takes);el.setAttribute('aria-label',el.classList.contains('ready')?'Offer them a way out: they would take it':'Offer them a way out');}
+  $('actions').querySelector('[data-action=attack] svg')?.replaceWith(icon(u.equipment));$('actions').style.setProperty('--command-count',document.querySelectorAll('#actions [data-action]:not([hidden]),#way-out').length);
   $('phase').textContent=b.status!=='active'?'COMPLETE':document.body.classList.contains('resolving')?'RESOLVING':'YOUR TURN';
  }
  try{state=loadRun(localStorage.getItem(saveKey()),content);}catch(e){if(saveKey()===OUTING_SAVE_KEY)gone=e.message;else loadError='The saved outing could not be resumed. A fresh preview is open; the old save is retained until you start an outing.';state=newRun();}
@@ -104,6 +119,6 @@ export function mountCrew({content,button,replaceSession,getSession,refresh,run,
 
  }
  $('confirm-retreat').replaceWith(button('Retreat now',()=>{$('retreat-dialog').close();run('withdraw');},{id:'confirm-retreat'}));
- return {setPortraitSource(fn){portrait=fn;},initial:preview,render,state:()=>copyState(),inBattle:()=>state.phase==='battle',commit(s){if(state.phase==='battle'){state.active.checkpoint=missionCheckpoint(s);settle(state,s);save();}},persist(){if(state.phase==='battle')state.active.checkpoint=missionCheckpoint(getSession());save();}};
+ return {offer,willing:()=>state.phase==='battle'&&!!state.outing&&wayOut(getSession().battle).takes,setPortraitSource(fn){portrait=fn;},initial:preview,render,state:()=>copyState(),inBattle:()=>state.phase==='battle',commit(s){if(state.phase==='battle'){state.active.checkpoint=missionCheckpoint(s);settle(state,s);save();}},persist(){if(state.phase==='battle')state.active.checkpoint=missionCheckpoint(getSession());save();}};
  function copyState(){return structuredClone(state);}
 }

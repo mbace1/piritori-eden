@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {campaignCrew,campaignRun,applyCampaignReceipt} from '../crew-run/campaign-adapter.js?v=20';
-import {configure,launchConfig} from '../crew-run/run.js?v=30';
+import {campaignCrew,campaignRun,applyCampaignReceipt} from '../crew-run/campaign-adapter.js?v=21';
+import {configure,launchConfig} from '../crew-run/run.js?v=31';
 import {forecast} from '../fight-module/tactics.js?v=11';
 
 const content={

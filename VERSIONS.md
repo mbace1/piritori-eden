@@ -1,3 +1,28 @@
+## v4.109 — 2026-12-24
+
+**The way out** (owner, 2026-12-24: *"Go ahead, make it live and build the way out"*). In the middle of a fight you can offer them a chance to walk away. The fight plans have asked for it from the start (`FIGHT_BRIEF.md` §5, stand down).
+
+- **A button that is there every round.** Whoever is chosen can make the offer; it costs their action.
+- **Nothing is hidden and nothing is rolled.** Press it and it says whether they would, and if not, what is missing. Asking is free, and a refusal cannot happen by surprise.
+- **They take it when they have had enough.** Each of theirs on the ground counts one, a tough one two; being fewer than you counts one; hearing the police on the way counts one. Each of yours on the ground takes one away. Three is enough. Once the police are there, nobody bargains.
+- **You see it before you read it:** their hands come down, and the button starts to glow.
+- **Then it is a scene.** Yours says it, they stand down, whoever is on the ground gets up, and they walk out. Nobody runs.
+- **The job is done and pays as done.** In a getaway they let everybody through. What they carried goes with them, so there are no weapons to take: that is the price of not finishing it.
+
+**What it does to the fights** (every door, road and mission fight, 20 dice each, `web/tools/fight-balance.mjs`, the `+offer` columns): a careful player wins 76 of 100 fights instead of 67, a careless one 77 instead of 64, and fights with somebody of yours down fall from 42 to 32 and from 35 to 23. Three was chosen between two (too easy) and four (it does nothing for a getaway).
+
+**Small things on the way:** a health mark no longer lies over the goal at the top. The playtest notes know this ending, and name the version being played (they had said v4.106 since then); a test holds that.
+
+**v4.108 and this one reach players together.** One of v4.108's browser checks ran out of its 30 seconds on the build server; it has time now, and is three checks side by side.
+
+**Also:** `design/MAP_EXCHANGE.md`, what Piritori's walking map and Toko Move's map each have, and what is worth sharing.
+
+### Port
+
+- **RULES:** `wayOut` and the action `offer` (`crew-run/run.js`). In Godot: `way_out()` and `"offer"` in `night_fight.gd`, proved by 12 new fights and by a line in what is shown before every command (`port/vectors/night.json`, rev 2).
+- **DATA:** nothing.
+- **PRESENTATION, not in Godot yet:** the button, its words, the lowered hands and the scene (`night3d/scenes.js` `offer`).
+
 ## v4.108 — 2026-12-24
 
 **The fight is a new picture** (owner, 2026-12-24: *"C19 was meant to be replaced with better 3d, upgrades all around"*). One large step instead of small ones. The rules, the places' layouts and every number are the same: a fight played with the same moves ends the same way.

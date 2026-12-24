@@ -85,6 +85,8 @@ const STYLE = {
   quitter: { attack: 6, near: 5, withdraw: 1 },
 };
 STYLE.leaver = { attack: 6, near: 5 };
+// Offers them the way out now and then, whether they would take it or not.
+STYLE.talker = { attack: 6, near: 5, offer: 3 };
 const xy = c => c.split(',').map(Number), far = (a, b) => { const [x, y] = xy(a), [u, v] = xy(b); return Math.abs(x - u) + Math.abs(y - v); };
 function driver(session, style, seed) {
   let s = seed >>> 0;
@@ -113,6 +115,7 @@ function driver(session, style, seed) {
       if (want === 'reload' && u.maxAmmo && u.ammo < u.maxAmmo && !acted) return ['reload'];
       if (want === 'brace' && !acted) return ['brace'];
       if (want === 'item' && u.itemIds.length && u.hp < u.maxHp && !acted) return ['item'];
+      if (want === 'offer' && !acted && b.enemies.some(e => !e.alive)) return ['offer'];
       if (want === 'withdraw') return ['withdraw'];
       if (want === 'wrong') return pick([['attack', pick(b.enemies).id], ['move', `${rnd(6)},${rnd(8)}`], ['help', pick(b.players).id], ['aid', pick(b.players).id], ['extract'], ['sprint'], ['reload'], ['item'], ['brace'], ['talk'], ['auto'], ['police', 'BACK_OFF'], ['dance']]);
       if (want === 'end') return ['end'];
@@ -140,16 +143,21 @@ function shown(b) {
   lines.push('threat ' + threat(T.threats(b)));
   if (u?.alive) { const cells = [...T.routes(b, u).keys()]; lines.push('if ' + threat(T.threats(b, { id: u.id, cell: cells.at(-1) }))); }
   for (const posture of R.POSTURES) { const o = R.policeOutcome(b, posture); lines.push(`${posture} ${o.taken.join('+')}/${o.saved.join('+')}`); }
+  { const o = R.wayOut(b); lines.push(`way out ${o.takes ? 1 : 0} ${o.score}/${o.need} ${o.why.down},${o.why.fewer},${o.why.police},${o.why.ours}`); }
   return lines;
 }
 
 const RUNS = [];
 for (const [i, t] of doors.templates.filter(t => t.fight).entries()) for (const [j, heat] of [0, 2, 3].entries()) RUNS.push([`door-${t.id}-h${heat}`, doorConfig(t, heat, `v${i}`), ['brawler', 'runner', 'wild'][(i + j) % 3], 11 + i * 7 + j]);
-for (const [i, c] of MADE.entries()) for (const [j, style] of Object.keys(STYLE).filter(s => s !== 'leaver').entries()) RUNS.push([`${c.id}-${style}`, { ...c, id: `${c.id}-${style}`, outing: { ...c.outing, id: `${c.id}-${style}` } }, style, 101 + i * 13 + j]);
+for (const [i, c] of MADE.entries()) for (const [j, style] of Object.keys(STYLE).filter(s => !['leaver', 'talker'].includes(s)).entries()) RUNS.push([`${c.id}-${style}`, { ...c, id: `${c.id}-${style}`, outing: { ...c.outing, id: `${c.id}-${style}` } }, style, 101 + i * 13 + j]);
 
 // Seeds found by trying them: one each for who is left lying, and when.
 for (const [i, seed, name] of [[MADE.findIndex(c => c.id === 'made-strong'), 9, 'left-crew-early'], [0, 9, 'left-crew-late'], [2, 13, 'left-hero-late']]) RUNS.push([name, MADE[i], 'leaver', seed]);
 { const i = doors.templates.filter(t => t.fight).findIndex(t => t.id === 'pickup-yard-van'); RUNS.push(['left-hero-early', doorConfig(doors.templates.filter(t => t.fight)[i], 0, `v${i}`), 'leaver', 20]); }
+
+// The way out: taken in a fight and in a getaway, with one of them on the ground
+// and with one of yours, before the sirens and after.
+for (const [i, c] of MADE.entries()) for (const seed of [3, 8]) RUNS.push([`${c.id}-talker-${seed}`, { ...c, id: `${c.id}-talker-${seed}`, outing: { ...c.outing, id: `${c.id}-talker-${seed}` } }, 'talker', 301 + i * 13 + seed]);
 
 function play([name, config, style, seed], explain = -1) {
   const session = R.makeMission(content, config), b = session.battle, next = driver(session, style, seed), rows = [];
@@ -178,9 +186,9 @@ const runs = RUNS.map(r => play(r)).map(run => {
 
 // A set of fights that never reloads proves nothing about reloading.
 const did = new Set(runs.flatMap(r => r.rows.map(x => `${x.ok ? 'ok' : 'no'}:${x.do[0]}`))), ends = new Set(runs.map(r => r.end));
-const want = ['select', 'attack', 'move', 'brace', 'item', 'reload', 'help', 'aid', 'sprint', 'extract', 'end', 'withdraw', 'police'].map(k => 'ok:' + k)
-  .concat(['select', 'attack', 'move', 'brace', 'help', 'aid', 'extract', 'sprint', 'reload', 'item', 'end', 'talk', 'auto', 'police', 'dance'].map(k => 'no:' + k));
-const missing = want.filter(k => !did.has(k)).concat(['win', 'withdraw', 'loss', 'police'].filter(e => ![...ends].some(x => x.split('|')[2] === e)).map(e => 'end:' + e), [...ends].some(x => x.endsWith('routed')) ? [] : ['routed']);
+const want = ['select', 'attack', 'move', 'brace', 'item', 'reload', 'help', 'aid', 'sprint', 'extract', 'end', 'withdraw', 'police', 'offer'].map(k => 'ok:' + k)
+  .concat(['select', 'attack', 'move', 'brace', 'help', 'aid', 'extract', 'sprint', 'reload', 'item', 'end', 'talk', 'auto', 'police', 'offer', 'dance'].map(k => 'no:' + k));
+const missing = want.filter(k => !did.has(k)).concat(['win', 'withdraw', 'loss', 'police', 'walk'].filter(e => ![...ends].some(x => x.split('|')[2] === e)).map(e => 'end:' + e), [...ends].some(x => x.endsWith('routed')) ? [] : ['routed']);
 if (missing.length) { console.error('night vectors: nothing here exercises ' + missing.join(', ')); process.exit(1); }
 
 // Leaving someone behind costs differently before and after the sirens, and

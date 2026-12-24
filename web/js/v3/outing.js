@@ -184,6 +184,7 @@ export function outingLines(outing) {
   const and = names => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join(''));
   const lines = [outing.end === 'police' ? `The police came to ${at}.`
     : outing.end === 'withdraw' ? `You pulled out of ${at}.${pulloutCost(outing.kind)}`
+    : outing.end === 'walk' ? (outing.goal === 'getaway' ? `They let you through. Everyone got out of ${at}.` : `They took the way out, and their own with them. ${at} is yours.`)
     : outing.result === 'loss' ? `They put you down. ${at} is theirs.`
     : outing.goal === 'getaway' ? `Everyone got out of ${at}.`
     : outing.routed ? `They ran. ${at} is yours.`

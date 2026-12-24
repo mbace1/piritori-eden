@@ -51,6 +51,7 @@ export const FEATURES = [
   { name: 'Sprint (boots)', actions: ['fight:sprint'] },
   { name: 'Extract (south edge)', actions: ['fight:extract'] },
   { name: 'Withdraw from a fight', actions: ['fight:withdraw', 'fight:retreat'] },
+  { name: 'Offer them a way out', actions: ['fight:way-out'] },
   { name: 'the fight camera', actions: ['fight:camera'] },
 ];
 
@@ -160,7 +161,7 @@ export function summarise(entries, { features = FEATURES } = {}) {
   };
 }
 
-const ENDS = { win: 'won', loss: 'lost', withdraw: 'withdrew', police: 'ended by the police', partial: 'half done' };
+const ENDS = { win: 'won', loss: 'lost', withdraw: 'withdrew', walk: 'ended with them walking away', police: 'ended by the police', partial: 'half done' };
 
 /** The summary as text, to read or paste. */
 export function report(summary, { version = '' } = {}) {

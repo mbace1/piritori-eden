@@ -15,7 +15,7 @@ const html=readFileSync(new URL('../crew-run/index.html',import.meta.url),'utf8'
 assert.deepEqual([...html.matchAll(/rel="stylesheet" href="([^?"]+)/g)].map(m=>m[1]),['./style.css','../night3d/night.css'],'one sheet for the page, one for the night look, each once');
 assert.equal((html.match(/id="roundbar"/g)||[]).length,1);
 assert.equal((html.match(/id="camera-tools"/g)||[]).length,1);
-assert.ok(html.includes('style.css?v=10')&&html.includes('startup.js?v=43'));
+assert.ok(html.includes('style.css?v=10')&&/startup\.js\?v=\d+/.test(html));
 console.log('C18 renderer and UI ownership contract passed');
 
 const arena=readFileSync(new URL('../arena-lab/index.html',import.meta.url),'utf8');

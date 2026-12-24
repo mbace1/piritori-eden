@@ -1,8 +1,8 @@
 import {hireling,nameFrom} from '../../people/roster.mjs?v=1';
 import {createSession} from '../fight-module/session.js?v=28';
 import {createTacticalSession,weapon} from '../fight-module/tactics.js?v=11';
-import {readCampaignSave,campaignRun,campaignOuting,outingRun,applyCampaignReceipt,CAMPAIGN_SAVE_KEY} from './campaign-adapter.js?v=20';
-import {outingPhase,pulloutCost} from '../js/v3/outing.js?v=10';
+import {readCampaignSave,campaignRun,campaignOuting,outingRun,applyCampaignReceipt,CAMPAIGN_SAVE_KEY} from './campaign-adapter.js?v=21';
+import {outingPhase,pulloutCost} from '../js/v3/outing.js?v=11';
 
 // Connected C pilot. C.17 can opt into the authored campaign through the
 // narrow receipt adapter; the ordinary Night Shift save remains independent.
@@ -64,7 +64,7 @@ function tacticalPerson(p,base,extra={}){
 // v4.94: a place at its hottest starts at 5 of 6, so the police are a round away
 // (ROADMAP §5 row 9: over half the fights at heat 3 should bring them).
 export const startHeat=heat=>RULES.heatStart[Math.max(0,Math.min(3,Number(heat)||0))];
-export const RULES={policeAt:6,heatStart:[0,1,2,5],rout:2/3,rivalHarm:1,rivalHp:0,carryReach:3,accuracy:{'baseball-bat':70,'folding-knife':70}};
+export const RULES={policeAt:6,wayOut:3,heatStart:[0,1,2,5],rout:2/3,rivalHarm:1,rivalHp:0,carryReach:3,accuracy:{'baseball-bat':70,'folding-knife':70}};
 export const POLICE_AT=RULES.policeAt;
 /** Who carries the take in a getaway: the first fighter who is not the
  *  protagonist. One rule, so the brief names the one the board slows. */
@@ -94,6 +94,18 @@ export function policeOutcome(b,posture){
  }
  return {taken,saved};
 }
+/** The way out (v4.109; FIGHT_BRIEF.md §5, STAND DOWN): somebody of yours spends
+ *  their Action on offering the other side a chance to walk away. No dice: they
+ *  take it once they have had enough, and `why` says what counts, so the button
+ *  can say it before it is pressed. Each of theirs on the ground is one, a tough
+ *  one two; being fewer than you is one, and so is hearing the police come; each
+ *  of yours on the ground takes one away. RULES.wayOut of those is enough. */
+export function wayOut(b){
+ const m=b.mission,theirs=b.enemies.filter(e=>e.rival&&!e.fled),up=theirs.filter(e=>e.alive),mine=b.players.filter(p=>!p.evacuated&&!p.taken),standing=mine.filter(p=>p.alive);
+ const why={down:theirs.filter(e=>!e.alive).reduce((n,e)=>n+weightOf(e),0),fewer:up.length<standing.length?1:0,police:m.police.afterRound!==null&&!m.police.arrived?1:0,ours:mine.length-standing.length};
+ const score=why.down+why.fewer+why.police-why.ours;
+ return {takes:b.status==='active'&&up.length>0&&standing.length>0&&!m.police.arrived&&score>=RULES.wayOut,score,need:RULES.wayOut,why};
+}
 function makeOuting(content,config){
  const base=createSession(content,'mixed','lab-6'),b=base.battle,template=copy(b.players[0]),enemyTemplate=copy(b.enemies[0]),outing=config.outing;
  const goal=outing.goal==='getaway'?'getaway':'fight',crewRow=OUTING_ROWS[goal].crew,xs=OUTING_CREW_X[config.crew.length]||OUTING_CREW_X[3],taken=new Set();
@@ -108,7 +120,7 @@ function makeOuting(content,config){
  const place=outing.place||'The fight';
  b.objective=goal==='getaway'?`${place}. Get everyone out ${outing.wayOut||'by the south edge'}: the south edge is the way out.`:`${place}. Make them back off: put them down or make them run.`;
  const evacuate=(p,events)=>{p.wasDown=!p.alive;p.evacuated=true;p.alive=false;events.push({type:'extract',id:p.id});};
- const options={rules:'c19-outing-v2',actions:['help','extract','sprint','aid','police'],free:['police'],
+ const options={rules:'c19-outing-v2',actions:['help','extract','sprint','aid','offer','police'],free:['police'],
  reject:t=>['auto','talk'].includes(t)||(b.mission?.police?.arrived&&!b.mission.police.resolved&&t!=='police'),
  withdrawText:`The crew pulls out.${pulloutCost(outing.kind)}`,
  // The dice are the outing's own: seeded from its id, so a reload replays the
@@ -133,6 +145,16 @@ function makeOuting(content,config){
    return true;
   }
   if(!u)return false;
+  if(type==='offer'){
+   if(!wayOut(b).takes)return false;
+   // They walk, and take their own and what those carried with them: nobody of
+   // theirs is left lying, so there is nothing to loot. The job is done.
+   events.push({type:'offer',id:u.id});
+   for(const e of [...b.enemies.filter(e=>e.alive),...b.enemies.filter(e=>!e.alive&&!e.fled)]){e.alive=false;e.fled=true;e.evacuated=true;events.push({type:'extract',id:e.id});}
+   for(const p of b.players)if(!p.evacuated){p.home=true;p.wasDown=!p.alive;if(m.goal==='getaway')p.extracted=true;}
+   b.status='complete';b.result='win';m.end='walk';b.log.unshift('They take the way out, and their own with them.');
+   return true;
+  }
   if(type==='extract'&&xy(u.cell)[1]===0){u.extracted=true;evacuate(u,events);b.log.unshift(`${u.name} is out.`);return true;}
   if(type==='sprint'&&u.kit==='boots'&&b.moved.includes(u.id)){b.moved=b.moved.filter(id=>id!==u.id);events.push({type:'brace',id:u.id});b.log.unshift(`${u.name} spends Action for a second Move.`);return true;}
   const t=b.players.find(v=>v.id===value);
@@ -210,7 +232,7 @@ export function makeMission(content,config){
 }
 export const missionCheckpoint=s=>({snapshot:s.snapshot(),actions:s.history.map(({type,actor,value})=>({type,actor,value}))});
 export function objectiveExtracted(b){if(b.mission.goal)return b.result==='win';const id=b.mission.targetId||b.mission.carrierId;return !!id&&b.players.some(p=>p.id===id&&p.extracted);}
-export function restoreMission(content,config,saved){const s=makeMission(content,config);if(!saved)return s;if(!Array.isArray(saved.actions)||saved.actions.length>1000)throw Error('Invalid outing history');for(const {type,actor,value}of saved.actions){if(!['move','attack','brace','item','reload','end','withdraw','help','extract','sprint','aid','recover','police'].includes(type))throw Error('Unknown outing command');if(actor!==s.battle.selectedId&&!s.command('select',actor).ok)throw Error('Invalid outing actor');if(!s.command(type,value).ok)throw Error('Invalid outing command');}if(saved.snapshot.selectedId!==s.battle.selectedId)s.command('select',saved.snapshot.selectedId);if(JSON.stringify(s.snapshot())!==JSON.stringify(saved.snapshot))throw Error('Outing checkpoint mismatch');return s;}
+export function restoreMission(content,config,saved){const s=makeMission(content,config);if(!saved)return s;if(!Array.isArray(saved.actions)||saved.actions.length>1000)throw Error('Invalid outing history');for(const {type,actor,value}of saved.actions){if(!['move','attack','brace','item','reload','end','withdraw','help','extract','sprint','aid','recover','police','offer'].includes(type))throw Error('Unknown outing command');if(actor!==s.battle.selectedId&&!s.command('select',actor).ok)throw Error('Invalid outing actor');if(!s.command(type,value).ok)throw Error('Invalid outing command');}if(saved.snapshot.selectedId!==s.battle.selectedId)s.command('select',saved.snapshot.selectedId);if(JSON.stringify(s.snapshot())!==JSON.stringify(saved.snapshot))throw Error('Outing checkpoint mismatch');return s;}
 /** An outing's people, as Act I will read them: home, hurt, carried, missing
  *  or arrested. Aatami is never missing and never taken. */
 function outingChanges(state,b,protagonist){
@@ -227,13 +249,13 @@ function outingChanges(state,b,protagonist){
  }
  return changes;
 }
-const OUTING_TITLES={police:'The police came',withdraw:'You pulled out',loss:'They put you down'};
+const OUTING_TITLES={walk:'They walked away',police:'The police came',withdraw:'You pulled out',loss:'They put you down'};
 export function settle(state,session){
  if(state.phase!=='battle'||session.battle.status==='active'||state.active?.config.id!==session.battle.mission.id)return false;
  const config=state.active.config,b=session.battle,bridged=state.bridge?.mode==='campaign-v3',m=b.mission;let changes=[],receipt;
  if(config.outing){
   changes=outingChanges(state,b,session.data.content.protagonist?.id);
-  const end=m.end||b.result,title=OUTING_TITLES[end]||(m.goal==='getaway'?'Everyone got out':m.routed?'They ran':'They are down');
+  const end=m.end||b.result,title=(end==='walk'&&m.goal==='getaway'?'They let you through':OUTING_TITLES[end])||(m.goal==='getaway'?'Everyone got out':m.routed?'They ran':'They are down');
   const count=effect=>changes.filter(c=>c.campaignEffect===effect).length;
   // `down` is who was put down, not who ran: Act I loots only them (v4.93).
   receipt={id:config.id,bridgeReceiptId:config.bridgeReceiptId,outingId:config.outing.id,goal:m.goal,result:b.result,end,routed:m.routed,deployedIds:config.crew.map(p=>p.id),title,success:b.result==='win',rounds:b.round,heat:m.heat,

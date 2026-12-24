@@ -48,7 +48,7 @@ The roadmaps, plans, briefs, queues and decisions in this repository and the 23 
 
 Fights:
 
-- [ ] **23. The way out:** offer them a chance to walk away in the middle of a fight. *Yes (24 December), being built, L*
+- [x] **23. The way out:** offer them a chance to walk away in the middle of a fight. *Yes (24 December), in v4.109; Godot has the rule, not the button*
 - [ ] **24. Rivals who arrive late,** a watcher who uses the phone in their hand, and a boss who shouts from the corner. *M*
 - [ ] **25. More to do than hit:** push somebody, throw a bottle, break cover, more weapons that play differently, fights that are bigger or smaller than three a side. *Sizes: Yes (13 September), L*
 - [ ] **26. A quick way through a fight** for people who are here for the story. *M*

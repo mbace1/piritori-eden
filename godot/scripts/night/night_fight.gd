@@ -26,6 +26,8 @@ extends RefCounted
 const POLICE_AT := 6
 const HEAT_START := [0, 1, 2, 5]
 const ROUT := 2.0 / 3.0
+## How much it takes before they accept a way out (`way_out`).
+const WAY_OUT := 3
 const RIVAL_HARM := 1
 const CARRY_REACH := 3
 const ACCURACY := {"baseball-bat": 70, "folding-knife": 70}
@@ -39,7 +41,7 @@ const SPARE := {"fight": ["1,5", "4,5", "3,4"], "getaway": ["1,2", "4,2", "2,3"]
 const CREW_LANES := {2: [2, 3], 3: [1, 2, 3]}
 
 ## One action a round each, beside one move.
-const ACTIONS := ["attack", "brace", "item", "reload", "help", "extract", "sprint", "aid"]
+const ACTIONS := ["attack", "brace", "item", "reload", "help", "extract", "sprint", "aid", "offer"]
 
 var b: Dictionary = {}
 ## Every command that was accepted, for a save: replayed on the same outing
@@ -228,7 +230,7 @@ func command(type: String, value: String = "") -> Dictionary:
 		return no
 	var ok := false
 	match type:
-		"help", "extract", "sprint", "aid":
+		"help", "extract", "sprint", "aid", "offer":
 			ok = _outing_action(u, type, value, events)
 		"move":
 			ok = _order_move(u, value, events)
@@ -355,6 +357,26 @@ func _enemy_turn(events: Array) -> void:
 		_log("Round %d: new enemy plans revealed." % b["round"])
 
 
+## Would they walk if somebody offered it now? Nothing is rolled, so the button
+## can say it before it is pressed. Each of theirs on the ground is one, a tough
+## one two; being fewer than you is one, and so is hearing the police come; each
+## of yours on the ground takes one away. (web/crew-run/run.js `wayOut`)
+func way_out() -> Dictionary:
+	var pol: Dictionary = b["mission"]["police"]
+	var theirs: Array = b["enemies"].filter(func(e): return not e["fled"])
+	var up: int = theirs.filter(func(e): return e["alive"]).size()
+	var mine: Array = b["players"].filter(func(p): return not p["evacuated"] and not p["taken"])
+	var standing: int = mine.filter(func(p): return p["alive"]).size()
+	var why := {"down": 0, "fewer": 1 if up < standing else 0,
+		"police": 1 if pol["after_round"] >= 0 and not pol["arrived"] else 0, "ours": mine.size() - standing}
+	for e in theirs:
+		if not e["alive"]:
+			why["down"] += _weight(e)
+	var score: int = why["down"] + why["fewer"] + why["police"] - why["ours"]
+	return {"takes": active() and up > 0 and standing > 0 and not pol["arrived"] and score >= WAY_OUT,
+		"score": score, "need": WAY_OUT, "why": why}
+
+
 # ── the outing's own rules ─────────────────────────────────────────────────
 
 func _evacuate(p: Dictionary, events: Array) -> void:
@@ -365,6 +387,30 @@ func _evacuate(p: Dictionary, events: Array) -> void:
 
 
 func _outing_action(u: Dictionary, type: String, value: String, events: Array) -> bool:
+	if type == "offer":
+		if not way_out()["takes"]:
+			return false
+		# They walk, and take their own and what those carried with them: nobody
+		# of theirs is left lying, so there is nothing to loot. The job is done.
+		events.append({"type": "offer", "id": u["id"]})
+		var standing: Array = b["enemies"].filter(func(e): return e["alive"])
+		var fallen: Array = b["enemies"].filter(func(e): return not e["alive"] and not e["fled"])
+		for e in standing + fallen:
+			e["alive"] = false
+			e["fled"] = true
+			e["evacuated"] = true
+			events.append({"type": "extract", "id": e["id"]})
+		for p in b["players"]:
+			if not p["evacuated"]:
+				p["home"] = true
+				p["was_down"] = not p["alive"]
+				if b["mission"]["goal"] == "getaway":
+					p["extracted"] = true
+		b["status"] = "complete"
+		b["result"] = "win"
+		b["mission"]["end"] = "walk"
+		_log("They take the way out, and their own with them.")
+		return true
 	if type == "extract":
 		if NightRules.xy(u["cell"]).y != 0:
 			return false

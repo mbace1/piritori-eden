@@ -10,7 +10,7 @@ import {shotFrom} from '../fight-module/blow-camera.js?v=2';
 // The way a fight opens is the way its door already says it does (content/
 // doors-v1.json): the card players in the courtyard stand up.
 const SEATED=new Set(['hit-courtyard-ledger']);
-const RUN=2.9,swing=t=>t*t*(3-2*t),turnTo=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+const RUN=2.9,WALK=1.6,swing=t=>t*t*(3-2*t),turnTo=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 
 export function createScenes(at){
   const middle=list=>list.reduce((m,a)=>m.add(a.group.position),new T.Vector3()).multiplyScalar(1/list.length);
@@ -68,24 +68,46 @@ export function createScenes(at){
       for(const [dx,dy] of [[0,goal?1:-1],[x<lanes/2?1:-1,0],[x<lanes/2?-1:1,0],[0,goal?-1:1]]){const n=`${x+dx},${y+dy}`;if(x+dx<0||x+dx>=lanes||y+dy<0||y+dy>=rows||from.has(n)||at.blocked(n))continue;from.set(n,c);queue.push(n);}}
     const path=[];for(let c=end;c;c=from.get(c))path.unshift(c);return path;
   }
-  async function leave(ids){
+  async function leave(ids,pace=RUN,before=null){
     const arch=at.arch(),runs=ids.map((id,i)=>{const a=at.actor(id),u=at.units().find(v=>v.id===id),ours=u.side==='player',cells=wayOut(u.cell,ours?0:at.size()[1]-1),points=[a.group.position.clone(),...cells.slice(1).map(at.position)],last=points.at(-1).clone();
       if(ours)points.push(last.clone().add(new T.Vector3(0,0,3.6)));else if(at.out?.())points.push(...at.out().map(([x,z])=>new T.Vector3(x,0,z)));else if(arch)points.push(new T.Vector3(arch[0]+(i%2?.45:-.45),0,arch[2]+3.4),new T.Vector3(arch[0]+(i%2?.3:-.3),0,arch[2]+.6));else points.push(last.clone().add(new T.Vector3(last.x>0?1.4:-1.4,0,-3.2)));
       const lengths=points.slice(1).map((p,k)=>p.distanceTo(points[k]));return {a,ours,points,lengths,total:lengths.reduce((n,v)=>n+v,0),wait:i*.22};});
     // Both sides gone: a breath on what is left behind.
-    const seen=runs.filter(r=>r.ours===runs[0].ours),longest=Math.max(...seen.map(r=>r.wait+r.total/RUN))+(seen.length<runs.length?1.2:0);for(const r of runs){r.a.covered=false;r.a.play(r.ours?'idle':'hit',.5);}
+    const seen=runs.filter(r=>r.ours===runs[0].ours),longest=Math.max(...seen.map(r=>r.wait+r.total/pace))+(seen.length<runs.length?1.2:0);for(const r of runs){r.a.covered=false;r.a.play(r.ours||pace===WALK?'idle':'hit',.5);}
     // Seen from behind the ones who stayed, as wide as it takes to see them go.
     // If both sides go, it is the first of them that is watched, and whoever they leave.
     const {camera,width,height}=at.view(),stay=at.units().filter(u=>u.alive&&!u.evacuated&&!ids.includes(u.id)).map(u=>at.actor(u.id)),ends=seen.map(r=>r.points.at(-1)),centre=[...seen.map(r=>r.points[0]),...ends].reduce((m,p)=>m.add(p),new T.Vector3()).multiplyScalar(.5/seen.length),toward=runs[0].ours?1:-1;
     const left=seen.length<runs.length?at.units().filter(u=>!u.evacuated&&!u.waiting&&!ids.includes(u.id)&&(u.side==='player')===seen[0].ours).map(u=>[at.actor(u.id),u.alive]):[];
     const shot=shotFrom(camera,centre.clone().setY(.9),new T.Vector3(1.6,5.2,-toward*9),[...[...seen.map(r=>r.points[0]),...ends].flatMap(p=>box(p,.5,0,2.1)),...stay.slice(0,2).flatMap(a=>box(a.group.position,.4,0,1.9)),...left.flatMap(([a,up])=>box(a.group.position,up?.5:1.2,0,up?2:.5))],{width,height,tall:.60,wide:.94});
-    const token=at.focus.open({kind:'scene',shot,strength:0});
-    await at.focus.to(1,token,.45);let foot=0;
-    await at.tween(longest,t=>{const s=t*longest;for(const r of runs){let d=Math.max(0,s-r.wait)*RUN,i=0;if(d<=0)continue;if(r.a.mode!=='walk'){r.a.play('walk');r.a.setWalkSpeed?.(RUN);}if(d>=r.total){r.a.group.visible=false;continue;}while(i<r.lengths.length-1&&d>r.lengths[i])d-=r.lengths[i++];
+    const token=at.focus.open({kind:'scene',shot:before??shot,strength:before?1:0});
+    if(before)await at.tween(.7,t=>at.focus.shot(between(before,shot,swing(t)),token));else await at.focus.to(1,token,.45);let foot=0;
+    await at.tween(longest,t=>{const s=t*longest;for(const r of runs){let d=Math.max(0,s-r.wait)*pace,i=0;if(d<=0)continue;if(r.a.mode!=='walk'){r.a.play('walk');r.a.setWalkSpeed?.(pace);}if(d>=r.total){r.a.group.visible=false;continue;}while(i<r.lengths.length-1&&d>r.lengths[i])d-=r.lengths[i++];
         const way=r.points[i+1].clone().sub(r.points[i]),turn=Math.atan2(way.x,way.z);r.a.group.position.lerpVectors(r.points[i],r.points[i+1],Math.min(1,d/r.lengths[i]));r.a.group.rotation.y+=turnTo(r.a.group.rotation.y,turn)*.35;}
-      if(s>foot){foot=s+.27;at.hear('step',runs[0].a.group.position,.7);}});
+      if(s>foot){foot=s+(pace===WALK?.5:.27);at.hear('step',runs[0].a.group.position,.7);}});
     for(const r of runs)r.a.group.visible=false;
     await at.focus.to(0,token,.5);at.focus.close(token);
   }
-  return {opening,leave,clear(){cards.traverse(o=>{o.geometry?.dispose?.();o.material?.dispose?.();});cards.removeFromParent();cards.clear();}};
+
+  // ── They are offered the way out, and take it ──
+  // One of yours says it. Theirs stand down, whoever is on the ground gets up,
+  // and they walk: nobody runs from an offer.
+  async function offer(id,ids){
+    const speaker=at.actor(id),theirs=ids.map(at.actor),up=theirs.filter(a=>!a.down),fallen=theirs.filter(a=>a.down),them=middle(up.length?up:theirs),home=speaker.group.position.clone();
+    const facing=(a,p)=>Math.atan2(p.x-a.group.position.x,p.z-a.group.position.z),behind=home.clone().addScaledVector(home.clone().sub(them).setY(0).normalize(),2);
+    const shot=picture([speaker,...theirs],behind,{lift:2.3,aside:2.8,back:8.5,tall:.56,wide:.90}),token=at.focus.open({kind:'scene',shot,strength:0});
+    speaker.covered=false;speaker.play('talk',1.5);at.hear('cloth',speaker.group.position);
+    const from=speaker.group.rotation.y,to=facing(speaker,them),turns=up.map(a=>[a,a.group.rotation.y,facing(a,home)]);
+    await Promise.all([at.focus.to(1,token,.6),at.tween(1.6,t=>{const s=t*1.6;speaker.group.rotation.y=from+turnTo(from,to)*swing(Math.min(1,s/.4));
+      // It lands: the hands come down.
+      if(s>.8)for(const [a,was,will] of turns){if(!a.stoodDown){a.stoodDown=a.calm=true;a.covered=false;a.play('talk',.01);a.play('idle');}a.group.rotation.y=was+turnTo(was,will)*swing(Math.min(1,(s-.8)/.6));}})]);
+    speaker.play('idle');
+    if(fallen.length){
+      for(const a of fallen){a.play('rise',1.5);at.hear('cloth',a.group.position);}
+      const by=up.map(a=>[a,fallen.reduce((m,f)=>f.group.position.distanceToSquared(a.group.position)<m.group.position.distanceToSquared(a.group.position)?f:m)]);
+      await at.tween(1.6,()=>{for(const [a,near] of by)a.group.rotation.y+=turnTo(a.group.rotation.y,facing(a,near.group.position))*.08;});
+      for(const a of fallen){a.fallen=false;a.calm=true;a.play('idle');}
+    }else await at.tween(.4,()=>{});
+    await leave(ids,WALK,shot);
+  }
+  return {opening,leave,offer,clear(){cards.traverse(o=>{o.geometry?.dispose?.();o.material?.dispose?.();});cards.removeFromParent();cards.clear();}};
 }

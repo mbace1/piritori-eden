@@ -1,7 +1,7 @@
 import {coverEdges,coverDescription} from './cover-edges.js?v=2';
 import {routes,forecast,threats,coordinate,coverName,weapon} from './tactics.js?v=11';
 
-export function tacticalUI({getSession,button,tile,edgeMark,intentLine,run,hint,refresh,aim,isAiming,cancelAim,brief=()=>false}){
+export function tacticalUI({getSession,button,tile,edgeMark,intentLine,run,hint,refresh,aim,isAiming,cancelAim,brief=()=>false,offer=()=>null}){
   let preview=null;
   const $=id=>document.getElementById(id);
   function pick(type,value){cancelAim?.();preview={type,value};refresh();$('commit-preview')?.focus({preventScroll:true});}
@@ -18,7 +18,7 @@ export function tacticalUI({getSession,button,tile,edgeMark,intentLine,run,hint,
     if(enabled&&action==='attack'&&actReady)for(const t of b.enemies.filter(v=>v.alive)){const f=forecast(b,u,t),el=button(`${t.label} · ${f.valid?`${f.chance}% · ${f.hpDamage} HP + ${f.guardDamage} guard`:f.reason}`,()=>pick('attack',t.id),{'data-target':t.id});el.disabled=!f.valid;choices.append(el);}
     const card=$('tactical-preview');card.replaceChildren();card.hidden=!preview||!enabled;
     let destination=null;
-    if(preview&&enabled){let text,valid=false;
+    if(preview&&enabled){let text,valid=false,yes=true;
       if(preview.type==='move'){
         const path=routes(b,u).get(preview.value);valid=moveReady&&!!path?.length;
         if(valid){destination={id:u.id,cell:preview.value};for(const [i,c] of path.entries()){tile(c,0x81c8d0,.25);intentLine?.(i?path[i-1]:u.cell,c,0x79cdd5);}
@@ -26,9 +26,10 @@ export function tacticalUI({getSession,button,tile,edgeMark,intentLine,run,hint,
           text=`${coordinate(u.cell)} → ${path.map(coordinate).join(' → ')} · ${path.length}/${u.reach??4} steps. ${coverDescription(b,preview.value)} ${actReady?`Action remains. Attacks here: ${shots.map(({t,f})=>`${t.label} ${f.chance}%`).join(', ')||'none'}.`:'Action already used.'}`;
           // The night fight says only what the picture cannot (owner, 2026-10-26).
           if(brief()){const risk=threats(b,destination).totals[u.id];text=`${coverEdges(b,preview.value).length?'Behind cover.':'In the open.'}${actReady?shots.length?` From here: ${shots.map(({t,f})=>`${t.label} ${f.chance}%`).join(', ')}.`:' Nobody in reach.':''}${risk?` They can take up to ${risk.hp} HP.`:''}`;}}
+      }else if(preview.type==='offer'){const o=offer();valid=actReady&&!!o;text=o?.text;yes=!!o?.takes;
       }else{const t=b.enemies.find(v=>v.id===preview.value),f=forecast(b,u,t);valid=actReady&&f.valid;if(valid){tile(t.cell,0xf9b870,.6);text=`${u.label} → ${t.label}: ${f.chance}% to hit; ${f.hpDamage} HP + ${f.guardDamage} guard if hit. ${f.cover==='partial'?`${f.coverEdge.toUpperCase()} wall: −25 points. `:f.flanked?'FLANKED: wall gives no protection. ':''}${moveReady?'Movement remains available.':'Movement used.'}`;
         if(valid&&brief())text=`${f.chance}% to hit ${t.label}: ${[f.hpDamage&&`−${f.hpDamage} HP`,f.guardDamage&&`−${f.guardDamage} guard`].filter(Boolean).join(', ')}.${f.cover==='partial'?' The wall costs you 25%.':f.flanked?' You are past their wall.':''}`;}}
-      if(valid){const p=document.createElement('p');p.textContent=text;card.append(p);if(preview.type==='attack'&&u.equipment.includes('handgun')&&aim)card.append(button(isAiming()?'Overview':'Aim view',()=>aim(preview.value),{id:'aim-preview','aria-pressed':String(isAiming()),'aria-label':'Toggle gun aiming view'}));card.append(button(preview.type==='move'?'Confirm move':'Confirm attack',()=>{const p=preview;cancel(p.type==='attack');run(p.type,p.value);},{id:'commit-preview'}),button('Cancel',()=>{cancel();refresh();}));}
+      if(valid){const p=document.createElement('p');p.textContent=text;card.append(p);if(preview.type==='attack'&&u.equipment.includes('handgun')&&aim)card.append(button(isAiming()?'Overview':'Aim view',()=>aim(preview.value),{id:'aim-preview','aria-pressed':String(isAiming()),'aria-label':'Toggle gun aiming view'}));if(yes)card.append(button({move:'Confirm move',offer:'Offer it'}[preview.type]??'Confirm attack',()=>{const p=preview;cancel(p.type==='attack');run(p.type,p.value);},{id:'commit-preview'}));card.append(button(yes?'Cancel':'Back',()=>{cancel();refresh();}));}
       else {cancel();card.hidden=true;}
     }
     const danger=threats(b,destination),panel=$('enemy-plans');panel.replaceChildren();

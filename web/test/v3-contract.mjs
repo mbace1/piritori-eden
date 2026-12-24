@@ -9,7 +9,7 @@ const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 const [html, css, app, render3d, content, map, art] = await Promise.all([
   read('../index.html'),
   read('../v3.css?v=14'),
-  read('../js/v3/app.js?v=75'),
+  read('../js/v3/app.js?v=76'),
   read('../js/v3/render3d.js'),
   read('../../content/era1-slice-v1.json').then(JSON.parse),
   read('../../map/kallio-era1-2003-v1.json').then(JSON.parse),

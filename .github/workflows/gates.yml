@@ -381,7 +381,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fight: [phone/win, desktop/win, phone/police]
+        fight: [phone/win, desktop/win, phone/police, phone/walk]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -402,7 +402,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        script: [gun-aim-camera, night-places-browser, wet-environment, night-fight-browser]
+        script: [gun-aim-camera.cjs, night-places-browser.cjs, wet-environment.cjs, night-fight-browser.cjs phone, night-fight-browser.cjs sideways, night-fight-browser.cjs desktop]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -420,4 +420,4 @@ jobs:
           ARENA_LAB_DPR: '0.5'
         run: |
           python3 -m http.server 8783 --bind 127.0.0.1 > /tmp/c16-server.log 2>&1 &
-          node web/test/${{ matrix.script }}.cjs
+          node web/test/${{ matrix.script }}

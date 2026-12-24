@@ -11,6 +11,8 @@ const SHAPES={phone:{width:412,height:915,touch:true},sideways:{width:915,height
 const RUNS=[...['courtyard','street','quay','yard','park'].map(a=>['phone',a]),['sideways','street'],['sideways','park'],['desktop','courtyard'],['desktop','yard']];
 async function one(browser,shape,arena){
   const {width,height,touch}=SHAPES[shape],ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:dpr,hasTouch:!!touch,isMobile:!!touch}),p=await ctx.newPage(),errors=[],name=`${shape}/${arena}`;
+  // A button counts as still after two drawn pictures, and these take seconds each there.
+  ctx.setDefaultTimeout(120000);
   p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/404/.test(m.text()))errors.push(m.text());});
   const idle=()=>p.waitForFunction(()=>window.fightModule&&!fightModule.metrics().busy&&!fightModule.metrics().layoutPaused,null,{timeout:90000}),tap=async sel=>{const el=p.locator(sel);await el.scrollIntoViewIfNeeded();await el[touch?'tap':'click']();},snap=()=>p.evaluate(()=>fightModule.snapshot()),m=()=>p.evaluate(()=>fightModule.metrics());
   await p.goto(`${base}?arena=${arena}`);await idle();await tap('#crew-deploy');await idle();
