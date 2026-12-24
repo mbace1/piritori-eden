@@ -1,0 +1,77 @@
+/* The night fight (night3d/): the picture fills the screen and the controls lie
+   over it. Everything here hangs on body.night, so the stand-in fight keeps the
+   page it has. */
+body.night{--glass:#0b1015b8;--edge:#ffffff24;grid-template-rows:44px auto minmax(0,1fr) auto;background:#05080d}
+.night #arena{grid-row:1/-1;background:#05080d}
+.night::before,.night::after{content:'';position:fixed;left:0;right:0;z-index:3;pointer-events:none}
+.night::before{top:0;height:132px;background:linear-gradient(#04070be0,#04070b80 55%,#04070b00)}
+.night::after{bottom:0;height:210px;background:linear-gradient(#04070b00,#04070ba0 45%,#04070bea)}
+.night header,.night #mission-bar,.night #panel{background:transparent;border:0;z-index:5;text-shadow:0 1px 3px #000,0 0 12px #000a}
+.night header a,.night header button{text-shadow:inherit}
+.night #mission-bar{pointer-events:none;padding-top:0;padding-bottom:0}
+.night #mission-goal{font:600 20px/1.15 var(--display);letter-spacing:.01em}
+.night #round{font-weight:600}
+/* Two rows: who and what is left, then what they can do. */
+.night #panel{padding-top:0;pointer-events:none}.night #panel>*,.night .command-console>*{pointer-events:auto}
+.night .command-console{gap:8px 10px;min-height:0}
+.night #actions{display:grid;gap:8px;border:0}
+.night #actions button,.night #mission-actions button,.night #choices button,.night #tactical-preview button,.night #roster button{border:1px solid var(--edge);border-radius:10px;background:var(--glass);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);text-shadow:none}
+.night #actions button{min-height:54px;padding:6px 4px}
+.night #actions button:last-child{border-right:1px solid var(--edge)}
+.night #actions button[aria-pressed=true]{background:#1f5560d9;border-color:var(--cyan);box-shadow:0 0 18px #4fb9c455}
+.night #actions .command-cost{display:none}
+.night #end{border-radius:10px;min-height:44px;background:#d3b277;box-shadow:0 2px 14px #0008;text-shadow:none}
+.night #choices:not([hidden]),.night #tactical-preview:not([hidden]){border:0;box-shadow:none;background:transparent;padding:0;text-shadow:0 1px 3px #000,0 0 10px #000}
+.night #tactical-preview:not([hidden]){position:static;max-width:none}
+.night #tactical-preview p{margin:0 0 8px;font:600 17px/1.25 var(--display)}
+.night #tactical-preview{display:flex;flex-wrap:wrap;gap:0 8px}.night #tactical-preview[hidden]{display:none}.night #tactical-preview p{flex:1 1 100%}.night #tactical-preview button{flex:1;margin:0;min-height:54px}
+.night #commit-preview{background:#d3b277!important;flex:2!important}
+.night .command-centre:has(#tactical-preview:not([hidden]))>#actions,.night .command-centre:has(#tactical-preview:not([hidden]))>#hint{display:none}
+.night #enemy-plans{border:0;margin:0;padding:0}.night #enemy-plans>p{color:#f2b9a4;font-weight:600}
+.night #roster:not([hidden]){background:transparent;border:0}
+.night #loading{background:#05080def}
+/* The squares themselves are the choice: the list of them is for keys and readers. */
+.night #choices:not([hidden]):not(:focus-within){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.night #choices:focus-within{background:#0b1015ea!important;border-radius:10px;padding:8px!important}
+.night #enemy-plans{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.night #hint:empty{display:none}.night #hint{color:var(--paper);font-size:14px}
+/* How near the police are, as lamps that go on. */
+.night #mission-pressure{font-size:0;display:flex;align-items:center;gap:7px}.night #mission-pressure::before{content:'POLICE';font:600 14px/1 var(--display);letter-spacing:.06em;color:#a9bde6}
+.night #mission-pressure[data-hot=true]{font-size:14px;color:#9fbcff}.night #mission-pressure[data-hot=true]::before{content:none}
+.pressure-lamps{display:none}.night .pressure-lamps{display:flex;gap:4px}
+.pressure-lamps i{width:10px;height:10px;border-radius:50%;background:#1a2336;box-shadow:inset 0 0 0 1px #5a6d9a}.pressure-lamps i.lit{background:#5d8cff;box-shadow:0 0 9px #4c7dff}
+/* What they plan next is for your turn, not for the middle of theirs. */
+.night.resolving .threat-badge,.night.resolving .vitality{visibility:hidden}.night.resolving .threat-badge{display:none}
+/* A scene: the picture and one line. */
+.scene-line{position:absolute;left:0;right:0;bottom:max(92px,15%);z-index:6;margin:0 auto;padding:0 22px;max-width:620px;text-align:center;font:600 21px/1.25 var(--display);color:#f4ead6;text-shadow:0 1px 3px #000,0 0 16px #000;pointer-events:none;animation:scene-line .5s both}
+@keyframes scene-line{from{opacity:0;transform:translateY(6px)}}
+.night #panel,.night #mission-bar{transition:opacity .35s}.night.scene #panel,.night.scene #mission-bar{opacity:0;pointer-events:none}
+.night #crew-deploy{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:150px;min-height:54px;border-radius:10px}.night #crew-deploy svg{margin:0}
+.night.outing #selected-unit h2{display:block;font:600 19px/1.05 var(--display);margin:0 0 3px}
+/* Marks over heads: health in the side's colour, guard as small shields. */
+.night .actor-label{background:none;border:0;padding:0;gap:4px;outline:0!important;flex-wrap:nowrap;text-shadow:0 0 3px #000,0 1px 2px #000,0 0 8px #000}
+.night .actor-label small{display:none}
+.night .actor-label b{font-size:14px;opacity:.92}
+.night .marks{display:flex;flex-direction:column;gap:2px;filter:drop-shadow(0 0 2px #000) drop-shadow(0 1px 2px #000)}
+.night .marks i{display:block;height:6px;border-radius:1px;width:calc(var(--n)*7px - 1px);background:repeating-linear-gradient(90deg,#0000 0 6px,#05080d 6px 7px),linear-gradient(90deg,var(--full) calc(var(--v)*7px),#2c3338e6 0)}
+.night .marks .hp{--full:#9fe0d4}.night .enemy .marks .hp{--full:#ff9d82}
+.night .marks .guard{height:4px;--full:#e9efe9}
+.night .actor-label.active .marks .hp{--full:#eafff6}.night .actor-label.targeted b,.night .actor-label.targeted .marks .hp{--full:#ffd28a;color:#ffd28a}
+.night .actor-label.down b{opacity:.6}
+.night .odds,.night .threat-badge{margin:0;padding:2px 6px;border-radius:9px;font:700 12px/1.15 Arial,sans-serif;font-style:normal;text-shadow:none;white-space:nowrap}
+.night .odds{background:#ffd28a;color:#1b1206}.night .odds.no{background:#1a2025cc;color:#a9b2b2;font-weight:600}
+.night .threat-badge{background:#c4412f}
+.night .label-leaders{opacity:.55}
+.night .exit-marker{background:none;border:0;padding:0;text-shadow:0 0 4px #000,0 1px 2px #000;color:#a9ebe6;font-size:15px;letter-spacing:.08em}.night .exit-marker small{display:none}
+@media(orientation:portrait){
+ .night .command-console{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"who end" "what what"}
+ .night #selected-unit{grid-area:who;min-height:44px;padding-right:0}.night .command-utility{grid-area:end;flex-direction:row;justify-content:flex-end}.night .command-centre{grid-area:what}
+ .night #end{width:auto;min-width:118px;padding:0 18px}.night #utility-actions,.night #mission-actions{flex:none}
+ .night #crew-picker{position:static;display:none}
+ .night .vitality{font-size:14px;color:var(--paper)}
+}
+@media(orientation:landscape){
+ .night .command-console{align-items:end}.night #enemy-plans{position:absolute;bottom:100%;left:16px}
+ .night #panel{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+}
+@media(max-width:389px){.night #actions{gap:6px}.night #actions button{font-size:13px;padding:6px 2px;gap:4px;letter-spacing:0;white-space:nowrap}.night #actions button svg{width:13px;height:13px}}

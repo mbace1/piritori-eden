@@ -7,12 +7,12 @@ const draw=main.slice(main.indexOf('function drawScene(){'),main.indexOf('functi
 for(const [isCrew,safeGraphics,smoothing,expected] of [[true,false,true,false],[true,true,true,false],[false,false,true,true]]){
  const calls=[],frameSize={x:0,y:0};
  const renderer={setRenderTarget:v=>calls.push(['target',v]),setScissorTest:v=>calls.push(['scissor',v]),getSize:v=>Object.assign(v,{x:412,y:600}),setViewport:(...v)=>calls.push(['viewport',...v]),render:()=>calls.push(['scene'])};
- vm.runInNewContext(draw+'drawScene();',{people:null,renderer,frameSize,isCrew,safeGraphics,profile:{edgeSmoothing:smoothing},stage:{beforeRender:()=>calls.push(['reflection'])},camera:{},world:{},edgeSmoothing:{render:v=>calls.push(['smoothing',v])}});
+ vm.runInNewContext(draw+'drawScene();',{people:null,night:null,eye:()=>({}),renderer,frameSize,isCrew,safeGraphics,profile:{edgeSmoothing:smoothing},stage:{beforeRender:()=>calls.push(['reflection'])},camera:{},world:{},edgeSmoothing:{render:v=>calls.push(['smoothing',v])}});
  assert.deepEqual(calls.slice(safeGraphics?0:1),[['target',null],['scissor',false],['viewport',0,0,412,600],['scene'],['smoothing',expected]]);
 }
 assert.ok(main.includes("function resumeGraphics(){busy=false;action='';labUI?.cancel();"),'recovery clears the interrupted preview with its action');
 const html=readFileSync(new URL('../crew-run/index.html',import.meta.url),'utf8');
-assert.equal((html.match(/rel="stylesheet"/g)||[]).length,1);
+assert.deepEqual([...html.matchAll(/rel="stylesheet" href="([^?"]+)/g)].map(m=>m[1]),['./style.css','../night3d/night.css'],'one sheet for the page, one for the night look, each once');
 assert.equal((html.match(/id="roundbar"/g)||[]).length,1);
 assert.equal((html.match(/id="camera-tools"/g)||[]).length,1);
 assert.ok(html.includes('style.css?v=10')&&html.includes('startup.js?v=41'));

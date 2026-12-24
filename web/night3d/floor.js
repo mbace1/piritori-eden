@@ -1,0 +1,93 @@
+import * as T from 'three';
+import {cobbles} from './cobbles.js?v=1';
+// The ground of a night fight: wet cobbles that hold the lamps, the windows and
+// the people in them. One small mirror picture, drawn from under the ground, is
+// smeared toward the viewer stone by stone.
+//
+// The same wet lies on three grounds: `cobbles`, the `asphalt` of a road and the
+// `slabs` of a park path (which keep their own painted picture).
+//
+// `mirror` is a layer: only what should show in the wet is on it, so the second
+// picture costs a fraction of the first.
+export const MIRROR=2;
+const TILE=2.7;
+let stones=null;
+function stoneMap(size){
+  if(stones?.size===size)return stones.map;
+  const map=new T.DataTexture(cobbles(size),size,size,T.RGBAFormat);map.wrapS=map.wrapT=T.RepeatWrapping;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true;map.anisotropy=8;map.needsUpdate=true;stones={size,map};return map;
+}
+const KINDS={cobbles:0,asphalt:1,slabs:2};
+export function wetFloor(renderer,world,{light=false,box=[-23,23,-25,25],surface='cobbles',map=null}={}){
+  const size=light?320:512,target=new T.WebGLRenderTarget(size,size,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,depthBuffer:true});
+  const matrix=new T.Matrix4(),bias=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
+  const uniforms={wetMirror:{value:target.texture},wetMatrix:{value:matrix},wetStones:{value:stoneMap(light?512:1024)},wetAmount:{value:1},wetTime:{value:0},wetRain:{value:1}};
+  function wetMaterial(name,map=null){
+  const kind=KINDS[name],material=new T.MeshStandardMaterial({color:0xffffff,roughness:.6,metalness:0,envMapIntensity:.25,map});
+  material.onBeforeCompile=s=>{
+    Object.assign(s.uniforms,uniforms);
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 wetAt;').replace('#include <begin_vertex>','#include <begin_vertex>\nwetAt=(modelMatrix*vec4(position,1.)).xyz;');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 wetAt;uniform sampler2D wetMirror,wetStones;uniform mat4 wetMatrix;uniform float wetAmount,wetTime,wetRain;
+float wH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float wN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wH(i),wH(i+vec2(1,0)),f.x),mix(wH(i+vec2(0,1)),wH(i+vec2(1,1)),f.x),f.y);}
+// Rings where drops land in the puddles.
+vec2 wRing(vec2 p){vec2 o=vec2(0.);for(int k=0;k<2;k++){vec2 q=p*(1.7+float(k)*.9)+float(k)*7.3,c=floor(q),f=fract(q)-.5;float h=wH(c+float(k)*3.1),t=fract(wetTime*(.55+h*.4)+h);vec2 d=f-(vec2(wH(c+1.7),wH(c+4.2))-.5)*.5;float r=length(d),w=sin((r-t*.42)*70.)*exp(-pow((r-t*.42)*26.,2.))*(1.-t);o+=d/max(r,.001)*w;}return o;}
+vec4 wS;float wPool,wJoint;vec3 wNormal;`)
+      .replace('#include <map_fragment>',`
+  wS=${kind?'vec4(.5,.5,1.,.5)':`texture2D(wetStones,wetAt.xz/${TILE.toFixed(2)})`};
+  float broad=wN(wetAt.xz*${kind===1?'vec2(.20,.75)':'.42'}+3.)*.62+wN(wetAt.xz*1.35)*.28+wN(wetAt.xz*4.1)*.10;
+  ${kind?'wS.rg+=(vec2(wN(wetAt.xz*31.),wN(wetAt.xz*31.+40.))-.5)*GRAIN;wS.a=wN(wetAt.xz*23.)*.55+wN(wetAt.xz*3.1)*.45;wS.b=1.;'.replace('GRAIN',kind===2?'.10':'.16'):''}
+  wPool=smoothstep(${kind?'.44,.60':'.50,.66'},broad+${kind?'0.':'(.5-wS.b)*.16'});wJoint=1.-smoothstep(.05,.42,wS.b);
+  vec3 stone=mix(vec3(.020,.026,.036),vec3(.062,.066,.074),wS.a);
+  stone=mix(stone,stone*vec3(1.18,.98,.78),wN(wetAt.xz*.9+9.)*.6);
+  stone=mix(stone,vec3(.008,.009,.011),wJoint*.9);
+  ${kind===2?`#include <map_fragment>
+  stone=pow(diffuseColor.rgb,vec3(1.25))*vec3(.40,.42,.45);`:kind===1?'stone=stone*1.35+.012;':''}
+  diffuseColor.rgb=stone*mix(1.,.55,wPool);`)
+      .replace('#include <roughnessmap_fragment>',`float roughnessFactor=mix(.50,.16,wPool);roughnessFactor=mix(roughnessFactor,.85,wJoint*(1.-wPool)*.7);`)
+      .replace('#include <normal_fragment_maps>',`
+  vec2 lean=(wS.rg*2.-1.)*mix(1.,.26,wPool);
+  if(wetRain>.01)lean+=wRing(wetAt.xz)*.30*wPool*wetRain;
+  wNormal=normalize(vec3(lean.x,1.,lean.y));
+  normal=normalize((viewMatrix*vec4(wNormal,0.)).xyz);`)
+      .replace('#include <opaque_fragment>',`
+  vec3 toEye=normalize(cameraPosition-wetAt);
+  float facing=clamp(dot(wNormal,toEye),0.,1.);
+  // Where this stone looks: its own tilt moves the mirror picture, far more
+  // along the line of sight than across it, which is what draws the streak.
+  vec3 along=normalize(vec3(toEye.x,0.,toEye.z)),across=vec3(-along.z,0.,along.x);
+  float tiltA=dot(wNormal,along),tiltB=dot(wNormal,across);
+  vec3 sum=vec3(0.);float total=0.;
+  for(int i=0;i<7;i++){
+    float k=(float(i)-3.)/3.,jitter=(wH(gl_FragCoord.xy+float(i)*17.)-.5)*.22;
+    float reach=mix(1.7,.55,wPool);
+    vec3 at=vec3(wetAt.x,0.,wetAt.z)+along*(tiltA*3.4+(k+jitter)*reach)+across*tiltB*.6;
+    vec4 uv=wetMatrix*vec4(at,1.);vec2 p=uv.xy/uv.w;float w=1.-abs(k)*.62;
+    if(p.x>0.&&p.x<1.&&p.y>0.&&p.y<1.){sum+=min(textureLod(wetMirror,p,mix(2.2,.6,wPool)).rgb,vec3(24.))*w;}total+=w;
+  }
+  vec3 mirrored=sum/total;
+  float bend=.12+.95*pow(1.-facing,3.);
+  float shine=bend*mix(.95,1.7,wPool)*(1.-wJoint*.72*(1.-wPool))*wetAmount;
+  outgoingLight=outgoingLight*(1.-min(.8,shine*.7))+mirrored*shine;
+#include <opaque_fragment>`);
+  };
+  material.customProgramCacheKey=()=>'night-floor-2-'+name;return material;}
+  const material=wetMaterial(surface,map);
+  const [x0,x1,z0,z1]=box,mesh=new T.Mesh(new T.PlaneGeometry(x1-x0,z1-z0),material);mesh.name='wet-floor';mesh.rotation.x=-Math.PI/2;mesh.position.set((x0+x1)/2,0,(z0+z1)/2);mesh.receiveShadow=true;
+  const eye=new T.PerspectiveCamera(),up=new T.Vector3(),way=new T.Vector3(),plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4();let frame=0;
+  /** Draw the picture from under the ground for this camera. */
+  function reflect(camera){
+    camera.updateMatrixWorld();eye.position.copy(camera.position).setY(-camera.position.y);camera.getWorldDirection(way);way.y=-way.y;up.set(0,1,0).applyQuaternion(camera.quaternion);up.y=-up.y;eye.up.copy(up);eye.lookAt(way.add(eye.position));eye.updateMatrixWorld();
+    eye.projectionMatrix.copy(camera.projectionMatrix);eye.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+    matrix.copy(bias).multiply(eye.projectionMatrix).multiply(eye.matrixWorldInverse);
+    // Nothing below the ground may show in it: the near plane becomes the ground.
+    plane.set(up.set(0,1,0),-.01).applyMatrix4(eye.matrixWorldInverse);clip.set(plane.normal.x,plane.normal.y,plane.normal.z,plane.constant);
+    const p=eye.projectionMatrix.elements;q.set((Math.sign(clip.x)+p[8])/p[0],(Math.sign(clip.y)+p[9])/p[5],-1,(1+p[10])/p[14]);clip.multiplyScalar(2/clip.dot(q));p[2]=clip.x;p[6]=clip.y;p[10]=clip.z+1;p[14]=clip.w;
+    eye.layers.set(MIRROR);
+    const was=renderer.getRenderTarget(),auto=renderer.shadowMap.autoUpdate,tone=renderer.toneMapping;renderer.shadowMap.autoUpdate=false;renderer.toneMapping=T.NoToneMapping;mesh.visible=false;
+    const back=world.background;world.background=null;
+    try{renderer.setRenderTarget(target);renderer.setClearColor(0x05080d,1);renderer.clear();renderer.render(world,eye);}finally{renderer.setRenderTarget(was);renderer.shadowMap.autoUpdate=auto;renderer.toneMapping=tone;mesh.visible=true;world.background=back;}
+    frame++;
+  }
+  return {mesh,material,uniforms,reflect,wetMaterial,tick(dt){uniforms.wetTime.value+=dt;},metrics:()=>({method:'planar, people included',size,captures:frame}),dispose(){target.dispose();material.dispose();mesh.geometry.dispose();}};
+}

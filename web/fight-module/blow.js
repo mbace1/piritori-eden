@@ -34,7 +34,12 @@ export function createStaging(at){
   // What the weapon leaves in the air: a pale ribbon that dies almost at once.
   function sweep(dt){
     const a=sweeping;for(const p of trail)p.life-=dt*(a?.hold>0?.15:1);while(trail.length&&trail[0].life<=0)trail.shift();
-    if(a&&a.mode==='strike'&&!(a.hold>0)){const t=a.elapsed/a.duration;if(t>.385&&t<.60){a.group.updateMatrixWorld(true);const tip=a.tip(new T.Vector3());trail.push({tip,root:a.prop.getWorldPosition(new T.Vector3()).lerp(tip,.45),life:.13});}}
+    if(a&&a.mode==='strike'&&!(a.hold>0)){const t=a.elapsed/a.duration;if(t>.385&&t<.60){a.group.updateMatrixWorld(true);const tip=a.tip(new T.Vector3());const root=a.prop.getWorldPosition(new T.Vector3()).lerp(tip,.45),last=trail[trail.length-1],pivot=a.group.position.clone().setY(1.25);
+      // A swing goes round, however few pictures of it there are: fill in the
+      // arc between two of them instead of ruling a straight line across it.
+      const round=(from,to,k)=>{const u=from.clone().sub(pivot),v=to.clone().sub(pivot),l=T.MathUtils.lerp(u.length(),v.length(),k);u.normalize();return pivot.clone().addScaledVector(u.applyQuaternion(new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(u,v.normalize()),k)),l);};
+      if(last&&last.tip.distanceTo(tip)>.12)for(let i=1;i<7;i++)trail.push({tip:round(last.tip,tip,i/7),root:round(last.root,root,i/7),life:.13-dt*(1-i/7)});
+      trail.push({tip,root,life:.13});}}
     if(ribbon)ribbon.visible=trail.length>1;if(trail.length<2)return;
     if(!ribbon){ribbon=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:0xf4dfb8,transparent:true,opacity:.42,side:T.DoubleSide,depthWrite:false}));ribbon.frustumCulled=false;ribbon.raycast=()=>{};}
     if(ribbon.parent!==at.world())at.world().add(ribbon);
@@ -42,11 +47,23 @@ export function createStaging(at){
     ribbon.geometry.dispose();ribbon.geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(points,3)).setIndex(index);
   }
 
+  // Where somebody goes down: away from the blow, unless there is a crate there,
+  // and then to whichever side is clear. Nobody's head ends up inside a wall.
+  function fallWay(b,d){
+    const from=b.group.position,others=at.units().map(u=>at.actor(u.id)).filter(a=>a&&a!==b&&a.group.visible).map(a=>a.group.position);
+    let best=d,least=Infinity;for(const turn of [0,.5,-.5,1,-1,1.5,-1.5,2.1,-2.1]){const way=d.clone().applyAxisAngle(new T.Vector3(0,1,0),turn);let cost=Math.abs(turn)*.25;
+      for(const r of [.55,1.1,1.65]){const p=from.clone().addScaledVector(way,r);if(at.open&&!at.open(p))cost+=3;if(others.some(o=>o.distanceTo(p)<.45))cost+=1;}
+      if(cost<least){least=cost;best=way;}}
+    return best;
+  }
+  function goesDown(b,way){const from=b.group.rotation.y,by=near(from,facing(way.clone().negate()));at.tween(.42,t=>{b.group.rotation.y=from+by*swing(t);}).catch(()=>{});}
+
   // ── The two actions ──
   // Contact: the exact frame it lands on, held, with everything at once.
-  async function land(a,b,e,kind,where,d,quaternion){
+  async function land(a,b,e,kind,where,d,quaternion,way=d){
     const calm=at.calm(),there=b.group.position.clone(),big=e.down?1.35:1,held=calm?0:(HELD[kind]||0)*big,push=(SHOVED[kind]||0)*big;
     if(kind==='body')b.play(e.down?'down':'hit',e.down?FALLS:.62);
+    if(e.down)goesDown(b,way);
     if(kind!=='miss')burst(where.clone().addScaledVector(d,-.12),kind,(kind!=='body'?.20:a.kind==='gun'?.20:.28)*big,quaternion);
     a.stop(held);b.stop(held);if(!calm&&JOLT[kind])jolt={power:e.down?1:JOLT[kind],t:0};
     if(e.down)at.later(held+FALLS*GROUND,()=>at.hear('fall',there));
@@ -66,14 +83,14 @@ export function createStaging(at){
   async function blow(e){
     const a=at.actor(e.id),b=at.actor(e.target),home=a.group.position.clone(),there=b.group.position.clone(),d=flat(there.clone().sub(home)),gap=d.length(),kind=e.impact;d.normalize();
     fighting=[a.id,b.id];a.covered=b.covered=false;a.play('idle');const step=home.clone().addScaledVector(d,Math.max(0,gap-REACH[a.kind]));
-    const token=at.focus.open({kind:'blow',id:e.id,target:e.target,from:step.clone(),to:there.clone(),fall:e.down?d.clone():null});
+    const token=at.focus.open({kind:'blow',id:e.id,target:e.target,from:step.clone(),to:there.clone(),fall:e.down?fallWay(b,d):null}),way=e.down?fallWay(b,d):d;
     try{
       await Promise.all([at.focus.to(1,token,.34),faceOff(a,b,d)]);
       a.play('strike',SWING);sweeping=a;trail.length=0;if(kind==='guard')b.play('brace',.8);
       let gone=false,stepped=false;const air=at.air(a,SWING*LANDS);await at.tween(SWING*LANDS,t=>{air(t);if(t>.5&&!stepped){stepped=true;at.hear('step',a.group.position);}a.group.position.lerpVectors(home,step,swing(Math.max(0,(t-.35)/.65)));if(kind==='miss'&&t>.78&&!gone){gone=true;b.play('dodge',.7);}});
       a.at('strike',LANDS);
       const where=there.clone().addScaledVector(d,kind==='miss'?-.04:-.14).setY(b.height*(kind==='body'?.83:kind==='miss'?.94:.79));
-      const after=await land(a,b,e,kind,where,d,at.focus.quaternion());
+      const after=await land(a,b,e,kind,where,d,at.focus.quaternion(),way);
       at.hear('step',a.group.position,.8);
       await Promise.all([at.focus.to(0,token,.34),at.tween(.34,t=>{const k=swing(t);a.group.position.lerpVectors(step,home,k);if(!e.down)b.group.position.lerpVectors(after.shoved,there,k);})]);
     }finally{sweeping=fighting=null;a.group.position.copy(home);if(!e.down)b.group.position.copy(there);at.focus.close(token);}
@@ -84,7 +101,7 @@ export function createStaging(at){
   // between them can be the length of the board, and on a phone one picture of
   // both would make two dots of them.
   async function shot(e){
-    const a=at.actor(e.id),b=at.actor(e.target),there=b.group.position.clone(),d=flat(there.clone().sub(a.group.position)).normalize(),kind=e.impact;
+    const a=at.actor(e.id),b=at.actor(e.target),there=b.group.position.clone(),d=flat(there.clone().sub(a.group.position)).normalize(),kind=e.impact,down=e.down?fallWay(b,d):null;
     fighting=[a.id,b.id];at.stance(a,e.forecast.from);at.stance(b,e.forecast.to);const hidden=a.covered;
     const view=(on,way,fall=null)=>({kind:'solo',id:e.id,target:e.target,subject:on.id,from:on.group.position.clone(),way,line:d,fall,strength:1});
     let token=at.focus.open(view(a,d));
@@ -96,19 +113,25 @@ export function createStaging(at){
       if(kind==='miss')where.addScaledVector(new T.Vector3(-d.z,0,d.x),.34);else if(kind==='cover')where.copy(at.coverPoint(e.forecast.coverPoint)).setY(.6);
       if(kind==='guard')b.play('brace',.7);else if(kind!=='body'&&!b.covered)b.play('dodge',.7);
       if(!at.calm())jolt={power:.5,t:0};await Promise.all([at.tracer(a,where),at.tween(.2,()=>{})]);
-      token=at.focus.open(view(b,d.clone().negate(),e.down?d.clone():null));
-      const after=await land(a,b,e,kind,where,d,at.focus.quaternion());
+      token=at.focus.open(view(b,d.clone().negate(),down));
+      const after=await land(a,b,e,kind,where,d,at.focus.quaternion(),down||d);
       if(!e.down)await at.tween(.2,t=>b.group.position.lerpVectors(after.shoved,there,swing(t)));
     }finally{fighting=null;a.peek=0;if(!e.down)b.group.position.copy(there);at.focus.close(token);}
     settle(a,b,e);
   }
 
   return {
+    /** Somebody who was down before the picture was drawn. */
+    lying(a){const way=fallWay(a,new T.Vector3(0,0,a.unit.side==='enemy'?-1:1));a.group.rotation.y=facing(way.negate());},
     attack:e=>at.actor(e.id).kind==='gun'?shot(e):blow(e),
     /** Every frame: who looks at whom, who is dimmed, what is still in the air. */
     tick(dt,focus){
       const pair=['gun','blow','solo'].includes(focus?.kind)&&focus.strength>.3?[focus.id,focus.target]:null,units=at.units(),seen=units.filter(u=>u.alive&&!u.waiting&&!u.evacuated);
+      // Somebody standing right in front of the two steps out of the picture.
+      const deep=pair&&at.focus.quaternion?new T.Vector3(0,0,-1).applyQuaternion(at.focus.quaternion()):null,two=deep&&pair.map(id=>at.actor(id)?.group.position).filter(Boolean),front=two?.length?Math.min(...two.map(p=>p.dot(deep))):0;
       for(const u of units){const a=at.actor(u.id);if(!a?.real)continue;
+        let away=false;if(two?.length&&!pair.includes(a.id)&&focus.strength>.55){const p=a.group.position;if(p.dot(deep)<front-.25)away=two.some(q=>p.clone().sub(q).addScaledVector(deep,-p.clone().sub(q).dot(deep)).setY(0).length()<1.05);}
+        if(a.away!==away){a.away=away;a.group.scale.setScalar(away?.0001:1);}
         a.dim.value=T.MathUtils.damp(a.dim.value,pair&&!pair.includes(a.id)?1:0,16,dt);a.ring.visible=!pair;
         // Nobody stands with their back to a fight: turn to the nearest rival.
         // The two in the blow keep facing each other: the rules have already

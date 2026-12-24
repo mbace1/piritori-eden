@@ -31,7 +31,7 @@ import { turnPlan, nextChapter } from './chapter.js?v=2';
 import { loadDoors, offerDoors, takeDoor, doorBlocker, templateOf, registerTaken, doorFightEffects, canFight, isDoorBlock, escalation } from './doors.js?v=12';
 import { loadFamilies, standings, settleStanding } from './standing.js?v=2';
 import { loadPlaces, stageFight, doorFightStage, roadFightStage, placeAt } from './places.js?v=1';
-import { doorOuting, roadOuting, missionOuting, missionStakes, outingUrl, openOuting, settledOuting, outingLines, outingSpoils, settledFlag, moveOuting } from './outing.js?v=9';
+import { doorOuting, roadOuting, missionOuting, missionStakes, outingUrl, openingLine, openOuting, settledOuting, outingLines, outingSpoils, settledFlag, moveOuting } from './outing.js?v=9';
 import { loadRoadEvents, rollRoad, resolveRoad, pendingRoad, choiceOpen, clockLabel, forceRoad, settleRoad } from './road.js?v=14';
 import {
   createBattleState, attachGrowth, selectedUnit, selectUnit, selectAction, playerAttack, brace, useItem,
@@ -2384,7 +2384,7 @@ function handleRootClick(event) {
     else if (result.startBattle && encounter.door) {
       // A door fight has no mission behind it: its stakes are the door's own,
       // and it is fought in Night Shift (v4.74).
-      startOuting(encounter, result.startBattle);
+      startOuting(encounter, result.startBattle, openingLine(choice));
     } else if (result.startBattle) {
       // §6.4 step 5: a mission battle is fought in Night Shift, like a door's.
       if (!startMissionOuting(encounter, result.startBattle)) startBattle(result.startBattle, doorStage(encounter));

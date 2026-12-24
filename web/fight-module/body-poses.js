@@ -7,7 +7,18 @@ const base={h:[0,.93,0],hr:[0,0,0],c:[0,0,0],n:[0,0,0],l:[.26,.92,.06],r:[-.26,.
   lf:[.12,0,.02,8,0],rf:[-.12,0,-.02,-8,0],w:[0,1,.2],two:0,lie:0};
 const P=o=>({...base,...o});
 const KEYS=['h','hr','c','n','l','r','le','re','lf','rf','w'];
-export function mix(a,b,t){const o={two:t<.5?a.two:b.two,lie:t<.5?a.lie:b.lie};for(const k of KEYS)o[k]=b[k].map((v,i)=>(a[k][i]??0)+(v-(a[k][i]??0))*t);return o;}
+// A recorded move (moves.js) carries whole turns instead of three angles, and
+// says where each knee points. When either side of a blend is one, so is the blend.
+const D=Math.PI/180;
+const turnOf=(yaw,pitch,roll=0)=>{const [a,b,c]=[yaw,pitch,roll].map(v=>v*D/2),[cy,sy,cx,sx,cz,sz]=[Math.cos(a),Math.sin(a),Math.cos(b),Math.sin(b),Math.cos(c),Math.sin(c)];return [cy*sx*cz+sy*cx*sz,sy*cx*cz-cy*sx*sz,cy*cx*sz-sy*sx*cz,cy*cx*cz+sy*sx*sz];};
+const kneeOf=(f,side)=>[Math.sin(f[3]*D)+side*.12,0,Math.cos(f[3]*D)];
+const TURNS=[['hq',p=>p.hq??turnOf(...p.hr)],['cq',p=>p.cq??turnOf(...p.c)],['nq',p=>p.nq??turnOf(...p.n)],['lfq',p=>p.lfq??turnOf(p.lf[3],p.lf[4])],['rfq',p=>p.rfq??turnOf(p.rf[3],p.rf[4])]];
+const blendTurn=(a,b,t)=>{const s=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3]<0?-1:1,o=a.map((v,i)=>v*(1-t)+b[i]*t*s),n=Math.hypot(...o)||1;return o.map(v=>v/n);};
+export function mix(a,b,t){
+  const o={two:t<.5?a.two:b.two,lie:t<.5?a.lie:b.lie};for(const k of KEYS)o[k]=b[k].map((v,i)=>(a[k][i]??0)+(v-(a[k][i]??0))*t);
+  if(a.hq||b.hq){for(const [k,of] of TURNS)o[k]=blendTurn(of(a),of(b),t);for(const [k,f,side] of [['lk','lf',1],['rk','rf',-1]]){const x=a[k]??kneeOf(a[f],side),y=b[k]??kneeOf(b[f],side);o[k]=y.map((v,i)=>x[i]+(v-x[i])*t);}}
+  return o;
+}
 
 // A fighting stance: left foot forward, weight low, chest turned, chin down.
 const stance={h:[-.02,.86,-.02],hr:[-28,4,0],c:[-34,12,0],n:[-6,6,0],lf:[.13,0,.21,6,0],rf:[-.17,0,-.21,-48,0]};

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {GLTFLoader} from '../vendor/jsm/loaders/GLTFLoader.js?v=1';
-import {sample,mix} from './body-poses.js?v=1';
+import {sample,mix} from './body-poses.js?v=2';
+import {loadMoves,recorded} from './moves.js?v=1';
 import {personMaterial,inkMaterial,hiddenMaterial} from './person-look.js?v=2';
 import {heightOf,heldKind} from './people.js?v=2';
 
@@ -17,8 +18,10 @@ const loaded=new Map();
 /** Load these bodies side by side; a body already here is not fetched again. */
 export async function loadBodies(names){
   const loader=new GLTFLoader();
+  // Recorded motion for all of them. Without it they fight in written poses.
+  const motion=loadMoves(new URL('moves.json?v=1',ROOT).href).catch(e=>console.warn('No recorded moves; written poses play instead.',e));
   await Promise.all([...new Set(names)].filter(n=>!loaded.has(n)).map(async name=>{const gltf=await loader.loadAsync(new URL(`${name}.glb`,ROOT).href);loaded.set(name,prepare(gltf,name));}));
-  return loaded;
+  await motion;return loaded;
 }
 function prepare(gltf,name){
   let mesh;gltf.scene.updateMatrixWorld(true);gltf.scene.traverse(n=>{if(n.isSkinnedMesh)mesh=n;});
@@ -69,7 +72,7 @@ export function makeBody(template,unit,world){
     // `placeholder` asks one thing of main.js: that the actor moves itself.
     placeholder:true,real:true,dim,mode:'idle',elapsed:0,duration:1,down:false,covered:false,coverBlend:0,peek:0,duck:0,walkSpeed:1.45,hold:0,calm:false,
     time:((unit.appearanceSeed??unit.id.length*7)>>>0)%9};
-  let current=null,from=null,blend=1;const turned=new Map(),toBody=new T.Matrix4();
+  let current=null,from=null,blend=1,dropped=null;const turned=new Map(),toBody=new T.Matrix4();
   function set(name,delta){const o=bones.get(name);if(!o)return;const q=delta.clone().multiply(rest.get(name).q),up=o.parent?.isBone?turned.get(o.parent.name):null;turned.set(name,q);o.quaternion.copy(up?up.clone().invert().multiply(q):q);}
   const now=name=>bones.get(name).getWorldPosition(V()).applyMatrix4(toBody);
   // Two bones to a target, bent toward the pole. Returns the lower bone's way.
@@ -82,7 +85,7 @@ export function makeBody(template,unit,world){
   }
   function apply(p){
     group.updateMatrixWorld(true);toBody.copy(body.matrixWorld).invert();
-    const hipsQ=euler(...p.hr),chestQ=euler(...p.c),headQ=euler(...p.n),hips=bones.get('Hips');
+    const turn=(q,e)=>q?Q().fromArray(q):euler(...e),hipsQ=turn(p.hq,p.hr),chestQ=turn(p.cq,p.c),headQ=turn(p.nq,p.n),hips=bones.get('Hips');
     hips.position.set(p.h[0],p.h[1]*legK,p.h[2]);set('Hips',hipsQ);
     set('Spine02',hipsQ.clone().slerp(chestQ,.34));set('Spine01',hipsQ.clone().slerp(chestQ,.68));set('Spine',chestQ);
     set('neck',chestQ.clone().slerp(headQ,.5));for(const n of ['Head','head_end','headfront'])set(n,headQ);
@@ -99,12 +102,14 @@ export function makeBody(template,unit,world){
         const z=way.addScaledVector(held,-way.dot(held));if(z.lengthSq()<.01)z.set(0,1,0).addScaledVector(held,-held.y);z.normalize();prop.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(held.clone().cross(z),held,z));
       }
     }
-    for(const [side,f] of [['Left',p.lf],['Right',p.rf]]){
-      const yaw=f[3]*D,knee=V(Math.sin(yaw)+(side==='Left'?.12:-.12),0,Math.cos(yaw));if(p.lie>.5)knee.applyQuaternion(hipsQ);
-      limb(side+'UpLeg',side+'Leg',side+'Foot',leg,V(f[0]*legK,ankle+f[1]*legK,f[2]*legK),knee,V(0,0,1));const q=euler(f[3],f[4],0);set(side+'Foot',q);set(side+'ToeBase',q);
+    for(const [side,f,kneeAt,footQ] of [['Left',p.lf,p.lk,p.lfq],['Right',p.rf,p.rk,p.rfq]]){
+      const yaw=f[3]*D,knee=kneeAt?V(...kneeAt):V(Math.sin(yaw)+(side==='Left'?.12:-.12),0,Math.cos(yaw));if(p.lie>.5&&!kneeAt)knee.applyQuaternion(hipsQ);
+      limb(side+'UpLeg',side+'Leg',side+'Foot',leg,V(f[0]*legK,ankle+f[1]*legK,f[2]*legK),knee,V(0,0,1));const q=footQ?Q().fromArray(footQ):euler(f[3],f[4],0);set(side+'Foot',q);set(side+'ToeBase',q);
     }
   }
-  a.play=(mode,duration=.8)=>{if(mode===a.mode&&(mode==='idle'||mode==='walk'))return;from=current;blend=0;a.mode=mode;a.elapsed=0;a.duration=duration;a.down=mode==='down';prop.visible=!['item','talk','down','rise'].includes(mode);};
+  a.play=(mode,duration=.8)=>{if(mode===a.mode&&(mode==='idle'||mode==='walk'))return;from=current;blend=0;a.mode=mode;a.elapsed=0;a.duration=duration;a.down=mode==='down';if(['strike','down'].includes(mode))a.take=(a.take??Math.floor(a.time*7))+1;prop.visible=!['item','talk','rise','stand'].includes(mode);
+    // Whatever they were holding leaves their hand when they go down.
+    dropped=mode==='down'?{at:prop.position.clone(),turn:prop.quaternion.clone(),t:0,side:a.take%2?1:-1}:null;};
   a.setWalkSpeed=v=>{a.walkSpeed=v;};
   /** Exactly this far into what they are doing: the frame a blow lands on. */
   a.at=(mode,t)=>{if(a.mode===mode){a.elapsed=t*a.duration;blend=1;a.update(0);}};
@@ -116,12 +121,20 @@ export function makeBody(template,unit,world){
   a.update=dt=>{
     if(a.hold>0){a.hold-=dt;body.position.x=a.hold>0&&['hit','down','brace'].includes(a.mode)?Math.sin(a.hold*150)*.018:0;return;}
     body.position.x=0;a.elapsed+=dt;a.time+=dt;a.coverBlend=T.MathUtils.damp(a.coverBlend,a.covered&&a.mode!=='walk'&&!a.down?1:0,14,dt);
-    const next=sample(a);
+    const next=recorded(a)??sample(a);
     if(blend<1){blend=Math.min(1,blend+dt/.11);current=from?mix(from,next,blend*blend*(3-2*blend)):next;}else current=next;
-    a.duck=.26*a.coverBlend*(1-a.peek);apply(current);hidden.visible=dim.value<.5&&!a.down;
+    a.duck=.26*a.coverBlend*(1-a.peek);apply(current);if(dropped)fallAway(dt);hidden.visible=dim.value<.5&&!a.down;
     shadow.position.set(current.h[0]*.6,.013,current.h[2]*.6);
     const flatOut=a.down&&a.elapsed>a.duration*.6;touch.rotation.x=flatOut?-Math.PI/2:0;touch.position.set(0,flatOut?.3:height/2,flatOut?-height*.45:0);
   };
+  // It drops, bounces once and lies beside them.
+  function fallAway(dt){
+    const d=dropped;d.t+=dt;const t=d.t,floor=kind==='bat'?.034:.02,ground=Math.sqrt(Math.max(.01,(d.at.y-floor)/4.9)),after=t-ground,y=after<0?d.at.y-4.9*t*t:floor+Math.max(0,after*(1.1-4.9*after)),k=Math.min(1,t/ground);
+    prop.position.set(d.at.x+d.side*.42*k,Math.max(floor,y),d.at.z+.18*k);
+    prop.quaternion.copy(d.turn).slerp(Q().setFromEuler(new T.Euler(Math.PI/2,0,d.side*.9)),k*k);
+  }
   a.dispose=()=>{for(const o of [mesh,ink,hidden])o.material.dispose();skeleton.dispose();for(const o of [ring,shadow,touch]){o.geometry.dispose();o.material.dispose();}prop.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});group.removeFromParent();};
+  /** Exactly this pose, for a test or a sheet. */
+  a.show=p=>{apply(p);group.updateMatrixWorld(true);};
   a.update(0);return a;
 }

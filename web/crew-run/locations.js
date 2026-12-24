@@ -5,6 +5,7 @@ import {developmentLook} from '../bear-path/development-look.js?v=7';
 import {limitTextures} from '../fight-module/render-profile.js?v=4';
 import {weatheredMaterial} from './weathered-material.js?v=2';
 import {LAYOUTS,lay,facing,footprint} from './layouts.js?v=7';
+import {nightLight,nightMaterials,nightAir,wetFloor,MIRROR} from '../night3d/night.js?v=1';
 
 export const LOCATIONS={courtyard:'Porttikongi · rain courtyard',yard:'Linjat · service yard',street:'Kallio · tram street',quay:'Sörnäinen · quay',park:'Karhupuisto · park'};
 export function locationId(){const id=new URLSearchParams(location.search).get('arena');return Object.hasOwn(LOCATIONS,id)?id:'courtyard';}
@@ -25,8 +26,9 @@ export async function loadLocationAssets(profile){
 // `opts.marks` is what earlier fights left in this set (outing.js `placeMarks`).
 export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
  const yard=id==='yard'||id==='quay',group=new T.Group();group.name=id;world.add(group);
+ const night=!!opts.night;
  world.background=new T.Color('#0c1922');world.fog=new T.Fog('#173040',22,50);renderer.toneMappingExposure=1.02;
- const hemi=new T.HemisphereLight(0xa4bfd0,0x344343,opts.people?1.25:.94),moon=new T.DirectionalLight(0xb9d4e1,opts.people?1.7:1.14);moon.position.set(-5,11,6);world.add(hemi,moon);
+ const hemi=new T.HemisphereLight(0xa4bfd0,0x344343,opts.people?1.25:.94),moon=new T.DirectionalLight(0xb9d4e1,opts.people?1.7:1.14);moon.position.set(-5,11,6);if(!night)world.add(hemi,moon);
  const model=assets.model;model.updateMatrixWorld(true);const mats={},bins=new Map(),dummy=new T.Object3D();
  model.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(!mats[m.name]){const n=m.clone();if(['plaster','stone','brick'].includes(m.name)){n.map=assets.texture;n.roughness=.79;}if(m.name==='plaster')n.color.setHex(0xc3b9a2);if(m.name==='stone')n.color.setHex(0x858e89);if(m.name==='brick')n.color.setHex(yard?0x967760:0x9a8674);if(m.name==='lit'){n.emissive.setHex(0xffb75e);n.emissiveIntensity=.75;}mats[m.name]=n;}});
  mats.granite=mats.stone;
@@ -40,7 +42,7 @@ export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
  // zeroed. `into` is the run being placed; the open set has none.
  const runs=[];let into=null;
  function put(name,x,y,z,rotation=0,scale=1){const motif=model.getObjectByName(name);if(!motif)throw Error('Missing Blender motif '+name);dummy.position.set(x,y,z);dummy.rotation.set(0,rotation,0);dummy.scale.setScalar(scale);dummy.updateMatrix();const placement=dummy.matrix.clone();
-  motif.traverse(o=>{if(!o.isMesh)return;const key=o.geometry.uuid+':'+o.material.name;if(!bins.has(key))bins.set(key,{geometry:o.geometry,material:mats[o.material.name],matrices:[],owners:[]});const bin=bins.get(key);bin.matrices.push(placement.clone().multiply(o.matrixWorld));bin.owners.push(into);});
+  motif.traverse(o=>{if(!o.isMesh)return;const key=o.geometry.uuid+':'+o.material.name;if(!bins.has(key))bins.set(key,{name,geometry:o.geometry,material:mats[o.material.name],matrices:[],owners:[]});const bin=bins.get(key);bin.matrices.push(placement.clone().multiply(o.matrixWorld));bin.owners.push(into);});
  }
  // Layer 1: a wall is a RUN (layouts.js `lay`), modules end to end at their
  // measured widths, so a join can neither open nor overlap. `hangs` is what
@@ -109,10 +111,10 @@ export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
  // standing on it beside the board. Plain materials, no vertex colour.
  if(layout.road){
   const plain=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.7,...extra});
-  const asphalt=plain(0x22292c,{roughness:.5}),iron=plain(0x2d3436,{metalness:.35,roughness:.45}),tramGreen=plain(0x315a4b),cream=plain(0xd0b87e),pane=plain(0x987848,{emissive:0xc08b43,emissiveIntensity:.8,roughness:1}),dark=plain(0x152b32);
+  const asphalt=plain(0x22292c,{roughness:.5}),iron=plain(0x2d3436,{metalness:.35,roughness:.45}),tramGreen=plain(0x315a4b,{name:'shows'}),cream=plain(0xd0b87e,{name:'shows'}),pane=plain(0x987848,{emissive:0xc08b43,emissiveIntensity:.8,roughness:1,name:'pane'}),dark=plain(0x152b32);
   const piece=(mat,x,y,z,w,h,d,parent=group)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.receiveShadow=true;parent.add(m);return m;};
   const {z0,z1}=layout.road;
-  const road=new T.Mesh(new T.PlaneGeometry(64,z1-z0),asphalt);road.rotation.x=-Math.PI/2;road.position.set(0,.012,(z0+z1)/2);road.receiveShadow=true;group.add(road);
+  const road=new T.Mesh(new T.PlaneGeometry(64,z1-z0),asphalt);road.rotation.x=-Math.PI/2;road.position.set(0,.012,(z0+z1)/2);road.receiveShadow=true;road.name='road';group.add(road);
   for(const z of [z0,z1])block(null,-32,32,z-.12,z+.12,0,.14,false,'stone');
   for(const zt of layout.rails??[])for(const dz of [-.72,.72])piece(iron,0,.03,zt+dz,64,.035,.07);
   if(layout.tram){const {x:tx,z:tz}=layout.tram;
@@ -128,7 +130,7 @@ export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
  // boat is tied up and the far pier lies across the water. Plain materials.
  if(layout.quay){
   const q=layout.quay,plain=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.7,...extra});
-  const water=plain(0x16313b,{roughness:.32}),iron=plain(0x2d3436,{metalness:.35,roughness:.45}),hull=plain(0x3a2220,{roughness:.6}),gunwale=plain(0xc9bfa6),deck=plain(0x4b4136),house=plain(0xb8b2a2),pane=plain(0x987848,{emissive:0xc08b43,emissiveIntensity:.8,roughness:1}),head=plain(0xffd59a,{emissive:0xffc070,emissiveIntensity:1.4});
+  const water=plain(0x16313b,{roughness:.32,name:'water'}),iron=plain(0x2d3436,{metalness:.35,roughness:.45}),hull=plain(0x3a2220,{roughness:.6}),gunwale=plain(0xc9bfa6),deck=plain(0x4b4136),house=plain(0xb8b2a2),pane=plain(0x987848,{emissive:0xc08b43,emissiveIntensity:.8,roughness:1,name:'pane'}),head=plain(0xffd59a,{emissive:0xffc070,emissiveIntensity:1.4,name:'shows'});
   const piece=(mat,x,y,z,w,h,d)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.receiveShadow=true;group.add(m);return m;};
   const sea=new T.Mesh(new T.PlaneGeometry(80,q.z1-q.z0+40),water);sea.rotation.x=-Math.PI/2;sea.position.set(q.edge+40,-1.05,(q.z0+q.z1)/2);group.add(sea);
   block(null,q.edge-.15,q.edge+.15,q.z0,q.z1,-1.3,0,false,'stone');block(null,q.edge-.35,q.edge+.2,q.z0,q.z1,0,.16,false,'stone');
@@ -157,22 +159,22 @@ export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
  lamps.forEach(([x,y,z,r],i)=>{into=lampOwners[i]??null;put('lamp',x,y,z,r);into=null;});
  const batches=[];
  const paint=new T.Color();
- for(const bin of bins.values()){const mesh=new T.InstancedMesh(bin.geometry,bin.material,bin.matrices.length);bin.matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));
+ for(const bin of bins.values()){const mesh=new T.InstancedMesh(bin.geometry,bin.material,bin.matrices.length);mesh.name=bin.name;bin.matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));
   if(bin.material===mats.plaster&&bin.owners.some(o=>o?.tint))bin.owners.forEach((o,i)=>mesh.setColorAt(i,paint.setRGB(...(o?.tint??[1,1,1]))));mesh.castShadow=bin.material!==mats.lit;mesh.receiveShadow=true;mesh.frustumCulled=false;group.add(mesh);batches.push({mesh,matrices:bin.matrices,owners:bin.owners});}
  if(stacks.length){const stack=new T.InstancedMesh(white(new T.BoxGeometry(.62,1.5,.62)),mats.brick??mats.stone,stacks.length),matrices=stacks.map(({at:[x,y,z]})=>{dummy.position.set(x,y+.75,z);dummy.rotation.set(0,0,0);dummy.scale.setScalar(1);dummy.updateMatrix();return dummy.matrix.clone();});matrices.forEach((m,i)=>stack.setMatrixAt(i,m));stack.receiveShadow=true;stack.frustumCulled=false;group.add(stack);batches.push({mesh:stack,matrices,owners:stacks.map(s=>s.owner)});}
  const surface={plaster:mats.plaster,stone:mats.stone,roof:roofMat};
  for(const [owner,parts] of [...runs.map(r=>[r,r.parts]),[null,setParts]])for(const [key,list] of Object.entries(parts)){const m=new T.Mesh(merge(list),surface[key]);m.receiveShadow=true;(owner?.group??group).add(m);}
  const floorMat=new T.MeshStandardMaterial({color:0x3b474a,roughness:.7,map:assets.texture}),[fx0,fx1,fz0,fz1]=layout.floor??[-23,23,-25,25],floor=new T.Mesh(metric(new T.PlaneGeometry(fx1-fx0,fz1-fz0),46,50),floorMat);floor.rotation.x=-Math.PI/2;floor.position.set((fx0+fx1)/2,0,(fz0+fz1)/2);floor.receiveShadow=true;group.add(floor);
  // One shadowed practical. Other pools and the sky fill have no shadow maps.
- for(const [i,[x,y,z,r]]of lamps.entries()){
+ if(!night)for(const [i,[x,y,z,r]]of lamps.entries()){
   const light=new T.SpotLight(i===1?0x9bc4d2:0xffc481,opts.people?i===2?58:46:i===2?30:24,opts.people?21:19,.95,.85,1.6);light.position.set(x+(r?.5:0),y,z+(r?0:.55));light.target.position.set(x*.20,0,z*.22);light.castShadow=i===2;light.shadow.mapSize.set(1024,1024);light.shadow.normalBias=.035;world.add(light,light.target);
  }
- const rear=new T.PointLight(0xffbd73,24,9,2);rear.position.set(...(layout.rear??[yard?1:0,2.5,yard?-7.1:-8]));world.add(rear);
+ const rear=new T.PointLight(0xffbd73,24,9,2);rear.position.set(...(layout.rear??[yard?1:0,2.5,yard?-7.1:-8]));if(!night)world.add(rear);
  const cc=document.createElement('canvas');cc.width=cc.height=64;const cx=cc.getContext('2d'),g=cx.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,222,170,.7)');g.addColorStop(.2,'rgba(255,190,110,.18)');g.addColorStop(1,'rgba(255,170,80,0)');cx.fillStyle=g;cx.fillRect(0,0,64,64);
  const glowMap=new T.CanvasTexture(cc),glowMat=new T.SpriteMaterial({map:glowMap,blending:T.AdditiveBlending,depthWrite:false,opacity:.65});
- lamps.forEach(([x,y,z,r],i)=>{const s=new T.Sprite(glowMat);s.position.set(x+(r?.36:0),y-.12,z+(r?0:.36));s.scale.set(2,2,1);(lampOwners[i]?.group??group).add(s);});
+ if(!night)lamps.forEach(([x,y,z,r],i)=>{const s=new T.Sprite(glowMat);s.position.set(x+(r?.36:0),y-.12,z+(r?0:.36));s.scale.set(2,2,1);(lampOwners[i]?.group??group).add(s);});
  // Local wisps at the far service passage, never a full-screen white wash.
- const wisps=[];for(let i=0;i<5;i++){const m=new T.SpriteMaterial({map:glowMap,color:0x77949d,transparent:true,opacity:.055,depthWrite:false});const s=new T.Sprite(m);s.position.set(wispX+(i-2)*.7,.4,yard?-6.8:-6.5);s.scale.set(2.5,.65,1);group.add(s);wisps.push(s);}
+ const wisps=[];if(!night)for(let i=0;i<5;i++){const m=new T.SpriteMaterial({map:glowMap,color:0x77949d,transparent:true,opacity:.055,depthWrite:false});const s=new T.Sprite(m);s.position.set(wispX+(i-2)*.7,.4,yard?-6.8:-6.5);s.scale.set(2.5,.65,1);group.add(s);wisps.push(s);}
  // V3, the place's own lights (layouts.js `signs`): a lit box sign flat on its
  // wall, or a blade sign out from it, read from both sides; a glow; and its
  // colour spilled on the paving under it. No new lights, which would cost every
@@ -224,7 +226,22 @@ export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
    for(let i=0;i<9;i++){const x=40+rnd()*48,y=40+rnd()*48,r=12+rnd()*26,gr=cx.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(58,10,8,.75)');gr.addColorStop(.7,'rgba(42,8,6,.45)');gr.addColorStop(1,'rgba(30,6,5,0)');cx.fillStyle=gr;cx.fillRect(0,0,128,128);}
    const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;const stain=new T.Mesh(new T.PlaneGeometry(1.2,1.2),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}));stain.name='aftermath-stain';stain.rotation.x=-Math.PI/2;stain.position.set(sx,.014,sz);group.add(stain);}
  }
- const lab=developmentLook(world,renderer,group,floorMat,mats,true,{courtyard:true,dots:!!opts.people,pavingTexture:assets.pavingTexture,lights:lamps.map(([x,y,z])=>[x,y,z])});let clock=0;
+ // The same place lit for a night fight (night3d/): wet cobbles that mirror the
+ // lamps, the windows and the people, one lit passage, drizzle and leaves.
+ function nightPlace(){
+  const light=!!opts.light,still=matchMedia?.('(prefers-reduced-motion: reduce)').matches,arch=layout.arch??null,beams=layout.beams??[];
+  floorMat.dispose();group.remove(floor);const box=layout.floor??[-23,23,-25,25],ground=wetFloor(renderer,world,{light,box});group.add(ground.mesh);
+  nightMaterials(mats);group.traverse(o=>{const m=o.material;if(o.name==='road'){m.dispose();o.material=ground.wetMaterial('asphalt');}else if(m?.name==='pane'){m.color.setHex(0x2e1c0c);m.emissive.setHex(0xffa348);m.emissiveIntensity=2.4;o.layers.enable(MIRROR);}else if(m?.name==='water'){m.color.setHex(0x0b1c26);m.roughness=.2;}else if(m?.name==='shows')o.layers.enable(MIRROR);});
+  // The waiting tram's two headlamps.
+  if(layout.tram)for(const dz of [-.55,.55]){const l=new T.Mesh(new T.CircleGeometry(.13,16),new T.MeshBasicMaterial({color:new T.Color(0xffe6b8).multiplyScalar(6)}));l.position.set(layout.tram.x-3.57,1,layout.tram.z+dz);l.rotation.y=-Math.PI/2;l.layers.enable(MIRROR);l.raycast=()=>{};group.add(l);}
+  // The wet shows what is bright and what is big; only what stands in the yard,
+  // and the passage the light comes out of, throws a shadow.
+  const mirrored=new Set([mats.window_lit,mats.lit,mats.plaster,mats.curtain,mats.green,mats.stone]),casts=/^(container|low_wall|planter|pallets|bicycle|bike_rack|archway)/;
+  group.traverse(o=>{if(!o.isMesh||o===ground.mesh)return;if(mirrored.has(o.material)||o.material.isMeshBasicMaterial)o.layers.enable(MIRROR);if(o.isInstancedMesh)o.castShadow=o.castShadow&&casts.test(o.name);});
+  const lit=nightLight(world,{lamps,arch,archTo:layout.archTo,beams,light}),air=nightAir(world,group,{lamps,arch,beams,light,still});
+  return {police:lit.police,update(){},beforeRender:camera=>ground.reflect(camera),recover(){},tick(dt){ground.tick(dt);air.tick(dt);lit.tick(dt);},metrics:()=>({look:'lantern noir',floor:ground.metrics(),lights:lit.lights.length})};
+ }
+ const lab=night?nightPlace():developmentLook(world,renderer,group,floorMat,mats,true,{courtyard:true,dots:!!opts.people,pavingTexture:assets.pavingTexture,lights:lamps.map(([x,y,z])=>[x,y,z])});let clock=0;
  // The wet paving stops where the ground does.
  const wet=layout.floor&&group.getObjectByName('wet-paving');
  if(wet){const p=wet.geometry.parameters,x0=wet.position.x-p.width/2,x1=Math.min(wet.position.x+p.width/2,layout.floor[1]);wet.geometry.dispose();wet.geometry=metric(new T.PlaneGeometry(x1-x0,p.height),p.width,p.height);wet.position.x=(x0+x1)/2;}
@@ -245,5 +262,6 @@ export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
  showPlinths();const signGroups=[];group.traverse(o=>{if(o.name.startsWith('sign-'))signGroups.push(o);});
  return {name:LOCATIONS[id],group,setStyle(){},update(camera,...rest){cutaway(camera);return lab.update?.(camera,...rest);},
   // A close view stands among the neon: no sign between the camera and `near`.
-  clearView(camera,near){const at=new T.Vector3();camera.getWorldDirection(look);const edge=near?near.dot(look)-.4:-Infinity;for(const o of signGroups)o.visible=o.getWorldPosition(at).dot(look)>edge;},beforeRender:lab.beforeRender,recover:lab.recover,tick(dt){clock+=dt;for(const s of signs){if(!s.flicker)continue;const on=Math.sin(clock*1.3)<.82||Math.sin(clock*23)>-.2;s.face.color.setScalar(on?1:.35);s.glow.material.opacity=on?s.base[0]:.12;s.spill.material.opacity=on?s.base[1]:.06;}wisps.forEach((s,i)=>{s.position.x=wispX+(i-2)*.7+Math.sin(clock*.17+i)*.4;s.material.opacity=.035+.015*Math.sin(clock*.3+i);});},metrics:()=>({location:id,kitBytes:assets.bytes,textureSizes:[assets.texture,assets.pavingTexture].map(t=>[t.image.width,t.image.height]),motifs:assets.manifest.motifs,instancedBatches:bins.size,development:lab.metrics(),lights:'3 practical spots / 1 shadow map + sky + passage spill',campaignSiteBound:false,signs:signs.length,aftermath:['tape','glass','stain'].filter(k=>group.getObjectByName('aftermath-'+k)||runs.some(r=>r.group.getObjectByName('aftermath-'+k))),runs:runs.length,hiddenRuns:runs.filter(r=>!r.visible).length,plinths:plinths.length,plinthsShown}),aftermath(){}};
+  arch:night?layout.arch??null:null,out:layout.out??null,police:lab.police,
+  clearView(camera,near){const at=new T.Vector3();camera.getWorldDirection(look);const edge=near?near.dot(look)-.4:-Infinity;for(const o of signGroups)o.visible=o.getWorldPosition(at).dot(look)>edge;},beforeRender:lab.beforeRender,recover:lab.recover,tick(dt){clock+=dt;lab.tick?.(dt);for(const s of signs){if(!s.flicker)continue;const on=Math.sin(clock*1.3)<.82||Math.sin(clock*23)>-.2;s.face.color.setScalar(on?1:.35);s.glow.material.opacity=on?s.base[0]:.12;s.spill.material.opacity=on?s.base[1]:.06;}wisps.forEach((s,i)=>{s.position.x=wispX+(i-2)*.7+Math.sin(clock*.17+i)*.4;s.material.opacity=.035+.015*Math.sin(clock*.3+i);});},metrics:()=>({location:id,kitBytes:assets.bytes,textureSizes:[assets.texture,assets.pavingTexture].map(t=>[t.image.width,t.image.height]),motifs:assets.manifest.motifs,instancedBatches:bins.size,development:lab.metrics(),lights:'3 practical spots / 1 shadow map + sky + passage spill',campaignSiteBound:false,signs:signs.length,aftermath:['tape','glass','stain'].filter(k=>group.getObjectByName('aftermath-'+k)||runs.some(r=>r.group.getObjectByName('aftermath-'+k))),runs:runs.length,hiddenRuns:runs.filter(r=>!r.visible).length,plinths:plinths.length,plinthsShown}),aftermath(){}};
 }

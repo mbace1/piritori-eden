@@ -95,6 +95,8 @@ export const LAYOUTS={
       {run:'wing',box:[5.73,21.5,-16,-4.93,0,6.3],ridge:'x'},
       {run:'wing',box:[4.66,5.79,-5.01,-3.86,0,6.55],ridge:null,stone:true},
     ],
+    // The passage's own lamp, seen from the yard (night3d/night.js).
+    arch:[0,2.75,-10.4],
     lamps:[[-4.6,3.2,-7.1,0,'back'],[3.4,3.2,-7.1,0,'back'],[-5.9,3.6,1.1,Math.PI/2,'left']],
     props:[['pallets',5.8,0,2.4,0],['container',-5.25,0,2.15,0],['container',-5.25,0,3.3,0]],
     signs:[['BAARI','back',0,3.3,-6.42,0,'#ff4f8b',2,false,true],['KAHVILA','wing',7.82,2.7,-3.27,Math.PI/2,'#4fe3ff',1.15,true,false]],
@@ -121,6 +123,9 @@ export const LAYOUTS={
       {run:'across',box:[-9.28,9.24,9.37,17,0,6.3],ridge:'x'},
     ],
     road:{z0:-5.2,z1:2.6},rails:[-1.9],tram:{x:12,z:-1.9},rear:[-4.6,2.5,-8],
+    // At night the passage is lit, and the waiting tram's headlamps lie across the road.
+    arch:[-4.6,2.75,-10.4],archTo:[-.4,-.4,.4],
+    beams:[{at:[8.25,1.0,-1.35],to:[-5,0,-.4],color:0xffe0ad,power:330,angle:.46,shadow:true,halo:1.9},{at:[8.25,1.0,-2.45],to:[-5,0,-3],color:0xffe0ad,power:240,angle:.46,halo:1.9}],
     lamps:[[13.96,3.2,-7.1,0,'row'],[4.72,3.2,-7.1,0,'row'],[-7.76,3.2,-7.1,0,'row']],
     props:[['container',-9.4,0,-6.4,0],['container',-8.3,0,-6.4,0]],
     signs:[['PANTTI','row',-6.24,2.7,-6.39,Math.PI/2,'#ffcf4a',1.15,true,true],['TOKON RAMEN','row',3.2,2.7,-6.39,Math.PI/2,'#ff3b4e',1.15,true,false],
@@ -154,6 +159,9 @@ export const LAYOUTS={
     blocks:[{run:'far',box:[-11.6,13.08,-21.5,-13.35,0,6.3],ridge:'x'},
       {run:'lane_left',box:[-19,-11.75,-8.53,10,0,6.3],ridge:'z'}],
     lamps:[[-4.5,3.2,-7.4,0,'sheds'],[4,3.2,-7.4,0,'sheds'],[-6.4,3.2,.4,Math.PI/2,'side'],[-10.8,3.2,4.6,Math.PI/2,'lane_left']],
+    // At night: the workshop's own work lamp, out over the yard. The way out is between the sheds.
+    beams:[{at:[.92,3.05,-6.35],to:[.2,-.4,3.2],color:0xffb765,power:210,angle:.68,shadow:true,halo:2.6}],
+    out:[[-5.6,-7.05],[-10.5,-7.15]],
     props:[['pallets',-5.8,0,2.4,0],['pallets',-5.8,.5,2.4,0],['pallets',5.5,0,-5.6,0],['container',6.5,0,-3,0],['container',6.5,0,-1.8,0],['container',6.5,0,0,0]],
     signs:[['KORJAAMO','sheds',.92,2.45,-6.55,0,'#9fd8ff',1.7,false,false]],
     aftermath:{tape:['sheds',3.65,-7.45,6.1,-7.45,1],glass:[[4.4,-3.9],[-4.5,1.2]],stain:[4.3,2]},
@@ -179,6 +187,9 @@ export const LAYOUTS={
     quay:{edge:5.6,z0:-30,z1:22,bollards:[-6.8,-3.4,0,3.4,6.8],rails:[6.2],posts:[[5.15,-9.3]],boat:{x:9.4,z:1.5,beam:3.4,length:12},pier:[14.5,44,-40,30]},
     rear:[-1,2.5,-7.1],
     lamps:[[-4.5,3.2,-7.4,0,'sheds'],[3,3.2,-7.4,0,'sheds'],[-6.4,3.2,.4,Math.PI/2,'side']],
+    // At night the tied-up boat's deck lamp crosses the lamp on the shed: cold from the water, warm from the land.
+    beams:[{at:[8.6,4.3,-2.4],to:[-1.6,-.2,.2],color:0xbfe0ff,power:190,angle:.55,shadow:true,halo:2.4},{at:[-.52,3.05,-6.35],to:[-.8,-.4,3.2],color:0xffb765,power:120,angle:.66,halo:2.2}],
+    out:[[-5.6,-7.05],[-10.5,-7.15]],
     props:[['pallets',-5.8,0,2.4,0],['pallets',-5.8,.5,2.4,0],['pallets',4.5,0,3.4,0],['container',4.35,0,-6.5,0],['container',4.35,0,-5.4,0]],
     signs:[['VARASTO 7','sheds',-.52,2.45,-6.55,0,'#e8f2ff',1.7,false,false]],
     aftermath:{tape:['sheds',-5.7,-7.45,-3.25,-7.45,1],glass:[[-4.6,1.4],[4.3,-2.4]],stain:[-4.4,-3.6]},

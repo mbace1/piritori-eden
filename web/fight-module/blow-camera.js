@@ -2,7 +2,7 @@ import * as T from 'three';
 // The close views of a fight. Each stands on the overview's side of the line
 // between the two people, so nobody swaps sides when the picture changes, and
 // low enough to see a body rather than the top of a cap.
-function shotFrom(camera,centre,eye,points,{width,height,tall,wide}){
+export function shotFrom(camera,centre,eye,points,{width,height,tall,wide}){
   const shot=camera.clone();shot.position.copy(centre).add(eye);shot.lookAt(centre);shot.updateMatrixWorld(true);
   const seen=points.map(p=>p.clone().applyMatrix4(shot.matrixWorldInverse)),xs=seen.map(p=>p.x),ys=seen.map(p=>p.y),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
   const aspect=width/height,span=Math.max((maxY-minY)/tall,(maxX-minX)/(aspect*wide)),cx=(minX+maxX)/2,cy=(minY+maxY)/2;

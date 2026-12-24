@@ -5,7 +5,7 @@ import {developmentLook} from './development-look.js?v=7';
 // D009: Ink & Stone and Cold Street are compared prototypes, not final approval.
 // They share geometry and encounter anchors; switching only changes art state.
 // Physical staging is compressed fiction, not a survey of the real park.
-export function buildKarhupuisto(world,renderer,cover,position,assets,initialStyle='ink',development=false,directed=false){
+export function buildKarhupuisto(world,renderer,cover,position,assets,initialStyle='ink',development=false,directed=false,night=null){
   if(!assets?.bear||!assets?.ground)throw Error('The park assets did not load.');
   world.background=new T.Color('#101d25');world.fog=new T.Fog('#172832',19,45);
   renderer.toneMappingExposure=1;
@@ -221,9 +221,23 @@ export function buildKarhupuisto(world,renderer,cover,position,assets,initialSty
     groundMaterial.color.setHex(0x54615e);grainStrength.value=.36;
     points.material.opacity=.24;
   }
-  const lab=development?developmentLook(world,renderer,group,groundMaterial,mats,directed):null;
+  // A night fight (night3d/): wet slabs that hold the lamps, rain, long shadows
+  // out of a work lamp at the tram stop, and the bear lit from in front.
+  function nightPark(){
+    const {nightLight,nightAir,wetFloor,MIRROR,light}=night,still=matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const posts=[[-4.7,3.5,1.2,0],[4.8,3.5,-2.1,0],[-5.5,3.5,-6.7,0],[5.9,3.5,5.8,0]],beams=[{at:[-1.6,3.7,-9.4],to:[.3,-.3,1.2],color:0xffa850,power:150,angle:.62,shadow:true,halo:2.4},{at:[bx+1.5,.25,bz+2.6],to:[bx,1.7,bz],color:0xffc27a,power:26,reach:7,angle:.6}];
+    for(const o of [hemisphere,sky,...lamps])o.removeFromParent();for(const o of [...world.children])if(o.isPointLight)o.removeFromParent();
+    group.remove(ground);const wet=wetFloor(renderer,world,{light,box:[-20,20,-22,22],surface:'slabs',map:assets.ground});group.add(wet.mesh);groundMaterial.dispose();
+    for(const [k,m] of Object.entries(mats)){if(m.envMapIntensity!==undefined)m.envMapIntensity=.12;if(k.endsWith('Foliage'))m.emissiveIntensity=.03;}
+    mats.lit.color.setHex(0x2a1a0c);mats.lit.emissive.setHex(0xff9136);mats.lit.emissiveIntensity=1.9;mats.glow.color.setHex(0xffd08a).multiplyScalar(4);mats.wet.visible=false;
+    const shows=new Set([mats.lit,mats.glow,mats.plaster,mats.brick,mats.cream,mats.tram,mats.granite]),casts=new Set([mats.granite,mats.wood,mats.bark,mats.stone,mats.iron]);
+    group.traverse(o=>{if(!o.isMesh)return;if(shows.has(o.material))o.layers.enable(MIRROR);if(o.isInstancedMesh)o.castShadow=casts.has(o.material);});bear.traverse(o=>o.layers.enable(MIRROR));
+    const lit=nightLight(world,{lamps:posts,beams,power:.55,light}),air=nightAir(world,group,{lamps:posts,beams,light,still,seed:11});points.visible=false;
+    return {update(){},recover(){},police:lit.police,beforeRender:camera=>wet.reflect(camera),tick(dt){wet.tick(dt);air.tick(dt);lit.tick(dt);},metrics:()=>({look:'lantern noir',floor:wet.metrics(),lights:lit.lights.length})};
+  }
+  const lab=night?nightPark():development?developmentLook(world,renderer,group,groundMaterial,mats,directed):null;
   return {name:'Karhupuisto · Bear Path',group,setStyle,metrics:()=>({lights:lamps.map(l=>({color:l.color.getHex(),intensity:l.intensity})),development:lab?.metrics(),style:currentStyle,bearTriangles:assets.triangles,assetBytes:assets.bytes,groundSize:[assets.ground.image.width,assets.ground.image.height],bearBounds:new T.Box3().setFromObject(bear).getSize(new T.Vector3()).toArray()}),landmarks:{bear:new T.Vector3(bx,1.8,bz),exit:new T.Vector3(1.2,.1,6.1),contact:new T.Vector3(.4,1.8,-1.8),note:new T.Vector3(-5.6,1,3.5)},
-    recover:()=>lab?.recover(),update:(camera,actors,focus)=>lab?.update(camera,actors,focus),tick(dt=0){clock+=dt;for(let i=0;i<bases.length;i++){const [x,y,z]=bases[i];particles[i*3]=x+Math.sin(clock*.23+i)*.45;particles[i*3+1]=(y-clock*.10+100)%5;particles[i*3+2]=z+Math.sin(clock*.18+i)*.3;}pg.attributes.position.needsUpdate=true;},
+    police:lab?.police,out:[[-3.2,-8.6],[-6.5,-11.6]],beforeRender:lab?.beforeRender,recover:()=>lab?.recover(),update:(camera,actors,focus)=>lab?.update(camera,actors,focus),tick(dt=0){clock+=dt;if(night)lab.tick(dt);for(let i=0;i<bases.length;i++){const [x,y,z]=bases[i];particles[i*3]=x+Math.sin(clock*.23+i)*.45;particles[i*3+1]=(y-clock*.10+100)%5;particles[i*3+2]=z+Math.sin(clock*.18+i)*.3;}pg.attributes.position.needsUpdate=true;},
     aftermath(outcome){points.material.opacity=outcome==='peaceful'?.25:.45;}
   };
 }

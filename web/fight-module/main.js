@@ -18,7 +18,7 @@ import {createEncounter} from '../bear-path/encounter.js?v=2';
 import {mountBearPath} from '../bear-path/presentation.js?v=6';
 import {fitBattleCamera,fitPeople,placeLabels} from './framing.js?v=4';
 import {tacticalUI} from './tactical-ui.js?v=16';
-import {routes,threats} from './tactics.js?v=11';
+import {routes,threats,forecast} from './tactics.js?v=11';
 import {createFrameClock,createPresentationClock} from './frame-clock.js?v=2';
 import {newPeople,castFight,heldKind} from './people.js?v=2';
 import {createQuality} from './quality.js?v=1';
@@ -57,6 +57,10 @@ let renderError='';
 // has asked for them. Everything below that reads `people` is null without it,
 // and the stand-in fight is then exactly the fight it was.
 let people=null,framed=null,spare=null;const wantsPeople=isCrew&&!safeGraphics&&newPeople();
+// The night fight (night3d/): a real lens, a lit wet yard and one film grade.
+// It comes with the people and goes with them; the flat `camera` stays the plan
+// of the picture and `lens` is what is looked through.
+let night=null;const eye=()=>night?.lens??camera,atNight=()=>!!people&&isCrew;
 const frameSize=new T.Vector2();
 const quality=wantsPeople?createQuality({touch,storage:(()=>{try{return localStorage;}catch{return null;}})()}):null;
 let profile=renderProfile({touch,pixels:quality?.pixels}),graphicsLost=false,graphicsPreparing=false,preparationMs=0,ready=false,raf=0,losses=0,recoveries=0,recoveryTimer=0;
@@ -74,7 +78,7 @@ function applyProfile(){renderer.shadowMap.enabled=profile.shadows;if(templates)
 const CELL=1.17,position=cell=>{const p=parseSlotKey(cell);return new T.Vector3((p.lane-(LANES-1)/2)*CELL,0,(3.5-p.depth)*CELL);};
 const all=()=>session.battle.players.concat(session.battle.enemies),selected=()=>session.battle.players.find(u=>u.id===session.battle.selectedId);
 const hint=text=>$('hint').textContent=text;
-const labUI=isLab?tacticalUI({getSession:()=>session,button,tile,edgeMark,intentLine:isCrew?intentLine:null,run,hint,refresh,aim:toggleAim,isAiming:()=>actionFocus?.kind==='gun',cancelAim:()=>{cancelFocus();fit();}}):null;
+const labUI=isLab?tacticalUI({getSession:()=>session,button,tile,edgeMark,intentLine:isCrew?intentLine:null,run,hint,refresh,aim:toggleAim,isAiming:()=>actionFocus?.kind==='gun',cancelAim:()=>{cancelFocus();fit();},brief:()=>!!night}):null;
 function activate(el,fn){let last=-1000;for(const name of ['pointerup','touchend','click'])el.addEventListener(name,e=>{if(el.disabled||name==='click'&&e.detail!==0)return;e.preventDefault();if(performance.now()-last<260)return;last=performance.now();fn();});}
 function button(text,fn,attrs={}){const b=document.createElement('button');b.textContent=text;for(const [k,v] of Object.entries(attrs))b.setAttribute(k,v);activate(b,fn);return b;}
 function buildStage(){
@@ -82,16 +86,17 @@ function buildStage(){
   renderer=new T.WebGLRenderer({canvas,context:canvas.__piritoriGL||undefined,antialias:profile.antialias,powerPreference:'default',alpha:false,stencil:false});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;renderer.shadowMap.enabled=profile.shadows;renderer.shadowMap.type=T.PCFSoftShadowMap;
   edgeSmoothing=createEdgeSmoothing(renderer);
   camera=new T.OrthographicCamera(-5,5,5,-5,.1,60);ray=new T.Raycaster();ground=new T.Plane(new T.Vector3(0,1,0),0);highlight=new T.Group();world.add(highlight);
-  stage=isCrew&&arenaId!=='park'?buildLocation(world,renderer,session.battle.cover,position,locationAssets,arenaId,{marks:crew?.state?.().outing?.marks,people:!!people}):isPark?buildKarhupuisto(world,renderer,session.battle.cover,position,parkAssets,artStyle,isLab,isCrew):buildNightCourtyard(world,renderer,session.battle.cover,position);
+  if(atNight()){const {createLens,fitNight,createGrade}=people.night;night={lens:createLens(),fit:fitNight,grade:createGrade(renderer,{light:touch})};Object.assign(people.light.keyAmount,{value:.62});people.light.lift.value=.13;people.light.rimAmount.value=.7;}document.body.classList.toggle('night',!!night);
+  stage=isCrew&&arenaId!=='park'?buildLocation(world,renderer,session.battle.cover,position,locationAssets,arenaId,{marks:crew?.state?.().outing?.marks,people:!!people,night:!!night,light:touch}):isPark?buildKarhupuisto(world,renderer,session.battle.cover,position,parkAssets,artStyle,isLab,isCrew,night?{...people.night.place,light:touch}:null):buildNightCourtyard(world,renderer,session.battle.cover,position);
   if(isCrew)crew.setPortraitSource(portraitStudio(renderer,people));
   if(isBear)showArtStyle();
   bindGraphicsRecovery();fit();new ResizeObserver(fit).observe(area);
 }
 function drawScene(){
-  if(!(isCrew&&safeGraphics))stage?.beforeRender?.(camera);
+  if(night)night.lens.from(camera,closeness());if(!(isCrew&&safeGraphics))stage?.beforeRender?.(eye());
   renderer.setRenderTarget(null);renderer.setScissorTest(false);renderer.getSize(frameSize);renderer.setViewport(0,0,frameSize.x,frameSize.y);
-  const draw=()=>renderer.render(world,camera);
-  if(people)people.staging.draw(camera,{width:canvas.width,height:canvas.height,ratio:renderer.getPixelRatio(),span:frameInfo?.span},draw);else draw();
+  const draw=()=>{if(night?.grade.ok){const d=night.lens.reach,k=closeness();night.grade.focus.set(d*T.MathUtils.lerp(.60,.72,k),d*.34,d*T.MathUtils.lerp(1.45,1.22,k),d*T.MathUtils.lerp(1.5,.9,k));night.grade.draw(world,night.lens,canvas.width,canvas.height);}else renderer.render(world,eye());};
+  if(people)people.staging.draw(eye(),{width:canvas.width,height:canvas.height,ratio:renderer.getPixelRatio(),span:frameInfo?.span},draw);else draw();
   // Avoid the default-framebuffer copy on the crew track. Its failure can
   // replace a valid scene with black without producing a JavaScript exception.
   edgeSmoothing.render(profile.edgeSmoothing&&!isCrew);
@@ -103,8 +108,10 @@ function fit(){
   if(people&&cameraPreset==='tactical')frameInfo=framed=framePeople(camera,0);
   else frameInfo=fitBattleCamera(camera,{width:w,height:h,angle,zoom:zoom*(1+(actionFocus?.kind==='gun'?0:actionFocus?.strength||0)*.12),lanes:LANES,rows:totalRows(),cell:CELL,tight:isCrew,elevation:cameraPreset==='overhead'?30:cameraPreset==='oblique'?7:10});
   if(actionFocus?.kind==='gun'){const shot=gunView(camera,{...actionFocus,width:w,height:h,angle});blendGunView(camera,shot,actionFocus.strength);frameInfo.span=camera.top-camera.bottom;}
-  else if(['blow','solo'].includes(actionFocus?.kind)){const shot=closeView(actionFocus);blendGunView(camera,shot,actionFocus.strength);frameInfo={...frameInfo,span:camera.top-camera.bottom};}
+  else if(['blow','solo','scene'].includes(actionFocus?.kind)){const shot=actionFocus.shot??closeView(actionFocus);blendGunView(camera,shot,actionFocus.strength);frameInfo={...frameInfo,span:camera.top-camera.bottom};}
   else if(actionFocus){const shift=actionFocus.center.clone().multiplyScalar(actionFocus.strength*.18);camera.position.add(shift);camera.lookAt(shift.clone().setY(.55));camera.updateMatrixWorld();}updateStage();updateFocusButton();
+  // In a close view or a scene the squares and the controls step back.
+  if(night){const deep=closeness();highlight.visible=deep<.5;document.body.classList.toggle('scene',actionFocus?.kind==='scene'&&deep>.4);}
   // A canvas that has just changed size is empty: without this, black for a frame.
   if(cleared&&people&&ready&&!graphicsLost&&!layoutPaused)drawScene();
 }
@@ -136,7 +143,7 @@ function peoplePoints(){
   const m=session.battle.mission,cell=m?.targetCell;if(cell&&!m.targetId&&!m.recovered)seen.push(position(cell));
   return seen;
 }
-const framePeople=(view,ease)=>fitPeople(view,{points:peoplePoints(),width:Math.max(1,area.clientWidth),height:Math.max(1,area.clientHeight),angle,zoom,lanes:LANES,rows:totalRows(),cell:CELL,last:framed,ease});
+const framePeople=(view,ease)=>(night?night.fit:fitPeople)(view,{points:peoplePoints(),inset:night&&insets(),width:Math.max(1,area.clientWidth),height:Math.max(1,area.clientHeight),angle,zoom,lanes:LANES,rows:totalRows(),cell:CELL,last:framed,ease});
 // Ease the window after them, frame by frame. Under a close view it follows on
 // a spare camera, so coming back out of it lands on the right picture.
 function follow(dt){
@@ -147,7 +154,16 @@ function follow(dt){
   if(Math.hypot(framed.cx-was.cx,framed.cy-was.cy,framed.span-was.span)>1e-4)tagsDirty=sceneDirty=true;
 }
 const unitTag=u=>u.label||((u.side==='player'?'J':'R')+(u.modelId.includes('f02')||u.id.includes('f02')?'2':'1'));
-function project(at){const p=at.clone().project(camera);return {x:(p.x+1)*area.clientWidth/2,y:(1-p.y)*area.clientHeight/2};}
+// How much of each edge of the picture the controls lie over, and how far into
+// a close view it is.
+// The deepest they have been in this fight, so the picture does not jump when
+// a line of text comes or goes.
+let deepest={key:'',bottom:0};
+function insets(){const r=area.getBoundingClientRect(),low=$('panel').getBoundingClientRect(),high=$('mission-bar').getBoundingClientRect(),shown=crew?.inBattle(),key=[Math.round(r.width),Math.round(r.height),shown].join();if(deepest.key!==key)deepest={key,bottom:0};const most=Math.min(r.height*.30,Math.max(12,shown?r.bottom-low.top:20));deepest.bottom=Math.max(deepest.bottom,most);return {top:Math.max(12,shown?high.bottom-r.top:50),bottom:deepest.bottom};}
+function closeness(){return ['gun','blow','solo','scene'].includes(actionFocus?.kind)?actionFocus.strength:0;}
+// One line under the picture while a scene plays; the answer takes it away.
+function sayLine(text){const p=document.createElement('p');p.className='scene-line';p.setAttribute('role','status');p.textContent=text||'';if(text)area.append(p);return ()=>p.remove();}
+function project(at){if(night)night.lens.from(camera,closeness());const p=at.clone().project(eye());return {x:(p.x+1)*area.clientWidth/2,y:(1-p.y)*area.clientHeight/2};}
 function layoutTags(){
   // Standing bodies keep the same tag anchors. Avoid DOM measurements and the
   // collision search until camera/layout, label content or an actor changes.
@@ -162,21 +178,23 @@ function layoutTags(){
   }
   const rect=area.getBoundingClientRect(),w=rect.width,h=rect.height;
   const obstacles=['roundbar','camera-tools','perf',...(isBear?['art-toggle']:[])].map(id=>{const b=$(id).getBoundingClientRect();return {x:b.x-rect.x,y:b.y-rect.y,width:b.width,height:b.height};}).filter(b=>b.y+b.height>0&&b.y<h&&b.x+b.width>0&&b.x<w);
-  const focusIds=!['gun','blow','solo'].includes(actionFocus?.kind)||actionFocus.strength<=.9?null:actionFocus.kind==='solo'?[actionFocus.subject]:[actionFocus.id,actionFocus.target];
+  const focusIds=!['gun','blow','solo','scene'].includes(actionFocus?.kind)||actionFocus.strength<=(night?.12:.9)?null:actionFocus.kind==='scene'?[]:actionFocus.kind==='solo'?[actionFocus.subject]:[actionFocus.id,actionFocus.target];
   for(const u of all()){const visible=!focusIds||focusIds.includes(u.id);labels.get(u.id).style.visibility=visible?'':'hidden';leaders.get(u.id).style.visibility=visible?'':'hidden';}
-  const items=all().filter(u=>!u.waiting&&!u.evacuated&&(!focusIds||focusIds.includes(u.id))).map(u=>{const a=actors.get(u.id),el=labels.get(u.id),head=project(a.real?a.crown().add(new T.Vector3(0,.24,0)):a.group.position.clone().add(new T.Vector3(0,a.down?.45:2.15,0))),feet=project(a.group.position),radius=Math.max(8,h/frameInfo.span*.32);return {id:u.id,anchor:head,width:el.offsetWidth,height:el.offsetHeight,body:isLab&&labCount>6?null:{x:feet.x-radius,y:head.y+4,width:radius*2,height:Math.max(0,feet.y-head.y-4)}};});
+  const items=all().filter(u=>!u.waiting&&!u.evacuated&&(!focusIds||focusIds.includes(u.id))).map(u=>{const a=actors.get(u.id),el=labels.get(u.id),head=project(a.real?a.crown().add(new T.Vector3(0,.24,0)):a.group.position.clone().add(new T.Vector3(0,a.down?.45:2.15,0))),feet=project(a.group.position),radius=Math.max(8,h/frameInfo.span*.32);return {id:u.id,anchor:head,width:el.offsetWidth,height:el.offsetHeight,body:night||isLab&&labCount>6?null:{x:feet.x-radius,y:head.y+4,width:radius*2,height:Math.max(0,feet.y-head.y-4)}};});
   if(isCrew){const el=labels.get('@exit'),line=leaders.get('@exit');el.hidden=!!focusIds;line.style.display=focusIds?'none':'';if(!focusIds){const anchor=project(position('2,0').lerp(position('3,0'),.5).setY(.12));items.push({id:'@exit',anchor,width:el.offsetWidth,height:el.offsetHeight,body:null});}}
   for(const item of placeLabels(items,w,h,obstacles)){const el=labels.get(item.id),line=leaders.get(item.id);el.style.transform=`translate(${item.x}px,${item.y}px)`;const lx=Math.max(item.x+4,Math.min(item.x+item.width-4,item.anchor.x)),ly=item.y+item.height;line.setAttribute('x1',lx);line.setAttribute('y1',ly);line.setAttribute('x2',Math.max(2,Math.min(w-2,item.anchor.x)));line.setAttribute('y2',Math.max(2,Math.min(h-2,item.anchor.y)));line.setAttribute('opacity',Math.hypot(lx-item.anchor.x,ly-item.anchor.y)>11?'.72':'.35');}
 }
-function replaceCrewSession(next){sequence++;cancelFocus();auto=false;session=next;busy=false;action='';hint('');labUI?.cancel();if(ready){framed=null;people?.recast();rebuildActors();fit();refresh();}}
-function rebuildActors(){tagsDirty=true;people?.staging.clear();tagPositions.clear();for(const a of actors.values())disposeActor(a);actors.clear();$('labels').replaceChildren();labels.clear();leaders.clear();const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('label-leaders');svg.setAttribute('aria-hidden','true');$('labels').append(svg);for(const u of all()){const a=people?people.body(u,world):makeActor({placeholder:true},u,world);if(people)a.calm=!crew.inBattle();a.group.position.copy(position(u.cell));a.group.visible=!u.waiting&&!u.evacuated;a.group.rotation.y=u.side==='player'?Math.PI:0;if(isLab)coverStance(a,u.cell);if(!u.alive){a.play('down');a.elapsed=1;updateActor(a,0);if(people)a.at('down',1);}actors.set(u.id,a);const el=document.createElement('div');el.className='actor-label '+(u.side==='enemy'?'enemy':'');el.dataset.unit=u.id;el.hidden=!!(u.waiting||u.evacuated);el.setAttribute('role','img');const line=document.createElementNS('http://www.w3.org/2000/svg','line');line.setAttribute('stroke',u.side==='enemy'?'#e3a18a':'#8fc5ae');line.setAttribute('stroke-width','1');svg.append(line);leaders.set(u.id,line);$('labels').append(el);labels.set(u.id,el);}
+async function openFight(){const ticket=sequence;busy=true;hurry=false;refresh();try{await people.scenes.opening(world);}catch(e){if(!(e instanceof Interrupted))throw e;}if(ticket!==sequence||graphicsLost)return;busy=hurry=false;refresh();}
+function replaceCrewSession(next){sequence++;cancelFocus();auto=false;session=next;busy=false;action='';hint('');labUI?.cancel();if(ready){framed=null;people?.recast();people?.scenes.clear();rebuildActors();fit();refresh();if(night&&crew.inBattle()&&next.battle.round===1&&!next.history?.length)openFight();}}
+function rebuildActors(){tagsDirty=true;people?.staging.clear();tagPositions.clear();for(const a of actors.values())disposeActor(a);actors.clear();$('labels').replaceChildren();labels.clear();leaders.clear();const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('label-leaders');svg.setAttribute('aria-hidden','true');$('labels').append(svg);for(const u of all()){const a=people?people.body(u,world):makeActor({placeholder:true},u,world);if(people)a.calm=!crew.inBattle();a.group.position.copy(position(u.cell));a.group.visible=!u.waiting&&!u.evacuated;a.group.rotation.y=u.side==='player'?Math.PI:0;if(isLab)coverStance(a,u.cell);if(!u.alive){a.play('down');a.elapsed=1;updateActor(a,0);if(people)a.at('down',1);a.fallen=true;}actors.set(u.id,a);const el=document.createElement('div');el.className='actor-label '+(u.side==='enemy'?'enemy':'');el.dataset.unit=u.id;el.hidden=!!(u.waiting||u.evacuated);el.setAttribute('role','img');const line=document.createElementNS('http://www.w3.org/2000/svg','line');line.setAttribute('stroke',u.side==='enemy'?'#e3a18a':'#8fc5ae');line.setAttribute('stroke-width','1');svg.append(line);leaders.set(u.id,line);$('labels').append(el);labels.set(u.id,el);}
+  if(night)for(const a of actors.values())if(a.fallen)people.staging.lying(a);
   if(isCrew){const el=document.createElement('div');el.id='exit-marker';el.className='exit-marker';el.setAttribute('role','img');el.textContent=isOuting?'EXIT':'EXIT · A1–F1';const cost=document.createElement('small');cost.textContent=isOuting?'EXTRACT':'EXTRACT · 1 ACTION';el.append(cost);el.setAttribute('aria-label','South exit A1 to F1. Extract each fighter here for one Action.');$('labels').append(el);labels.set('@exit',el);const line=document.createElementNS('http://www.w3.org/2000/svg','line');line.setAttribute('stroke','#b6e1d9');line.setAttribute('stroke-width','1.5');svg.append(line);leaders.set('@exit',line);}
   actorList=[...actors.values()];}
 function reset(mode=$('loadout').value){if(isCrew)return;if(isBear&&story){restartChapter();return;}if(graphicsLost||graphicsPreparing||!ready)return;sequence++;cancelFocus();fit();auto=false;clearRecovery();session=createSession(content,mode,scenario);rebuildActors();busy=false;action='';labUI?.cancel();$('result').hidden=true;hint(isLab?'Move + Act in either order. Inspect a destination or attack before confirming.':'Choose a fighter, then an action. One action each round.');refresh();}
 
 function clearHighlights(){for(const o of [...highlight.children]){o.geometry.dispose();o.material.dispose();highlight.remove(o);}}
-function tile(cell,color,opacity=.22){const p=position(cell),m=new T.Mesh(new T.PlaneGeometry(CELL*.9,CELL*.9),new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.copy(p).setY(isCrew?.065:.025);highlight.add(m);
-  if(isCrew){const h=CELL*.45,outline=new T.LineLoop(new T.BufferGeometry().setFromPoints([new T.Vector3(-h,0,-h),new T.Vector3(h,0,-h),new T.Vector3(h,0,h),new T.Vector3(-h,0,h)]),new T.LineBasicMaterial({color,transparent:true,opacity:.95,depthWrite:false,fog:false,toneMapped:false}));outline.position.copy(m.position).y+=.008;highlight.add(outline);}
+function tile(cell,color,opacity=.22,thin=false){const p=position(cell),m=new T.Mesh(new T.PlaneGeometry(CELL*.9,CELL*.9),new T.MeshBasicMaterial({color,transparent:true,opacity:night?opacity*.42:opacity,depthWrite:false,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.copy(p).setY(isCrew?.065:.025);highlight.add(m);
+  if(isCrew){if(night&&thin)return;const h=CELL*.45,outline=new T.LineLoop(new T.BufferGeometry().setFromPoints([new T.Vector3(-h,0,-h),new T.Vector3(h,0,-h),new T.Vector3(h,0,h),new T.Vector3(-h,0,h)]),new T.LineBasicMaterial({color,transparent:true,opacity:night?.55:.95,depthWrite:false,fog:false,toneMapped:false}));outline.position.copy(m.position).y+=.008;highlight.add(outline);}
 }
 function intentLine(from,to,color=0xc87563){
   const a=position(from).setY(.10),b=position(to).setY(.10);if(a.distanceTo(b)<.1)return;
@@ -202,25 +220,37 @@ function refresh(){
   const threatViews=isOuting&&b.plans?threats(b).views.filter(v=>v.valid&&v.type==='attack'):[];
   for(const p of all()){
     const el=labels.get(p.id),a=actors.get(p.id),view=fighterLabel(b,p,{targetId:labUI?.targetId(),full:!isLab||fullLabels});
-    el.classList.toggle('active',view.selected);el.classList.toggle('targeted',view.targeted);el.classList.toggle('objective',isCrew&&view.objective);el.classList.toggle('down',!p.alive);el.dataset.detail=view.detail;
-    el.setAttribute('aria-label',view.description);el.title=view.description;el.hidden=!!(p.waiting||p.evacuated);leaders.get(p.id).style.display=el.hidden?'none':'';a.group.visible=!p.waiting&&!p.evacuated;
+    el.classList.toggle('active',view.selected);el.classList.toggle('targeted',view.targeted);el.classList.toggle('objective',isCrew&&view.objective);el.classList.toggle('down',!(busy&&seen?.get(p.id)||p).alive);el.dataset.detail=view.detail;
+    el.setAttribute('aria-label',view.description);el.title=view.description;el.hidden=!!(p.waiting||p.evacuated);leaders.get(p.id).style.display=el.hidden?'none':'';a.group.visible=!(night&&busy&&seen?.has(p.id)?seen.get(p.id).out:p.waiting||p.evacuated);
     el.replaceChildren();const identity=document.createElement('b');identity.textContent=unitTag(p);el.append(identity);
     if(isCrew&&view.badge){const badge=document.createElement('em');badge.className='objective-badge';badge.textContent=view.badge;el.append(badge);}
     // v4.96: in an outing the rivals' plans are not written out with names;
     // what is coming at a fighter is on their own tag: the odds and the damage
     // of one swing, or how many and how much, and whether it can put them down.
     if(isOuting&&b.players.includes(p)&&p.alive&&!p.evacuated){const at=threatViews.filter(v=>v.target===p.id),hp=at.reduce((n,v)=>n+v.hpDamage,0);if(at.length){const badge=document.createElement('em');badge.className='threat-badge';badge.textContent=`${at.length===1?`${at[0].chance}%`:`${at.length}×`} −${hp}${hp>=p.hp?' · MAY FALL':''}`;el.append(badge);el.dataset.threat=badge.textContent;}else delete el.dataset.threat;}
-    const stats=document.createElement('small');if(p.alive){for(const value of [`${p.hp}/${p.maxHp}`,`G${p.guard}`]){const span=document.createElement('span');span.textContent=value;stats.append(span);}}else stats.textContent='DOWN';el.append(stats);
+    const stats=document.createElement('small');if(p.alive){for(const value of [`${p.hp}/${p.maxHp}`,`G${p.guard}`]){const span=document.createElement('span');span.textContent=value;stats.append(span);}}else stats.textContent='DOWN';el.append(stats);if(night)nightMarks(el,p,view);
     a.ring.material.opacity=p.alive?1:.25;a.ring.material.transparent=true;
     if(people)a.calm=!crew.inBattle();
     if(isLab){a.ring.scale.setScalar(view.selected||view.targeted?1.18:1);a.ring.material.color.setHex(view.targeted?0xffd28a:view.selected?0xe7f3d0:p.side==='enemy'?0xe3a18a:0x8fc5ae);}
   }
   $('log').replaceChildren(...b.log.slice(0,12).map(s=>{const li=document.createElement('li');li.textContent=s;return li;}));
   refreshPolice();
+  {const law=b.mission?.police;stage?.police?.(!law||law.resolved?0:law.arrived?1:law.afterRound!==null?.3:0,law?.y===0?1:-1);}
   if(crew){crew.render(busy);if(!crew.inBattle())lockInput();}
   if(ended&&!busy&&!story&&!crew){$('result').hidden=false;$('result-title').textContent=({win:'JADE HOLDS THE YARD',loss:'RUST HOLDS THE YARD',withdraw:'CREW WITHDREW',partial:'TRUCE REACHED'})[b.result];$('result-text').textContent=`${b.round} rounds. ${all().filter(v=>!v.alive).length} downed. Training only: no campaign changes.`;}
 }
 
+// Over each head in a night fight: health and guard as marks to count, and
+// while a target is being chosen, the odds against everybody who has any.
+// While a turn plays, a head shows what has been SEEN to happen to it, not what
+// the rules already know: the bar drops when the bat lands.
+let seen=null;
+function nightMarks(el,p,view){
+  if(busy&&seen?.has(p.id))p={...p,...seen.get(p.id)};
+  if(p.alive){const marks=document.createElement('span');marks.className='marks';marks.setAttribute('aria-hidden','true');for(const [name,value,most]of [['hp',p.hp,p.maxHp],['guard',p.guard,p.guard]]){if(!most)continue;const bar=document.createElement('i');bar.className=name;bar.style.setProperty('--n',most);bar.style.setProperty('--v',value);marks.append(bar);}el.append(marks);}
+  const b=session.battle,u=selected();if(busy||action!=='attack'||p.side!=='enemy'||!p.alive||!u?.alive)return;
+  const f=forecast(b,u,p),odds=document.createElement('em');odds.className='odds'+(f.valid?'':' no');odds.textContent=f.valid?`${f.chance}% · −${f.hpDamage||f.guardDamage}${f.hpDamage?'':' guard'}`:view.targeted?f.reason:'out of reach';if(f.valid||view.targeted)el.append(odds);
+}
 function refreshPolice(){
   const panel=$('police-panel');if(!panel)return;const b=session.battle,pending=policeAwaitingPosture(b);panel.hidden=!pending;if(!pending)return;
   panel.replaceChildren();const title=document.createElement('h3');title.textContent='POLICE AT THE '+(b.policeEntryDepth===0?'CREW’S':'OPPOSITION’S')+' END';
@@ -247,7 +277,7 @@ async function gesture(id,mode,duration=.75){const a=actors.get(id);a.play(mode,
 // is seen, in both kinds of body, and `hear` places it where it is on screen.
 // A hurried turn keeps its blows and its shots and lets the footwork go by.
 const voice=isCrew?createFightSound():null,IN_A_HURRY=/^(hit-|guard|wall|shot|fall|sirens)/;
-function hear(name,at,level=1){if(!voice||!name||hidden||pace()>2.5&&!IN_A_HURRY.test(name))return;const across=at&&camera?at.clone().project(camera).x:0;voice.play(name,{across,level});}
+function hear(name,at,level=1){if(!voice||!name||hidden||pace()>2.5&&!IN_A_HURRY.test(name))return;const across=at&&camera?at.clone().project(eye()).x:0;voice.play(name,{across,level});}
 const armOf=a=>heldKind(a?.unit.equipment);
 /** The air a swing moves: called with how far through `seconds` of wind-up it
  *  is, and heard just early enough to be loudest as the swing arrives. */
@@ -271,7 +301,7 @@ function updateFocusButton(){if($('aim-preview')){$('aim-preview').textContent=a
 // New people are on trial, and the page says so (ruling of 2026-10-02): a mark on
 // VIEW, which every fight shows, and in that menu one button back to the stand-ins.
 if(wantsPeople){
-  $('camera-menu').textContent='VIEW · TRIAL';for(const n of document.querySelectorAll('#loading *'))if(!n.children.length)n.textContent=n.textContent.replace('procedural stand-ins','new people, on trial');
+  $('camera-menu').textContent=isCrew?'VIEW':'VIEW · TRIAL';for(const n of document.querySelectorAll('#loading *'))if(!n.children.length)n.textContent=n.textContent.replace('procedural stand-ins','new people, on trial');
   const paint=()=>{pick.textContent=`Pace: ${speed}×`;},pick=button('',()=>{speed=SPEEDS[(SPEEDS.indexOf(speed)+1)%SPEEDS.length];try{localStorage.setItem('piritori-fight-speed',String(speed));}catch{}paint();},{id:'fight-pace','aria-label':'How fast turns are played'});paint();
   $('camera-panel').append(pick,button('Back to stand-ins',()=>{newPeople('?people=old');const url=new URL(location.href);url.searchParams.delete('people');location.replace(url);},{id:'people-old'}));
 }
@@ -322,6 +352,7 @@ function edgeMark(cell,edge,color,opacity){
   m.rotation.x=-Math.PI/2;m.position.copy(p).add(new T.Vector3(dx*CELL*.5,.04,-dy*CELL*.5));highlight.add(m);
 }
 async function impactEffect(at,kind,target,e){
+  if(night&&seen?.has(target.id)){const was=seen.get(target.id);if(kind==='body'||kind==='guard'){was.hp=Math.max(0,was.hp-(kind==='body'?e.forecast.hpDamage:0));was.guard=Math.max(0,was.guard-e.forecast.guardDamage);was.alive=!e.down;}refresh();}
   const arm=armOf(actors.get(e.id));hear(kind==='body'?'hit-'+arm:kind==='guard'?'guard':kind==='cover'?'wall':arm==='gun'?'miss-gun':'miss',at,e.down&&kind==='body'?1.12:1);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,colors={body:0xe8b291,guard:0x99d9df,cover:0xc6b392,miss:0x8ea2ab},color=colors[kind];
   const geometry=new T.BoxGeometry(.045,.045,.045),material=new T.MeshBasicMaterial({color,transparent:true,depthWrite:false}),chips=new T.InstancedMesh(geometry,material,reduced?0:10),dummy=new T.Object3D();chips.frustumCulled=false;world.add(chips);
@@ -361,7 +392,10 @@ async function tacticalAttack(e){
 }
 
 async function presentTactical(record){
-  for(const e of record.events){if(e.type==='help'){await gesture(e.id,'item',.5);await gesture(e.target,'rise',.7);}else if(e.type==='extract'){await moveVisual(e.id,actors.get(e.id).group.position.clone().add(new T.Vector3(0,0,1.7)));actors.get(e.id).group.visible=false;}else if(e.type==='arrive'){const a=actors.get(e.id);a.group.visible=true;a.group.position.copy(position(a.unit.cell)).add(new T.Vector3(0,0,-1.5));await moveVisual(e.id,position(a.unit.cell));}else if(e.type==='move')await routeVisual(e.id,e.path);else if(e.type==='attack')await tacticalAttack(e);else if(e.type==='hold'){hint(`${actors.get(e.id).unit.label}: ${e.reason}.`);await tween(.25,()=>{});}else await gesture(e.id,e.type,.65);}
+  // At night a side that breaks runs for it together, once the blow is over.
+  const gone=night?record.events.filter(e=>e.type==='extract').map(e=>e.id):[];
+  for(const e of record.events){if(e.type==='extract'&&gone.includes(e.id))continue;if(e.type==='help'){await gesture(e.id,'item',.5);await gesture(e.target,'rise',.7);}else if(e.type==='extract'){await moveVisual(e.id,actors.get(e.id).group.position.clone().add(new T.Vector3(0,0,1.7)));actors.get(e.id).group.visible=false;}else if(e.type==='arrive'){const a=actors.get(e.id);a.group.visible=true;if(seen?.has(e.id))seen.get(e.id).out=false;a.group.position.copy(position(a.unit.cell)).add(new T.Vector3(0,0,-1.5));await moveVisual(e.id,position(a.unit.cell));}else if(e.type==='move')await routeVisual(e.id,e.path);else if(e.type==='attack')await tacticalAttack(e);else if(e.type==='hold'){hint(`${actors.get(e.id).unit.label}: ${e.reason}.`);await tween(.25,()=>{});}else await gesture(e.id,e.type,.65);}
+  if(gone.length){await people.scenes.leave(gone);for(const id of gone)if(seen?.has(id))seen.get(id).out=true;}
   if(!isCrew&&record.type==='withdraw')await Promise.all(session.battle.players.filter(u=>u.alive).map(u=>moveVisual(u.id,actors.get(u.id).group.position.clone().add(new T.Vector3(0,0,2.2)))));
   for(const u of all()){const a=actors.get(u.id);if(u.alive&&record.type!=='withdraw')a.group.position.copy(position(u.cell));coverStance(a,u.cell);}
 }
@@ -379,7 +413,7 @@ async function present(record){
   for(const next of after.units){const old=before.units.find(v=>v.id===next.id);if(old.alive&&!next.alive)await gesture(next.id,'down',.7);}
   for(const u of all()){if(!u.alive)continue;const a=actors.get(u.id);if(type!=='withdraw')a.group.position.copy(position(u.cell));a.group.visible=!u.waiting&&!u.evacuated;a.group.rotation.y=u.side==='player'?Math.PI:0;if(isLab)coverStance(a,u.cell);}
 }
-async function run(type,value){if(crew&&!crew.inBattle())return;if(story&&!story.isBattle())return;if(busy||graphicsLost||layoutPaused||!ready)return;if(type==='police')auto=false;const up=people&&all().filter(u=>u.alive).map(u=>u.id),law=session.battle.mission?.police,called=law?.afterRound??null,here=!!law?.arrived,result=session.command(type,value);if(!result.ok){hint(result.message||'That action is not available yet.');return;}const ticket=sequence;if(up)standing=new Set(up);hurry=false;crew?.commit(session);saveStory();busy=true;action='';labUI?.cancel(type==='attack');refresh();try{await present(result.record);}catch(e){if(!(e instanceof Interrupted))throw e;}if(ticket!==sequence||graphicsLost)return;busy=hurry=false;people?.dress();{const law=session.battle.mission?.police;if(law&&(law.arrived&&!here||(law.afterRound??null)!==null&&called===null))hear('sirens',null,law.arrived?1.7:1);}if(story&&session.battle.status!=='active')story.complete(session.result());saveStory();hint(session.battle.log[0]);refresh();if(auto&&session.battle.status==='active')autoTimer=setTimeout(()=>{if(auto&&!busy&&ticket===sequence)run('auto');},600);}
+async function run(type,value){if(crew&&!crew.inBattle())return;if(story&&!story.isBattle())return;if(busy||graphicsLost||layoutPaused||!ready)return;if(type==='police')auto=false;const up=people&&all().filter(u=>u.alive).map(u=>u.id),law=session.battle.mission?.police,called=law?.afterRound??null,here=!!law?.arrived,was=night?new Map(all().map(u=>[u.id,{hp:u.hp,guard:u.guard,alive:u.alive,out:!!(u.waiting||u.evacuated)}])):null,result=session.command(type,value);if(!result.ok){hint(result.message||'That action is not available yet.');return;}const ticket=sequence;if(up)standing=new Set(up);seen=was;hurry=false;crew?.commit(session);saveStory();busy=true;action='';labUI?.cancel(type==='attack');refresh();try{await present(result.record);}catch(e){if(!(e instanceof Interrupted))throw e;}if(ticket!==sequence||graphicsLost)return;busy=hurry=false;people?.dress();{const law=session.battle.mission?.police;if(law&&(law.arrived&&!here||(law.afterRound??null)!==null&&called===null))hear('sirens',null,law.arrived?1.7:1);}if(story&&session.battle.status!=='active')story.complete(session.result());saveStory();hint(session.battle.log[0]);refresh();if(auto&&session.battle.status==='active')autoTimer=setTimeout(()=>{if(auto&&!busy&&ticket===sequence)run('auto');},600);}
 async function showcase(){if(busy||graphicsLost||layoutPaused||!ready)return;const ticket=sequence;auto=false;busy=true;action='';refresh();const starts=new Map([...actors].map(([id,a])=>[id,a.group.position.clone()])),baked=[...actors.values()].every(a=>a.bakedMotion);try{for(const mode of ['idle','walk','strike','shoot','brace','item','talk','hit','grip','down']){hint(`ACTION REHEARSAL · ${mode.toUpperCase()} · ${'stand-in motion'}`);if(mode==='walk'&&(baked||isLab)){const headings=new Map([...actors].map(([id,a])=>[id,a.group.rotation.y]));await Promise.all([...actors].map(([id,a])=>moveVisual(id,starts.get(id).clone().add(new T.Vector3(0,0,1).applyQuaternion(a.group.quaternion).multiplyScalar(.9)))));await Promise.all([...actors].map(([id])=>moveVisual(id,starts.get(id))));for(const [id,a] of actors)a.group.rotation.y=headings.get(id);continue;}for(const a of actors.values()){a.down=false;a.play(mode,1.15);}await tween(1.15,t=>{if(mode==='walk')for(const [id,a] of actors)a.group.position.copy(starts.get(id)).add(new T.Vector3(.45*Math.sin(t*Math.PI),0,0));});}}catch(e){if(!(e instanceof Interrupted))throw e;}if(ticket!==sequence||graphicsLost)return;reset();hint('Rehearsal complete. Fresh battle ready.');}
 
 for(const el of document.querySelectorAll('[data-action]'))activate(el,()=>choose(el.dataset.action));
@@ -393,7 +427,21 @@ if(isCrew){
  activate($('crew-picker'),()=>{const roster=$('roster');roster.hidden=!roster.hidden;$('crew-picker').setAttribute('aria-expanded',String(!roster.hidden));});
  for(const button of document.querySelectorAll('[data-camera-preset]'))activate(button,()=>{cancelFocus();cameraPreset=button.dataset.cameraPreset;angle=cameraPreset==='oblique'?-.62:cameraPreset==='overhead'?.05:homeAngle();zoom=1;for(const b of document.querySelectorAll('[data-camera-preset]'))b.setAttribute('aria-pressed',String(b===button));fit();});
 }
-function boardTap(x,y){if(crew&&!crew.inBattle())return;if(people&&busy){hurry=true;return;}if(busy||graphicsLost||layoutPaused||!ready)return;const rect=canvas.getBoundingClientRect(),p=new T.Vector2((x-rect.left)/rect.width*2-1,-(y-rect.top)/rect.height*2+1);ray.setFromCamera(p,camera);if(action==='move'){const at=new T.Vector3();if(ray.ray.intersectPlane(ground,at)){const cell=`${Math.round(at.x/CELL+(LANES-1)/2)},${Math.round(3.5-at.z/CELL)}`;if(isLab){if(routes(session.battle,selected()).has(cell))labUI.pick('move',cell);}else run('move',cell);}return;}const hit=ray.intersectObjects([...actors.values()].map(a=>a.body),true)[0];if(!hit)return;let node=hit.object;while(node&&!node.userData.unitId)node=node.parent;if(!node)return;const u=all().find(v=>v.id===node.userData.unitId);if(story&&!story.isBattle()){story.tapActor(u.id);return;}if(u.side==='player')select(u.id);else if(action==='attack'){if(isLab)labUI.pick('attack',u.id);else run('attack',u.id);}else hint('Choose Attack first, then a highlighted opponent.');}
+// Who a tap on the picture is for, at night. People stand behind one another, so
+// it goes to whoever's middle line, or whose marks, it lands nearest: a tap on
+// the head behind your own shoulder is that head. Never further than a thumb.
+function tapped(x,y){
+  const r=area.getBoundingClientRect(),px=x-r.left,py=y-r.top;let best=null,least=30;const who=selected(),canHit=who?.alive&&!session.battle.acted.includes(who.id);
+  for(const u of all()){if(u.waiting||u.evacuated||!u.alive)continue;const a=actors.get(u.id),head=project(a.crown?a.crown():a.group.position.clone().setY(1.8)),feet=project(a.group.position),tag=labels.get(u.id).getBoundingClientRect();
+    const dx=feet.x-head.x,dy=feet.y-head.y,t=T.MathUtils.clamp(((px-head.x)*dx+(py-head.y)*dy)/(dx*dx+dy*dy||1),0,1),line=Math.hypot(px-head.x-dx*t,py-head.y-dy*t);
+    const on=tag.width&&x>=tag.left-6&&x<=tag.right+6&&y>=tag.top-8&&y<=tag.bottom+6,d=(on?Math.min(14,line):line)-(u.side==='enemy'&&canHit?5:0);if(d<least){best=u;least=d;}}
+  return best;
+}
+function boardTap(x,y){if(crew&&!crew.inBattle())return;if(people&&busy){hurry=true;return;}if(busy||graphicsLost||layoutPaused||!ready)return;const rect=canvas.getBoundingClientRect(),p=new T.Vector2((x-rect.left)/rect.width*2-1,-(y-rect.top)/rect.height*2+1);if(night)night.lens.from(camera,closeness());ray.setFromCamera(p,eye());if(night&&action!=='move'){const u=tapped(x,y);if(u){if(u.side==='player')select(u.id);else if(action==='attack'&&labUI.targetId()===u.id)labUI.confirm();else strikeTap(u);return;}}if(action==='move'){const at=new T.Vector3();if(ray.ray.intersectPlane(ground,at)){const cell=`${Math.round(at.x/CELL+(LANES-1)/2)},${Math.round(3.5-at.z/CELL)}`;if(isCrew)stepTap(cell);else if(isLab){if(routes(session.battle,selected()).has(cell))labUI.pick('move',cell);}else run('move',cell);}return;}const hit=ray.intersectObjects([...actors.values()].map(a=>a.body),true)[0];if(!hit){const at=new T.Vector3();if(isCrew&&!action&&ray.ray.intersectPlane(ground,at))stepTap(`${Math.round(at.x/CELL+(LANES-1)/2)},${Math.round(3.5-at.z/CELL)}`);return;}let node=hit.object;while(node&&!node.userData.unitId)node=node.parent;if(!node)return;const u=all().find(v=>v.id===node.userData.unitId);if(story&&!story.isBattle()){story.tapActor(u.id);return;}if(u.side==='player')select(u.id);else if(action==='attack'){if(isLab&&isCrew&&labUI.targetId()===u.id)labUI.confirm();else if(isLab)labUI.pick('attack',u.id);else run('attack',u.id);}else if(isCrew)strikeTap(u);else hint('Choose Attack first, then a highlighted opponent.');}
+// Night Shift: tap a rival to see the odds, or a square to see the way there;
+// tap it again to do it.
+function stepTap(cell){const b=session.battle,u=selected();if(!u?.alive||b.status!=='active'||b.moved.includes(u.id)||!routes(b,u).get(cell)?.length)return;const kept=labUI.previewed();if(kept?.type==='move'&&kept.value===cell){labUI.confirm();return;}action='move';hint('');labUI.pick('move',cell);}
+function strikeTap(target){const b=session.battle,u=selected();if(!u?.alive||b.status!=='active'||b.acted.includes(u.id)){if(u?.alive&&b.status==='active')hint(`${u.name.split(' ')[0]} has already acted this round.`);return;}if(action!=='attack'){action='attack';hint('');}if(forecast(b,u,target).valid)labUI.pick('attack',target.id);else{labUI.cancel();hint(forecast(b,u,target).reason);refresh();}}
 let down=null,lastTap=0;canvas.addEventListener('pointerdown',e=>{if(graphicsLost||graphicsPreparing||layoutPaused||!ready)return;down={id:e.pointerId,x:e.clientX,y:e.clientY,angle};canvas.setPointerCapture(e.pointerId);});canvas.addEventListener('pointermove',e=>{if(down&&down.id===e.pointerId&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>9){cancelFocus();angle=down.angle+(e.clientX-down.x)*.006;fit();}});canvas.addEventListener('pointerup',e=>{if(!down)return;const tap=Math.hypot(e.clientX-down.x,e.clientY-down.y)<9;down=null;lastTap=performance.now();if(tap)boardTap(e.clientX,e.clientY);});canvas.addEventListener('pointercancel',()=>{down=null;});canvas.addEventListener('touchend',e=>{if(performance.now()-lastTap<300)return;const t=e.changedTouches[0];if(t&&!down){e.preventDefault();boardTap(t.clientX,t.clientY);}},{passive:false});canvas.addEventListener('wheel',e=>{e.preventDefault();if(graphicsLost||graphicsPreparing||layoutPaused||!ready)return;cancelFocus();zoom=T.MathUtils.clamp(zoom-e.deltaY*.001,.7,1.7);fit();},{passive:false});
 window.addEventListener('keydown',e=>{if(graphicsLost||graphicsPreparing||layoutPaused||!ready)return;if(document.querySelector('dialog[open]'))return;if(story?.key(e.key))return;if(crew&&!crew.inBattle())return;if(e.key==='Escape'){action='';labUI?.cancel();refresh();return;}if(e.target.matches('select,input')||(e.key==='Enter'&&e.target.matches('button,a,summary')))return;const key=e.key.toLowerCase();if(/^[1-6]$/.test(key)&&session.battle.players[Number(key)-1])select(session.battle.players[Number(key)-1].id);if({a:'attack',m:'move',b:'brace',i:'item',r:'reload'}[key])choose({a:'attack',m:'move',b:'brace',i:'item',r:'reload'}[key]);if(e.key==='Enter'){e.preventDefault();run('end');}});
 let padPrevious=[],padAt=0;function controller(now){if(layoutPaused)return;const p=navigator.getGamepads?.()[0];if(!p)return;const fresh=i=>p.buttons[i]?.pressed&&!padPrevious[i];if(voice&&p.buttons.some((b,i)=>fresh(i)))voice.wake();const modal=document.querySelector('dialog[open]');const controls=[...document.querySelectorAll('button,select,summary,a')].filter(e=>!e.disabled&&e.getClientRects().length&&!e.closest('[hidden]')&&(!modal||modal.contains(e)));if(now-padAt>170&&(fresh(13)||fresh(15)||fresh(12)||fresh(14))){const step=fresh(13)||fresh(15)?1:-1,index=controls.indexOf(document.activeElement);controls[(index+step+controls.length)%controls.length]?.focus();padAt=now;}if(fresh(0))document.activeElement?.click();if(fresh(1)){if(modal)modal.close();else{story?.key('Escape');action='';labUI?.cancel();refresh();}}if(fresh(6)||fresh(7)){cancelFocus();zoom=T.MathUtils.clamp(zoom+(fresh(7)?.15:-.15),.7,1.7);fit();}padPrevious=p.buttons.map(v=>v.pressed);}
@@ -424,8 +472,8 @@ async function prepareGraphics(start=performance.now()){
   const ticket=sequence;graphicsPreparing=true;busy=true;lockInput();
   loading('Preparing restored graphics…');
   try{
-    if(!(isCrew&&safeGraphics))stage?.beforeRender?.(camera);
-    await renderer.compileAsync(world,camera);
+    if(!(isCrew&&safeGraphics))stage?.beforeRender?.(eye());
+    await renderer.compileAsync(world,eye());
     if(ticket!==sequence||graphicsLost)return false;
     drawScene();
     preparationMs=performance.now()-start;warmupFrames=2;frameCount=seconds=0;fps=0;frameClock.reset(performance.now());
@@ -470,14 +518,17 @@ function tick(now){
 // played by the stand-ins: a missing picture never costs anybody a turn.
 async function loadPeople(){
   try{
-    const [{loadBodies,makeBody},{createStaging},{personLight}]=await Promise.all([import('./body.js?v=3'),import('./blow.js?v=4'),import('./person-look.js?v=2')]);
+    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight},{createGrade},{createScenes},place]=await Promise.all([import('./body.js?v=3'),import('./blow.js?v=4'),import('./person-look.js?v=2'),import('../night3d/lens.js?v=1'),import('../night3d/grade.js?v=1'),import('../night3d/scenes.js?v=1'),import('../night3d/night.js?v=1')]);
     const cast=()=>{const roster=crew.state().crew||[],known=new Set(roster.map(p=>p.id));return castFight({crew:[...roster,...session.battle.players.filter(p=>!known.has(p.id))],rivals:session.battle.enemies,lead:content.protagonist?.id});};
     let roles=cast(),late=false;const bodies=await loadBodies(roles.values()),template=id=>bodies.get(roles.get(id))||bodies.values().next().value;
-    const staging=createStaging({world:()=>world,actor:id=>actors.get(id),units:all,tween,callout:impactEffect,tracer:shotEffect,stance:coverStance,air:airOf,hear,later,
-      calm:()=>matchMedia('(prefers-reduced-motion: reduce)').matches,coverPoint:([x,y])=>new T.Vector3((x-(LANES-1)/2)*CELL,0,(3.5-y)*CELL),
+    const lent={world:()=>world,actor:id=>actors.get(id),units:all,tween,callout:impactEffect,tracer:shotEffect,stance:coverStance,air:airOf,hear,later,
+      calm:()=>matchMedia('(prefers-reduced-motion: reduce)').matches,open:p=>{for(const cell of session.battle.cover.keys()){const c=position(cell);if(Math.abs(p.x-c.x)<CELL*.5+.12&&Math.abs(p.z-c.z)<CELL*.5+.12)return false;}return Math.abs(p.x)<LANES*CELL/2+.3;},
+      coverPoint:([x,y])=>new T.Vector3((x-(LANES-1)/2)*CELL,0,(3.5-y)*CELL),
       focus:{open(f){if(!focusEnabled){cancelFocus();return focusSerial;}const held=actionFocus?.kind===f.kind&&actionFocus.id===f.id&&actionFocus.target===f.target?actionFocus.strength:0;actionFocus={...f,strength:f.strength??held,turn:clearView(f)};fit();return ++focusSerial;},
-        to:(v,token,seconds)=>actionFocus?animateFocus(v,token,seconds):tween(seconds,()=>{}),close(token){if(token===focusSerial){cancelFocus();fit();}},quaternion:()=>camera.quaternion}});
-    people={staging,body:(u,scene)=>makeBody(template(u.id),u,scene),figure:(u,scene)=>roles.has(u.id)?makeBody(template(u.id),{...u,side:'player'},scene):null,light:personLight,
+        to:(v,token,seconds)=>actionFocus?animateFocus(v,token,seconds):tween(seconds,()=>{}),close(token){if(token===focusSerial){cancelFocus();fit();}},quaternion:()=>camera.quaternion,shot(shot,token){if(token===focusSerial&&actionFocus?.kind==='scene'){actionFocus.shot=shot;fit();}}}},staging=createStaging(lent);
+    const scenes=createScenes({...lent,position,blocked:cell=>!!session.battle.cover.get(cell)?.hardBlock,size:()=>[LANES,totalRows()],view:()=>({camera,width:Math.max(1,area.clientWidth),height:Math.max(1,area.clientHeight)}),outing:()=>crew.state().outing,arch:()=>stage?.arch??null,out:()=>stage?.out??null,say:sayLine,
+      focus:{...lent.focus,open(f){cancelFocus();actionFocus=f;const token=++focusSerial;fit();return token;}}});
+    people={night:{createLens,fitNight,createGrade,place},staging,scenes,body:(u,scene)=>makeBody(template(u.id),u,scene),figure:(u,scene)=>roles.has(u.id)?makeBody(template(u.id),{...u,side:'player'},scene):null,light:personLight,
       // Somebody new may need a body that is still on its way: they wear
       // another until it is here, and change between turns.
       recast(){roles=cast();if([...roles.values()].every(n=>bodies.has(n)))return;loadBodies(roles.values()).then(()=>{late=true;people?.dress();},()=>{});},

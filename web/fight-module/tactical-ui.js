@@ -1,7 +1,7 @@
 import {coverEdges,coverDescription} from './cover-edges.js?v=2';
 import {routes,forecast,threats,coordinate,coverName,weapon} from './tactics.js?v=11';
 
-export function tacticalUI({getSession,button,tile,edgeMark,intentLine,run,hint,refresh,aim,isAiming,cancelAim}){
+export function tacticalUI({getSession,button,tile,edgeMark,intentLine,run,hint,refresh,aim,isAiming,cancelAim,brief=()=>false}){
   let preview=null;
   const $=id=>document.getElementById(id);
   function pick(type,value){cancelAim?.();preview={type,value};refresh();$('commit-preview')?.focus({preventScroll:true});}
@@ -23,8 +23,11 @@ export function tacticalUI({getSession,button,tile,edgeMark,intentLine,run,hint,
         const path=routes(b,u).get(preview.value);valid=moveReady&&!!path?.length;
         if(valid){destination={id:u.id,cell:preview.value};for(const [i,c] of path.entries()){tile(c,0x81c8d0,.25);intentLine?.(i?path[i-1]:u.cell,c,0x79cdd5);}
           const shots=b.enemies.filter(v=>v.alive).map(t=>({t,f:forecast(b,u,t,preview.value)})).filter(v=>v.f.valid);
-          text=`${coordinate(u.cell)} → ${path.map(coordinate).join(' → ')} · ${path.length}/${u.reach??4} steps. ${coverDescription(b,preview.value)} ${actReady?`Action remains. Attacks here: ${shots.map(({t,f})=>`${t.label} ${f.chance}%`).join(', ')||'none'}.`:'Action already used.'}`;}
-      }else{const t=b.enemies.find(v=>v.id===preview.value),f=forecast(b,u,t);valid=actReady&&f.valid;if(valid){tile(t.cell,0xf9b870,.6);text=`${u.label} → ${t.label}: ${f.chance}% to hit; ${f.hpDamage} HP + ${f.guardDamage} guard if hit. ${f.cover==='partial'?`${f.coverEdge.toUpperCase()} wall: −25 points. `:f.flanked?'FLANKED: wall gives no protection. ':''}${moveReady?'Movement remains available.':'Movement used.'}`;}}
+          text=`${coordinate(u.cell)} → ${path.map(coordinate).join(' → ')} · ${path.length}/${u.reach??4} steps. ${coverDescription(b,preview.value)} ${actReady?`Action remains. Attacks here: ${shots.map(({t,f})=>`${t.label} ${f.chance}%`).join(', ')||'none'}.`:'Action already used.'}`;
+          // The night fight says only what the picture cannot (owner, 2026-10-26).
+          if(brief()){const risk=threats(b,destination).totals[u.id];text=`${coverEdges(b,preview.value).length?'Behind cover.':'In the open.'}${actReady?shots.length?` From here: ${shots.map(({t,f})=>`${t.label} ${f.chance}%`).join(', ')}.`:' Nobody in reach.':''}${risk?` They can take up to ${risk.hp} HP.`:''}`;}}
+      }else{const t=b.enemies.find(v=>v.id===preview.value),f=forecast(b,u,t);valid=actReady&&f.valid;if(valid){tile(t.cell,0xf9b870,.6);text=`${u.label} → ${t.label}: ${f.chance}% to hit; ${f.hpDamage} HP + ${f.guardDamage} guard if hit. ${f.cover==='partial'?`${f.coverEdge.toUpperCase()} wall: −25 points. `:f.flanked?'FLANKED: wall gives no protection. ':''}${moveReady?'Movement remains available.':'Movement used.'}`;
+        if(valid&&brief())text=`${f.chance}% to hit ${t.label}: ${[f.hpDamage&&`−${f.hpDamage} HP`,f.guardDamage&&`−${f.guardDamage} guard`].filter(Boolean).join(', ')}.${f.cover==='partial'?' The wall costs you 25%.':f.flanked?' You are past their wall.':''}`;}}
       if(valid){const p=document.createElement('p');p.textContent=text;card.append(p);if(preview.type==='attack'&&u.equipment.includes('handgun')&&aim)card.append(button(isAiming()?'Overview':'Aim view',()=>aim(preview.value),{id:'aim-preview','aria-pressed':String(isAiming()),'aria-label':'Toggle gun aiming view'}));card.append(button(preview.type==='move'?'Confirm move':'Confirm attack',()=>{const p=preview;cancel(p.type==='attack');run(p.type,p.value);},{id:'commit-preview'}),button('Cancel',()=>{cancel();refresh();}));}
       else {cancel();card.hidden=true;}
     }
@@ -41,5 +44,5 @@ export function tacticalUI({getSession,button,tile,edgeMark,intentLine,run,hint,
     for(const [c,cover] of b.cover){if(cover.hardBlock)tile(c,0x8dacc6,.18);else edgeMark(c,cover.edge,0xe4ce92,.65);}
     $('tactical-legend').textContent='Blue: full cover / blocks route & sight · Gold edge: wall / −25 points across it; sides exposed; walk around · Red: planned danger';
   }
-  return {pick,cancel,render,targetId:()=>preview?.type==='attack'?preview.value:null,confirm:()=>{if(preview)$('commit-preview')?.click();}};
+  return {pick,cancel,render,previewed:()=>preview,targetId:()=>preview?.type==='attack'?preview.value:null,confirm:()=>{if(preview)$('commit-preview')?.click();}};
 }

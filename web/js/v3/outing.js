@@ -86,6 +86,15 @@ export function placeMarks(state, kit) {
   return { fights: past.length, police: past.some(h => h.end === 'police'), hurt: past.some(h => (h.hurt ?? 0) > 0) };
 }
 
+/** What the player sees as a fight opens, in the words its choice was already
+ *  written in: "The players stand up. A fight in the courtyard." opens on the
+ *  first sentence. A choice that only quotes odds or money has no such line. */
+export function openingLine(choice) {
+  const words = String(choice?.forecast ?? '').split(/(?<=\.)\s+/), at = words.findIndex(s => /^A fight\b/.test(s));
+  const line = at > 0 ? words.slice(0, at).join(' ') : '';
+  return /\d|€|fight/i.test(line) ? '' : line;
+}
+
 /** The outing a door fight becomes. `staged` is the door's battle moved to
  *  its place (places.js `stageFight`); `fighterIds` are who takes the board.
  *  `nonce` makes the id unique across campaigns (the caller passes the clock),

@@ -1,0 +1,32 @@
+{
+  "file": "moves.json",
+  "built_by": "web/tools/build-fight-moves.mjs",
+  "sources": [
+    {
+      "by": "Quaternius",
+      "site": "quaternius.com",
+      "licence": "CC0 1.0"
+    }
+  ],
+  "review_status": "not-owner-approved",
+  "production_status": "playable-test-only",
+  "sha256": "4b546fc6f7941272a8b5eb618242321700b6858c72461615af1e3de82cc93bc8",
+  "bytes": 97716,
+  "clips": {
+    "fall": "quat-adventurer / Death",
+    "fall-hard": "quat-soldier / Death",
+    "fall-slow": "quat-rogue / Death",
+    "bat-over": "quat-worker / Man_SwordSlash",
+    "bat-side": "quat-adventurer / Sword_Slash",
+    "stab": "quat-rogue / Dagger_Attack",
+    "stab-lunge": "quat-rogue / Dagger_Attack2",
+    "punch": "quat-adventurer / Punch_Right",
+    "punch-low": "quat-worker / Man_Punch",
+    "kick": "quat-adventurer / Kick_Right",
+    "run": "quat-adventurer / Run",
+    "walk": "quat-adventurer / Walk",
+    "stand": "quat-worker / Man_Standing",
+    "idle": "quat-adventurer / Idle_Neutral",
+    "rise": "quat-rogue / Roll"
+  }
+}
