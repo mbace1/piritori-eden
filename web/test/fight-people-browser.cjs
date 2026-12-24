@@ -1,7 +1,7 @@
 // Real people in a Night Shift fight, on the page itself, played by hand:
-// off unless asked for, then one whole round with taps and nothing else.
+// what opens, how to go back, then one whole round with taps and nothing else.
 //   CREW_RUN_URL=http://127.0.0.1:8783/web/crew-run/ node web/test/fight-people-browser.cjs
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),{touchCell}=require('./on-the-board.cjs');
 const base=process.env.CREW_RUN_URL||'http://127.0.0.1:8783/web/crew-run/',out=process.env.CREW_RUN_OUTPUT||'/tmp/fight-people';fs.mkdirSync(out,{recursive:true});
 const args=['--enable-unsafe-swiftshader',...(process.env.PIRITORI_SOFTWARE_RENDERER==='1'?['--use-angle=swiftshader']:[])],dpr=Number(process.env.ARENA_LAB_DPR||1);
 const idle=p=>p.waitForFunction(()=>window.fightModule&&!fightModule.metrics().busy&&!fightModule.metrics().layoutPaused,null,{timeout:120000});
@@ -13,13 +13,13 @@ async function open(browser,{width,height,touch},query='',{fail=''}={}){
 }
 const m=p=>p.evaluate(()=>fightModule.metrics()),phone={width:412,height:915,touch:true};
 const checks={
-  async 'stand-ins unless asked'(browser){
-    const {p,ctx,errors,bodies}=await open(browser,phone);const x=await m(p);
+  async 'the old look, when asked for'(browser){
+    const {p,ctx,errors,bodies}=await open(browser,phone,'?people=old');const x=await m(p);
     assert.equal(x.characterProvider,'development stand-ins');assert.equal(x.looks,undefined);assert.equal(bodies.size,0,'and not one new body is fetched');
-    assert.equal(await p.locator('#fight-pace,#people-old').count(),0);assert.doesNotMatch(await p.locator('#camera-menu').innerText(),/TRIAL/);assert.deepEqual(errors,[]);await ctx.close();
+    assert.equal(await p.locator('#fight-pace,#people-old').count(),0);assert.equal(await p.locator('#people-new').count(),1,'and one button to the new one');assert.deepEqual(errors,[]);await ctx.close();
   },
   async 'a missing body never costs a fight'(browser){
-    const {p,ctx,errors,tap}=await open(browser,phone,'?people=new',{fail:'**/fight3d/enforcer.glb'});
+    const {p,ctx,errors,tap}=await open(browser,phone,'',{fail:'**/fight3d/enforcer.glb'});
     assert.equal((await m(p)).characterProvider,'development stand-ins','the stand-ins play it');await tap(p.locator('#crew-deploy'));await idle(p);
     assert.equal(await p.evaluate(()=>crewRun.snapshot().phase),'battle');assert.deepEqual(errors,[]);await ctx.close();
   },
@@ -38,7 +38,7 @@ const checks={
     assert.ok(ink-body>=5&&ink-body<=7,`three pixels of ink on either side (${body} wide, ${ink} with the line)`);assert.deepEqual(errors,[]);await ctx.close();
   },
   async 'one round by hand'(browser){
-    const {p,ctx,errors,bodies,tap}=await open(browser,phone,'?people=new');
+    const {p,ctx,errors,bodies,tap}=await open(browser,phone);
     let x=await m(p);assert.equal(x.characterProvider,'fight bodies');assert.equal(x.antialias,true);assert.equal(x.shadows,false,'no shadow maps on a phone');
     assert.equal(new Set(Object.values(x.looks)).size,Object.keys(x.looks).length,'nobody is drawn twice');assert.equal(bodies.size,new Set(Object.values(x.looks)).size,'only the bodies in this fight are fetched');
     await p.waitForFunction(()=>[...document.querySelectorAll('.crew-card img')].every(i=>i.complete&&i.naturalWidth>0));
@@ -50,7 +50,10 @@ const checks={
     const before=await p.evaluate(()=>fightModule.snapshot());
     // Move, shoot, then let the other side play.
     const pace=p.locator('#fight-pace');await tap(p.locator('#camera-menu'));assert.match(await pace.innerText(),/1×/);await tap(pace);assert.match(await pace.innerText(),/1\.5×/);await tap(pace);assert.match(await pace.innerText(),/2×/);await tap(p.locator('#camera-menu'));
-    await tap(p.locator('[data-action="move"]'));const cell=p.locator('[data-cell]').first();const to=await cell.getAttribute('data-cell');await tap(cell);await tap(p.locator('#commit-preview'));await idle(p);
+    await tap(p.locator('[data-action="move"]'));const cell=p.locator('[data-cell]').first();const to=await cell.getAttribute('data-cell');
+    // The list of squares is for a keyboard or a reader: out of sight until it is used.
+    assert.ok((await p.locator('#choices').boundingBox()).width<=2);await cell.focus();assert.ok((await cell.boundingBox()).width>=44&&(await p.locator('#choices').boundingBox()).width>200,'and there when it is');await cell.blur();
+    await touchCell(p,to);await tap(p.locator('#commit-preview'));await idle(p);
     const moved=await p.evaluate(()=>fightModule.snapshot());assert.ok(moved.units.some((u,i)=>u.cell===to&&before.units[i].cell!==to),'the step was taken');
     const kinds=new Set();await p.exposeFunction('sawFocus',k=>kinds.add(k));await p.evaluate(()=>{setInterval(()=>{const k=fightModule.metrics().camera.mode;if(k!=='overview')sawFocus(k);},20);});
     await tap(p.locator('#end'));await p.waitForTimeout(400);
@@ -60,15 +63,14 @@ const checks={
     const after=await p.evaluate(()=>fightModule.snapshot());assert.equal(after.round,before.round+1,'one round has passed, not two');
     assert.ok(kinds.size===0||[...kinds].every(k=>['blow','solo','action'].includes(k)),`close views only (${[...kinds]})`);
     await p.screenshot({path:`${out}/round.png`});
-    // The choice is kept, the page says it is a trial, and one tap goes back.
-    await p.goto(base);await idle(p);assert.equal((await m(p)).characterProvider,'fight bodies');assert.match(await p.locator('#camera-menu').innerText(),/TRIAL/);
-    // (The fight was saved mid-way, so the page comes back to the board.)
+    // One tap goes back to the old look, and one comes back, mid-fight.
     await tap(p.locator('#camera-menu'));await Promise.all([p.waitForNavigation(),tap(p.locator('#people-old'))]);await idle(p);
-    assert.equal((await m(p)).characterProvider,'development stand-ins');assert.doesNotMatch(await p.locator('#camera-menu').innerText(),/TRIAL/);
+    assert.equal((await m(p)).characterProvider,'development stand-ins');assert.deepEqual(await p.evaluate(()=>fightModule.snapshot()),after,'the same fight, drawn the old way');
+    await tap(p.locator('#camera-menu'));await Promise.all([p.waitForNavigation(),tap(p.locator('#people-new'))]);await idle(p);assert.equal((await m(p)).characterProvider,'fight bodies');
     assert.deepEqual(errors,[]);await ctx.close();
   },
   async 'graphics lost and back'(browser){
-    const {p,ctx,errors,tap}=await open(browser,{width:1100,height:700},'?people=new');
+    const {p,ctx,errors,tap}=await open(browser,{width:1100,height:700});
     // Whoever is waiting for help is lying down from the first picture on.
     const lying=async when=>{const [x,down]=await p.evaluate(()=>[fightModule.metrics().heads,fightModule.snapshot().units.filter(u=>!u.alive).map(u=>u.id)]);assert.ok(down.length>0);for(const id of down)assert.ok(x[id]<.6,`${id} is lying down ${when} (${x[id]} m)`);};
     await lying('behind the brief');await tap(p.locator('#crew-deploy'));await idle(p);await p.waitForFunction(()=>fightModule.metrics().renderedFrames>2);
@@ -85,7 +87,7 @@ const checks={
     assert.deepEqual(errors,[]);await ctx.close();
   },
   async 'the park, and still for whoever asked for stillness'(browser){
-    const {p,ctx,errors,tap}=await open(browser,phone,'?people=new&arena=park');await p.emulateMedia({reducedMotion:'reduce'});await tap(p.locator('#crew-deploy'));await idle(p);
+    const {p,ctx,errors,tap}=await open(browser,phone,'?arena=park');await p.emulateMedia({reducedMotion:'reduce'});await tap(p.locator('#crew-deploy'));await idle(p);
     await tap(p.locator('#end'));await idle(p);const x=await m(p);assert.equal(x.finite,true);assert.equal(x.characterProvider,'fight bodies');assert.deepEqual(errors,[]);await ctx.close();
   },
 };

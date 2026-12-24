@@ -18,7 +18,7 @@ const results=[];
    const shot=async name=>{console.log(spec.name+': '+name);await p.screenshot({path:`${out}/${spec.name}-${name}.png`,timeout:90000});};
    try{
     // A fresh isolated context; every mission command below is actual UI input.
-    await p.goto(base);await idle();await tap(p.locator('#crew-deploy'));await idle();
+    await p.goto(base+'?people=old');await idle();await tap(p.locator('#crew-deploy'));await idle();
     await p.waitForFunction(()=>fightModule.metrics().renderedFrames>2);
     assert.ok(await p.locator('#exit-marker').isVisible());assert.match(await p.locator('#mission-goal').innerText(),/Help.*EXIT/);
     assert.ok(await p.locator('.actor-label[data-detail=compact]').count()>=3);

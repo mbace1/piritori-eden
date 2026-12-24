@@ -2,6 +2,17 @@
 
 > **Plan of record, 2026-10-25: [ROADMAP.md](ROADMAP.md).** Owner: *"Check all documentation to see if we are going with the plans, adjust pipeline roadmap and plan accordingly. Act as a super producer focused on gameplay."* The rulings below stand; the roadmap orders the work and names the decisions still open (its §8).
 
+## Owner direction, 2026-12-24 — the C.19 fight is replaced, not decorated
+
+*"C19 was meant to be replaced with better 3d, upgrades all around"*, *"Color choices can be done later, now it's about bigger progress"*, then of the first pictures: *"Looks ok. Keep working on the battle. Check previous ideas for story, structure, etc"*.
+
+- **Read as:** one large step in place of small ones: the light, the camera, the ground, the places, the people, how they move, the effects and the controls. The rules, the places' layouts and the fights' numbers stay C.19's.
+- **Built on `feat/fight-3d-02`** with the new fight as what opens. The old one stays under VIEW, *Old look*, and still plays any fight whose new bodies will not load.
+- **Not released on this ruling alone.** 2 October (*"Stand ins should be the only characters used until others are proven to work"*) has not been lifted in so many words. The owner plays the preview on a phone first; the default moves for everybody on a yes.
+- **Colour looks A to E are parked** by the second sentence.
+- **From the earlier ideas, built because they were already decided:** a fight opens on the moment its choice described, a side that breaks is seen leaving, and the police are seen arriving.
+- **From the earlier ideas, waiting for a yes:** a meeting that turns into the fight without leaving the place; their leader shouting; rivals who do their own job (run with the pack, guard the book); offering them a way out in the middle of it; the quiet after somebody dies; a late rival called in by their watcher.
+
 ## Owner direction, 2026-12-23 — the walk is the big map; a place is a still set
 
 *"Walk should likely be big map, not small map with character"*, *"Similar to taking tram. Locations are more stationary sets where you can choose to talk to NPCs and conduct business."*

@@ -1,3 +1,41 @@
+## v4.108 — not released
+
+**The fight is a new picture** (owner, 2026-12-24: *"C19 was meant to be replaced with better 3d, upgrades all around"*). One large step instead of small ones. The rules, the places' layouts and every number are the same: a fight played with the same moves ends the same way.
+
+**What you see**
+
+- **A real lens.** The planning view looks across the ground from about head height and a half, with walls and lit windows above it, instead of straight down on a tray.
+- **Night, made of lights.** Lamps throw pools on the ground, a tram's headlamps lie along the street, a boat's cold lamp crosses the quay, the bar's sign colours the paving under it. What no light reaches is dark.
+- **Wet ground.** Cobbles, asphalt or slabs, each with its puddles; people, windows and lamps are mirrored in them. It rains through the light.
+- **All five places:** courtyard, tram street, quay, workshop yard, bear park.
+- **People move like people.** Swings, stabs, punches, falls, running and standing up are recorded human movement (Quaternius, CC0), one small file for all ten bodies (`art/v3/fight3d/moves.json`). They were written by hand before.
+- **A blow is a shot of its own:** the camera comes down beside the two of them, whoever stands in the way steps out of the picture, the swing leaves a trail, and whoever goes down falls to open ground.
+- **The controls lie over the picture** instead of taking a third of it. Health and guard are marks over heads. They drop when the blow lands, not when it is decided.
+
+**What happens**
+
+- **A fight opens on its moment.** The card players look up, stand, and turn. The choice's own words say it: *"The players stand up."* Nothing new was written.
+- **A side that breaks is seen leaving**, through the arch or round the corner, and your own crew walks back out the way it came.
+- **The police are lamps that go on**, then blue light across the ground when they are there.
+
+**How you touch it**
+
+- Squares and people are chosen on the board itself. Where people stand close together, a tap goes to the one it lands nearest.
+- For a keyboard or a screen reader the list of squares and rivals is still there; it shows when it is used.
+
+**The old look stays:** VIEW, *Old look*, and *New look* to come back. It also plays any fight whose new bodies will not load.
+
+- **Speed on a real phone is not known yet.** It sharpens or softens itself to keep up; measured here only on a machine without a graphics card.
+- **Aatami has no 3D body**, so somebody else's stands in, as in v4.105.
+- **Found by the tests on the way:** a sound level with the camera or behind it was placed nowhere at all. It has a side now.
+- **Gates:** the browser fights are played by touching the board (`on-the-board.cjs`), so a square or a person that cannot be reached is a failure.
+
+### Port
+
+- **RULES:** nothing.
+- **DATA:** an outing's `opening` is filled from the choice's own words (`openingLine` in `outing.js`).
+- **PRESENTATION, not in Godot yet:** all of the above. The planning camera's rules, the lamp lists and the recorded moves are data or small functions made to be carried over (`night3d/`, `layouts.js`, `moves.json`).
+
 ## v4.107 — 2026-12-23
 
 **The game says only true things** (owner, 2026-12-23: *"Go ahead with fixing the untrue texts"*; TODO.md item 3). Every sentence on every screen was read against the rule behind it. Where the words were wrong they are plain facts now, and in a few places the rule was made to do what the words had always promised. No new story was written.

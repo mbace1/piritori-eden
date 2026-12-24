@@ -21,15 +21,15 @@ async function fight(browser,query){
     // What came before it: a swing through the air, or the gun.
     const before=heard.filter(h=>h.at<=c.at&&c.at-h.at<4000&&/^(swing-|shot)/.test(h.name)).at(-1);assert.ok(before,`${c.name} came out of nowhere`);
     assert.equal(/gun|wall/.test(c.name)||before.name==='shot',before.name==='shot');});
-  assert.ok(heard.some(h=>h.name==='step'),'feet are heard');assert.ok(heard.every(h=>Math.abs(h.across)<=3&&Number.isFinite(h.across)));
+  assert.ok(heard.some(h=>h.name==='step'),'feet are heard');assert.ok(heard.every(h=>Math.abs(h.across)<=1&&Number.isFinite(h.across)));
   return {ctx,p,errors,heard,landed};
 }
 (async()=>{
   const browser=await chromium.launch({headless:true,args});
   try{
-    for(const query of ['','?people=new']){
+    for(const query of ['?people=old','']){
       const {ctx,p,errors,heard,landed}=await fight(browser,query);
-      console.log(`  ok   ${query||'stand-ins'}: ${landed.length} blows, ${heard.length} sounds: ${[...new Set(heard.map(h=>h.name))].join(' ')}`);
+      console.log(`  ok   ${query||'as it opens'}: ${landed.length} blows, ${heard.length} sounds: ${[...new Set(heard.map(h=>h.name))].join(' ')}`);
       if(!query){
         // The switch: off is off at once, kept, and the same one the city reads.
         await p.locator('#camera-menu').tap();const s=p.locator('#fight-sound');assert.match(await s.innerText(),/on/);await s.tap();assert.match(await s.innerText(),/off/);

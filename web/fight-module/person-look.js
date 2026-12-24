@@ -11,6 +11,9 @@ export const personLight={
   key:{value:new T.Vector3(-.35,.75,.55).normalize()},keyColor:{value:new T.Color(1,.80,.58)},
   keyAmount:{value:.42},rimAmount:{value:.55},lift:{value:.10},
   view:{value:new T.Vector2(1,1)},line:{value:1.5},
+  // 1: the pale edge is broken, like a dry brush. 0: it runs clean, as lamplight
+  // on wet cloth does (the night fight).
+  brush:{value:1},
 };
 const NOISE='float pn(vec3 p){return fract(sin(dot(floor(p),vec3(12.9898,78.233,37.719)))*43758.5453);}';
 const RIM={player:0xbfeee2,enemy:0xffd0b4},PALE={player:0xc4e6dc,enemy:0xf0cba6},HIDDEN={player:0x7fd0c4,enemy:0xe08a6a};
@@ -19,12 +22,12 @@ const sideOf=side=>side==='player'?'player':'enemy';
 export function personMaterial(map,side,dim){
   const m=new T.MeshStandardMaterial({map,roughness:.92,metalness:0,color:0xd9d4cc}),rim=new T.Color(RIM[sideOf(side)]);
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{pKey:personLight.key,pKeyColor:personLight.keyColor,pKeyAmount:personLight.keyAmount,pRim:personLight.rimAmount,pLift:personLight.lift,pRimColor:{value:rim},pDim:dim});
+    Object.assign(s.uniforms,{pKey:personLight.key,pKeyColor:personLight.keyColor,pKeyAmount:personLight.keyAmount,pRim:personLight.rimAmount,pLift:personLight.lift,pBrush:personLight.brush,pRimColor:{value:rim},pDim:dim});
     s.vertexShader=s.vertexShader
       .replace('#include <common>','#include <common>\nattribute vec4 _paint;varying vec3 pAt;varying vec3 pPaint;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\npAt=position;pPaint=pow(_paint.rgb,vec3(2.2));');
     s.fragmentShader=s.fragmentShader
-      .replace('#include <common>',`#include <common>\nvarying vec3 pAt;varying vec3 pPaint;uniform vec3 pKey,pKeyColor,pRimColor;uniform float pKeyAmount,pRim,pLift,pDim;${NOISE}`)
+      .replace('#include <common>',`#include <common>\nvarying vec3 pAt;varying vec3 pPaint;uniform vec3 pKey,pKeyColor,pRimColor;uniform float pKeyAmount,pRim,pLift,pDim,pBrush;${NOISE}`)
       // Each texture is hundreds of small scraps. From across the yard they blur
       // into one another, so far away the point's own colour is drawn instead.
       .replace('#include <map_fragment>',`#include <map_fragment>
@@ -40,15 +43,15 @@ export function personMaterial(map,side,dim){
   // Pale cloth takes half as much, or a white coat burns out.
   lit*=mix(1.,.50,smoothstep(.30,.80,dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))));
   outgoingLight=outgoingLight*.55+diffuseColor.rgb*(pKeyColor*lit*pKeyAmount*1.7+pLift*vec3(.62,.80,1.));
-  // The pale edge: only on the lamp's side, and broken, like a dry brush.
+  // The pale edge: only on the lamp's side.
   float edge=1.-clamp(dot(pN,pV),0.,1.);
   float side=smoothstep(-.05,.45,dot(pN,normalize(vec3(pL.x>0.?.75:-.75,.62,0.))));
-  float dry=smoothstep(.16,.24,pn(pAt*vec3(26.,15.,26.)));
-  outgoingLight+=pRimColor*smoothstep(.62,.70,edge)*side*dry*.62*pRim;
+  float dry=mix(1.,smoothstep(.16,.24,pn(pAt*vec3(26.,15.,26.))),pBrush);
+  outgoingLight+=pRimColor*smoothstep(mix(.52,.62,pBrush),mix(.88,.70,pBrush),edge)*side*dry*.62*pRim;
   outgoingLight=mix(outgoingLight,outgoingLight*.12+vec3(.004,.008,.012),pDim);
 #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey=()=>'piritori-person-1';return m;
+  m.customProgramCacheKey=()=>'piritori-person-2';return m;
 }
 
 // The ink line: the same body drawn once more, turned inside out and pushed out
@@ -56,7 +59,7 @@ export function personMaterial(map,side,dim){
 export function inkMaterial(side,dim){
   const m=new T.MeshBasicMaterial({color:0x05070a,side:T.BackSide}),pale=new T.Color(PALE[sideOf(side)]);
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{pView:personLight.view,pLine:personLight.line,pKey:personLight.key,pRim:personLight.rimAmount,pPale:{value:pale},pDim:dim});
+    Object.assign(s.uniforms,{pView:personLight.view,pLine:personLight.line,pKey:personLight.key,pRim:personLight.rimAmount,pBrush:personLight.brush,pPale:{value:pale},pDim:dim});
     s.vertexShader=s.vertexShader
       .replace('#include <common>','#include <common>\nuniform vec2 pView;uniform float pLine;uniform vec3 pKey;varying vec3 pAt;varying vec2 pOut;')
       .replace('#include <project_vertex>',`#include <project_vertex>
@@ -65,13 +68,13 @@ export function inkMaterial(side,dim){
   pOut=vec2(pDir.x*sign((viewMatrix*vec4(pKey,0.)).x+.0001),pDir.y);
   gl_Position.xy+=pDir*pLine*2./pView*gl_Position.w;gl_Position.z+=.0006*gl_Position.w;`);
     s.fragmentShader=s.fragmentShader
-      .replace('#include <common>',`#include <common>\nvarying vec3 pAt;varying vec2 pOut;uniform vec3 pPale;uniform float pRim,pDim;${NOISE}`)
+      .replace('#include <common>',`#include <common>\nvarying vec3 pAt;varying vec2 pOut;uniform vec3 pPale;uniform float pRim,pDim,pBrush;${NOISE}`)
       .replace('#include <opaque_fragment>',`float way=smoothstep(.15,.55,dot(pOut,normalize(vec2(.45,.9))));
-  float gap=smoothstep(.20,.28,pn(pAt*vec3(17.,11.,17.)));
+  float gap=mix(1.,smoothstep(.20,.28,pn(pAt*vec3(17.,11.,17.))),pBrush);
   outgoingLight=mix(outgoingLight,pPale,way*gap*pRim*(1.-.85*pDim));
 #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey=()=>'piritori-ink-2';return m;
+  m.customProgramCacheKey=()=>'piritori-ink-3';return m;
 }
 
 // Whatever hides a person, the hidden part still shows: printed dots in their

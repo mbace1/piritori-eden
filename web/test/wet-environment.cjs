@@ -16,7 +16,7 @@ const out=process.env.WET_OUTPUT||'.private/c16-wet';fs.mkdirSync(out,{recursive
    await p.waitForFunction(({frames,samples,windows})=>{const m=fightModule.metrics();return !m.busy&&!m.graphicsLost&&!m.graphicsPreparing&&m.renderedFrames>=frames+4&&m.fpsSamples>=samples+windows&&m.fps>0;},{frames:start.renderedFrames,samples:start.fpsSamples,windows},{timeout:120000});
    return metrics();
   }
-  await p.goto(base);await idle();await tap(p.locator('#crew-deploy'));await idle();await renderedWindow(2);
+  await p.goto(base+'?people=old');await idle();await tap(p.locator('#crew-deploy'));await idle();await renderedWindow(2);
   const before=await p.evaluate(()=>fightModule.snapshot()),m=await metrics(),ref=m.environment.development.planarReflection;
   assert.equal(ref.size,m.shadows?256:128);assert.equal(ref.actorsReflected,false);assert.ok(m.fps>0,'sampled rendered frames');
   const stationary=await renderedWindow();assert.equal(stationary.environment.development.planarReflection.captures,ref.captures,'stationary view does not render reflection every frame');

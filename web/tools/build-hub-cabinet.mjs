@@ -126,7 +126,7 @@ if (!rewritten.length) {
 // content/, art/, people/ and market/ lose one level here, exactly as js/'s
 // `../../../` do. Their fetches are page-relative and their pages sit in the
 // same folders, so one rewrite covers imports, `new URL()`s and fetches alike.
-const NIGHT = ['crew-run', 'fight-module', 'bear-path', 'arena-lab'];
+const NIGHT = ['crew-run', 'fight-module', 'night3d', 'bear-path', 'arena-lab'];
 const TWO_LEVEL = /(['"`])\.\.\/\.\.\//g;
 const nightModules = NIGHT.flatMap(dir => (existsSync(join(out, dir)) ? jsFiles(join(out, dir)) : []));
 for (const abs of nightModules) {
@@ -187,7 +187,9 @@ for (const f of ['index.html', 'fighter-test.html', 'fighter-test.css', 'js/v3/a
   'crew-run/index.html', 'crew-run/startup.js', 'crew-run/fight-log.js', 'js/v3/playlog.js',
   'crew-run/assets/kallio-kit-v02.glb',
   'crew-run/assets/kallio-kit-v02.manifest.json', 'fight-module/main.js', 'bear-path/park.js',
-  // The people on trial (?people=new): Night Shift asks for them by name.
+  // The night look, the people and how they move: Night Shift asks for them by name.
+  ...['night.js', 'floor.js', 'cobbles.js', 'lens.js', 'grade.js', 'scenes.js', 'night.css'].map(n => `night3d/${n}`),
+  'fight-module/moves.js', 'fight-module/body-poses.js', 'art/v3/fight3d/moves.json',
   'fight-module/body.js', 'fight-module/blow.js', 'fight-module/people.js', 'art/v3/fight3d/people.json',
   ...['bruiser', 'driver', 'enforcer', 'fixer', 'hired-b', 'hired', 'muscle', 'raver', 'runner', 'watcher'].map(n => `art/v3/fight3d/${n}.glb`),
   'vendor/three.module.min.js',

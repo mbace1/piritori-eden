@@ -15,6 +15,7 @@
 // board). Taking the door, the walk, the choice, the fight and the way home
 // are taps.
 const { chromium } = require('playwright');
+const { touchCell, touchPerson, pickCrew } = require('./on-the-board.cjs');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -104,8 +105,11 @@ server.listen(0, '127.0.0.1', async () => {
       ['phone', { width: 412, height: 915 }, true, 'police'],
     ];
     for (const [view, vp, touch, kind] of scenarios) {
-      const name = `${view}/${kind}`;
+      const name = `${view}/${kind}`; if (process.argv[2] && process.argv[2] !== name) continue;
       const ctx = await browser.newContext({ viewport: vp, hasTouch: touch, isMobile: touch });
+      // The smallest of the fight's own picture sizes: this plays whole fights on a
+      // processor pretending to be a graphics card.
+      await ctx.addInitScript(() => { if (!localStorage.getItem('piritori-fight-sharpness')) localStorage.setItem('piritori-fight-sharpness', '0'); });
       if (process.env.OUTING_PEOPLE) await ctx.addInitScript(people => localStorage.setItem('piritori-people', people), process.env.OUTING_PEOPLE);
       // Leaving Night Shift destroys its WebGL2 context, and under
       // --use-angle=swiftshader that alone takes 13-38 s (measured v4.78:
@@ -158,7 +162,7 @@ server.listen(0, '127.0.0.1', async () => {
       // threatened fighter's tag carries the odds and the damage coming at them.
       const costs = await page.locator('#actions .command-cost').allInnerTexts();
       const badges = await page.locator('.threat-badge').allInnerTexts();
-      ok(`${name}: the fight says only what changes a decision`, await page.locator('#selected-unit .unit-portrait').isHidden() && await page.locator('#selected-unit h2').isHidden()
+      ok(`${name}: the fight says only what changes a decision`, await page.locator('#selected-unit .unit-portrait').isHidden() && await page.locator('#selected-unit h2').isVisible() !== await page.locator('#roster').isVisible()
         && costs.every(t => t === '' || t === 'USED') && /^EXIT/.test(await page.locator('#exit-marker').innerText()) && !/A1/.test(await page.locator('#exit-marker').innerText())
         && await page.locator('#mission-count').isHidden() && !(await page.locator('.enemy-plan:visible').count()), JSON.stringify({ costs }));
       ok(`${name}: what is coming at a fighter is on their tag`, badges.length > 0 && badges.every(t => /^(\d+%|\d+×) −\d+( · MAY FALL)?$/.test(t)), JSON.stringify(badges));
@@ -167,16 +171,12 @@ server.listen(0, '127.0.0.1', async () => {
       await page.keyboard.press('Escape');
       await shot(page, `${view}-${kind}-fight`);
 
-      const selectCrew = async id => {
-        if (await page.locator('#crew-picker').count() && !await page.locator('#roster').isVisible()) await tap(page.locator('#crew-picker'));
-        await tap(page.locator(`[data-unitid="${id}"]`));
-        if (await page.locator('#crew-picker').count() && await page.locator('#roster').isVisible()) await tap(page.locator('#crew-picker'));
-      };
+      const selectCrew = id => pickCrew(page, tap, id);
       const play = async (route) => {
         for (const [index, [type, value]] of route.entries()) {
           if (type === 'select') await selectCrew(value);
-          else if (type === 'move') { await tap(page.locator('[data-action="move"]')); await tap(page.locator(`[data-cell="${value}"]`)); await tap(page.locator('#commit-preview')); }
-          else if (type === 'attack') { if (await page.locator('[data-action=attack]').getAttribute('aria-pressed') !== 'true') await tap(page.locator('[data-action="attack"]')); await tap(page.locator(`[data-target="${value}"]`)); await tap(page.locator('#commit-preview')); }
+          else if (type === 'move') { await tap(page.locator('[data-action="move"]')); await touchCell(page, value); await tap(page.locator('#commit-preview')); }
+          else if (type === 'attack') { if (await page.locator('[data-action=attack]').getAttribute('aria-pressed') !== 'true') await tap(page.locator('[data-action="attack"]')); await touchPerson(page, value); await tap(page.locator('#commit-preview')); }
           else if (type === 'end') await tap(page.locator('#end'));
           else if (type === 'brace') await tap(page.locator('[data-action="brace"]'));
           await idle();

@@ -21,6 +21,25 @@ export function createLens(){
   };
   return lens;
 }
+// What a flat window has in its middle, at chest height.
+function middle(view,out){
+  const way=new T.Vector3(0,0,-1).applyQuaternion(view.quaternion);
+  out.copy(view.position).addScaledVector(new T.Vector3(1,0,0).applyQuaternion(view.quaternion),(view.left+view.right)/2).addScaledVector(new T.Vector3(0,1,0).applyQuaternion(view.quaternion),(view.top+view.bottom)/2);
+  return out.addScaledVector(way,way.y<-.05?(out.y-EYE)/-way.y:12);
+}
+/** Part of the way from the window `camera` has now to a close one. It swings
+ *  round what is being looked at: blending where the camera stands and where it
+ *  points separately lets the people slide out of the picture on the way. */
+export function blendNight(camera,view,amount){
+  if(!view)return;const t=amount*amount*(3-2*amount);if(t<=0)return;
+  if(t>=1){camera.position.copy(view.position);camera.quaternion.copy(view.quaternion);for(const k of ['left','right','top','bottom'])camera[k]=view[k];}
+  else{
+    const aspect=(camera.right-camera.left)/(camera.top-camera.bottom),at=middle(camera,new T.Vector3()).lerp(middle(view,new T.Vector3()),t),span=Math.exp(T.MathUtils.lerp(Math.log(camera.top-camera.bottom),Math.log(view.top-view.bottom),t));
+    camera.quaternion.slerp(view.quaternion,t);camera.position.copy(at).addScaledVector(new T.Vector3(0,0,-1).applyQuaternion(camera.quaternion),-BACK);
+    camera.left=-span*aspect/2;camera.right=span*aspect/2;camera.top=span/2;camera.bottom=-span/2;
+  }
+  camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+}
 // Looked down on a little more steeply on a tall phone, where people stand
 // behind one another.
 const LOW=33,HIGH=38,BACK=15,spare=createLens(),seen=new T.Vector3();

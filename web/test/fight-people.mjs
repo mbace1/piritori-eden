@@ -13,13 +13,13 @@ const root=new URL('../../',import.meta.url),read=p=>readFileSync(new URL(p,root
 const store=(seed={})=>{const m=new Map(Object.entries(seed));return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),m};};
 
 // ── The switch ──
-// Stand-ins are the only people in a fight until the owner says otherwise
-// (2026-10-02), so nothing but the link may turn the new ones on.
-assert.equal(newPeople('',store()),false,'stand-ins are the default');
-assert.equal(newPeople('?arena=quay',store()),false,'no other link turns them on');
-assert.equal(newPeople('?people=yes',store()),false,'only the exact word does');
-{const kept=store();assert.equal(newPeople('?people=new',kept),true);assert.equal(newPeople('',kept),true,'and this browser remembers');assert.equal(newPeople('?people=old',kept),false);assert.equal(kept.m.get(PEOPLE_KEY),'old');assert.equal(newPeople('',kept),false,'until told to go back');}
-{const broken={getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}};assert.equal(newPeople('',broken),false);assert.equal(newPeople('?people=new',broken),true,'a browser that keeps nothing can still look');}
+// The new fight replaced the old one (owner, 2026-12-24), so it is what opens.
+// Only the exact link, or the button that uses it, goes back to the stand-ins.
+assert.equal(newPeople('',store()),true,'the new fight is the default');
+assert.equal(newPeople('?arena=quay',store()),true,'in every place');
+assert.equal(newPeople('?people=no',store()),true,'only the exact word turns it off');
+{const kept=store();assert.equal(newPeople('?people=old',kept),false);assert.equal(kept.m.get(PEOPLE_KEY),'old');assert.equal(newPeople('',kept),false,'and this browser remembers');assert.equal(newPeople('?people=new',kept),true);assert.equal(newPeople('',kept),true,'until told to come back');}
+{const broken={getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}};assert.equal(newPeople('',broken),true);assert.equal(newPeople('?people=old',broken),false,'a browser that keeps nothing can still go back');}
 
 // ── The casting ──
 const crew=[['crew-0',['blade','anchor']],['crew-1',['spotter','shooter']],['crew-2',['shooter','muscle']],['crew-3',['anchor','local']],['crew-4',['muscle','blade']],['crew-5',['courier','spotter']]].map(([id,aptitudes])=>({id,name:id,aptitudes}));

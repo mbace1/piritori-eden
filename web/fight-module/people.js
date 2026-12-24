@@ -10,13 +10,16 @@ export const heightOf=name=>BODIES[name]??1.8;
 
 // ── The switch ──────────────────────────────────────────────────────────────
 // Owner, 2026-10-02: "Stand ins should be the only characters used until others
-// are proven to work." So stand-ins stay the default, and a link turns the new
-// people on for that browser: ?people=new, and ?people=old to go back.
+// are proven to work." Owner, 2026-12-24: "C19 was meant to be replaced with
+// better 3d, upgrades all around." So the new fight is what opens, and the old
+// one stays for that browser with ?people=old (the VIEW panel has the button);
+// ?people=new comes back. A fight whose bodies will not load is still played by
+// the stand-ins (main.js).
 export const PEOPLE_KEY='piritori-people';
 export function newPeople(search=globalThis.location?.search??'',storage=storageOf()){
   const asked=new URLSearchParams(search).get('people');
   if(asked==='new'||asked==='old'){try{storage?.setItem(PEOPLE_KEY,asked);}catch{}return asked==='new';}
-  try{return storage?.getItem(PEOPLE_KEY)==='new';}catch{return false;}
+  try{return storage?.getItem(PEOPLE_KEY)!=='old';}catch{return true;}
 }
 function storageOf(){try{return globalThis.localStorage??null;}catch{return null;}}
 

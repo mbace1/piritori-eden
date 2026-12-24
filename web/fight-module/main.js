@@ -1,7 +1,7 @@
 import {fighterLabel} from './readability.js?v=5';
 import {gunView,blendGunView} from './aim-camera.js?v=2';
-import {loadLocationAssets,buildLocation,locationId} from '../crew-run/locations.js?v=12';
-import {mountCrew} from '../crew-run/ui.js?v=41';
+import {loadLocationAssets,buildLocation,locationId} from '../crew-run/locations.js?v=13';
+import {mountCrew} from '../crew-run/ui.js?v=42';
 import {portraitStudio} from '../crew-run/portraits.js?v=3';
 import {EDGES,coverEdges} from './cover-edges.js?v=2';
 import * as T from 'three';
@@ -12,19 +12,19 @@ import {LANES,totalRows,parseSlotKey} from '../js/v3/grid.js?v=2';
 import {renderProfile,pixelRatioFor,limitTextures} from './render-profile.js?v=4';
 import {createEdgeSmoothing} from './edge-smoothing.js?v=2';
 import {buildNightCourtyard} from './environment.js?v=2';
-import {buildKarhupuisto} from '../bear-path/park.js?v=13';
+import {buildKarhupuisto} from '../bear-path/park.js?v=14';
 import {loadParkAssets} from '../bear-path/assets.js?v=3';
 import {createEncounter} from '../bear-path/encounter.js?v=2';
 import {mountBearPath} from '../bear-path/presentation.js?v=6';
 import {fitBattleCamera,fitPeople,placeLabels} from './framing.js?v=4';
-import {tacticalUI} from './tactical-ui.js?v=16';
+import {tacticalUI} from './tactical-ui.js?v=17';
 import {routes,threats,forecast} from './tactics.js?v=11';
 import {createFrameClock,createPresentationClock} from './frame-clock.js?v=2';
-import {newPeople,castFight,heldKind} from './people.js?v=2';
+import {newPeople,castFight,heldKind} from './people.js?v=3';
 import {createQuality} from './quality.js?v=1';
 import {createFightSound} from './fight-sound.js?v=1';
 import {SOUNDS} from './fight-sounds.js?v=1';
-import {blowView,soloView,clearTurn} from './blow-camera.js?v=1';
+import {blowView,soloView,clearTurn} from './blow-camera.js?v=2';
 
 const isCrew=document.body.dataset.scenario==='crew-run';
 // v4.96: an Act I outing wears the UI diet (crew-run/ui.js sets body.outing).
@@ -77,7 +77,9 @@ function queueFrame(){if(!raf&&!hidden&&!graphicsLost&&ready)raf=requestAnimatio
 function applyProfile(){renderer.shadowMap.enabled=profile.shadows;if(templates)for(const template of templates.values())limitTextures(template.scene,profile.textureSize);fit();}
 const CELL=1.17,position=cell=>{const p=parseSlotKey(cell);return new T.Vector3((p.lane-(LANES-1)/2)*CELL,0,(3.5-p.depth)*CELL);};
 const all=()=>session.battle.players.concat(session.battle.enemies),selected=()=>session.battle.players.find(u=>u.id===session.battle.selectedId);
-const hint=text=>$('hint').textContent=text;
+// `seen`: the picture has just shown it. In a night fight that line is for
+// whoever is being read to, and not on the screen a second time.
+const hint=(text,seen=false)=>{$('hint').textContent=text;$('hint').classList.toggle('seen',seen);};
 const labUI=isLab?tacticalUI({getSession:()=>session,button,tile,edgeMark,intentLine:isCrew?intentLine:null,run,hint,refresh,aim:toggleAim,isAiming:()=>actionFocus?.kind==='gun',cancelAim:()=>{cancelFocus();fit();},brief:()=>!!night}):null;
 function activate(el,fn){let last=-1000;for(const name of ['pointerup','touchend','click'])el.addEventListener(name,e=>{if(el.disabled||name==='click'&&e.detail!==0)return;e.preventDefault();if(performance.now()-last<260)return;last=performance.now();fn();});}
 function button(text,fn,attrs={}){const b=document.createElement('button');b.textContent=text;for(const [k,v] of Object.entries(attrs))b.setAttribute(k,v);activate(b,fn);return b;}
@@ -86,14 +88,18 @@ function buildStage(){
   renderer=new T.WebGLRenderer({canvas,context:canvas.__piritoriGL||undefined,antialias:profile.antialias,powerPreference:'default',alpha:false,stencil:false});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;renderer.shadowMap.enabled=profile.shadows;renderer.shadowMap.type=T.PCFSoftShadowMap;
   edgeSmoothing=createEdgeSmoothing(renderer);
   camera=new T.OrthographicCamera(-5,5,5,-5,.1,60);ray=new T.Raycaster();ground=new T.Plane(new T.Vector3(0,1,0),0);highlight=new T.Group();world.add(highlight);
-  if(atNight()){const {createLens,fitNight,createGrade}=people.night;night={lens:createLens(),fit:fitNight,grade:createGrade(renderer,{light:touch})};Object.assign(people.light.keyAmount,{value:.62});people.light.lift.value=.13;people.light.rimAmount.value=.7;}document.body.classList.toggle('night',!!night);
+  if(atNight()){const {createLens,fitNight,blendNight,createGrade}=people.night;night={lens:createLens(),fit:fitNight,blend:blendNight,grade:createGrade(renderer,{light:touch})};Object.assign(people.light.keyAmount,{value:.62});people.light.lift.value=.13;people.light.rimAmount.value=.7;people.light.brush.value=0;}document.body.classList.toggle('night',!!night);
   stage=isCrew&&arenaId!=='park'?buildLocation(world,renderer,session.battle.cover,position,locationAssets,arenaId,{marks:crew?.state?.().outing?.marks,people:!!people,night:!!night,light:touch}):isPark?buildKarhupuisto(world,renderer,session.battle.cover,position,parkAssets,artStyle,isLab,isCrew,night?{...people.night.place,light:touch}:null):buildNightCourtyard(world,renderer,session.battle.cover,position);
   if(isCrew)crew.setPortraitSource(portraitStudio(renderer,people));
   if(isBear)showArtStyle();
   bindGraphicsRecovery();fit();new ResizeObserver(fit).observe(area);
 }
+// A device that is at its smallest picture and still behind draws the mirror in
+// the ground and the shadows every other time: about a quarter less to do.
+let resting=false;
 function drawScene(){
-  if(night)night.lens.from(camera,closeness());if(!(isCrew&&safeGraphics))stage?.beforeRender?.(eye());
+  if(night){resting=quality?.step===0&&!resting;renderer.shadowMap.autoUpdate=!resting;}
+  if(night)night.lens.from(camera,closeness());if(!(isCrew&&safeGraphics)&&!(night&&resting))stage?.beforeRender?.(eye());
   renderer.setRenderTarget(null);renderer.setScissorTest(false);renderer.getSize(frameSize);renderer.setViewport(0,0,frameSize.x,frameSize.y);
   const draw=()=>{if(night?.grade.ok){const d=night.lens.reach,k=closeness();night.grade.focus.set(d*T.MathUtils.lerp(.60,.72,k),d*.34,d*T.MathUtils.lerp(1.45,1.22,k),d*T.MathUtils.lerp(1.5,.9,k));night.grade.draw(world,night.lens,canvas.width,canvas.height);}else renderer.render(world,eye());};
   if(people)people.staging.draw(eye(),{width:canvas.width,height:canvas.height,ratio:renderer.getPixelRatio(),span:frameInfo?.span},draw);else draw();
@@ -108,7 +114,7 @@ function fit(){
   if(people&&cameraPreset==='tactical')frameInfo=framed=framePeople(camera,0);
   else frameInfo=fitBattleCamera(camera,{width:w,height:h,angle,zoom:zoom*(1+(actionFocus?.kind==='gun'?0:actionFocus?.strength||0)*.12),lanes:LANES,rows:totalRows(),cell:CELL,tight:isCrew,elevation:cameraPreset==='overhead'?30:cameraPreset==='oblique'?7:10});
   if(actionFocus?.kind==='gun'){const shot=gunView(camera,{...actionFocus,width:w,height:h,angle});blendGunView(camera,shot,actionFocus.strength);frameInfo.span=camera.top-camera.bottom;}
-  else if(['blow','solo','scene'].includes(actionFocus?.kind)){const shot=actionFocus.shot??closeView(actionFocus);blendGunView(camera,shot,actionFocus.strength);frameInfo={...frameInfo,span:camera.top-camera.bottom};}
+  else if(['blow','solo','scene'].includes(actionFocus?.kind)){const shot=actionFocus.shot??closeView(actionFocus);(night?.blend??blendGunView)(camera,shot,actionFocus.strength);frameInfo={...frameInfo,span:camera.top-camera.bottom};}
   else if(actionFocus){const shift=actionFocus.center.clone().multiplyScalar(actionFocus.strength*.18);camera.position.add(shift);camera.lookAt(shift.clone().setY(.55));camera.updateMatrixWorld();}updateStage();updateFocusButton();
   // In a close view or a scene the squares and the controls step back.
   if(night){const deep=closeness();highlight.visible=deep<.5;document.body.classList.toggle('scene',actionFocus?.kind==='scene'&&deep>.4);}
@@ -144,7 +150,8 @@ function peoplePoints(){
   return seen;
 }
 const framePeople=(view,ease)=>(night?night.fit:fitPeople)(view,{points:peoplePoints(),inset:night&&insets(),width:Math.max(1,area.clientWidth),height:Math.max(1,area.clientHeight),angle,zoom,lanes:LANES,rows:totalRows(),cell:CELL,last:framed,ease});
-// Ease the window after them, frame by frame. Under a close view it follows on
+// Ease the window after them, by the clock and not by the frame, so the board
+// is at rest as soon on a slow phone. Under a close view it follows on
 // a spare camera, so coming back out of it lands on the right picture.
 function follow(dt){
   if(!people||cameraPreset!=='tactical'||!framed||actionFocus&&actionFocus.strength<1)return;
@@ -266,7 +273,7 @@ function closeCrewPicker(){
   roster.hidden=true;picker.setAttribute('aria-expanded','false');if(hadFocus)picker.focus({preventScroll:true});
 }
 function select(id){if(crew&&!crew.inBattle())return;if(story&&!story.isBattle())return;if(busy||graphicsLost||layoutPaused||!ready)return;session.command('select',id);crew?.persist();closeCrewPicker();action='';labUI?.cancel();hint(isCrew?'':isLab?'Move + Act in either order. Rust plans are shown below.':'Choose Attack, Move, Brace or Bandage.');refresh();}
-function choose(name){if(crew&&!crew.inBattle())return;if(story&&!story.isBattle())return;if(busy||graphicsLost||layoutPaused||!ready||session.battle.status!=='active')return;closeCrewPicker();labUI?.cancel();if(['brace','item','reload'].includes(name)){run(name);return;}action=action===name?'':name;hint(isLab?'Choose a destination or target to inspect, then confirm.':name==='move'?'Tap a green cell, or choose its coordinate below. Reposition spends this action.':'Choose a highlighted opponent. Cover and weapon lanes determine reach.');refresh();}
+function choose(name){if(crew&&!crew.inBattle())return;if(story&&!story.isBattle())return;if(busy||graphicsLost||layoutPaused||!ready||session.battle.status!=='active')return;closeCrewPicker();labUI?.cancel();if(['brace','item','reload'].includes(name)){run(name);return;}action=action===name?'':name;hint(night?name==='move'?'Choose a square.':'Choose a rival.':isLab?'Choose a destination or target to inspect, then confirm.':name==='move'?'Tap a green cell, or choose its coordinate below. Reposition spends this action.':'Choose a highlighted opponent. Cover and weapon lanes determine reach.');refresh();}
 // How fast a turn is acted out. A tap while it plays hurries the rest of it.
 let speed=1,hurry=false;const SPEEDS=[1,1.5,2],pace=()=>people?hurry?6:speed:1;
 try{const kept=Number(localStorage.getItem('piritori-fight-speed'));if(SPEEDS.includes(kept))speed=kept;}catch{}
@@ -277,7 +284,10 @@ async function gesture(id,mode,duration=.75){const a=actors.get(id);a.play(mode,
 // is seen, in both kinds of body, and `hear` places it where it is on screen.
 // A hurried turn keeps its blows and its shots and lets the footwork go by.
 const voice=isCrew?createFightSound():null,IN_A_HURRY=/^(hit-|guard|wall|shot|fall|sirens)/;
-function hear(name,at,level=1){if(!voice||!name||hidden||pace()>2.5&&!IN_A_HURRY.test(name))return;const across=at&&camera?at.clone().project(eye()).x:0;voice.play(name,{across,level});}
+// Where across the picture a sound is, -1 to 1. A real lens throws whatever is
+// level with it or behind it to a nonsense place, so those only have a side.
+function sideOf(at){const e=eye(),p=at.clone().applyMatrix4(e.matrixWorldInverse),x=e.isPerspectiveCamera&&p.z>-1?p.x:p.applyMatrix4(e.projectionMatrix).x;return T.MathUtils.clamp(x,-1,1)||0;}
+function hear(name,at,level=1){if(!voice||!name||hidden||pace()>2.5&&!IN_A_HURRY.test(name))return;const across=at&&camera?sideOf(at):0;voice.play(name,{across,level});}
 const armOf=a=>heldKind(a?.unit.equipment);
 /** The air a swing moves: called with how far through `seconds` of wind-up it
  *  is, and heard just early enough to be loudest as the swing arrives. */
@@ -298,12 +308,13 @@ const focusKey=wantsPeople?'piritori-people-focus':'piritori-c10-focus';
 try{focusEnabled=wantsPeople?localStorage.getItem(focusKey)!=='off':localStorage.getItem(focusKey)==='on';}catch{focusEnabled=wantsPeople;}
 function cancelFocus(){if(aimPose){const a=actors.get(aimPose.id);if(a){a.group.rotation.y=aimPose.rotation;a.peek=0;a.play('idle');}aimPose=null;}focusSerial++;actionFocus=null;tagsDirty=true;updateFocusButton();}
 function updateFocusButton(){if($('aim-preview')){$('aim-preview').textContent=actionFocus?.kind==='gun'?'Overview':'Aim view';$('aim-preview').setAttribute('aria-pressed',String(actionFocus?.kind==='gun'));}area.dataset.camera=actionFocus?.kind==='gun'?'aim':'overview';if($('actioncam')){$('actioncam').textContent='FOCUS '+(focusEnabled?'ON':'OFF');$('actioncam').setAttribute('aria-pressed',String(focusEnabled));}}
-// New people are on trial, and the page says so (ruling of 2026-10-02): a mark on
-// VIEW, which every fight shows, and in that menu one button back to the stand-ins.
+// Both looks are one button apart, in VIEW, which every fight shows.
+const lookButton=(name,want,id)=>button(name,()=>{newPeople('?people='+want);const url=new URL(location.href);url.searchParams.delete('people');location.replace(url);},{id});
+if(isCrew&&!safeGraphics&&!wantsPeople)$('camera-panel').append(lookButton('New look','new','people-new'));
 if(wantsPeople){
-  $('camera-menu').textContent=isCrew?'VIEW':'VIEW · TRIAL';for(const n of document.querySelectorAll('#loading *'))if(!n.children.length)n.textContent=n.textContent.replace('procedural stand-ins','new people, on trial');
+  $('camera-menu').textContent=isCrew?'VIEW':'VIEW · TRIAL';for(const n of document.querySelectorAll('#loading *'))if(!n.children.length)n.textContent=n.textContent.replace('procedural stand-ins','Kallio at night');
   const paint=()=>{pick.textContent=`Pace: ${speed}×`;},pick=button('',()=>{speed=SPEEDS[(SPEEDS.indexOf(speed)+1)%SPEEDS.length];try{localStorage.setItem('piritori-fight-speed',String(speed));}catch{}paint();},{id:'fight-pace','aria-label':'How fast turns are played'});paint();
-  $('camera-panel').append(pick,button('Back to stand-ins',()=>{newPeople('?people=old');const url=new URL(location.href);url.searchParams.delete('people');location.replace(url);},{id:'people-old'}));
+  $('camera-panel').append(pick,lookButton('Old look','old','people-old'));
 }
 // The same switch as the city's (Act I · pause), so off is off in both.
 if(voice){
@@ -394,7 +405,7 @@ async function tacticalAttack(e){
 async function presentTactical(record){
   // At night a side that breaks runs for it together, once the blow is over.
   const gone=night?record.events.filter(e=>e.type==='extract').map(e=>e.id):[];
-  for(const e of record.events){if(e.type==='extract'&&gone.includes(e.id))continue;if(e.type==='help'){await gesture(e.id,'item',.5);await gesture(e.target,'rise',.7);}else if(e.type==='extract'){await moveVisual(e.id,actors.get(e.id).group.position.clone().add(new T.Vector3(0,0,1.7)));actors.get(e.id).group.visible=false;}else if(e.type==='arrive'){const a=actors.get(e.id);a.group.visible=true;if(seen?.has(e.id))seen.get(e.id).out=false;a.group.position.copy(position(a.unit.cell)).add(new T.Vector3(0,0,-1.5));await moveVisual(e.id,position(a.unit.cell));}else if(e.type==='move')await routeVisual(e.id,e.path);else if(e.type==='attack')await tacticalAttack(e);else if(e.type==='hold'){hint(`${actors.get(e.id).unit.label}: ${e.reason}.`);await tween(.25,()=>{});}else await gesture(e.id,e.type,.65);}
+  for(const e of record.events){if(e.type==='extract'&&gone.includes(e.id))continue;if(e.type==='help'){await gesture(e.id,'item',.5);await gesture(e.target,'rise',.7);}else if(e.type==='extract'){await moveVisual(e.id,actors.get(e.id).group.position.clone().add(new T.Vector3(0,0,1.7)));actors.get(e.id).group.visible=false;}else if(e.type==='arrive'){const a=actors.get(e.id);a.group.visible=true;if(seen?.has(e.id))seen.get(e.id).out=false;a.group.position.copy(position(a.unit.cell)).add(new T.Vector3(0,0,-1.5));await moveVisual(e.id,position(a.unit.cell));}else if(e.type==='move')await routeVisual(e.id,e.path);else if(e.type==='attack')await tacticalAttack(e);else if(e.type==='hold'){hint(`${actors.get(e.id).unit.label}: ${night?e.reason.replace(/^Route blocked; /,''):e.reason}.`);await tween(.25,()=>{});}else await gesture(e.id,e.type,.65);}
   if(gone.length){await people.scenes.leave(gone);for(const id of gone)if(seen?.has(id))seen.get(id).out=true;}
   if(!isCrew&&record.type==='withdraw')await Promise.all(session.battle.players.filter(u=>u.alive).map(u=>moveVisual(u.id,actors.get(u.id).group.position.clone().add(new T.Vector3(0,0,2.2)))));
   for(const u of all()){const a=actors.get(u.id);if(u.alive&&record.type!=='withdraw')a.group.position.copy(position(u.cell));coverStance(a,u.cell);}
@@ -413,7 +424,7 @@ async function present(record){
   for(const next of after.units){const old=before.units.find(v=>v.id===next.id);if(old.alive&&!next.alive)await gesture(next.id,'down',.7);}
   for(const u of all()){if(!u.alive)continue;const a=actors.get(u.id);if(type!=='withdraw')a.group.position.copy(position(u.cell));a.group.visible=!u.waiting&&!u.evacuated;a.group.rotation.y=u.side==='player'?Math.PI:0;if(isLab)coverStance(a,u.cell);}
 }
-async function run(type,value){if(crew&&!crew.inBattle())return;if(story&&!story.isBattle())return;if(busy||graphicsLost||layoutPaused||!ready)return;if(type==='police')auto=false;const up=people&&all().filter(u=>u.alive).map(u=>u.id),law=session.battle.mission?.police,called=law?.afterRound??null,here=!!law?.arrived,was=night?new Map(all().map(u=>[u.id,{hp:u.hp,guard:u.guard,alive:u.alive,out:!!(u.waiting||u.evacuated)}])):null,result=session.command(type,value);if(!result.ok){hint(result.message||'That action is not available yet.');return;}const ticket=sequence;if(up)standing=new Set(up);seen=was;hurry=false;crew?.commit(session);saveStory();busy=true;action='';labUI?.cancel(type==='attack');refresh();try{await present(result.record);}catch(e){if(!(e instanceof Interrupted))throw e;}if(ticket!==sequence||graphicsLost)return;busy=hurry=false;people?.dress();{const law=session.battle.mission?.police;if(law&&(law.arrived&&!here||(law.afterRound??null)!==null&&called===null))hear('sirens',null,law.arrived?1.7:1);}if(story&&session.battle.status!=='active')story.complete(session.result());saveStory();hint(session.battle.log[0]);refresh();if(auto&&session.battle.status==='active')autoTimer=setTimeout(()=>{if(auto&&!busy&&ticket===sequence)run('auto');},600);}
+async function run(type,value){if(crew&&!crew.inBattle())return;if(story&&!story.isBattle())return;if(busy||graphicsLost||layoutPaused||!ready)return;if(type==='police')auto=false;const up=people&&all().filter(u=>u.alive).map(u=>u.id),law=session.battle.mission?.police,called=law?.afterRound??null,here=!!law?.arrived,was=night?new Map(all().map(u=>[u.id,{hp:u.hp,guard:u.guard,alive:u.alive,out:!!(u.waiting||u.evacuated)}])):null,result=session.command(type,value);if(!result.ok){hint(result.message||'That action is not available yet.');return;}const ticket=sequence;if(up)standing=new Set(up);seen=was;hurry=false;crew?.commit(session);saveStory();busy=true;action='';if(night)hint('');labUI?.cancel(type==='attack');refresh();try{await present(result.record);}catch(e){if(!(e instanceof Interrupted))throw e;}if(ticket!==sequence||graphicsLost)return;busy=hurry=false;people?.dress();{const law=session.battle.mission?.police;if(law&&(law.arrived&&!here||(law.afterRound??null)!==null&&called===null))hear('sirens',null,law.arrived?1.7:1);}if(story&&session.battle.status!=='active')story.complete(session.result());saveStory();hint(session.battle.log[0],true);refresh();if(auto&&session.battle.status==='active')autoTimer=setTimeout(()=>{if(auto&&!busy&&ticket===sequence)run('auto');},600);}
 async function showcase(){if(busy||graphicsLost||layoutPaused||!ready)return;const ticket=sequence;auto=false;busy=true;action='';refresh();const starts=new Map([...actors].map(([id,a])=>[id,a.group.position.clone()])),baked=[...actors.values()].every(a=>a.bakedMotion);try{for(const mode of ['idle','walk','strike','shoot','brace','item','talk','hit','grip','down']){hint(`ACTION REHEARSAL · ${mode.toUpperCase()} · ${'stand-in motion'}`);if(mode==='walk'&&(baked||isLab)){const headings=new Map([...actors].map(([id,a])=>[id,a.group.rotation.y]));await Promise.all([...actors].map(([id,a])=>moveVisual(id,starts.get(id).clone().add(new T.Vector3(0,0,1).applyQuaternion(a.group.quaternion).multiplyScalar(.9)))));await Promise.all([...actors].map(([id])=>moveVisual(id,starts.get(id))));for(const [id,a] of actors)a.group.rotation.y=headings.get(id);continue;}for(const a of actors.values()){a.down=false;a.play(mode,1.15);}await tween(1.15,t=>{if(mode==='walk')for(const [id,a] of actors)a.group.position.copy(starts.get(id)).add(new T.Vector3(.45*Math.sin(t*Math.PI),0,0));});}}catch(e){if(!(e instanceof Interrupted))throw e;}if(ticket!==sequence||graphicsLost)return;reset();hint('Rehearsal complete. Fresh battle ready.');}
 
 for(const el of document.querySelectorAll('[data-action]'))activate(el,()=>choose(el.dataset.action));
@@ -494,7 +505,7 @@ function tick(now){
   sceneDirty=false;
   const {real,dt}=sample;
   for(const a of actorList)updateActor(a,layoutPaused?0:dt*pace());
-  if(people&&!layoutPaused){people.staging.tick(dt*pace(),actionFocus);follow(dt);}
+  if(people&&!layoutPaused){people.staging.tick(dt*pace(),actionFocus);follow(Math.min(.5,real));}
   if(!story||story.isBattle())layoutTags();story?.layout();
   stage?.tick?.(layoutPaused||matchMedia('(prefers-reduced-motion: reduce)').matches?0:dt);
   updateStage();
@@ -518,7 +529,7 @@ function tick(now){
 // played by the stand-ins: a missing picture never costs anybody a turn.
 async function loadPeople(){
   try{
-    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight},{createGrade},{createScenes},place]=await Promise.all([import('./body.js?v=3'),import('./blow.js?v=4'),import('./person-look.js?v=2'),import('../night3d/lens.js?v=1'),import('../night3d/grade.js?v=1'),import('../night3d/scenes.js?v=1'),import('../night3d/night.js?v=1')]);
+    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight,blendNight},{createGrade},{createScenes},place]=await Promise.all([import('./body.js?v=4'),import('./blow.js?v=5'),import('./person-look.js?v=3'),import('../night3d/lens.js?v=1'),import('../night3d/grade.js?v=1'),import('../night3d/scenes.js?v=1'),import('../night3d/night.js?v=1')]);
     const cast=()=>{const roster=crew.state().crew||[],known=new Set(roster.map(p=>p.id));return castFight({crew:[...roster,...session.battle.players.filter(p=>!known.has(p.id))],rivals:session.battle.enemies,lead:content.protagonist?.id});};
     let roles=cast(),late=false;const bodies=await loadBodies(roles.values()),template=id=>bodies.get(roles.get(id))||bodies.values().next().value;
     const lent={world:()=>world,actor:id=>actors.get(id),units:all,tween,callout:impactEffect,tracer:shotEffect,stance:coverStance,air:airOf,hear,later,
@@ -528,7 +539,7 @@ async function loadPeople(){
         to:(v,token,seconds)=>actionFocus?animateFocus(v,token,seconds):tween(seconds,()=>{}),close(token){if(token===focusSerial){cancelFocus();fit();}},quaternion:()=>camera.quaternion,shot(shot,token){if(token===focusSerial&&actionFocus?.kind==='scene'){actionFocus.shot=shot;fit();}}}},staging=createStaging(lent);
     const scenes=createScenes({...lent,position,blocked:cell=>!!session.battle.cover.get(cell)?.hardBlock,size:()=>[LANES,totalRows()],view:()=>({camera,width:Math.max(1,area.clientWidth),height:Math.max(1,area.clientHeight)}),outing:()=>crew.state().outing,arch:()=>stage?.arch??null,out:()=>stage?.out??null,say:sayLine,
       focus:{...lent.focus,open(f){cancelFocus();actionFocus=f;const token=++focusSerial;fit();return token;}}});
-    people={night:{createLens,fitNight,createGrade,place},staging,scenes,body:(u,scene)=>makeBody(template(u.id),u,scene),figure:(u,scene)=>roles.has(u.id)?makeBody(template(u.id),{...u,side:'player'},scene):null,light:personLight,
+    people={night:{createLens,fitNight,blendNight,createGrade,place},staging,scenes,body:(u,scene)=>makeBody(template(u.id),u,scene),figure:(u,scene)=>roles.has(u.id)?makeBody(template(u.id),{...u,side:'player'},scene):null,light:personLight,
       // Somebody new may need a body that is still on its way: they wear
       // another until it is here, and change between turns.
       recast(){roles=cast();if([...roles.values()].every(n=>bodies.has(n)))return;loadBodies(roles.values()).then(()=>{late=true;people?.dress();},()=>{});},
