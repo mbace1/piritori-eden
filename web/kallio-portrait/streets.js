@@ -1,7 +1,7 @@
 // Walking routes along the real street map (map/kallio-streets-v1.json), in the
 // board's own 0–1000 space. Pure: no DOM. The rules still walk anchor to anchor
 // (journey.js); this only decides which streets the dot is drawn on.
-const project = ([lat, lon]) => [60 + (lon - 24.934) * 55340 / 2.35, 920 - (lat - 60.176) * 111320 / 2.35];
+export const project = ([lat, lon]) => [60 + (lon - 24.934) * 55340 / 2.35, 920 - (lat - 60.176) * 111320 / 2.35];
 
 const CELL = 40, REACH = 3; // board units; one unit is 2.35 m
 
@@ -16,8 +16,8 @@ export function buildStreets(roads) {
   // on another, often share no point. So every segment is cut where another one
   // meets it (or ends within REACH of it) before the pieces are linked.
   const segments = [], cells = new Map();
-  for (const { shape } of roads) for (let i = 1; i < shape.length; i++) {
-    const s = { a: project(shape[i - 1]), b: project(shape[i]), cuts: [0, 1] };
+  for (const { shape, name } of roads) for (let i = 1; i < shape.length; i++) {
+    const s = { a: project(shape[i - 1]), b: project(shape[i]), cuts: [0, 1], name };
     const id = segments.push(s) - 1;
     for (let x = Math.floor((Math.min(s.a[0], s.b[0]) - REACH) / CELL); x <= (Math.max(s.a[0], s.b[0]) + REACH) / CELL; x++)
       for (let y = Math.floor((Math.min(s.a[1], s.b[1]) - REACH) / CELL); y <= (Math.max(s.a[1], s.b[1]) + REACH) / CELL; y++) {
@@ -42,10 +42,10 @@ export function buildStreets(roads) {
     }
     for (const [on, tip] of [[s, o.a], [s, o.b], [o, s.a], [o, s.b]]) { const hit = closest(on, tip); if (hit.d <= REACH) { on.cuts.push(hit.k); joins.push([tip, hit.at]); } }
   }
-  const link = (a, b) => { if (a === b) return; const d = Math.hypot(nodes[a][0] - nodes[b][0], nodes[a][1] - nodes[b][1]); links[a].push([b, d]); links[b].push([a, d]); };
+  const link = (a, b, name) => { if (a === b) return; const d = Math.hypot(nodes[a][0] - nodes[b][0], nodes[a][1] - nodes[b][1]); links[a].push([b, d, name]); links[b].push([a, d, name]); };
   for (const s of segments) {
     const at = s.cuts.sort((x, y) => x - y).map(k => node([s.a[0] + (s.b[0] - s.a[0]) * k, s.a[1] + (s.b[1] - s.a[1]) * k]));
-    for (let i = 1; i < at.length; i++) link(at[i - 1], at[i]);
+    for (let i = 1; i < at.length; i++) link(at[i - 1], at[i], s.name);
   }
   for (const [a, b] of joins) link(node(a), node(b));
   // Only the largest connected piece can be walked across; a courtyard lane
@@ -82,27 +82,30 @@ function leg(streets, from, to) {
     if (goals.has(n)) { goal = n; break; }
     if (done.has(n)) continue;
     done.add(n);
-    for (const [m, d] of streets.links[n]) {
+    for (const [m, d, name] of streets.links[n]) {
       const g = cost.get(n) + d;
-      if (g < (cost.get(m) ?? Infinity)) { cost.set(m, g); back.set(m, n); push([g + rest(m), m]); }
+      if (g < (cost.get(m) ?? Infinity)) { cost.set(m, g); back.set(m, [n, name]); push([g + rest(m), m]); }
     }
   }
   const points = [];
-  for (let n = goal; n !== undefined; n = back.get(n)) points.unshift(streets.nodes[n]);
+  for (let n = goal; n !== undefined;) { const [from, name] = back.get(n) ?? []; points.unshift([...streets.nodes[n], name]); n = from; }
   return points;
 }
 
 /** The walk through a list of board positions: { points, total, stops } where
- *  stops[i] is how far along (0–1) place i is reached. */
+ *  stops[i] is how far along (0–1) place i is reached. `signs` are the streets
+ *  he turns into, { at, name }, without the ones he only crosses. */
 export function walkRoute(streets, places) {
-  const points = [[places[0].x, places[0].y]], marks = [0]; let total = 0;
-  const add = p => { const q = points.at(-1), d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d) { total += d; points.push(p); } };
+  const points = [[places[0].x, places[0].y]], marks = [0], runs = []; let total = 0;
+  const add = p => { const q = points.at(-1), d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (!d) return; const run = runs.at(-1); if (p[2] && run?.name === p[2]) run.length += d; else if (p[2]) runs.push({ at: total, name: p[2], length: d }); total += d; points.push([p[0], p[1]]); };
   for (let i = 1; i < places.length; i++) {
     for (const p of leg(streets, places[i - 1], places[i])) add(p);
     add([places[i].x, places[i].y]);
     marks.push(total);
   }
-  return { points, total, stops: marks.map(m => total ? m / total : 0) };
+  const signs = [];
+  for (const { at, name, length } of runs) if (length > 14 && signs.at(-1)?.name !== name) signs.push({ at: at / total, name });
+  return { points, total, signs, stops: marks.map(m => total ? m / total : 0) };
 }
 
 /** Where on the route you are at `k` (0–1), and the part already walked. */

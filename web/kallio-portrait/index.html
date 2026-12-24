@@ -1,38 +1,63 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Piritori → Eden · Kallio 02</title>
+<title>Piritori → Eden · Kallio 03</title>
 <style>
 @font-face{font-family:Title;src:url(../fonts/barlow-condensed-latin-700-normal.woff2)}
 @font-face{font-family:Body;src:url(../fonts/barlow-latin-500-normal.woff2)}
-*{box-sizing:border-box}body{margin:0;background:#080e13;color:#fff4d8;display:grid;place-items:center;height:100dvh;font:16px Body,sans-serif}
-main{position:relative;overflow:hidden;height:min(100dvh,177.778vw);aspect-ratio:9/16;container-type:size;background:#15202a;box-shadow:0 0 70px #000}
-#plate,#plate2,#actor,#map{position:absolute;inset:0;width:100%;height:100%}
-/* The square paintings end in a dark strip, 22–25% of their height. --card is the
-   card's height (play.js): the strip and the cut of the waist stay behind it. */
-#plate,#plate2{object-fit:cover;height:max(80%,(100% - var(--card,49%))/.75);filter:brightness(.77) saturate(.86)}
-#actor{width:auto;height:56%;top:max(12%,100% - var(--card,49%) - 51%);left:0;filter:drop-shadow(3px 4px 4px #0007)}
-#plate2{opacity:0}.on-foot #plate,.on-foot #plate2{transition:opacity .7s}
-#actor canvas{position:absolute;left:0;top:0;height:100%;width:auto;opacity:0;transform:translateX(-5%);transition:opacity .22s,transform .22s}
-#actor[data-who=aatami] .actor-aatami,#actor[data-who=jaska] .actor-jaska{opacity:1;transform:none}
-#actor.walking{left:14%;animation:step .52s ease-in-out infinite alternate}#actor{transition:left .5s,top .3s}
-@keyframes step{from{transform:translateY(0) rotate(-.7deg)}to{transform:translateY(1.3%) rotate(.9deg)}}
-.stops{list-style:none;display:flex;margin:2.4cqw 0 3cqw;padding:0;gap:1.5cqw}.stops li{flex:1;border-top:4px solid #3c4b54;padding-top:1.4cqw;font-size:max(11px,2.9cqw);color:#b4bec0;transition:border-color .3s,color .3s}.stops li.done{border-color:#ffbb69;color:#fff4d8}
-section>button{animation:in .26s both}section>button:nth-of-type(2){animation-delay:.06s}section>button:nth-of-type(3){animation-delay:.12s}@keyframes in{from{opacity:0;transform:translateY(8px)}}
-@media(prefers-reduced-motion:reduce){*,#actor.walking{animation:none!important;transition:none!important}}
-header,section{position:absolute;left:0;width:100%;padding:3cqw 4cqw}
-header{background:linear-gradient(#09131dfc,#09131dbd,transparent);padding-bottom:10cqh;display:flex;justify-content:space-between;align-items:start;pointer-events:none}
-b,h1,button{font-family:Title,sans-serif;font-weight:normal}b{font-size:5.5cqw}small{display:block;color:#ffbe72;font: bold max(11px,2.9cqw) monospace;letter-spacing:.08em;text-transform:uppercase}
-button{color:inherit;background:#22313a;border:1px solid #536066;text-align:left;width:100%;padding:1.6cqw 3cqw;font-size:max(16px,4.7cqw);min-height:44px;cursor:pointer;border-radius:4px;touch-action:manipulation}
-button:active,button:focus-visible{outline:2px solid #ffbc65}button:disabled{color:#b4bec0;background:#162127;cursor:default}
-button span{font: max(12px,3.35cqw) Body;display:block;color:#feca8a}
-#mini{position:absolute;right:4cqw;top:11%;width:25%;background:#111c25;border-color:#ffc673;overflow:hidden;padding:0;text-align:center;font-size:3.8cqw;letter-spacing:.1em}
-canvas{display:block;width:100%}#mini canvas{aspect-ratio:1}
-section{bottom:0;background:#101b23f7;border-top:2px solid #d88a4e;max-height:49%;overflow:auto;overscroll-behavior:contain}
-h1{font-size:7.6cqw;margin:0;line-height:1.05}p{margin:1.6cqw 0 2.4cqw;font-size:max(14px,4.1cqw);line-height:1.2}
-section button+button{margin-top:1.3cqw}.gold{background:#ffbb69;color:#171c20;border:0;text-align:center}
-#map{background:#0d1921;z-index:3;overflow:auto}#map canvas{width:88%;margin:auto}#map div{padding:2cqw 5cqw}a{color:#c3ced1;font-size:12px}
-#map h1{margin-top:1cqw}#map small{margin-top:2cqw}#map button{margin-top:2cqw}
-@media(max-height:500px){main{height:100dvh}section{max-height:48%}button{font-size:14px}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#080e13;color:#fff4d8;display:grid;place-items:center;height:100dvh;font:16px Body,sans-serif;-webkit-user-select:none;user-select:none}
+main{position:relative;overflow:clip;height:min(100dvh,177.778vw);aspect-ratio:9/16;container-type:size;background:#0a121a;box-shadow:0 0 70px #000}
+/* The set: one painting, drawn so its picture reaches behind the card. --s is
+   screen pixels per painting pixel (play.js); people stand at painting points. */
+#set{position:absolute;inset:0;overflow:clip;transition:filter .3s,opacity .3s}
+#stage{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform .45s cubic-bezier(.3,.8,.3,1)}
+#stage>img{position:absolute;inset:0;width:100%;height:100%;filter:brightness(.92) saturate(.95)}
+#set::after{content:"";pointer-events:none;position:absolute;inset:0;background:radial-gradient(120% 75% at 50% 42%,transparent 55%,#050a0fcc)}
+.talking #set{filter:blur(2.5px) brightness(.62)}.talking .person{visibility:hidden}
+.person{position:absolute;padding:0;margin:0;border:0;background:none;color:inherit;cursor:pointer;touch-action:manipulation;width:auto;min-height:44px;transform:translate(-50%,-100%);display:block}
+.person .body{display:block;margin:auto;filter:brightness(.8) saturate(.85) drop-shadow(0 .4cqw .5cqw #000a);transform-origin:50% 100%;animation:sway 3.4s ease-in-out infinite alternate}
+.person:nth-of-type(2n) .body{animation-duration:4.1s;animation-delay:-1.3s}@keyframes sway{from{transform:rotate(-.6deg)}to{transform:rotate(.7deg) scaleY(1.008)}}
+.person .shade{position:absolute;left:12%;right:12%;bottom:-1cqw;height:2cqw;border-radius:50%;background:#0008;filter:blur(1px);z-index:-1}
+.person canvas{display:block;position:static}
+.tag{position:absolute;left:50%;top:0;transform:translateX(-50%);white-space:nowrap;background:#fff4d8;color:#10191f;border-radius:4px;padding:1cqw 2.2cqw;font:max(15px,4.1cqw)/1.05 Title,sans-serif;text-align:center;box-shadow:0 2px 0 #0009}
+.tag small{display:block;color:#4b4333;font:max(11px,2.9cqw)/1.2 Body;letter-spacing:0;text-transform:none}
+.tag::after{content:"";position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:#fff4d8}
+.person.story .tag{background:#ffbb69}.person.story .tag::after{border-top-color:#ffbb69}
+button:focus-visible{outline:3px solid #84ebd4;outline-offset:2px}.person:focus-visible{outline:none}.person:focus-visible .tag{outline:3px solid #84ebd4}
+/* Whoever speaks, waist up over the set (owner, 23 October). */
+#speaker{position:absolute;left:0;right:0;top:11cqh;bottom:calc(var(--card,40cqh) - 2px);overflow:hidden;pointer-events:none;opacity:0;transform:translateY(2cqh);transition:opacity .22s,transform .25s}
+.talking #speaker{opacity:1;transform:none}
+/* Head to the top when the card is tall, waist down on the card when it is not. */
+#speaker>*{position:absolute;top:max(0px,100% - 57cqh);height:57cqh;filter:drop-shadow(3px 5px 5px #0009)}#speaker canvas.actor{width:auto;left:0;opacity:0}#speaker[data-who=aatami] .actor-aatami,#speaker[data-who=jaska] .actor-jaska,#speaker[data-who=toko] .actor-toko{opacity:1}
+#speaker canvas.actor-toko{height:46cqh;top:max(0px,100% - 46cqh);left:50%;transform:translateX(-50%)}
+#speaker .cut{left:50%;transform:translateX(-50%);width:84cqw;overflow:hidden}#speaker .cut img{position:absolute;left:0;top:0;width:100%}#speaker .cut.colour{width:80cqw}#speaker .cut.colour img{filter:brightness(.9)}
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;opacity:0;pointer-events:none;transition:opacity .28s;z-index:2}.mapping #map{opacity:1;pointer-events:auto}.mapping #set,.mapping #speaker{visibility:hidden}
+header{position:absolute;z-index:3;left:0;top:0;width:100%;padding:max(3cqw,env(safe-area-inset-top)) 4cqw 9cqw;background:linear-gradient(#081019f2,#081019a8 60%,transparent);display:flex;justify-content:space-between;align-items:start;pointer-events:none;gap:3cqw}
+header>div:last-child{text-align:right}
+b,h1,button{font-family:Title,sans-serif;font-weight:normal}header b{font-size:max(19px,5.6cqw);line-height:1.1}
+small{display:block;color:#ffbe72;font:max(12px,3.2cqw)/1.3 Body;letter-spacing:.01em}
+.time{display:inline-flex;gap:3px;vertical-align:middle;margin-left:6px}.time i{width:9px;height:9px;border-radius:50%;border:1.5px solid #ffbe72}.time i.on{background:#ffbe72}
+section{position:absolute;z-index:4;left:0;bottom:0;width:100%;background:#0f1a22fa;border-top:2px solid #d88a4e;max-height:49%;overflow:auto;overscroll-behavior:contain;padding:3cqw 4cqw calc(3cqw + env(safe-area-inset-bottom))}
+h1{font-size:max(22px,6.8cqw);margin:0;line-height:1.05}p{margin:1.2cqw 0 0;font-size:max(15px,4.1cqw);line-height:1.25}p.quiet{color:#b9c3c5}
+button.row{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:3cqw;color:inherit;background:#22313a;border:1px solid #536066;text-align:left;width:100%;padding:1.5cqw 3cqw;min-height:46px;margin-top:1.8cqw;font-size:max(17px,4.7cqw);line-height:1.1;cursor:pointer;border-radius:5px;touch-action:manipulation}
+.row span,.row small{grid-column:1}.row small{color:#feca8a}.row em{grid-column:2;grid-row:1/3;font-style:normal;color:#feca8a}.row.pic{grid-template-columns:auto 1fr auto}.pic span,.pic small{grid-column:2}.pic em{grid-column:3}.row img{grid-row:1/3;width:38px;height:38px;padding:3px;object-fit:contain;background:#c9bb98;border-radius:4px}.pic:not(:has(small)) span{grid-row:1/3}
+.row:active{background:#2d404b}.row:disabled{color:#a9b4b7;background:#141e25;border-color:#33424a;cursor:default}.row:disabled small{color:#a9b4b7}
+.row.gold{background:#ffbb69;color:#171c20;border:0;display:block;text-align:center;font-size:max(19px,5.3cqw)}.row.gold small{color:#4a3413;font-size:max(12px,3.1cqw)}.row.gold span{display:block}
+.close{float:right;width:44px;height:44px;margin:-1cqw -2cqw 0 1cqw;border:0;border-radius:5px;background:#22313a;color:#fff4d8;font-size:20px;cursor:pointer}
+@container (max-width:300px){.tag{font-size:13px}.tag small{display:none}}
+.two{display:grid;grid-template-columns:auto 1fr;gap:2cqw}.two .row:first-child{display:block;text-align:center;padding:1.5cqw 5cqw}
+.enter{animation:in .24s both}@keyframes in{from{opacity:0;transform:translateY(8px)}}
+#credit{position:absolute;z-index:3;right:2cqw;bottom:calc(var(--card,0px) + 1cqw);font-size:10.5px;color:#aab5b8;text-shadow:0 0 3px #000,0 0 3px #000;opacity:0;visibility:hidden}.mapping #credit{opacity:1;visibility:visible}#credit a{color:inherit}
+#veil{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#080e13;opacity:0;pointer-events:none;font:max(26px,8cqw) Title,sans-serif;transition:opacity .3s}#veil.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<main><img id="plate" alt=""><img id="plate2" alt=""><div id="actor" aria-hidden="true"></div><header></header><button id="mini" aria-label="Open Kallio map"><canvas></canvas>MAP</button><section aria-live="polite">Loading Kallio…</section><article id="map" hidden></article></main>
-<script type="module" src="play.js?v=2"></script></html>
+<main>
+<div id="set"><div id="stage"></div></div>
+<div id="speaker" aria-hidden="true"></div>
+<canvas id="map" aria-hidden="true"></canvas>
+<div id="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · trams © HSL</div>
+<header></header>
+<section aria-live="polite">Loading Kallio…</section>
+<div id="veil" aria-hidden="true"></div>
+</main>
+<script type="module" src="play.js?v=3"></script></html>

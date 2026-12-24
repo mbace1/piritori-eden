@@ -21,7 +21,11 @@ for (const a of active) for (const b of active) if (a !== b) {
   assert.equal(route.stops[0], 0); assert.equal(route.stops.at(-1), 1);
   assert(route.stops.every((s, i, all) => !i || s > all[i - 1]));
   const end = along(route, 1).at; assert(Math.hypot(end[0] - places.at(-1).x, end[1] - places.at(-1).y) < 1e-6);
+  assert(route.signs.every((s, i, all) => s.name && s.at >= 0 && s.at < 1 && (!i || s.at > all[i - 1].at)));
   worst = Math.max(worst, route.total / straight); checks++;
 }
 assert(schedule.length >= 3);
+const named = (a, b) => walkRoute(streets, shortestPath(map, a, b).map(id => board.get(id))).signs.map(s => s.name);
+console.log('Piritori → Siltasaari:', named('piritori', 'siltasaari').join(', '));
+assert(named('piritori', 'siltasaari').length >= 2, 'a long walk names its streets');
 console.log(`${checks} walks follow the streets; longest detour ${worst.toFixed(2)}×; ${(performance.now() - t0).toFixed(0)} ms`);
