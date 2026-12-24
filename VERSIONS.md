@@ -21,7 +21,7 @@
 
 **How you touch it**
 
-- Squares and people are chosen on the board itself. Where people stand close together, a tap goes to the one it lands nearest.
+- Squares and people are chosen on the board itself. Where people stand close together, a tap goes to the one it lands nearest. Over a square you can walk to, only a body takes the tap, never a health mark that hangs there.
 - For a keyboard or a screen reader the list of squares and rivals is still there; it shows when it is used.
 
 **The old look stays:** VIEW, *Old look*, and *New look* to come back. It also plays any fight whose new bodies will not load.
