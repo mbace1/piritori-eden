@@ -190,7 +190,7 @@ for (const f of ['index.html', 'fighter-test.html', 'fighter-test.css', 'js/v3/a
   // The night look, the people and how they move: Night Shift asks for them by name.
   ...['night.js', 'floor.js', 'cobbles.js', 'lens.js', 'grade.js', 'scenes.js', 'night.css'].map(n => `night3d/${n}`),
   'fight-module/moves.js', 'fight-module/body-poses.js', 'art/v3/fight3d/moves.json',
-  'fight-module/body.js', 'fight-module/blow.js', 'fight-module/people.js', 'art/v3/fight3d/people.json',
+  'fight-module/body.js', 'fight-module/blow.js', 'fight-module/people.js', 'art/v3/fight3d/people.json', 'art/v3/doors/doors.json', 'art/v3/doors/sale-park-bench.mp4',
   ...['bruiser', 'driver', 'enforcer', 'fixer', 'hired-b', 'hired', 'muscle', 'raver', 'runner', 'watcher'].map(n => `art/v3/fight3d/${n}.glb`),
   'vendor/three.module.min.js',
   'art/v3/cast3d/clips/muscle-idle-v01.glb',

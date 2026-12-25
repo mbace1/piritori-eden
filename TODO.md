@@ -18,6 +18,13 @@ The roadmaps, plans, briefs, queues and decisions in this repository and the 23 
 
 - [x] **3b. The new fight** (web, v4.108): C.19 replaced by real 3D, in all five places, for everybody. *Yes (24 December), L*
   - Left over: how fast it is on a phone; a body of Aatami's own; bringing it to Godot (*L*).
+- [ ] **3c. A deal gone wrong** (web, v4.110): deals go bad as often as they say, in the place you made them, and the choice shows a moving picture of who you are dealing with. *Yes (25 December), M*
+  - Left over: Godot throws the same dice in every campaign (*S*); the other meetings keep their painted plates until you say the moving ones are better.
+
+## Next: the map
+
+- [ ] **3d. The Toko Move map is Piritori's map.** Toko Move's own board, at night, with Piritori's places on it, and the camera travelling along. You tap a place, watch the trip, and arrive. *Yes (25 December), L*
+- [ ] **3e. Tram and walk views from the 3D city,** short and skippable, tried as extra pictures on a trip. *To test: Yes (25 December), M*
 
 ## Next: chapter 1 is fair, clear and winnable (web, in this order)
 
@@ -99,7 +106,7 @@ Under the hood:
 - [ ] **56. Act II,** Kalle in Pasila. Not before Act I is done. *L*
 - [ ] **57. Far away:** five more goods, trams that run on time, factions you grow with, a harder mode. *L*
 
-Toko Move has its own session and its own list. Only one thing there touches this game: its papers say it carries "nothing of Piritori", ours say it holds "a door". You see that wording before anything is built.
+Toko Move has its own session and its own list. Its map comes here as a copy (3d); nothing there is changed from this side. One more thing there touches this game: its papers say it carries "nothing of Piritori", ours say it holds "a door". You see that wording before anything is built.
 
 ## Waiting for you
 

@@ -1,3 +1,24 @@
+## v4.110 — 2026-12-25
+
+**A deal gone wrong** (owner, 2026-12-25: *"More like drug deal gone wrong. Card table is fun but not usual in the rain"*).
+
+- **The deals really can go bad now.** Nine choices say they might. Six of them never did, for anybody: every campaign threw the same dice. Now each campaign has its own, and all nine go bad as often as they say.
+- **It goes bad where you made it.** You hand over the pack, he counts the notes, and his friends step out from behind the bear. Everybody falls back and the fight starts, with no cut in between. A pickup opens on the bag, a debt on two people talking. Tap to hurry it.
+- **You see who you are dealing with before you choose.** Nine meetings have a moving picture of the people in the place itself, in place of the painted plate. It is the same person you fight if it turns. On trial, and still whenever less motion is asked for.
+- **No more card game in the rain.** The players in the Torkkelinmäki courtyard stand up like everybody else.
+
+**Also:** in a getaway the opening was filmed from the wrong side, on the hub since v4.108. The word POLICE no longer breaks into three lines on a phone. The people at a door keep their faces from day to day.
+
+**Three rulings written down** (`DESIGN_AUTHORITY.md`): the Toko Move map is Piritori's map; the 3D city may give single pictures; trouble grows out of a deal.
+
+**Not judged yet:** nobody has seen the pictures on a phone. Aatami is still played by a stand-in.
+
+### Port
+
+- **RULES:** the campaign has `dice` (a whole number, thrown once when it begins or when an older save is opened), and the roll reads `"dice|" + contentId|block|label`. With no dice it rolls as before, so every vector holds. **Godot has the same fault and still needs this** (`game_state.gd` `deterministic_roll`).
+- **DATA:** an outing carries `turned`, the door's kind when a deal went bad, else null.
+- **PRESENTATION, not in Godot yet:** the opening (`night3d/scenes.js` `turned`) and the pictures (`art/v3/doors/`, made by `web/tools/build-door-pictures.cjs`).
+
 ## v4.109 — 2026-12-24
 
 **The way out** (owner, 2026-12-24: *"Go ahead, make it live and build the way out"*). In the middle of a fight you can offer them a chance to walk away. The fight plans have asked for it from the start (`FIGHT_BRIEF.md` §5, stand down).

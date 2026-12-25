@@ -153,7 +153,9 @@ export function buildKarhupuisto(world,renderer,cover,position,assets,initialSty
       for(const rotation of [a,a+Math.PI/2])shape('canopy',i%3===0?'goldFoliage':i%3===1?'ochreFoliage':'oliveFoliage',px,py,pz,.85+rand()*.4,.65+rand()*.45,1,rand()*.25,rotation);
     }
   }
-  for(const [x,z,h] of [[-8,-7,6],[-7,-3,5.8],[-8,4,6.2],[8,-6,6.4],[8,1,5.4],[-3,-9,6],[3,-9.6,6.5],[9,7,6.6]])tree(x,z,h);
+  const trees=[[-8,-7,6],[-7,-3,5.8],[-8,4,6.2],[8,-6,6.4],[8,1,5.4],[-3,-9,6],[3,-9.6,6.5],[9,7,6.6]];for(const [x,z,h] of trees)tree(x,z,h);
+  // Tall thin things a camera must not end up behind (night3d/scenes.js).
+  const standing=trees.map(([x,z])=>[x,z]);
   // Sparse fallen leaves frame routes, rather than adding micro-noise everywhere.
   for(let i=0;i<160;i++){
     const side=i%2?1:-1,x=side*(4.3+rand()*3.4),z=-8+rand()*15;
@@ -226,6 +228,7 @@ export function buildKarhupuisto(world,renderer,cover,position,assets,initialSty
   function nightPark(){
     const {nightLight,nightAir,wetFloor,MIRROR,light}=night,still=matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const posts=[[-4.7,3.5,1.2,0],[4.8,3.5,-2.1,0],[-5.5,3.5,-6.7,0],[5.9,3.5,5.8,0]],beams=[{at:[-1.6,3.7,-9.4],to:[.3,-.3,1.2],color:0xffa850,power:150,angle:.62,shadow:true,halo:2.4},{at:[bx+1.5,.25,bz+2.6],to:[bx,1.7,bz],color:0xffc27a,power:26,reach:7,angle:.6}];
+    standing.push(...posts.map(([x,,z])=>[x,z]));
     for(const o of [hemisphere,sky,...lamps])o.removeFromParent();for(const o of [...world.children])if(o.isPointLight)o.removeFromParent();
     group.remove(ground);const wet=wetFloor(renderer,world,{light,box:[-20,20,-22,22],surface:'slabs',map:assets.ground});group.add(wet.mesh);groundMaterial.dispose();
     for(const [k,m] of Object.entries(mats)){if(m.envMapIntensity!==undefined)m.envMapIntensity=.12;if(k.endsWith('Foliage'))m.emissiveIntensity=.03;}
@@ -236,7 +239,7 @@ export function buildKarhupuisto(world,renderer,cover,position,assets,initialSty
     return {update(){},recover(){},police:lit.police,beforeRender:camera=>wet.reflect(camera),tick(dt){wet.tick(dt);air.tick(dt);lit.tick(dt);},metrics:()=>({look:'lantern noir',floor:wet.metrics(),lights:lit.lights.length})};
   }
   const lab=night?nightPark():development?developmentLook(world,renderer,group,groundMaterial,mats,directed):null;
-  return {name:'Karhupuisto · Bear Path',group,setStyle,metrics:()=>({lights:lamps.map(l=>({color:l.color.getHex(),intensity:l.intensity})),development:lab?.metrics(),style:currentStyle,bearTriangles:assets.triangles,assetBytes:assets.bytes,groundSize:[assets.ground.image.width,assets.ground.image.height],bearBounds:new T.Box3().setFromObject(bear).getSize(new T.Vector3()).toArray()}),landmarks:{bear:new T.Vector3(bx,1.8,bz),exit:new T.Vector3(1.2,.1,6.1),contact:new T.Vector3(.4,1.8,-1.8),note:new T.Vector3(-5.6,1,3.5)},
+  return {name:'Karhupuisto · Bear Path',group,setStyle,metrics:()=>({lights:lamps.map(l=>({color:l.color.getHex(),intensity:l.intensity})),development:lab?.metrics(),style:currentStyle,bearTriangles:assets.triangles,assetBytes:assets.bytes,groundSize:[assets.ground.image.width,assets.ground.image.height],bearBounds:new T.Box3().setFromObject(bear).getSize(new T.Vector3()).toArray()}),standing,landmarks:{bear:new T.Vector3(bx,1.8,bz),exit:new T.Vector3(1.2,.1,6.1),contact:new T.Vector3(.4,1.8,-1.8),note:new T.Vector3(-5.6,1,3.5)},
     police:lab?.police,out:[[-3.2,-8.6],[-6.5,-11.6]],beforeRender:lab?.beforeRender,recover:()=>lab?.recover(),update:(camera,actors,focus)=>lab?.update(camera,actors,focus),tick(dt=0){clock+=dt;if(night)lab.tick(dt);for(let i=0;i<bases.length;i++){const [x,y,z]=bases[i];particles[i*3]=x+Math.sin(clock*.23+i)*.45;particles[i*3+1]=(y-clock*.10+100)%5;particles[i*3+2]=z+Math.sin(clock*.18+i)*.3;}pg.attributes.position.needsUpdate=true;},
     aftermath(outcome){points.material.opacity=outcome==='peaceful'?.25:.45;}
   };

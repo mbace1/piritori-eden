@@ -118,7 +118,7 @@ Nothing was run: every finding is from reading code and data. Code paths are ins
 | CONFLICT | 6. What does a mission cost: a whole block, or 30% of one? | Five visits do not fit in a block of three trips. | MISSIONS.md:63, GDD:2298 and DESIGN_AUTHORITY.md:100 | quoted below | S | story |
 | CONFLICT | 7. Is there haggling? | Decides the trade screen. | MARKET.md:544 and DESIGN_NOTES_2026-09-13.md:29, 37 | quoted below | S | city |
 | CONFLICT | 8. "The Man Who Never Arrives" is two things. | Already a day 4 scene title, and the proposed name of the chapter 2 case. | `app.js:1082` (day 4 scene) and design/STORY_PITCHES.md:39 | quoted below | S | story |
-| CONFLICT | 9. Shared engine with Toko Move? | An old rule still stands in the top document. | DESIGN_AUTHORITY.md:590, GDD:1720-1734 and COMPLETE_GAME_PLAN:40 | quoted below | S | docs |
+| CONFLICT | 9. Shared engine with Toko Move? **Answered 25 December: Toko Move's map is copied into Piritori, nothing else is shared (DESIGN_AUTHORITY.md, 2026-12-25).** | An old rule still stands in the top document. | DESIGN_AUTHORITY.md:590, GDD:1720-1734 and COMPLETE_GAME_PLAN:40 | quoted below | S | docs |
 
 ### Owner questions, word for word
 
@@ -153,7 +153,7 @@ Nothing was run: every finding is from reading code and data. Code paths are ins
 6. **Mission time.** MISSIONS.md:63: "A mission costs one block because it is one commitment." GDD:2298: "Visit five locations". DESIGN_AUTHORITY.md:100 (26 October): "a trip or a trade costs 30% of a block". COMPLETE_GAME_PLAN 1.7 proposes a side job at 30%.
 7. **Haggling.** MARKET.md:544 (24 August, the owner): "No haggling, except where a mission's narrative demands it." DESIGN_NOTES_2026-09-13.md:29: "travel → haggle/trade" and :37 "Aggressive haggling can itself escalate into conflict." The game has no haggling.
 8. **The name.** The day 4 park scene is on screen today as "THE MAN WHO NEVER ARRIVES". design/STORY_PITCHES.md:39: "The Man Who Never Arrives (2026-09-30), chapter 2's case". It may be meant as a seed; then the scene needs another title.
-9. **The engine.** DESIGN_AUTHORITY.md:590: "Toko Move shares the neutral flow engine". COMPLETE_GAME_PLAN:40: "No shared engine between Piritori and Toko Move: ideas travel, code does not."
+9. **The engine.** DESIGN_AUTHORITY.md:590: "Toko Move shares the neutral flow engine". COMPLETE_GAME_PLAN:40: "No shared engine between Piritori and Toko Move: ideas travel, code does not." **Answered 25 December: Toko Move's map is copied into Piritori, nothing else is shared (DESIGN_AUTHORITY.md, 2026-12-25).**
 
 ### DROPPED (17), and what dropped them
 
@@ -273,7 +273,7 @@ Checked at `piritori-eden` main `29cd416` (v4.106, 23 December 2026) and the sit
 
 | status | item | why it matters | source file:line | evidence | size | area |
 |---|---|---|---|---|---|---|
-| CONFLICT 1 | One movement engine for two games? "Toko Move shares the neutral flow engine, not Piritori's adult content" against "No shared engine between Piritori and Toko Move: ideas travel, code does not." | Decides whether one session may depend on the other's code | DESIGN_AUTHORITY.md:590 (and SHARED_ENGINE.md) / design/COMPLETE_GAME_PLAN.md:40 | The plan is newer but "The owner has not read it yet"; no shared code exists today | S | docs |
+| CONFLICT 1 | One movement engine for two games? "Toko Move shares the neutral flow engine, not Piritori's adult content" against "No shared engine between Piritori and Toko Move: ideas travel, code does not." **Answered 25 December: Toko Move's map is copied into Piritori, nothing else is shared (DESIGN_AUTHORITY.md, 2026-12-25).** | Decides whether one session may depend on the other's code | DESIGN_AUTHORITY.md:590 (and SHARED_ENGINE.md) / design/COMPLETE_GAME_PLAN.md:40 | The plan is newer but "The owner has not read it yet"; no shared code exists today | S | docs |
 | CONFLICT 2 | How a turn works. "One speed queue holds every unit on both sides", "there is no free walking" and "not walking a unit tile by tile" against "One Move and one Action per unit, either order" | An agent who follows the first breaks the game | COMBAT.md:59, :75, :199 (status ACTIVE), DESIGN_LOCKS.md:120-122, GODOT_HANDOFF.md:49 / design/A_C_TACTICAL_DIRECTION.md:19, DESIGN_AUTHORITY.md:272 | Code follows the second. Only the documents need fixing | S | docs |
 | CONFLICT 3 | The old 2D board: "Retire the formation board" against "Same fights, plainer picture ... Every fight step is tested on it too" | Every fight feature is built once or twice | design/C19_CAMPAIGN_FIGHTS.md:77, :227; ROADMAP.md:141 / design/COMPLETE_GAME_PLAN.md:30 | Board is the training fight and the no-3D fallback; it lacks misses, carrier and jobs | S | fights |
 | CONFLICT 4 | Fighting the police: "**engage** — treat them as an enemy ... they become a third hostile side" against "Fighting the police is not offered (GDD §14.6; Act I refuses it too)" | A door the design leaves open and closes | COMBAT.md:516, :529 / design/C19_CAMPAIGN_FIGHTS.md:172 | Code offers Back off and Help your friends only | S | fights |

@@ -1,9 +1,9 @@
 import * as T from 'three';
 import {GLTFLoader} from '../vendor/jsm/loaders/GLTFLoader.js?v=1';
-import {sample,mix} from './body-poses.js?v=2';
-import {loadMoves,recorded} from './moves.js?v=1';
+import {sample,mix} from './body-poses.js?v=3';
+import {loadMoves,recorded} from './moves.js?v=2';
 import {personMaterial,inkMaterial,hiddenMaterial} from './person-look.js?v=3';
-import {heightOf,heldKind} from './people.js?v=3';
+import {heightOf,heldKind} from './people.js?v=4';
 
 // Real bodies for a fight. All of them share one 24-joint skeleton, so one set
 // of whole-body poses (body-poses.js) drives every one: a pose says where the
@@ -70,7 +70,7 @@ export function makeBody(template,unit,world){
 
   const a={id:unit.id,unit,group,body,ring,shadow,prop,muzzle,bones,mesh,touch,kind,height,look:template.name,
     // `placeholder` asks one thing of main.js: that the actor moves itself.
-    placeholder:true,real:true,dim,mode:'idle',elapsed:0,duration:1,down:false,covered:false,coverBlend:0,peek:0,duck:0,walkSpeed:1.45,hold:0,calm:false,
+    placeholder:true,real:true,dim,mode:'idle',elapsed:0,duration:1,down:false,covered:false,coverBlend:0,peek:0,duck:0,walkSpeed:1.45,hold:0,calm:false,bare:false,staged:false,
     time:((unit.appearanceSeed??unit.id.length*7)>>>0)%9};
   let current=null,from=null,blend=1,dropped=null;const turned=new Map(),toBody=new T.Matrix4();
   function set(name,delta){const o=bones.get(name);if(!o)return;const q=delta.clone().multiply(rest.get(name).q),up=o.parent?.isBone?turned.get(o.parent.name):null;turned.set(name,q);o.quaternion.copy(up?up.clone().invert().multiply(q):q);}
@@ -107,7 +107,7 @@ export function makeBody(template,unit,world){
       limb(side+'UpLeg',side+'Leg',side+'Foot',leg,V(f[0]*legK,ankle+f[1]*legK,f[2]*legK),knee,V(0,0,1));const q=footQ?Q().fromArray(footQ):euler(f[3],f[4],0);set(side+'Foot',q);set(side+'ToeBase',q);
     }
   }
-  a.play=(mode,duration=.8)=>{if(mode===a.mode&&(mode==='idle'||mode==='walk'))return;from=current;blend=0;a.mode=mode;a.elapsed=0;a.duration=duration;a.down=mode==='down';if(['strike','down'].includes(mode))a.take=(a.take??Math.floor(a.time*7))+1;prop.visible=!['item','talk','rise','stand'].includes(mode);
+  a.play=(mode,duration=.8)=>{if(mode===a.mode&&(mode==='idle'||mode==='walk'))return;from=current;blend=0;a.mode=mode;a.elapsed=0;a.duration=duration;a.down=mode==='down';if(['strike','down'].includes(mode))a.take=(a.take??Math.floor(a.time*7))+1;prop.visible=!a.bare&&!['item','talk','rise','stand','give'].includes(mode);
     // Whatever they were holding leaves their hand when they go down.
     dropped=mode==='down'?{at:prop.position.clone(),turn:prop.quaternion.clone(),t:0,side:a.take%2?1:-1}:null;};
   a.setWalkSpeed=v=>{a.walkSpeed=v;};
@@ -123,7 +123,7 @@ export function makeBody(template,unit,world){
     body.position.x=0;a.elapsed+=dt;a.time+=dt;a.coverBlend=T.MathUtils.damp(a.coverBlend,a.covered&&a.mode!=='walk'&&!a.down?1:0,14,dt);
     const next=recorded(a)??sample(a);
     if(blend<1){blend=Math.min(1,blend+dt/.11);current=from?mix(from,next,blend*blend*(3-2*blend)):next;}else current=next;
-    a.duck=.26*a.coverBlend*(1-a.peek);apply(current);if(dropped)fallAway(dt);hidden.visible=dim.value<.5&&!a.down;
+    a.duck=.26*a.coverBlend*(1-a.peek);apply(current);if(dropped)fallAway(dt);hidden.visible=dim.value<.5&&!a.down&&!a.staged;
     shadow.position.set(current.h[0]*.6,.013,current.h[2]*.6);
     const flatOut=a.down&&a.elapsed>a.duration*.6;touch.rotation.x=flatOut?-Math.PI/2:0;touch.position.set(0,flatOut?.3:height/2,flatOut?-height*.45:0);
   };

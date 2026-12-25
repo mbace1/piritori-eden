@@ -132,7 +132,7 @@ export function createStaging(at){
       for(const u of units){const a=at.actor(u.id);if(!a?.real)continue;
         let away=false;if(two?.length&&!pair.includes(a.id)&&focus.strength>.55){const p=a.group.position;if(p.dot(deep)<front-.25)away=two.some(q=>p.clone().sub(q).addScaledVector(deep,-p.clone().sub(q).dot(deep)).setY(0).length()<1.05);}
         if(a.away!==away){a.away=away;a.group.scale.setScalar(away?.0001:1);}
-        a.dim.value=T.MathUtils.damp(a.dim.value,pair&&!pair.includes(a.id)?1:0,16,dt);a.ring.visible=!pair;
+        a.dim.value=T.MathUtils.damp(a.dim.value,pair&&!pair.includes(a.id)?1:0,16,dt);a.ring.visible=!pair&&!a.staged;
         // Nobody stands with their back to a fight: turn to the nearest rival.
         // The two in the blow keep facing each other: the rules have already
         // counted whoever falls as fallen, so "nearest standing" is not them.

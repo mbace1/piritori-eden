@@ -39,7 +39,7 @@ One game, one source, several doors. Everything lands on the web first; every ot
 | Godot, desktop and TV | **Started again 23 December** (ruled). It stopped at v4.71, 33 versions back. Night Shift now plays there | Beside the web, never ahead of it: the web decides, Godot reproduces. Order in 6.3 | Same results as the web, on a controller |
 | Act II, Kalle's years | Setting and cast only | Outline only until Act I is done. Same game, same save | Four more chapters |
 
-Not forms of this game: TURF, Toko Trip, Toko Live, Radio Free Helsinki. No shared engine between Piritori and Toko Move: ideas travel, code does not.
+Not forms of this game: TURF, Toko Trip, Toko Live, Radio Free Helsinki. No shared engine between Piritori and Toko Move, with one exception ruled on 25 December: *"We still need the Toko Move map absolutely."* Its map is copied into Piritori with its source named, and neither project changes the other's files.
 
 ## 3. The road
 

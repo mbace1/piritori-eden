@@ -31,7 +31,10 @@ const LOOK={runner:'runner',watcher:'watcher',fixer:'fixer',driver:'driver',musc
 const CREW=['hired','driver','runner','watcher','fixer','muscle','hired-b'],HEAVY=['bruiser','enforcer','muscle'],LIGHT=['raver','hired-b','hired'];
 // Aatami has no 3D body of his own yet. This one only stands in for him.
 const LEAD='hired';
-const hash=text=>[...String(text)].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261);
+// A door's people keep their faces whatever block the door is on, so the one
+// you meet is the one you fight: opp-door-15-sale-park-bench-2 is the same man
+// on block 18.
+const hash=text=>[...String(text).replace(/^opp-door-\d+-/,'opp-door-')].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261);
 const turned=(list,seed)=>list.map((_,i)=>list[(i+seed)%list.length]);
 /** A body for everybody in the fight: `{crew, rivals, lead}` → Map(id → body).
  *  Nobody shares a body while there is one left, and a crew member keeps theirs

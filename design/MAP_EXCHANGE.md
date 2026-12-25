@@ -5,6 +5,12 @@ work. This is what each has, so neither builds it twice. Piritori's side was
 written from its own code; Toko Move's was read from `mbace1/Suds-Jack` `main`
 (v4.0) and the live v4.1, not told by that project, so correct it where it is wrong.
 
+**Ruled the same day** (owner, 25 December, on whether a 3D night city should
+replace the map screen): *"Not replace but can be used for some visuals. We still
+need the Toko Move map absolutely."* So Piritori's map becomes Toko Move's board,
+copied and drawn at night with Piritori's places on it. The portrait map in
+PR #139 is overtaken; its `streets.js` stays useful for walks that follow streets.
+
 ## They already line up
 
 Both draw from the same files: Toko Move's `cities/ground/helsinki-streets.json`
@@ -21,7 +27,7 @@ latitude and longitude lands in the same spot on both.
 
 Kallio at night fills the phone. Tap a place and Aatami's face travels there
 along real streets, with their names; drag, pinch, arrow keys. Not live. If it
-replaces the map screen in the game is the owner's decision.
+replaces the map screen in the game is the owner's decision. (It does not: see above.)
 
 - `streets.js`: the street file as a graph, and the walk through it. Pure, no
   page needed. Roads in the file often cross without sharing a point; it cuts

@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "status": "on-trial",
+  "source": "web/tools/build-door-pictures.cjs, from the game's own 3D places",
+  "note": "Owner, 2026-12-25: tested as added visuals. Not approved final art. Aatami is played by a stand-in body.",
+  "width": 960,
+  "height": 576,
+  "seconds": 4,
+  "pictures": {
+    "pickup-fish-stall": {
+      "loop": "pickup-fish-stall.mp4",
+      "poster": "pickup-fish-stall.jpg",
+      "moves": 0.3,
+      "sha256": {
+        "loop": "775362bc18f359e5c60e474124c9598b0cb5b26f6610792997cf57733a0c32eb",
+        "poster": "e129e7b66fc22ea13e98ebf5d4e0da26ddc43c3edce26a5fe5d35d65123e0da9"
+      }
+    },
+    "pickup-yard-van": {
+      "loop": "pickup-yard-van.mp4",
+      "poster": "pickup-yard-van.jpg",
+      "moves": 0.31,
+      "sha256": {
+        "loop": "6026d6a80a37542392b9d80a9ebb603e8af50d58a57bf55ba0a3c191184a6bbc",
+        "poster": "b7576f512ee51f4276aa3ec9ae6bbf2e1a4bc10a73beca35576f599d22029c62"
+      }
+    },
+    "pickup-boiler-hall": {
+      "loop": "pickup-boiler-hall.mp4",
+      "poster": "pickup-boiler-hall.jpg",
+      "moves": 0.33,
+      "sha256": {
+        "loop": "6d494175fdfc0d0f455c1b76725a202e738718f6e021b5f7c534203a48520d74",
+        "poster": "865a465bd82eeaca8581848ab74ffc5f8fbd0dd0cb84b8969dbb45bc0fe7f12b"
+      }
+    },
+    "sale-quay-shift": {
+      "loop": "sale-quay-shift.mp4",
+      "poster": "sale-quay-shift.jpg",
+      "moves": 0.62,
+      "sha256": {
+        "loop": "39d81fa614e518d6069b1453309c27581c2332953fed01e0aa983410c6d118c5",
+        "poster": "5aa8cce1181eab33d02ec7134c83a5f6f99fd4f4a26b4e81abc62cbce12787f3"
+      }
+    },
+    "sale-park-bench": {
+      "loop": "sale-park-bench.mp4",
+      "poster": "sale-park-bench.jpg",
+      "moves": 0.66,
+      "sha256": {
+        "loop": "0f2853255e31df9001a32cc7ca14c9ac10217cafa6bf016753f686c324707adf",
+        "poster": "75cd034c6da285cf0ea527c281233f5a0853dba18721b81b286d571b1c22dd94"
+      }
+    },
+    "favour-mccormick-name": {
+      "loop": "favour-mccormick-name.mp4",
+      "poster": "favour-mccormick-name.jpg",
+      "moves": 0.66,
+      "sha256": {
+        "loop": "644949697f00183891be440c2fa8f8467810a06ddc953e1acd2cfbb9b7b33bea",
+        "poster": "bb29a86ff383a8f7a36d96e6aa396d72c9814f39b01fd9fbb02dfa7398ede487"
+      }
+    },
+    "watch-back-door": {
+      "loop": "watch-back-door.mp4",
+      "poster": "watch-back-door.jpg",
+      "moves": 0.63,
+      "sha256": {
+        "loop": "d7be4992e9023f177b2fd1a8ca45bd19abcf9ce74bcce157c7dfa7babfa8fe82",
+        "poster": "4b1d8cdbc3ba94117730c223accbd28fcf62e0298503a6d6e621c1f4e74be7d6"
+      }
+    },
+    "hit-bear-debt": {
+      "loop": "hit-bear-debt.mp4",
+      "poster": "hit-bear-debt.jpg",
+      "moves": 0.68,
+      "sha256": {
+        "loop": "768f9aca883238dde6e0c9cdc69771d9163ce936b8340ffb477e79d82d81261a",
+        "poster": "f594408cbbb8b1d7554e093d502589b1409c6f63374d71334b5609337cc68c9e"
+      }
+    },
+    "hit-courtyard-ledger": {
+      "loop": "hit-courtyard-ledger.mp4",
+      "poster": "hit-courtyard-ledger.jpg",
+      "moves": 0.64,
+      "sha256": {
+        "loop": "e3373d25679029ec21e2a2f1e7e47d0a9557c6386e364757231447e203fe7cfd",
+        "poster": "48b44277128b8618256553575ab4351867539a21a1559f4b9ed3c01324076064"
+      }
+    }
+  }
+}

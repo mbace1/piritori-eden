@@ -2,7 +2,7 @@
 // small file moves every body: art/v3/fight3d/moves.json, built from CC0 clips
 // by web/tools/build-fight-moves.mjs. No drawing library here, so Godot can
 // read the same file the same way.
-import {mix} from './body-poses.js?v=2';
+import {mix} from './body-poses.js?v=3';
 let table=null;
 export const moves=()=>table;
 export function useMoves(file){
@@ -38,7 +38,7 @@ export function recorded(a){
   if(a.mode==='down'){const name=FALLS[take%FALLS.length];return moveAt(name,t*table[name].seconds);}
   if(a.mode==='stand')return moveAt('stand',t*table.stand.seconds);
   if(a.mode==='rise')return moveAt('rise',t*table.rise.seconds);
-  if(a.mode==='idle'&&a.calm&&!(a.coverBlend>.001))return moveAt('idle',a.time,true);
+  if(a.mode==='idle'&&a.calm&&a.calm!=='easy'&&!(a.coverBlend>.001))return moveAt('idle',a.time,true);
   if(a.mode==='strike'){
     const list=STRIKES[a.kind]??STRIKES.fists,[name,line]=list[take%list.length],p=moveAt(name,along(line,t));if(a.kind!=='bat')return p;
     // The recordings swing with one hand. The other one goes on the bat too.

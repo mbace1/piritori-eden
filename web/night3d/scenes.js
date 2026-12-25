@@ -8,8 +8,8 @@ import {shotFrom} from '../fight-module/blow-camera.js?v=2';
 // view, focus:{open,to,close}, hear, calm, say, outing, arch}.
 //
 // The way a fight opens is the way its door already says it does (content/
-// doors-v1.json): the card players in the courtyard stand up.
-const SEATED=new Set(['hit-courtyard-ledger']);
+// doors-v1.json): a deal that goes bad starts as the deal. Owner, 2026-12-25:
+// "More like drug deal gone wrong. Card table is fun but not usual in the rain".
 const RUN=2.9,WALK=1.6,swing=t=>t*t*(3-2*t),turnTo=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 
 export function createScenes(at){
@@ -22,41 +22,159 @@ export function createScenes(at){
     const eye=way.multiplyScalar(-back).addScaledVector(side,aside).setY(lift);
     return shotFrom(camera,centre,eye,people.flatMap(a=>box(a.group.position,.55,low,high)),{width,height,tall,wide});
   }
-  const between=(a,b,t)=>({position:a.position.clone().lerp(b.position,t),quaternion:a.quaternion.clone().slerp(b.quaternion,t),...Object.fromEntries(['left','right','top','bottom'].map(k=>[k,a[k]+(b[k]-a[k])*t]))});
+  const between=(a,b,t)=>({position:a.position.clone().lerp(b.position,t),quaternion:a.quaternion.clone().slerp(b.quaternion,t),...Object.fromEntries(['left','right','top','bottom',...(a.depth&&b.depth?['depth']:[])].map(k=>[k,a[k]+(b[k]-a[k])*t]))});
 
-  // ── They were doing something before you came ──
-  const cards=new T.Group();
-  function deal(world,where){
-    cards.clear();const back=new T.MeshStandardMaterial({color:0xcfc4aa,roughness:.6}),face=new T.MeshStandardMaterial({color:0xb8402f,roughness:.6}),shape=new T.PlaneGeometry(.075,.105);
-    for(let i=0;i<14;i++){const c=new T.Mesh(shape,i%3?back:face),a=i*2.4,r=.10+.045*i%.42;c.position.set(where.x+Math.cos(a)*r,.016+i*.0006,where.z+Math.sin(a)*r);c.rotation.set(-Math.PI/2,0,a*1.7);c.raycast=()=>{};cards.add(c);}
-    world.add(cards);
+  // ── A deal that goes wrong ──
+  // It opens on what was going on, which is the door's own kind: a sale is a
+  // handover, a pickup is somebody bent over a bag, anything else is talk. Then
+  // the others step out, and everybody ends up where the fight starts.
+  const REACHES=6,things=new T.Group();
+  function thing(size,color,at_){const o=new T.Mesh(new T.BoxGeometry(...size),new T.MeshStandardMaterial({color,roughness:.7}));o.castShadow=true;o.raycast=()=>{};if(at_)o.position.copy(at_);things.add(o);return o;}
+  /** A sports bag, with its two handles up. */
+  function sack(p,turn){const g=new T.Group(),cloth=new T.MeshStandardMaterial({color:0x2c3a44,roughness:.8}),strap=new T.MeshStandardMaterial({color:0x8f8468,roughness:.7}),body=new T.Mesh(new T.CapsuleGeometry(.135,.30,4,12),cloth);body.rotation.z=Math.PI/2;body.position.y=.13;body.scale.z=.9;g.add(body);
+    for(const z of [-.05,.05]){const h=new T.Mesh(new T.TorusGeometry(.085,.010,6,14,Math.PI),strap);h.position.set(0,.25,z);h.rotation.x=z*4;g.add(h);}for(const x of [-.12,.12]){const b=new T.Mesh(new T.TorusGeometry(.138,.009,6,20),strap);b.rotation.y=Math.PI/2;b.position.set(x,.13,0);g.add(b);}
+    g.traverse(o=>{o.castShadow=true;o.raycast=()=>{};});g.position.copy(p);g.rotation.y=turn+Math.PI/2;things.add(g);return g;}
+  const palm=(a,out)=>{const h=a.bones.get('RightHand'),f=a.bones.get('RightForeArm');h.getWorldPosition(out);return out.addScaledVector(out.clone().sub(f.getWorldPosition(new T.Vector3())).normalize(),.10);};
+  /** Where two people meet: on open floor, side by side as the camera sees
+   *  them, with what the place is known for behind them (the bear, the boat)
+   *  and nothing standing between them and the camera. */
+  function meeting(near){
+    const sight=at.sight?.(),open=(p,way,ks)=>ks.filter(k=>!at.open(p.clone().addScaledVector(way,k))).length;let best=null;
+    for(let x=-2.8;x<=2.81;x+=.35)for(let z=-4.9;z<=3.21;z+=.35){
+      const p=new T.Vector3(x,0,z),view=(sight?sight.clone().sub(p):new T.Vector3(0,0,-1)).setY(0),far=view.length(),side=new T.Vector3(-view.normalize().z,0,view.x);
+      if(open(p,side,[-.8,-.5,0,.5,.8]))continue;
+      const lane=[-.55,0,.55].reduce((n,k)=>n+open(p.clone().addScaledVector(side,k),view,[-.6,-1.2,-1.8,-2.4,-2.8])+open(p.clone().addScaledVector(side,k),view,[-3.2,-3.8])*.2,0),behind=sight?[-.3,0,.3].reduce((n,k)=>n+open(p.clone().addScaledVector(side,k),view,[.7,1.1,1.5,1.9,2.3]),0):0,posts=(at.standing?.()??[]).filter(([x,z])=>{const o=new T.Vector3(x,0,z).sub(p),back=-o.dot(view),across=o.dot(side);return back>.2&&back<6.6&&across>-.9&&across<back*.32+.9;}).length,cost=(sight?Math.abs(far-3.4)*.6:0)+lane*.8+behind*.5+posts*4+p.distanceTo(near)*.2;if(!best||cost<best.cost)best={p,view,side,cost};
+    }
+    return best??{p:near.clone(),view:new T.Vector3(0,0,-1),side:new T.Vector3(1,0,0)};
   }
-  function seat(world,a){const s=new T.Mesh(new T.BoxGeometry(.38,.40,.34),new T.MeshStandardMaterial({color:0x7d2a20,roughness:.55}));s.position.copy(a.group.position).add(new T.Vector3(0,.20,-.06).applyAxisAngle(new T.Vector3(0,1,0),a.group.rotation.y)).setY(.20);s.rotation.y=a.group.rotation.y;s.castShadow=true;s.raycast=()=>{};world.add(s);return s;}
+  /** The same two-shot from `back` metres, a little to one side. */
+  function twoShot(spot,view,side,people,{back,aside,lift,tall,wide,low,high}){
+    const {camera,width,height}=at.view(),eye=view.clone().multiplyScalar(-back).addScaledVector(side,aside).setY(lift);
+    const shot=shotFrom(camera,spot.clone().setY(1.05),eye,people.flatMap(a=>box(a.group.position,.36,low,high)),{width,height,tall,wide});shot.depth=eye.length();return shot;
+  }
+  /** Not here yet. Shrinking somebody leaves their outline hanging in the air
+   *  and `visible` belongs to the game, so they are taken off the camera's
+   *  layers, shadow and reflection with them, and put back as they were. */
+  const unseen=new Map();
+  const hide=a=>{if(unseen.has(a))return;const was=[];a.group.traverse(o=>{was.push([o,o.layers.mask]);o.layers.mask=0;});unseen.set(a,was);};
+  const show=a=>{for(const [o,mask] of unseen.get(a)??[])o.layers.mask=mask;unseen.delete(a);};
+  /** Where one of the others comes from: from behind the bear where there is
+   *  one; in from the sides when they stand between you and the way out;
+   *  otherwise back along the way they would run. First point first. */
+  function arrive(a,i,cutOff,view,side){
+    const u=at.units().find(v=>v.id===a.id),[lanes,rows]=at.size(),from=a.group.position.clone(),sight=cutOff?null:at.sight?.(),along=cells=>[from,...cells.slice(1).map(at.position)];let points;
+    if(sight){
+      const flank=from.clone().sub(sight).dot(side)>0?1:-1,by=(across,deep)=>sight.clone().addScaledVector(side,flank*across).addScaledVector(view,deep).setY(0),corner=by(1.45,-.3);
+      let near=null,least=Infinity;for(let y=0;y<rows;y++)for(let x=0;x<lanes;x++){const c=`${x},${y}`,d=at.blocked(c)?Infinity:at.position(c).distanceTo(corner);if(d<least){least=d;near=c;}}
+      points=[...along(wayOut(u.cell,c=>c===near)),corner,by(1.4,.9),by(i*.7,1.1)];
+    }else if(cutOff){const cells=wayOut(u.cell,(c,x)=>x===0||x===lanes-1),end=at.position(cells.at(-1)??u.cell);points=[...along(cells),end.clone().add(new T.Vector3(end.x>0?1.9:-1.9,0,0))];}
+    else{const out=route(a.id,i);let left=REACHES;points=[out[0]];for(let k=0;k<out.length-1&&left>0;k++){const d=out[k].distanceTo(out[k+1]),cut=Math.min(d,left);points.push(out[k].clone().lerp(out[k+1],d?cut/d:0));left-=cut;}}
+    return points.reverse();
+  }
+  /** The meeting itself: who, where, how they stand and the two pictures of
+   *  it. `turned` goes on from here, and web/tools/build-door-pictures.cjs
+   *  photographs it for the screen where the choice is made. */
+  function gather(world,kind,rivals,crew){
+    const lead=crew.find(a=>a.id==='aatami')??crew[0],met=(at.outing()?.rivals??[]).find(r=>!r.tough&&r.role!=='watcher')?.id,bag=kind==='pickup',hand=kind==='sale';
+    const other=bag?null:rivals.find(a=>a.id===met)??rivals.at(-1),pair=other?[lead,other]:[lead],others=rivals.filter(a=>a!==other),all=[...rivals,...crew];
+    const homes=new Map(all.map(a=>[a,{p:a.group.position.clone(),r:a.group.rotation.y}])),home=a=>homes.get(a),ours=middle(crew),theirs=middle(rivals);
+    const {p:spot,view,side}=meeting(ours.clone().lerp(theirs,.5)),way=side.clone().multiplyScalar(home(lead).p.clone().sub(other?home(other).p:theirs).dot(side)>0?-1:1);
+    const toward=(a,p)=>Math.atan2(p.x-a.group.position.x,p.z-a.group.position.z),smooth=(a,b,s)=>swing(Math.max(0,Math.min(1,(s-a)/(b-a))));
+    // Nobody is fighting yet: no rings, nothing in anybody's hands.
+    for(const a of all){a.staged=a.bare=true;a.calm='easy';a.covered=false;a.prop.visible=false;a.play('talk',.01);a.play('idle');}
+    const ready=a=>{a.calm=a.bare=false;};
+    lead.group.position.copy(spot).addScaledVector(way,bag?-.34:-.47);
+    if(other){other.group.position.copy(spot).addScaledVector(way,.47);other.group.rotation.y=toward(other,lead.group.position);}
+    lead.group.rotation.y=toward(lead,other?other.group.position:spot);
+    if(bag)sack(spot,lead.group.rotation.y);
+    world.add(things);
+    // Whoever came with him stands a little behind him, out of the way of the camera.
+    crew.filter(a=>a!==lead).forEach((a,i)=>{
+      const by=[1.5,1.9,1.2,2.4].flatMap(d=>[.5,1.1,-.3,-1].map(k=>lead.group.position.clone().addScaledVector(way,-d-i*.8).addScaledVector(view,k))).find(p=>at.open(p)&&crew.every(b=>b===a||b.group.position.distanceTo(p)>.7));
+      if(by){a.group.position.copy(by);a.group.rotation.y=toward(a,spot);}});
+    // The camera stands in front of whatever is in the way, not behind it.
+    const room=[2.4,2.8,3.2,3.6,4,4.4,4.8,5.2].find(d=>[-.6,0,.6,1.2].some(k=>!at.open(spot.clone().addScaledVector(view,-d).addScaledVector(side,k)))),back=Math.max(2.5,(room??5.5)-.5);
+    const near=twoShot(spot,view,side,pair,{back,aside:back*.3,lift:.75,tall:.50,wide:.84,low:bag?-.05:.3,high:bag?1.5:1.95}),close=twoShot(spot,view,side,pair,{back:Math.min(4.6,back),aside:back*.14,lift:.45,tall:.56,wide:.94,low:bag?-.05:.6,high:bag?1.35:1.92});
+    return {lead,other,pair,others,all,home,ours,theirs,spot,view,side,way,bag,hand,smooth,ready,near,close,back};
+  }
+  async function turned(world,kind,rivals,crew,line){
+    const {lead,other,pair,others,all,home,ours,theirs,spot,view,side,bag,hand,smooth,ready,near,close}=gather(world,kind,rivals,crew);
+    let pack=null,notes=null;
+    if(hand){pack=thing([.10,.045,.14],0x7a5b38);notes=thing([.07,.012,.14],0xc07a3c);}
+    if(bag)lead.play('item',2.4);
+    // Everybody's way to where the fight starts: `keys` from where they are now.
+    // The others come out from where they would run to.
+    const SWAP=1.02,TURN=bag?1.5:2.0,trips=[];
+    const trip=(a,points,after,pace,back=false)=>{const legs=points.slice(1).map((p,k)=>p.distanceTo(points[k])),total=legs.reduce((n,v)=>n+v,0);trips.push({a,points,legs,total,start:TURN+after,pace,back,end:TURN+after+total/pace});};
+    others.forEach((a,i)=>{const points=arrive(a,i,ours.z<theirs.z,view,side),total=points.slice(1).reduce((n,p,j)=>n+p.distanceTo(points[j]),0);hide(a);a.group.position.copy(points[0]);trip(a,points,i*.25,Math.max(1.7,Math.min(3.4,total/2.1)));});
+    crew.filter(a=>a!==lead).forEach((a,i)=>{const far=a.group.position.distanceTo(home(a).p);if(far>.2)trip(a,[a.group.position.clone(),home(a).p.clone()],.15+i*.15,far>2?RUN:1.6,far<=2);});
+    for(const a of pair){const far=a.group.position.distanceTo(home(a).p);trip(a,[a.group.position.clone(),home(a).p.clone()],a===lead?.30:.55,far>2?RUN:1.6,far<=2);}
+    const END=Math.max(...trips.map(r=>r.end))+.3;
+    // Then everybody at once, wherever they have got to, from the side the fight is seen from.
+    const back=ours.clone().sub(theirs).setY(0).normalize();if(back.z<.5)back.set(.3,0,1).normalize();back.multiplyScalar(8.5).setY(3.9);
+    const wide=()=>{const {camera,width,height}=at.view(),seen=all.filter(a=>a.group.scale.x>.5),shot=shotFrom(camera,middle(seen).setY(.9),back,seen.flatMap(a=>box(a.group.position,.5,-.05,2.05)),{width,height,tall:.56,wide:.84});shot.depth=back.length();return shot;};
+    const token=at.focus.open({kind:'scene',shot:near,strength:1}),once=new Set(),first=(k,fn)=>{if(!once.has(k)){once.add(k);fn();}},p1=new T.Vector3(),p2=new T.Vector3();
+    let hush=()=>{},foot=0;
+    try{
+      await at.tween(END,t=>{const s=t*END;
+        // Pack against money, or words.
+        if(hand&&s>.30)first('give',()=>{lead.play('give',1.5);other.play('give',1.5);at.hear('cloth',spot);});
+        if(!hand&&other){if(s>.15)first('a',()=>lead.play('talk',1.1));if(s>1.15)first('b',()=>other.play('talk',1));}
+        if(hand){const k=smooth(SWAP,SWAP+.16,s);palm(lead,p1);palm(other,p2);pack.position.lerpVectors(p1,p2,k);notes.position.lerpVectors(p2,p1,k);pack.rotation.y=notes.rotation.y=lead.group.rotation.y;if(s>1.75)pack.visible=notes.visible=false;}
+        // The ones he said were not there.
+        if(s>=TURN){
+          first('turn',()=>{hush=at.say(line);at.hear('cloth',theirs);for(const a of others){ready(a);show(a);}for(const a of crew)if(a!==lead)ready(a);});
+          let heard=false;for(const r of trips){
+            const d=(s-r.start)*r.pace,{a}=r;if(d<=0)continue;
+            if(d>=r.total){first(r,()=>{a.group.position.copy(home(a).p);a.play('idle');});a.group.rotation.y+=turnTo(a.group.rotation.y,home(a).r)*.2;continue;}
+            first(a,()=>{ready(a);a.setWalkSpeed(r.back?-r.pace:r.pace);a.play('walk');});heard=true;
+            let k=0,left=d;while(k<r.legs.length-1&&left>r.legs[k])left-=r.legs[k++];const p=r.points[k],q=r.points[k+1];a.group.position.lerpVectors(p,q,r.legs[k]?left/r.legs[k]:1);
+            if(!r.back)a.group.rotation.y+=turnTo(a.group.rotation.y,Math.atan2(q.x-p.x,q.z-p.z))*.3;
+          }
+          if(heard&&s>foot){foot=s+.29;at.hear('step',theirs,.7);}
+        }
+        at.focus.shot(s<TURN?between(near,close,smooth(0,TURN,s)):between(close,wide(),smooth(TURN+.15,TURN+1.5,s)),token);
+      });
+      hush();for(const a of all)a.staged=false;await at.focus.to(0,token,.75);
+    }finally{hush();at.focus.close(token);for(const a of all){a.stop(0);ready(a);a.staged=false;show(a);a.setWalkSpeed(1.45);a.play('talk',.01);a.play('idle');a.group.position.copy(home(a).p);a.group.rotation.y=home(a).r;}bare();}
+  }
+  /** Hold the meeting for a photograph: Aatami and whoever he came to see, and
+   *  nobody else, because the crew is a different one in every campaign.
+   *  Straight on, so what stands behind them stands between them. */
+  function meet(world,kind,frame={}){
+    const side=v=>at.units().filter(u=>u.side===v&&u.alive).map(u=>at.actor(u.id)),m=gather(world,kind,side('enemy'),side('player'));
+    for(const a of m.all)if(!m.pair.includes(a))hide(a);
+    if(m.bag){m.lead.play('item',2);m.lead.at('item',.35);m.lead.stop(1e6);}
+    const shot=twoShot(m.spot,m.view,m.side,m.pair,{back:Math.min(4.8,m.back),aside:.15,lift:.7,tall:.74,wide:.6,low:0,high:m.bag?1.4:1.95,...frame});
+    return at.focus.open({kind:'scene',shot,strength:1});
+  }
+  function bare(){things.traverse(o=>{o.geometry?.dispose?.();o.material?.dispose?.();});things.removeFromParent();things.clear();}
 
   async function opening(world){
     const rivals=at.units().filter(u=>u.side==='enemy'&&u.alive&&!u.waiting).map(u=>at.actor(u.id)),crew=at.units().filter(u=>u.side==='player'&&u.alive).map(u=>at.actor(u.id));
     if(!rivals.length||!crew.length||at.calm())return;
-    const ours=middle(crew),them=middle(rivals),outing=at.outing()||{},seated=SEATED.has(outing.door),homes=rivals.map(a=>a.group.rotation.y),seats=[];
+    if(at.outing()?.turned)return turned(world,at.outing().turned,rivals,crew,at.outing().opening);
+    let ours=middle(crew);const them=middle(rivals),outing=at.outing()||{},homes=rivals.map(a=>a.group.rotation.y);
+    // Yours are on the far side when they have to get out past them; the
+    // picture is still taken from where the fight is seen.
+    if(ours.z<them.z)ours=them.clone().add(new T.Vector3(1.2,0,4));
     // Turned in on their own business.
-    rivals.forEach((a,i)=>{const in_=them.clone().sub(a.group.position);a.covered=false;a.calm=true;a.play('idle');if(in_.lengthSq()>.05)a.group.rotation.y=Math.atan2(in_.x,in_.z);if(seated){a.play('stand',.9);a.at('stand',0);a.stop(99);seats.push(seat(world,a));}});
-    if(seated)deal(world,them);
-    const near=picture(rivals,ours,{lift:1.5,aside:3.4,back:7.5,tall:.50,wide:.92,high:seated?1.6:2.0}),far=picture(rivals,ours,{lift:2.5,aside:1.2,back:9.5,tall:.42,wide:.80});
+    rivals.forEach((a,i)=>{const in_=them.clone().sub(a.group.position);a.covered=false;a.staged=a.calm=true;a.play('idle');if(in_.lengthSq()>.05)a.group.rotation.y=Math.atan2(in_.x,in_.z);});
+    const near=picture(rivals,ours,{lift:1.5,aside:3.4,back:7.5,tall:.50,wide:.92,high:2.0}),far=picture(rivals,ours,{lift:2.5,aside:1.2,back:9.5,tall:.42,wide:.80});
     const token=at.focus.open({kind:'scene',shot:near,strength:1}),hush=at.say(outing.opening);
     try{
       await at.tween(1.25,t=>at.focus.shot(between(near,far,.45*swing(t)),token));
       const up=rivals.map((a,i)=>i*.16);
-      if(seated)at.hear('cloth',them);
       let began=new Set(),turned=new Set();
       await at.tween(1.55,t=>{const s=t*1.55;at.focus.shot(between(near,far,.45+.55*swing(t)),token);
         rivals.forEach((a,i)=>{
-          if(s>=up[i]&&!began.has(i)){began.add(i);a.stop(0);if(seated){a.play('stand',.9);seats[i].userData.kick=true;}else a.calm=false,a.play('idle');}
+          if(s>=up[i]&&!began.has(i)){began.add(i);a.stop(0);a.calm=false;a.play('idle');}
           const k=Math.max(0,Math.min(1,(s-up[i]-.35)/.6)),from=a.group.rotation.y;if(k>0){if(!turned.has(i)){turned.add(i);a.turnFrom=from;}a.group.rotation.y=a.turnFrom+turnTo(a.turnFrom,homes[i])*swing(k);}
-          if(seated&&s>up[i]+.9&&a.mode==='stand'){a.calm=false;a.play('idle');}
         });
       });
       hush();
       await at.focus.to(0,token,.75);
-    }finally{hush();at.focus.close(token);rivals.forEach((a,i)=>{a.stop(0);a.calm=false;a.play('idle');a.group.rotation.y=homes[i];});for(const s of seats){s.geometry.dispose();s.material.dispose();s.removeFromParent();}}
+    }finally{hush();at.focus.close(token);rivals.forEach((a,i)=>{a.stop(0);a.calm=a.staged=false;a.play('idle');a.group.rotation.y=homes[i];});}
   }
 
   // ── The ones still standing leave ──
@@ -64,13 +182,17 @@ export function createScenes(at){
   // passage; yours go back the way they came.
   function wayOut(cell,goal){
     const [lanes,rows]=at.size(),start=cell,from=new Map([[start,null]]),queue=[start];let end=null;
-    while(queue.length){const c=queue.shift(),[x,y]=c.split(',').map(Number);if(y===goal){end=c;break;}
+    while(queue.length){const c=queue.shift(),[x,y]=c.split(',').map(Number);if(typeof goal==='number'?y===goal:goal(c,x,y)){end=c;break;}
       for(const [dx,dy] of [[0,goal?1:-1],[x<lanes/2?1:-1,0],[x<lanes/2?-1:1,0],[0,goal?-1:1]]){const n=`${x+dx},${y+dy}`;if(x+dx<0||x+dx>=lanes||y+dy<0||y+dy>=rows||from.has(n)||at.blocked(n))continue;from.set(n,c);queue.push(n);}}
     const path=[];for(let c=end;c;c=from.get(c))path.unshift(c);return path;
   }
-  async function leave(ids,pace=RUN,before=null){
-    const arch=at.arch(),runs=ids.map((id,i)=>{const a=at.actor(id),u=at.units().find(v=>v.id===id),ours=u.side==='player',cells=wayOut(u.cell,ours?0:at.size()[1]-1),points=[a.group.position.clone(),...cells.slice(1).map(at.position)],last=points.at(-1).clone();
+  function route(id,i){
+      const arch=at.arch(),a=at.actor(id),u=at.units().find(v=>v.id===id),ours=u.side==='player',cells=wayOut(u.cell,ours?0:at.size()[1]-1),points=[a.group.position.clone(),...cells.slice(1).map(at.position)],last=points.at(-1).clone();
       if(ours)points.push(last.clone().add(new T.Vector3(0,0,3.6)));else if(at.out?.())points.push(...at.out().map(([x,z])=>new T.Vector3(x,0,z)));else if(arch)points.push(new T.Vector3(arch[0]+(i%2?.45:-.45),0,arch[2]+3.4),new T.Vector3(arch[0]+(i%2?.3:-.3),0,arch[2]+.6));else points.push(last.clone().add(new T.Vector3(last.x>0?1.4:-1.4,0,-3.2)));
+      return points;
+  }
+  async function leave(ids,pace=RUN,before=null){
+    const runs=ids.map((id,i)=>{const a=at.actor(id),ours=at.units().find(v=>v.id===id).side==='player',points=route(id,i);
       const lengths=points.slice(1).map((p,k)=>p.distanceTo(points[k]));return {a,ours,points,lengths,total:lengths.reduce((n,v)=>n+v,0),wait:i*.22};});
     // Both sides gone: a breath on what is left behind.
     const seen=runs.filter(r=>r.ours===runs[0].ours),longest=Math.max(...seen.map(r=>r.wait+r.total/pace))+(seen.length<runs.length?1.2:0);for(const r of runs){r.a.covered=false;r.a.play(r.ours||pace===WALK?'idle':'hit',.5);}
@@ -109,5 +231,5 @@ export function createScenes(at){
     }else await at.tween(.4,()=>{});
     await leave(ids,WALK,shot);
   }
-  return {opening,leave,offer,clear(){cards.traverse(o=>{o.geometry?.dispose?.();o.material?.dispose?.();});cards.removeFromParent();cards.clear();}};
+  return {opening,meet,leave,offer,clear:bare};
 }

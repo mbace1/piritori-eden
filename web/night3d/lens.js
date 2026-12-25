@@ -14,7 +14,9 @@ export function createLens(){
     const span=flat.top-flat.bottom,aspect=(flat.right-flat.left)/span;
     lens.quaternion.copy(flat.quaternion);right.set(1,0,0).applyQuaternion(flat.quaternion);up.set(0,1,0).applyQuaternion(flat.quaternion);way.set(0,0,-1).applyQuaternion(flat.quaternion);
     at.copy(flat.position).addScaledVector(right,(flat.left+flat.right)/2).addScaledVector(up,(flat.top+flat.bottom)/2);
-    const depth=way.y<-.05?(at.y-EYE)/-way.y:12;at.addScaledVector(way,depth);
+    // A picture that knows how far its people are says so (`depth`); otherwise
+    // it is wherever the middle of the window meets chest height.
+    const depth=flat.userData.depth??(way.y<-.05?(at.y-EYE)/-way.y:12);at.addScaledVector(way,depth);
     lens.fov=T.MathUtils.lerp(aspect<1?TALL:WIDE,CLOSE,close*close*(3-2*close));lens.aspect=aspect;lens.reach=span/2/Math.tan(lens.fov*Math.PI/360);
     lens.position.copy(at).addScaledVector(way,-lens.reach);lens.top=span/2;lens.bottom=-span/2;
     lens.near=Math.max(.2,Math.min(1.2,lens.reach*.08));lens.updateProjectionMatrix();lens.updateMatrixWorld(true);return lens;
@@ -25,18 +27,18 @@ export function createLens(){
 function middle(view,out){
   const way=new T.Vector3(0,0,-1).applyQuaternion(view.quaternion);
   out.copy(view.position).addScaledVector(new T.Vector3(1,0,0).applyQuaternion(view.quaternion),(view.left+view.right)/2).addScaledVector(new T.Vector3(0,1,0).applyQuaternion(view.quaternion),(view.top+view.bottom)/2);
-  return out.addScaledVector(way,way.y<-.05?(out.y-EYE)/-way.y:12);
+  return out.addScaledVector(way,view.depth??(way.y<-.05?(out.y-EYE)/-way.y:12));
 }
 /** Part of the way from the window `camera` has now to a close one. It swings
  *  round what is being looked at: blending where the camera stands and where it
  *  points separately lets the people slide out of the picture on the way. */
 export function blendNight(camera,view,amount){
   if(!view)return;const t=amount*amount*(3-2*amount);if(t<=0)return;
-  if(t>=1){camera.position.copy(view.position);camera.quaternion.copy(view.quaternion);for(const k of ['left','right','top','bottom'])camera[k]=view[k];}
+  if(t>=1){camera.position.copy(view.position);camera.quaternion.copy(view.quaternion);for(const k of ['left','right','top','bottom'])camera[k]=view[k];camera.userData.depth=view.depth??null;}
   else{
     const aspect=(camera.right-camera.left)/(camera.top-camera.bottom),at=middle(camera,new T.Vector3()).lerp(middle(view,new T.Vector3()),t),span=Math.exp(T.MathUtils.lerp(Math.log(camera.top-camera.bottom),Math.log(view.top-view.bottom),t));
     camera.quaternion.slerp(view.quaternion,t);camera.position.copy(at).addScaledVector(new T.Vector3(0,0,-1).applyQuaternion(camera.quaternion),-BACK);
-    camera.left=-span*aspect/2;camera.right=span*aspect/2;camera.top=span/2;camera.bottom=-span/2;
+    camera.left=-span*aspect/2;camera.right=span*aspect/2;camera.top=span/2;camera.bottom=-span/2;camera.userData.depth=BACK;
   }
   camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
 }
@@ -47,7 +49,7 @@ const LOW=33,HIGH=38,BACK=15,spare=createLens(),seen=new T.Vector3();
  *  much of each edge, in pixels, the controls lie over. Same answer shape as
  *  framing.js fitPeople, and the same easing. */
 export function fitNight(camera,{points,width,height,angle,zoom,lanes,rows,cell,last=null,ease=1,inset={top:70,bottom:120,left:0}}){
-  const aspect=width/height,DOWN=aspect<1?HIGH:LOW,low=aspect>1&&height<520,room=low?.5:.75,edgeX=lanes*cell/2+.1,edgeZ=rows*cell/2+.1,within=(v,m)=>Math.max(-m,Math.min(m,v)),corners=[];
+  const aspect=width/height,DOWN=aspect<1?HIGH:LOW,low=aspect>1&&height<520,room=low?.5:.75,edgeX=lanes*cell/2+.1,edgeZ=rows*cell/2+.1,within=(v,m)=>Math.max(-m,Math.min(m,v)),corners=[];camera.userData.depth=null;
   camera.position.set(Math.sin(angle)*BACK,.55+BACK*Math.tan(DOWN*Math.PI/180),Math.cos(angle)*BACK);camera.lookAt(0,.55,0);camera.updateMatrixWorld(true);
   for(const p of points.length?points:[new T.Vector3()])for(const dx of [-room,room])for(const dz of [-room,room])for(const y of [0,2.1])corners.push(new T.Vector3(within(p.x+dx,edgeX),y,within(p.z+dz,edgeZ)));
   // How far the controls push the middle of the free picture up or down.

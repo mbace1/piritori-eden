@@ -42,6 +42,8 @@ export function createState(content) {
     version: STATE_VERSION,
     contentId: content.id,
     seed: DEFAULT_SEED,
+    // This campaign's own dice (`deterministicRoll`). null: not thrown yet.
+    dice: null,
     scheduleIndex: 0,
     mode: 'route',
     locale: 'en',
@@ -1084,8 +1086,18 @@ export function choiceStatus(choice, state, data) {
   };
 }
 
+/** Give a campaign its own dice, once. Until v4.110 the roll below knew only
+ *  the content, the block and the label, so every campaign rolled the same:
+ *  six of the nine deals that say they can go bad never did, for anybody.
+ *  `n` is a whole number from the caller's clock or chance; 0 keeps the old
+ *  rolls, which is what a gate asks for. */
+export function throwDice(state, n) {
+  if (state.dice == null) state.dice = n >>> 0;
+  return state.dice;
+}
+
 export function deterministicRoll(state, label) {
-  const text = `${state.contentId}|${state.scheduleIndex}|${label}`;
+  const text = `${state.dice ? `${state.dice}|` : ''}${state.contentId}|${state.scheduleIndex}|${label}`;
   let hash = 2166136261;
   for (let i = 0; i < text.length; i += 1) {
     hash ^= text.charCodeAt(i);

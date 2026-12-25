@@ -99,7 +99,7 @@ export function openingLine(choice) {
  *  its place (places.js `stageFight`); `fighterIds` are who takes the board.
  *  `nonce` makes the id unique across campaigns (the caller passes the clock),
  *  because Night Shift keeps the last outing it played under that id. */
-export function doorOuting(state, encounter, staged, fighterIds, { opening = '', nonce = '0', when = null, goal = 'fight' } = {}) {
+export function doorOuting(state, encounter, staged, fighterIds, { opening = '', nonce = '0', when = null, goal = 'fight', turned = null } = {}) {
   const place = staged.place ?? {};
   const anchor = place.anchor ?? staged.location_anchor_id ?? null;
   return {
@@ -120,6 +120,10 @@ export function doorOuting(state, encounter, staged, fighterIds, { opening = '',
     side: place.side ?? null,
     by: place.by ?? null,
     opening,
+    // What was going on when a deal went bad (the door's kind: a sale, a
+    // pickup...), so Night Shift can open on it (v4.110). null: it was a fight
+    // from the start.
+    turned,
     fighters: [...fighterIds],
     // `carries` is the rival's own Act I weapon, kept beside C's stand-in so a
     // win can take the real thing off them (v4.93).

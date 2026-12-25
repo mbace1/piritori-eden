@@ -212,6 +212,7 @@ jobs:
           node web/test/story.mjs
           node web/test/chapter.mjs
           node web/test/doors.mjs
+          node web/test/deal.mjs
           node web/test/places.mjs
           node web/test/aatami.mjs
           node web/test/standing.mjs
@@ -402,7 +403,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        script: [gun-aim-camera.cjs, night-places-browser.cjs, wet-environment.cjs, night-fight-browser.cjs phone, night-fight-browser.cjs sideways, night-fight-browser.cjs desktop]
+        script: [gun-aim-camera.cjs, deal-browser.cjs, night-places-browser.cjs, wet-environment.cjs, night-fight-browser.cjs phone, night-fight-browser.cjs sideways, night-fight-browser.cjs desktop]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -19,7 +19,7 @@
 // gate); so do the fence and the rest of the gear.
 //
 // Pure: no DOM, no clock. The browser and bare node share this file.
-import { addEquipment, buyOf, isPurchasable, offerPrice, CONDITION } from './state.js?v=17';
+import { addEquipment, buyOf, isPurchasable, offerPrice, CONDITION } from './state.js?v=18';
 
 export const BOWL_EUR = 6;
 export const TOKO_ANCHOR = 'vaasankatu';

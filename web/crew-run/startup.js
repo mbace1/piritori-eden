@@ -8,7 +8,7 @@ import('./fight-log.js?v=3').then(m=>m.watchFight()).catch(()=>{});
 
 // Real people (fight-module/people.js) need smooth edges, and a canvas can only
 // be asked for them once, before it exists.
-const people=!new URLSearchParams(location.search).has('graphics')&&await import('../fight-module/people.js?v=3').then(m=>m.newPeople()).catch(()=>false);
+const people=!new URLSearchParams(location.search).has('graphics')&&await import('../fight-module/people.js?v=4').then(m=>m.newPeople()).catch(()=>false);
 
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const attrs={
@@ -50,4 +50,4 @@ if(!gl){
 }
 
 canvas.__piritoriGL=gl;
-await import('../fight-module/main.js?v=69');
+await import('../fight-module/main.js?v=70');

@@ -65,6 +65,10 @@ ACT.dodge=[[0,null],[.22,P({h:[.14,.80,-.20],hr:[-6,-8,-8],c:[18,-20,-20],n:[-6,
 ACT.rise=[[0,ACT.down.at(-1)[1]],[.34,ACT.down[2][1],'s'],[.62,P({h:[.02,.62,-.10],hr:[10,34,0],c:[10,44,0],n:[6,20,0],l:[.24,.70,.24],r:[-.24,.62,.22],lf:[.14,0,.20,8,0],rf:[-.17,0,-.24,-24,20]}),'s'],[1,null,'s']];
 ACT.item=[[0,null],[.2,P({h:[0,.62,-.04],hr:[-6,14,0],c:[0,34,0],n:[0,30,0],r:[-.10,.78,.34],l:[.10,.80,.36],lf:[.16,0,.22,8,0],rf:[-.16,.02,-.26,-10,42]}),'s'],[.8,P({h:[0,.62,-.04],hr:[-6,14,0],c:[4,36,0],n:[4,32,0],r:[-.06,.84,.32],l:[.12,.76,.38],lf:[.16,0,.22,8,0],rf:[-.16,.02,-.26,-10,42]}),'s'],[1,null,'s']];
 ACT.talk=[[0,null],[.3,P({h:[0,.92,0],c:[-6,2,0],r:[-.34,1.20,.30],l:[.24,.95,.08]}),'s'],[.7,P({h:[0,.92,0],c:[6,2,0],r:[-.30,1.28,.34],l:[.24,.95,.08]}),'s'],[1,null,'s']];
+// A thing goes from hand to hand: the right hand out in front, low and close,
+// the eyes on it, and back again.
+const REACH=P({h:[0,.925,.02],hr:[4,2,0],c:[10,6,0],n:[4,20,0],r:[-.03,1.08,.46],l:[.25,.93,.06],re:[-.5,-.9,-.3],lf:[.13,0,.08,14,0],rf:[-.13,0,-.05,-18,0],w:[-.1,-.95,.28]});
+ACT.give=[[0,null],[.32,REACH,'s'],[.66,REACH],[1,null,'s']];
 const AIM=P({...stance,h:[-.02,.88,.02],hr:[-34,4,0],c:[-30,6,0],n:[-2,4,0],r:[-.06,1.42,.54],l:[.03,1.38,.46],re:[-.8,-.7,0],le:[.8,-.8,0],w:[0,.98,-.16],two:0});
 ACT.grip=[[0,AIM],[1,AIM]];
 ACT.shoot=[[0,AIM],[.34,AIM],[.39,P({...AIM,c:[-33,1,0],n:[-4,0,0],r:[-.06,1.49,.47],l:[.03,1.44,.40],w:[0,.90,-.46]}),'in'],[.62,AIM,'out'],[1,AIM]];
@@ -75,7 +79,7 @@ const ease={in:t=>t*t,out:t=>1-(1-t)*(1-t),s:t=>t*t*(3-2*t)};
 function walk(a){
   // One stride covers what the feet cover, so nothing slides: the planted
   // foot moves back at exactly the speed the body moves forward.
-  const run=a.walkSpeed>1.7,stride=run?1.55:1.15,phase=(a.elapsed*a.walkSpeed/stride)%1,G=GUARD[a.kind],o=P({w:G.w,two:0});
+  const run=a.walkSpeed>1.7,stride=run?1.55:1.15,phase=((a.elapsed*a.walkSpeed/stride)%1+1)%1,G=GUARD[a.kind],o=P({w:G.w,two:0});
   const foot=(p,x)=>{const duty=run?.40:.58,half=stride*duty/2;if(p<duty){const k=p/duty;return [x,0,half-2*half*k,x>0?6:-6,k>.7?(k-.7)*90:-14*(1-Math.min(1,k*5))];}const k=(p-duty)/(1-duty),e=k*k*(3-2*k);return [x,Math.sin(Math.PI*k)*(run?.26:.13),-half+2*half*e,x>0?6:-6,(run?46:28)*(1-k)-16*k];};
   o.lf=foot(phase,.09);o.rf=foot((phase+.5)%1,-.09);
   const s=Math.sin(phase*Math.PI*2),c2=Math.cos(phase*Math.PI*4);

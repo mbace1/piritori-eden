@@ -1,18 +1,18 @@
 import {fighterLabel} from './readability.js?v=5';
 import {gunView,blendGunView} from './aim-camera.js?v=2';
 import {loadLocationAssets,buildLocation,locationId} from '../crew-run/locations.js?v=13';
-import {mountCrew} from '../crew-run/ui.js?v=43';
+import {mountCrew} from '../crew-run/ui.js?v=44';
 import {portraitStudio} from '../crew-run/portraits.js?v=3';
 import {EDGES,coverEdges} from './cover-edges.js?v=2';
 import * as T from 'three';
-import {createSession,checkpoint,restoreSession} from './session.js?v=28';
+import {createSession,checkpoint,restoreSession} from './session.js?v=29';
 import {makeActor,updateActor,disposeActor} from './actors.js?v=10';
-import {attackTargets,validMoveCells,coverStandingLine,policeAwaitingPosture} from './resolver.js?v=15';
+import {attackTargets,validMoveCells,coverStandingLine,policeAwaitingPosture} from './resolver.js?v=16';
 import {LANES,totalRows,parseSlotKey} from '../js/v3/grid.js?v=2';
 import {renderProfile,pixelRatioFor,limitTextures} from './render-profile.js?v=4';
 import {createEdgeSmoothing} from './edge-smoothing.js?v=2';
 import {buildNightCourtyard} from './environment.js?v=2';
-import {buildKarhupuisto} from '../bear-path/park.js?v=14';
+import {buildKarhupuisto} from '../bear-path/park.js?v=15';
 import {loadParkAssets} from '../bear-path/assets.js?v=3';
 import {createEncounter} from '../bear-path/encounter.js?v=2';
 import {mountBearPath} from '../bear-path/presentation.js?v=6';
@@ -20,7 +20,7 @@ import {fitBattleCamera,fitPeople,placeLabels} from './framing.js?v=4';
 import {tacticalUI} from './tactical-ui.js?v=18';
 import {routes,threats,forecast} from './tactics.js?v=11';
 import {createFrameClock,createPresentationClock} from './frame-clock.js?v=2';
-import {newPeople,castFight,heldKind} from './people.js?v=3';
+import {newPeople,castFight,heldKind} from './people.js?v=4';
 import {createQuality} from './quality.js?v=1';
 import {createFightSound} from './fight-sound.js?v=1';
 import {SOUNDS} from './fight-sounds.js?v=1';
@@ -241,7 +241,7 @@ function refresh(){
     const stats=document.createElement('small');if(p.alive){for(const value of [`${p.hp}/${p.maxHp}`,`G${p.guard}`]){const span=document.createElement('span');span.textContent=value;stats.append(span);}}else stats.textContent='DOWN';el.append(stats);if(night)nightMarks(el,p,view);
     a.ring.material.opacity=p.alive?1:.25;a.ring.material.transparent=true;
     // Theirs let their hands down once they would take the way out.
-    if(people)a.calm=!crew.inBattle()||p.side==='enemy'&&crew.willing();
+    if(people&&!a.staged)a.calm=!crew.inBattle()||p.side==='enemy'&&crew.willing();
     if(isLab){a.ring.scale.setScalar(view.selected||view.targeted?1.18:1);a.ring.material.color.setHex(view.targeted?0xffd28a:view.selected?0xe7f3d0:p.side==='enemy'?0xe3a18a:0x8fc5ae);}
   }
   $('log').replaceChildren(...b.log.slice(0,12).map(s=>{const li=document.createElement('li');li.textContent=s;return li;}));
@@ -538,7 +538,7 @@ function tick(now){
 // played by the stand-ins: a missing picture never costs anybody a turn.
 async function loadPeople(){
   try{
-    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight,blendNight},{createGrade},{createScenes},place]=await Promise.all([import('./body.js?v=4'),import('./blow.js?v=5'),import('./person-look.js?v=3'),import('../night3d/lens.js?v=1'),import('../night3d/grade.js?v=1'),import('../night3d/scenes.js?v=2'),import('../night3d/night.js?v=1')]);
+    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight,blendNight},{createGrade},{createScenes},place]=await Promise.all([import('./body.js?v=5'),import('./blow.js?v=6'),import('./person-look.js?v=3'),import('../night3d/lens.js?v=2'),import('../night3d/grade.js?v=1'),import('../night3d/scenes.js?v=3'),import('../night3d/night.js?v=1')]);
     const cast=()=>{const roster=crew.state().crew||[],known=new Set(roster.map(p=>p.id));return castFight({crew:[...roster,...session.battle.players.filter(p=>!known.has(p.id))],rivals:session.battle.enemies,lead:content.protagonist?.id});};
     let roles=cast(),late=false;const bodies=await loadBodies(roles.values()),template=id=>bodies.get(roles.get(id))||bodies.values().next().value;
     const lent={world:()=>world,actor:id=>actors.get(id),units:all,tween,callout:impactEffect,tracer:shotEffect,stance:coverStance,air:airOf,hear,later,
@@ -546,7 +546,7 @@ async function loadPeople(){
       coverPoint:([x,y])=>new T.Vector3((x-(LANES-1)/2)*CELL,0,(3.5-y)*CELL),
       focus:{open(f){if(!focusEnabled){cancelFocus();return focusSerial;}const held=actionFocus?.kind===f.kind&&actionFocus.id===f.id&&actionFocus.target===f.target?actionFocus.strength:0;actionFocus={...f,strength:f.strength??held,turn:clearView(f)};fit();return ++focusSerial;},
         to:(v,token,seconds)=>actionFocus?animateFocus(v,token,seconds):tween(seconds,()=>{}),close(token){if(token===focusSerial){cancelFocus();fit();}},quaternion:()=>camera.quaternion,shot(shot,token){if(token===focusSerial&&actionFocus?.kind==='scene'){actionFocus.shot=shot;fit();}}}},staging=createStaging(lent);
-    const scenes=createScenes({...lent,position,blocked:cell=>!!session.battle.cover.get(cell)?.hardBlock,size:()=>[LANES,totalRows()],view:()=>({camera,width:Math.max(1,area.clientWidth),height:Math.max(1,area.clientHeight)}),outing:()=>crew.state().outing,arch:()=>stage?.arch??null,out:()=>stage?.out??null,say:sayLine,
+    const scenes=createScenes({...lent,position,blocked:cell=>!!session.battle.cover.get(cell)?.hardBlock,size:()=>[LANES,totalRows()],view:()=>({camera,width:Math.max(1,area.clientWidth),height:Math.max(1,area.clientHeight)}),outing:()=>crew.state().outing,arch:()=>stage?.arch??null,out:()=>stage?.out??null,sight:()=>stage?.landmarks?.bear??stage?.sight??null,standing:()=>stage?.standing??[],say:sayLine,
       focus:{...lent.focus,open(f){cancelFocus();actionFocus=f;const token=++focusSerial;fit();return token;}}});
     people={night:{createLens,fitNight,blendNight,createGrade,place},staging,scenes,body:(u,scene)=>makeBody(template(u.id),u,scene),figure:(u,scene)=>roles.has(u.id)?makeBody(template(u.id),{...u,side:'player'},scene):null,light:personLight,
       // Somebody new may need a body that is still on its way: they wear
@@ -578,7 +578,7 @@ async function boot(){
   for(const [id,value]of [['graphics-safe','safe'],['graphics-auto','auto']])activate($(id),()=>{crew.persist();const url=new URL(location.href);if(value==='safe')url.searchParams.set('graphics','safe');else url.searchParams.delete('graphics');location.assign(url.href);});
   $('help-dialog').addEventListener('toggle',()=>{if($('help-dialog').open)$('graphics-status').textContent=`C.19 · ${safeGraphics?'safe':'direct'} rendering · ${canvas.width} × ${canvas.height} · ${renderedFrames} frames\nWebGL ${graphicsLost?'lost':'active'}${renderError?'\n'+renderError:''}`;});
 }
-  window.fightModule={snapshot:()=>session.snapshot(),heard:()=>voice?.heard||[],view:()=>({frame:frameInfo,points:all().map(u=>({id:u.id,head:project(actors.get(u.id).group.position.clone().add(new T.Vector3(0,2.15,0))),feet:project(actors.get(u.id).group.position)})),cells:Array.from({length:LANES*totalRows()},(_,i)=>{const cell=`${i%LANES},${Math.floor(i/LANES)}`;return {cell,...project(position(cell)),head:project(position(cell).setY(2.3))};})}),metrics:()=>({scenario,graphicsMode:safeGraphics?'safe':isCrew?'direct':'standard',renderError,environment:stage.metrics?.(),camera:{preset:cameraPreset,mode:actionFocus?.kind||'overview',strength:actionFocus?.strength||0,ids:['gun','blow','solo'].includes(actionFocus?.kind)?[actionFocus.id,actionFocus.target]:[],enabled:focusEnabled},story:story?.checkpoint().state,layoutPaused,fps,fpsSamples,graphicsPreparing,preparationMs,renderedFrames,labelLayouts,edgeSmoothing:edgeSmoothing.metrics(),draws:renderer.info.render.calls,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,models:actors.size,characterProvider:people?'fight bodies':'development stand-ins',looks:people?.looks(),sharpness:quality?.step,...(people&&{hurried:hurry,heads:Object.fromEntries(actorList.map(a=>[a.id,+a.bones.get('Head').getWorldPosition(new T.Vector3()).y.toFixed(2)]))}),bones:[...actors.values()].map(a=>a.bones.size),busy,graphicsLost,losses,recoveries,profile:profile.name,pixelRatio:renderer.getPixelRatio(),drawingBuffer:[canvas.width,canvas.height],shadows:renderer.shadowMap.enabled,antialias:renderer.getContextAttributes()?.antialias,textureSizes:[...templates.values()].map(t=>{const sizes=new Set();t.scene.traverse(n=>{for(const mat of [].concat(n.material||[]))for(const v of Object.values(mat))if(v?.isTexture)sizes.add(v.image?.width+'x'+v.image?.height);});return [...sizes];}),mode:session.mode,history:session.history.map(r=>({type:r.type,actor:r.actor,value:r.value})),finite:[...actors.values()].every(a=>a.placeholder&&!a.real?Array.from(a.mesh.instanceMatrix.array).every(Number.isFinite):[...a.bones.values()].every(b=>b.matrixWorld.elements.every(Number.isFinite)))})};
+  window.fightModule={meeting:(kind,frame)=>people?.scenes.meet?.(world,kind,frame),snapshot:()=>session.snapshot(),heard:()=>voice?.heard||[],view:()=>({frame:frameInfo,points:all().map(u=>({id:u.id,head:project(actors.get(u.id).group.position.clone().add(new T.Vector3(0,2.15,0))),feet:project(actors.get(u.id).group.position)})),cells:Array.from({length:LANES*totalRows()},(_,i)=>{const cell=`${i%LANES},${Math.floor(i/LANES)}`;return {cell,...project(position(cell)),head:project(position(cell).setY(2.3))};})}),metrics:()=>({scenario,graphicsMode:safeGraphics?'safe':isCrew?'direct':'standard',renderError,environment:stage.metrics?.(),camera:{preset:cameraPreset,mode:actionFocus?.kind||'overview',strength:actionFocus?.strength||0,ids:['gun','blow','solo'].includes(actionFocus?.kind)?[actionFocus.id,actionFocus.target]:[],enabled:focusEnabled},story:story?.checkpoint().state,layoutPaused,fps,fpsSamples,graphicsPreparing,preparationMs,renderedFrames,labelLayouts,edgeSmoothing:edgeSmoothing.metrics(),draws:renderer.info.render.calls,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,models:actors.size,characterProvider:people?'fight bodies':'development stand-ins',looks:people?.looks(),sharpness:quality?.step,...(people&&{hurried:hurry,heads:Object.fromEntries(actorList.map(a=>[a.id,+a.bones.get('Head').getWorldPosition(new T.Vector3()).y.toFixed(2)]))}),bones:[...actors.values()].map(a=>a.bones.size),busy,graphicsLost,losses,recoveries,profile:profile.name,pixelRatio:renderer.getPixelRatio(),drawingBuffer:[canvas.width,canvas.height],shadows:renderer.shadowMap.enabled,antialias:renderer.getContextAttributes()?.antialias,textureSizes:[...templates.values()].map(t=>{const sizes=new Set();t.scene.traverse(n=>{for(const mat of [].concat(n.material||[]))for(const v of Object.values(mat))if(v?.isTexture)sizes.add(v.image?.width+'x'+v.image?.height);});return [...sizes];}),mode:session.mode,history:session.history.map(r=>({type:r.type,actor:r.actor,value:r.value})),finite:[...actors.values()].every(a=>a.placeholder&&!a.real?Array.from(a.mesh.instanceMatrix.array).every(Number.isFinite):[...a.bones.values()].every(b=>b.matrixWorld.elements.every(Number.isFinite)))})};
   if(graphicsLost){lockInput();return;}if(recoveries){resumeGraphics();return;}busy=false;if(story?.isBattle()&&session.battle.status!=='active')story.complete(session.result());refresh();$('loading').hidden=true;clearRecovery();saveStory();if(restored)hint('Saved turn restored. Lighter rendering is active.');frameClock.reset(performance.now());frameCount=seconds=0;queueFrame();
 }
 boot().catch(e=>{loading('Unable to load fight: '+e.message);lockInput();console.error(e);});

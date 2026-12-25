@@ -1,11 +1,11 @@
-import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from './visits.js?v=13';
-import { settleScreen, enterScreen } from './screens.js?v=5';
+import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from './visits.js?v=14';
+import { settleScreen, enterScreen } from './screens.js?v=6';
 import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
 import { renderChapterPeople } from './chapter-narrative.js?v=2';
 import { loadGameData, shortestPath, assetUrl } from './content.js?v=2';
 import { mountMapRelief } from './map-relief.js?v=1';
 import {
-  SAVE_KEY, createState, loadState, saveState, currentSchedule, currentEncounter,
+  SAVE_KEY, createState, throwDice, loadState, saveState, currentSchedule, currentEncounter,
   formatBlock, choiceStatus, chooseEncounter, advanceSchedule, deployedCrew,
   transactOffer, applyEffects, commitRoute, sendOnRoute,
   crewRecord, hiringPoolFor, hireFromPool,
@@ -16,30 +16,30 @@ import {
   canShopHere, buyOf, buyEquipment, tradeBlocker, actionsLeft,
   battleCrew, chapterProgress, chapterGoalMet, chapterEndingAvailable, attemptChapterEnding, settleMission,
   forecastEnding, recordFight, fightsToday, fighters, stepBackIfReady, forOneJob, offerPrice,
-} from './state.js?v=17';
+} from './state.js?v=18';
 import { createPauseMenu } from './pause.js?v=6';
 import { createPlaylog, summarise, report as playReport } from './playlog.js?v=3';
 import { TESTS } from './testlist.js?v=4';
 import { wake as wakeSound, bell, till, steps, sting, arrival, soundOn, setSound, soundState } from './sound.js?v=2';
 import { board, markSeen, addFootprint, INFO } from './board.js?v=4';
-import { previewJourney, commitJourney } from './journey.js?v=6';
-import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=13';
+import { previewJourney, commitJourney } from './journey.js?v=7';
+import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=14';
 import { loadTokoStage } from './toko-stage.js?v=1';
 import { loadCutin, CUTINS, W as CUTIN_W, H as CUTIN_H } from './cutin-stage.js?v=4';
-import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=12';
+import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=13';
 import { turnPlan, nextChapter } from './chapter.js?v=2';
-import { loadDoors, offerDoors, takeDoor, doorBlocker, templateOf, registerTaken, doorFightEffects, canFight, isDoorBlock, escalation } from './doors.js?v=12';
+import { loadDoors, loadDoorPictures, offerDoors, takeDoor, doorBlocker, templateOf, registerTaken, doorFightEffects, canFight, isDoorBlock, escalation } from './doors.js?v=13';
 import { loadFamilies, standings, settleStanding } from './standing.js?v=2';
 import { loadPlaces, stageFight, doorFightStage, roadFightStage, placeAt } from './places.js?v=1';
-import { doorOuting, roadOuting, missionOuting, missionStakes, outingUrl, openingLine, openOuting, settledOuting, outingLines, outingSpoils, settledFlag, moveOuting } from './outing.js?v=11';
-import { loadRoadEvents, rollRoad, resolveRoad, pendingRoad, choiceOpen, clockLabel, forceRoad, settleRoad } from './road.js?v=14';
+import { doorOuting, roadOuting, missionOuting, missionStakes, outingUrl, openingLine, openOuting, settledOuting, outingLines, outingSpoils, settledFlag, moveOuting } from './outing.js?v=12';
+import { loadRoadEvents, rollRoad, resolveRoad, pendingRoad, choiceOpen, clockLabel, forceRoad, settleRoad } from './road.js?v=15';
 import {
   createBattleState, attachGrowth, selectedUnit, selectUnit, selectAction, playerAttack, brace, useItem,
   validMoveCells, moveUnit, endPlayerPhase, autoCommand, withdrawBattle,
   negotiateBattle, resultEffects, injuredPlayers, selectStance,
   policeAwaitingPosture, choosePolicePosture, takenByPolice, savedFromPolice, POLICE_POSTURE,
   attackTargets, syncAlliesFor, coverStandingLine, coverAttackLine,
-} from './battle.js?v=21';
+} from './battle.js?v=22';
 import { LANES, ROWS, totalRows, depthOf, parseSlotKey, slotKey, describeSlot } from './grid.js?v=2';
 import { boot as bootChrome } from './chrome.js?v=2';
 import { STANCE, STANCES } from './stance.js?v=2';
@@ -132,7 +132,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.109';
+const APP_VERSION = 'v4.110';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Toko in cut card behind his counter (owner, 2026-10-21: "Approved, put it in the game"; placed in the empty bar in
@@ -310,6 +310,7 @@ function fieldCrew(n) {
 let story = { missions: [], clues: [], case: null };
 let roadEvents = { rules: { first_story_block: Infinity }, events: [] };
 let doors = { rules: { offers_min: 0, offers_max: 0, scenes: {} }, templates: [] };
+let doorPictures = {}; // door id -> { loop, poster }; a missing one shows the painted plate
 // v4.71: where door and road fights happen (places.js). Empty: they keep the arena they name.
 let places = { rules: {}, places: [] };
 let routePlanning = false;
@@ -1038,6 +1039,15 @@ function ambientLayers(encounter) {
     <img class="ambient-cutout dog" src="${assetUrl(data, 'animal-spitz-v03:idle')}" alt="">`;
 }
 
+// The people you are about to deal with, moving, in the 3D place itself. Still for whoever asked for less motion.
+function scenePicture(encounter, label) {
+  const moving = doorPictures[encounter.door];
+  if (moving) return reducedMotion ? `<img class="scene-image" src="${esc(moving.poster)}" alt="${esc(label)}">`
+    : `<video class="scene-image" src="${esc(moving.loop)}" poster="${esc(moving.poster)}" autoplay muted loop playsinline disablepictureinpicture aria-label="${esc(label)}"></video>`;
+  const art = encounter.scene_asset_id ? assetUrl(data, encounter.scene_asset_id) : '';
+  return art ? `<img class="scene-image" src="${esc(art)}" alt="${esc(label)}">` : genericScene(encounter.site_id);
+}
+
 function renderEncounter() {
   if (state.endingId) return renderCampaignEnd();
   const slot = currentSchedule(state, data.content);
@@ -1046,7 +1056,6 @@ function renderEncounter() {
   const site = data.sites.get(encounter.site_id);
   const anchorId = encounter.anchor_override_id ?? site?.anchorId ?? slot.anchor_id;
   const anchor = data.anchors.get(anchorId);
-  const art = encounter.scene_asset_id ? assetUrl(data, encounter.scene_asset_id) : '';
   const isToko = encounter.participants?.includes('toko');
   const isJaska = encounter.participants?.includes('jaska');
   const resolved = state.choices[encounter.id];
@@ -1057,7 +1066,7 @@ function renderEncounter() {
     <div class="encounter-layout">
       <section class="paper-panel scene-card">
         <div class="scene-viewport ${isToko ? 'speaker-stage' : ''}">
-          ${art ? `<img class="scene-image" src="${esc(art)}" alt="${esc(site?.label ?? anchor?.label)}">` : genericScene(encounter.site_id)}
+          ${scenePicture(encounter, site?.label ?? anchor?.label)}
           ${isToko ? TOKO_CANVAS : ''}
           ${isJaska ? '<i class="jaska-contact" aria-hidden="true"></i><div class="scene-speaker jaska-standing" data-speaker="jaska" data-asset="cast3d-jaska-v01" aria-label="Jaska"></div>' : ''}
           ${ambientLayers(encounter)}
@@ -2141,7 +2150,7 @@ function startBattle(id, stage = null, { counted = false } = {}) {
  * same people as the board would have had, and the fight counts toward the
  * day's two when it starts, as every fight does.
  */
-function startOuting(encounter, battleId, opening = '') {
+function startOuting(encounter, battleId, opening = '', turned = null) {
   const authored = data.battles.get(battleId);
   const beat = stepBackIfReady(state, data.content);
   const crew = fighters(state, data);
@@ -2149,7 +2158,7 @@ function startOuting(encounter, battleId, opening = '') {
   const staged = stageFight(authored, doorStage(encounter), places, crew.map(member => member.name));
   const ids = crew.slice(0, authored.player_deployed).map(member => member.id);
   const goal = templateOf(doors, encounter.door)?.fight?.goal;
-  if (!moveOuting(state, 'open', { outing: doorOuting(state, encounter, staged, ids, { opening: [beat, opening].filter(Boolean).join(' '), nonce: Date.now().toString(36), when: formatBlock(state, data.content), goal }) }).ok) return false;
+  if (!moveOuting(state, 'open', { outing: doorOuting(state, encounter, staged, ids, { opening: [beat, opening].filter(Boolean).join(' '), nonce: Date.now().toString(36), when: formatBlock(state, data.content), goal, turned }) }).ok) return false;
   recordFight(state, data.content);
   return true;
 }
@@ -2391,7 +2400,7 @@ function handleRootClick(event) {
     } else if (encounter.door) {
       // Answer 25: a bad deal can turn into a fight.
       const bad = escalation(state, data, doors, encounter.door, choice.id);
-      if (bad?.battle && startOuting(encounter, bad.battle, 'The deal goes bad. It is a fight now.')) {
+      if (bad?.battle && startOuting(encounter, bad.battle, 'The deal goes bad. It is a fight now.', encounter.kind)) {
         state.lastOutcome = [...(state.lastOutcome ?? []), 'The deal goes bad. It is a fight now.'];
       } else if (bad?.effects) {
         applyEffects(state, bad.effects, data, `door:${encounter.door}:alone`);
@@ -2560,10 +2569,18 @@ function inspectionCopy(item) {
   return specific[item?.toLowerCase()] ?? `${item}.`;
 }
 
+/** Every campaign rolls its own dice (state.js `throwDice`). A gate opens the
+ *  page with `?skip` and gets the same ones every time. */
+function castDice() {
+  const fixed = new URLSearchParams(location.search).has('skip');
+  throwDice(state, fixed ? 0 : 1 + Math.floor(Math.random() * 0xfffffffe));
+}
+
 function resetCampaign() {
   if (!confirm('Start over? This campaign\'s save is removed.')) return;
   localStorage.removeItem(SAVE_KEY);
   state = createState(data.content);
+  castDice();
   routePlanning = false;
   routeDraft = [];
   observation = '';
@@ -2579,6 +2596,7 @@ async function boot() {
     roadEvents = await loadRoadEvents().catch(() => roadEvents);
     story = await loadStory().catch(() => story);
     doors = await loadDoors().catch(() => doors);
+    doorPictures = await loadDoorPictures().catch(() => doorPictures);
     places = await loadPlaces().catch(() => places);
     data.families = await loadFamilies().catch(() => null);
     const hasSave = Boolean(localStorage.getItem(SAVE_KEY));
@@ -2608,6 +2626,7 @@ async function boot() {
     $('beginButton').addEventListener('click', () => {
       wakeSound();
       if (hasSave) state = createState(data.content);
+      castDice();
       try { localStorage.removeItem(PLAY_CARD_KEY); } catch { /* private mode */ }
       resetInspection();
       persist();
@@ -2620,6 +2639,7 @@ async function boot() {
     });
     $('resumeButton').addEventListener('click', () => {
       wakeSound();
+      if (state.dice == null) { castDice(); persist(); }
       resetInspection();
       $('splash').hidden = true;
       render();

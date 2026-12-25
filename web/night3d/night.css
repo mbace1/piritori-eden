@@ -40,7 +40,7 @@ body.night{--glass:#0b1015b8;--edge:#ffffff24;grid-template-rows:44px auto minma
 .night #enemy-plans{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .night #hint:empty{display:none}.night #hint.seen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.night #hint{color:var(--paper);font-size:14px}
 /* How near the police are, as lamps that go on. */
-.night #mission-pressure{font-size:0;display:flex;align-items:center;gap:7px}.night #mission-pressure::before{content:'POLICE';font:600 14px/1 var(--display);letter-spacing:.06em;color:#a9bde6}
+.night #mission-pressure{font-size:0;display:flex;align-items:center;gap:7px}.night #mission-pressure::before{content:'POLICE';font:600 14px/1 var(--display);letter-spacing:.06em;color:#a9bde6;white-space:nowrap}
 .night #mission-pressure[data-hot=true]{font-size:14px;color:#9fbcff}.night #mission-pressure[data-hot=true]::before{content:none}
 .pressure-lamps{display:none}.night .pressure-lamps{display:flex;gap:4px}
 .pressure-lamps i{width:10px;height:10px;border-radius:50%;background:#1a2336;box-shadow:inset 0 0 0 1px #5a6d9a}.pressure-lamps i.lit{background:#5d8cff;box-shadow:0 0 9px #4c7dff}

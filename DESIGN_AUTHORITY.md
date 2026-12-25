@@ -2,6 +2,18 @@
 
 > **Plan of record, 2026-10-25: [ROADMAP.md](ROADMAP.md).** Owner: *"Check all documentation to see if we are going with the plans, adjust pipeline roadmap and plan accordingly. Act as a super producer focused on gameplay."* The rulings below stand; the roadmap orders the work and names the decisions still open (its §8).
 
+## Owner direction, 2026-12-25 — the Toko Move map, added pictures, a deal gone wrong
+
+Three answers to three questions after the pitch film "One city":
+
+1. Should the 3D night city replace the map screen? *"Not replace but can be used for some visuals. We still need the Toko Move map absolutely."*
+2. The tram from above, from inside, or both? *"These can be tested as added visuals, since we don't have reliable 2d"*
+3. Should trouble always start where you are standing? *"I mean. More like drug deal gone wrong. Card table is fun but not usual in the rain"*
+
+- **Read as, the map:** Toko Move's map is Piritori's map. It is copied here with its source named; nothing in Toko Move is changed from this side. This replaces "no shared engine" for the map only, and overtakes the portrait map in PR #139. Not built yet.
+- **Read as, pictures:** the 3D places and the 3D city may supply single pictures and short clips where a painting is missing or weak. They are a test: labelled on trial, never called approved.
+- **Read as, trouble:** a fight grows out of business going bad, in the place where the business was. Built in v4.110. The outdoor card table is gone from the courtyard's opening. **The door itself, "The Card Game's Ledger", still tells of a game in a courtyard**: whether it moves indoors is a story question, and it is the owner's.
+
 ## Owner direction, 2026-12-24 — the C.19 fight is replaced, not decorated
 
 *"C19 was meant to be replaced with better 3d, upgrades all around"*, *"Color choices can be done later, now it's about bigger progress"*, then of the first pictures: *"Looks ok. Keep working on the battle. Check previous ideas for story, structure, etc"*.
