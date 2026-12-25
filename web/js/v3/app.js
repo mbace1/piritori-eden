@@ -2,8 +2,8 @@ import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from
 import { settleScreen, enterScreen } from './screens.js?v=6';
 import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
 import { renderChapterPeople } from './chapter-narrative.js?v=2';
-import { loadGameData, shortestPath, assetUrl } from './content.js?v=2';
-import { mountMapRelief } from './map-relief.js?v=1';
+import { loadGameData, shortestPath, assetUrl } from './content.js?v=3';
+import { mountCityBoard, travel, finish as finishTrip, travelling, toggleWide, isWide, waysOf, cityBoard } from './city-board.js?v=1';
 import {
   SAVE_KEY, createState, throwDice, loadState, saveState, currentSchedule, currentEncounter,
   formatBlock, choiceStatus, chooseEncounter, advanceSchedule, deployedCrew,
@@ -43,7 +43,7 @@ import {
 import { LANES, ROWS, totalRows, depthOf, parseSlotKey, slotKey, describeSlot } from './grid.js?v=2';
 import { boot as bootChrome } from './chrome.js?v=2';
 import { STANCE, STANCES } from './stance.js?v=2';
-import { mountBattleStage3D, disposeBattleStage3D, setBattleLights } from './render3d.js?v=12';
+import { mountBattleStage3D, disposeBattleStage3D, setBattleLights } from './render3d.js?v=13';
 import { positionBattleDOM } from './stage-camera.js?v=5';
 
 const $ = id => document.getElementById(id);
@@ -132,7 +132,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.110';
+const APP_VERSION = 'v4.111';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Toko in cut card behind his counter (owner, 2026-10-21: "Approved, put it in the game"; placed in the empty bar in
@@ -526,7 +526,9 @@ function render() {
     case: renderCase,
   };
   disposeSceneSpeaker();
-  root.innerHTML = (views[state.mode] ?? renderRoute)();
+  // Something waits half way: the map shows him getting that far first.
+  const mode = onTheWay ? 'route' : state.mode;
+  root.innerHTML = (views[mode] ?? renderRoute)();
   playlog?.seen({ screen: state.mode, block: state.scheduleIndex, label: formatBlock(state, data.content),
     actions: [...root.querySelectorAll('[data-action]:not([disabled])')].map(el => el.dataset.action) });
   if (state.chapterCleared && !playlogEnded) { playlogEnded = true; playlog?.add('ending', { outcome: state.lastEndingOutcome ?? '' }); }
@@ -547,7 +549,7 @@ function render() {
   // Same rule as the 3D stage below: a canvas must be attached and laid out
   // before it can be measured, so this runs after innerHTML, not inside
   // renderRoute()'s string.
-  if (state.mode === 'route') mountMapRelief($('cityRelief'));
+  if (mode === 'route') mountMap();
 
   if (state.mode === 'battle' && state.battle) {
     mountBattleStage3D($('stage3dMount'), state.battle, data);
@@ -561,121 +563,35 @@ function render() {
   }
 }
 
-function mapPath(path) {
-  return path.map((id, index) => {
-    const point = data.anchors.get(id)?.board;
-    return point ? `${index ? 'L' : 'M'} ${point.x} ${point.y}` : '';
-  }).join(' ');
+/** Which places the map keeps in the picture, and why. */
+function mapPlaces() {
+  const slot = currentSchedule(state, data.content), inspected = inspectedAnchorId(), open = openDoorAnchors();
+  const present = data.anchors.has(state.selectedAnchor) ? state.selectedAnchor : slot?.anchor_id;
+  return data.map.anchors.map(a => ({ id: a.id, label: a.label, lat: a.wgs84[0], lon: a.wgs84[1], open: a.sliceState === 'active',
+    here: a.id === present, selected: a.id === inspected, lead: a.id === slot?.anchor_id, door: open.has(a.id) }));
+}
+function mountMap() {
+  const stage = document.querySelector('.map-stage');
+  if (stage) mountCityBoard(stage, { places: mapPlaces(), still: reducedMotion });
 }
 
-/**
- * The relief used to be SEVEN INVENTED SHAPES: a twenty-point landmass blob,
- * five "districts" and a park, none of which corresponded to anything in
- * Helsinki. They are gone, replaced by the real OSM land, water, streets and
- * railway that `map-relief.js` draws onto a canvas UNDER this SVG — the last
- * parity gap `PORTING.md` §1.06 measured against the Godot build.
- *
- * Removed rather than kept underneath, deliberately. Reported directly about
- * the Godot map, 2026-08-26: "the grey lines that are there from the squares
- * that you re-colored" — two road networks, or an invented coastline under a
- * real one, disagreeing in one picture is exactly the tell that gets noticed.
- * `city_map.gd` dropped its own hand-drawn roads for the same reason.
- *
- * Nothing replaces the districts. They were decoration standing in for
- * geography this build did not have; it has the geography now.
- */
-function mapBackground() {
-  return '';
-}
-
-
-/** flat [x0,y0,x1,y1,...] board points -> an SVG path `d`. */
-function flatPointsToPath(points) {
-  let d = '';
-  for (let i = 0; i < points.length; i += 2) d += `${i === 0 ? 'M' : 'L'} ${points[i]} ${points[i + 1]} `;
-  return d;
-}
-
-// Relative luminance off sRGB, same formula `Color.get_luminance()` uses in
-// Godot — so a chip's ink colour picks the same side of the line the real
-// game does, not a second contrast rule invented for this build.
-function luminance(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  const [r, g, b] = [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
-  const lin = c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-}
-
-/**
- * The real HSL tram/metro network — `map/kallio-transit-layer-v1.json`,
- * ported from Godot's L2 (`TRANSIT_LAYERS.md` §3, §9.3; `city_map.gd`'s
- * `_draw_public_transit()`): the same real GTFS geometry, real per-line
- * colours and corridor fanning `map/tools/transit-layer.mjs` derives for
- * BOTH builds, drawn here as a flat colour line over a hard dark keyline —
- * no glow, because this build has no live layer for a glow to distinguish
- * from. Independent of `data.map.edges` (still what `shortestPath()` plans
- * a route over — no straight line is drawn for it any more, 2026-08-28:
- * "you only use trams, metro, or go by foot on bigger actual streets") —
- * this is the real network a Helsinki player recognises, not the
- * click-to-travel graph.
- */
-function transitLayerSvg() {
-  const services = data.transit?.services ?? [];
-  const lines = services.map(item => {
-    const d = flatPointsToPath(item.points);
-    const heavy = item.mode === 'metro';
-    const w = heavy ? 10 : 6;
-    return `
-      <path class="transit-keyline" d="${d}" stroke-width="${w + 3}"/>
-      <path class="transit-line" d="${d}" stroke="${item.colour}" stroke-width="${w}"/>`;
-  }).join('');
-  const chips = services.flatMap(item => item.chips.map(([x, y]) => {
-    const label = esc(item.service);
-    const h = 34, charW = 15;
-    const w = Math.max(h, label.length * charW + 16);
-    const ink = luminance(item.colour) > 0.45 ? '#16191b' : '#f0e9d8';
-    return `<g class="transit-chip">
-      <rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${item.colour}"/>
-      <text class="transit-chip-text" x="${x}" y="${y}" fill="${ink}">${label}</text>
-    </g>`;
-  })).join('');
-  return `<g aria-hidden="true">${lines}${chips}</g>`;
-}
-
-function ordinaryFlowSvg() {
-  const selected = data.map.edges.filter((_, index) => index % 2 === 0).slice(0, 11);
-  return selected.map((edge, index) => {
-    const a = data.anchors.get(edge.from)?.board;
-    const b = data.anchors.get(edge.to)?.board;
-    if (!a || !b) return '';
-    const cx = reducedMotion ? (a.x + b.x) / 2 : a.x;
-    const cy = reducedMotion ? (a.y + b.y) / 2 : a.y;
-    const animation = reducedMotion ? '' : `
-      <animate attributeName="cx" values="${a.x};${b.x};${a.x}" dur="${4.5 + (index % 4)}s" begin="-${index * .43}s" repeatCount="indefinite"/>
-      <animate attributeName="cy" values="${a.y};${b.y};${a.y}" dur="${4.5 + (index % 4)}s" begin="-${index * .43}s" repeatCount="indefinite"/>`;
-    return `<circle class="map-flow" cx="${cx}" cy="${cy}" r="${index % 3 === 0 ? 7 : 5}">${animation}</circle>`;
-  }).join('');
-}
-
+/** One place: a button with a name. Written round 0,0; city-board.js puts it
+ *  where the camera says, in the screen's own pixels. */
 function anchorSvg(anchor, current, selected, present) {
-  const point = anchor.board;
   const locked = ['locked', 'teaser'].includes(anchor.sliceState);
-  const stateClass = [current ? 'current' : '', selected ? 'selected' : '', present ? 'present' : '', locked ? 'locked' : '', anchor.sliceState === 'landmark' ? 'landmark' : ''].join(' ');
-  const roles = [present ? 'you are here' : '', current ? 'story lead' : '', openDoorAnchors().has(anchor.id) ? 'a door is open here' : '', selected && !present ? 'inspecting' : ''].filter(Boolean);
-  const offset = anchor.labelOffset ?? [14, -20];
-  const small = anchor.label.length > 15 ? 'small' : '';
-  const schedule = currentSchedule(state, data.content);
-  const mission = schedule?.anchor_id === anchor.id ? `<path class="mission-pulse" d="M${point.x - 10} ${point.y - 45}l10 -16 10 16 -10 8Z"/>` : '';
-  const door = openDoorAnchors().has(anchor.id) ? `<rect class="door-pin" x="${point.x - 9}" y="${point.y - 58}" width="18" height="26" rx="2"/>` : '';
+  const door = openDoorAnchors().has(anchor.id);
+  const stateClass = [current ? 'current' : '', selected ? 'selected' : '', present ? 'present' : '', locked ? 'locked' : '', door ? 'door' : '', anchor.sliceState === 'landmark' ? 'landmark' : ''].join(' ');
+  const roles = [present ? 'you are here' : '', current ? 'story lead' : '', door ? 'a door is open here' : '', selected && !present ? 'inspecting' : ''].filter(Boolean);
   return `
     <g class="map-node ${stateClass}" data-anchor-group="${esc(anchor.id)}">
-      ${mission}${door}
-      ${present ? `<rect class="presence-mark" x="${point.x - 26}" y="${point.y - 26}" width="52" height="52" transform="rotate(45 ${point.x} ${point.y})"/>` : ''}
-      <circle class="map-node-dot" cx="${point.x}" cy="${point.y}" r="${locked ? 14 : 18}"/>
+      ${current ? '<circle class="mission-pulse" r="11"/>' : ''}
+      ${present ? '<rect class="presence-mark" x="-19" y="-19" width="38" height="38" transform="rotate(45)"/>' : ''}
+      <circle class="map-node-dot" r="${locked ? 5 : 7}"/>
+      ${door ? '<rect class="door-pin" x="-4" y="-5.5" width="8" height="11" rx="1"/>' : ''}
+      <text class="map-node-label">${esc(anchor.label)}</text>
       <circle class="map-anchor-hit" data-action="select-anchor" data-anchor="${esc(anchor.id)}"
-        cx="${point.x}" cy="${point.y}" r="55" fill="transparent" role="button" tabindex="0"
+        r="23" fill="transparent" role="button" tabindex="0"
         aria-label="${esc(anchor.label)}${locked ? ', locked' : ''}${roles.length ? `, ${roles.join(', ')}` : ''}"/>
-      <text class="map-node-label ${small}" x="${point.x + offset[0]}" y="${point.y + offset[1]}">${esc(anchor.label)}</text>
     </g>`;
 }
 
@@ -690,7 +606,7 @@ function progressionCard(slot) {
 
   let phase = 'STREET BUYER';
   let title = 'START AT PIRITORI';
-  let body = 'The whole Kallio board is visible. Piritori is highlighted because it is the only live lead Aatami has.';
+  let body = 'Piritori is lit on the map because it is the only live lead Aatami has.';
   // The prices are the offers' own, so the card cannot drift from the book.
   const priceAt = id => offerPrice(data.offers.get(id));
   const buy = priceAt('offer-piritori-buy'), sell = priceAt('offer-siltasaari-sell');
@@ -751,7 +667,13 @@ function nextStep(slot) {
   }
   const leadId = slot.anchor_id;
   const lead = data.anchors.get(leadId);
-  if (journey?.ok) return { step: 'commit', label: `TRAVEL · ${data.anchors.get(journey.destination)?.label ?? journey.destination}`, hint: 'Walk there now. Nothing is spent until you arrive.' };
+  if (journey?.ok) return { step: 'commit', label: `TRAVEL · ${data.anchors.get(journey.destination)?.label ?? journey.destination}`, hint: 'Go there now. Nothing is spent until you arrive.' };
+  // A place you tapped is a place you may want to go: the pinned button offers
+  // the trip there, so nobody has to look for it under a map this tall.
+  const asked = inspectedAnchorId();
+  if (asked !== leadId && asked !== state.selectedAnchor && data.anchors.get(asked)?.sliceState === 'active') {
+    return { step: 'go', to: asked, label: `TRAVEL TO ${data.anchors.get(asked).label}`, hint: 'You are looking at it. The story is somewhere else.' };
+  }
   if (state.selectedAnchor === leadId) {
     const encounter = data.encounters.get(slot.encounter_id);
     if (!encounter || state.choices[encounter.id]) return null;
@@ -761,6 +683,8 @@ function nextStep(slot) {
   return { step: 'plan', label: `TRAVEL TO ${lead.label}`, hint: 'The story has moved on. Aatami is still where you left him.' };
 }
 
+/** He is on the map, on his way to something that will stop him. */
+let onTheWay = false;
 /** Taken, then cleared BEFORE the commit: a second tap finds no plan. */
 function commitPlannedJourney() {
   const preview = currentJourney();
@@ -770,9 +694,16 @@ function commitPlannedJourney() {
   inspectAnchor(result.destination);
   // A surprise (owner, answer 6): the preview never forecasts it.
   steps();
-  if (rollRoad(state, data, roadEvents, result)) { state.mode = 'road'; setTimeout(sting, 900); }
-  else logToast(`Aatami arrives at ${data.anchors.get(result.destination)?.label}.`);
-  persist(); render();
+  const event = rollRoad(state, data, roadEvents, result), arrive = () => logToast(`Aatami arrives at ${data.anchors.get(result.destination)?.label}.`);
+  if (event) state.mode = 'road';
+  persist();
+  // The move is made and saved. What is left is to see it: he goes there on the
+  // map, or as far as whatever is waiting. A tap goes straight to the end.
+  if (reducedMotion) { if (event) setTimeout(sting, 900); else arrive(); render(); return; }
+  onTheWay = Boolean(event);
+  travel(result.path, event ? { until: .55, done: () => { onTheWay = false; sting(); render(); } } : { done: arrive });
+  render();
+  $('modeRoot').scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 /** The road: an event on the way, or on arriving (road.js). */
@@ -836,20 +767,15 @@ function renderRoute() {
   const here = selected.id === present.id;
   const draftPath = routeDraft.length === 2 ? shortestPath(data.map, routeDraft[0], routeDraft[1]) : routeDraft;
   const routePath = routePlanning ? draftPath : state.route?.path ?? [];
-  // No straight bee-line edges drawn between every anchor pair any more
-  // (owner, 2026-08-28: "the direct map lines... don't make sense. you
-  // only use trams, metro, or go by foot on bigger actual streets") — the
-  // real tram/metro network is `transitLayerSvg()`; a straight schematic
-  // line ignoring the streets it claims to run along read as wrong the
-  // moment the real curved geometry was drawn right next to it.
-  // `data.map.edges` still exists and is still what `shortestPath()`
-  // plans over — only the always-on visual web of every connection is
-  // gone, not the underlying route graph.
-  const routeSvg = routePath.length > 1 ? `<path class="map-route" d="${mapPath(routePath)}"/>` : '';
+  // No straight lines between places (owner, 2026-08-28: "the direct map
+  // lines... don't make sense. you only use trams, metro, or go by foot on
+  // bigger actual streets"). A way is written as its places; city-board.js
+  // draws it along the streets and the rails.
+  const routeSvg = routePath.length > 1 ? `<path class="map-route" id="mapRoute" data-path="${esc(routePath.join(' '))}"/>` : '';
   const journey = currentJourney();
-  const journeySvg = journey?.ok ? `<path class="map-journey" d="${mapPath(journey.path)}"/>` : '';
+  const journeySvg = journey?.ok ? `<path class="map-journey" data-path="${esc(journey.path.join(' '))}"/>` : '';
   const hiddenPips = (state.route?.hidden ?? 0) && !routePlanning
-    ? `<circle class="map-hidden-flow" r="9"><animateMotion path="${mapPath(state.route.path)}" dur="3s" repeatCount="indefinite"/></circle>` : '';
+    ? `<circle class="map-hidden-flow" r="5"><animateMotion dur="3s" repeatCount="indefinite"><mpath href="#mapRoute"/></animateMotion></circle>` : '';
   const routeInfo = state.route ? `
     <p class="section-label">SHARED CAPACITY</p>
     <h2>${esc(data.anchors.get(state.route.path[0])?.label)} → ${esc(data.anchors.get(state.route.path.at(-1))?.label)}</h2>
@@ -867,17 +793,19 @@ function renderRoute() {
     <div class="route-layout">
       <section class="paper-panel map-panel" aria-label="Era I Kallio operations map">
         <div class="map-stage">
-        <canvas class="city-relief" id="cityRelief" aria-hidden="true"></canvas>
-        <svg class="city-map" viewBox="0 0 1000 1000" role="img" aria-labelledby="mapTitle mapDesc">
+        <canvas class="city-ground" aria-hidden="true"></canvas>
+        <svg class="city-map" role="img" aria-labelledby="mapTitle mapDesc">
           <title id="mapTitle">Kallio operations map, north up</title>
-          <desc id="mapDesc">Kallio’s public places on one relief map, north up. The next encounter is at ${esc(data.anchors.get(slot.anchor_id)?.label)}.</desc>
-          ${mapBackground()}
-          ${transitLayerSvg()}
-          <g aria-hidden="true">${routeSvg}${journeySvg}${ordinaryFlowSvg()}${hiddenPips}</g>
+          <desc id="mapDesc">Kallio’s public places on one map, north up. The next encounter is at ${esc(data.anchors.get(slot.anchor_id)?.label)}.</desc>
+          <g class="map-lines" aria-hidden="true"></g>
+          <g aria-hidden="true">${routeSvg}${journeySvg}${hiddenPips}</g>
           ${data.map.anchors.map(anchor => anchorSvg(anchor, anchor.id === slot.anchor_id, anchor.id === selected.id, anchor.id === present.id)).join('')}
+          <g class="map-aatami" aria-hidden="true"><circle r="16"/><clipPath id="faceClip"><circle r="14"/></clipPath><image href="${esc(assetUrl(data, 'cutin-aatami-front-v01-head'))}" x="-15" y="-21" width="31" height="41" clip-path="url(#faceClip)"/></g>
         </svg>
+        <p class="map-way" aria-hidden="true" hidden></p>
+        <button class="map-wide" type="button" data-action="map-wide" aria-pressed="${isWide()}">${isWide() ? 'CLOSER' : 'ALL KALLIO'}</button>
         </div>
-        <p class="map-credit">Streets, water and railway <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, ODbL. Trams and metro © HSL, CC BY 4.0.</p>
+        <p class="map-credit">The map is Toko Move’s. Streets and water <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, ODbL. Trams and metro © HSL, CC BY 4.0.</p>
       </section>
       <aside class="map-side">
         ${renderFightStrip()}
@@ -957,10 +885,10 @@ function renderDoorBoard(slot) {
  *  the prototype's REAL cost, not a promise about the finished game (D002). */
 function renderJourneyPreview(journey) {
   if (!journey.ok) return `<p class="consequence-strip">${esc(JOURNEY_REFUSAL[journey.reason] ?? journey.reason)}</p>`;
-  const names = journey.path.map(id => data.anchors.get(id)?.label ?? id);
+  const names = journey.path.map(id => data.anchors.get(id)?.label ?? id), by = waysOf(journey.path);
   return `<div class="journey-preview" data-journey="${esc(journey.origin)}>${esc(journey.destination)}">
     <p class="section-label">JOURNEY · ${journey.path.length - 1} LEG${journey.path.length === 2 ? '' : 'S'}</p>
-    <div class="route-steps">${names.map(name => `<span class="tag">${esc(name)}</span>`).join('')}</div>
+    <div class="route-steps">${names.map((name, i) => `${i ? `<span class="tag by" data-by="${esc(by[i - 1])}">${esc({ foot: 'ON FOOT', M: 'METRO' }[by[i - 1]] ?? by[i - 1])}</span>` : ''}<span class="tag">${esc(name)}</span>`).join('')}</div>
     <p class="consequence-strip">${esc(journeyCost())}</p>
     <div class="route-actions">
       <button class="paper-button" data-action="commit-journey">TRAVEL</button>
@@ -973,7 +901,7 @@ function renderJourneyPreview(journey) {
  *  the three trips or trades it has time for, and never the block itself. */
 function journeyCost() {
   const left = actionsLeft(state);
-  const free = 'Aatami walks there himself. It costs no money and does not turn the block.';
+  const free = 'Aatami goes there himself. It costs no money and does not turn the block.';
   if (left <= 0) return `${free} There is no time left to trade there in this block.`;
   return `${free} It takes one of the three trips or trades a block has time for: ${left} left, ${left - 1} after this walk.`;
 }
@@ -2299,6 +2227,8 @@ function recordBattleConsequences() {
 }
 
 function handleRootClick(event) {
+  // A tap while he is on his way is the end of the way; if something was waiting there, that is all it is.
+  if (travelling()) { const waiting = onTheWay; finishTrip(); if (waiting) return; }
   const target = event.target.closest('[data-action]');
   if (!target || target.disabled) return;
   const action = target.dataset.action;
@@ -2321,6 +2251,8 @@ function handleRootClick(event) {
       else if (!routeDraft.includes(id)) routeDraft.push(id);
     }
     render();
+  } else if (action === 'map-wide') {
+    const all = toggleWide(); target.setAttribute('aria-pressed', all); target.textContent = all ? 'CLOSER' : 'ALL KALLIO';
   } else if (action === 'plan-journey') {
     const id = target.dataset.anchor;
     inspectAnchor(id);
@@ -2351,9 +2283,9 @@ function handleRootClick(event) {
       state.mode = 'route'; render();
       document.querySelector('.door-board')?.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' });
     }
-    else if (next.step === 'plan') {
-      inspectAnchor(slot.anchor_id);
-      journeyDraft = { owner: state, preview: previewJourney(state, data, slot.anchor_id) };
+    else if (next.step === 'plan' || next.step === 'go') {
+      const to = next.to ?? slot.anchor_id; inspectAnchor(to);
+      journeyDraft = { owner: state, preview: previewJourney(state, data, to) };
       render();
     } else if (next.step === 'commit') {
       commitPlannedJourney();
@@ -2648,6 +2580,7 @@ async function boot() {
     $('modeNav').addEventListener('click', event => {
       const button = event.target.closest('[data-mode-target]');
       if (!button) return;
+      finishTrip();
       playlog?.add('act', { action: `nav:${button.dataset.modeTarget}`, screen: state.mode, block: state.scheduleIndex });
       const moved = enterScreen(state, button.dataset.modeTarget);
       if (!moved.ok) { logToast(moved.reason); render(); return; }
@@ -2875,6 +2808,7 @@ async function boot() {
       get data() { return data; },
       get state() { return state; },
       get road() { return roadEvents; },
+      get map() { return cityBoard(); },
       get story() { return story; },
       get sound() { return soundState(); },
       get playlog() { return playlog; },

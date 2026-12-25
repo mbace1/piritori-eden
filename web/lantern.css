@@ -203,8 +203,7 @@ body {
 
 /* ── the map: labels at a readable size, the lead lit ──────────────────── */
 .map-panel { background: #0c141c; }
-.map-node-label { font: 600 23px var(--display); letter-spacing: .03em; stroke-width: 6px; }
-.map-node-label.small { font-size: 19px; }
+.map-node-label { font: 600 16px var(--display); letter-spacing: .03em; }
 .transit-chip-text { font-family: var(--body); }
 .mission-pulse { fill: var(--lantern); stroke: #ffe0b4; }
 .map-node.current .map-node-dot { fill: var(--lantern); stroke: #ffe0b4; }

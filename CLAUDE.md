@@ -94,7 +94,7 @@ splits the same four ways:
 
 | Lane | Owns, in `web/` |
 |---|---|
-| **Art** | `render3d.js`, `fight-motion.js`, `stage-camera.js`, `map-relief.js`, `v3.css` |
+| **Art** | `render3d.js`, `fight-motion.js`, `stage-camera.js`, `city-board.js`, `v3.css` |
 | **Content** | nothing of its own — `web/` reads `content/` and `map/` |
 | **Engine** | `state.js`, `battle.js`, `grid.js`, `board.js`, `stance.js`, `web/test/`, `web/tools/` |
 | **Design** | — |

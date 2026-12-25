@@ -22,6 +22,7 @@ const checks = [
   // stale commit would be silently "fixed" instead of failing the gate that
   // is supposed to catch it.
   'map/tools/build-transit-layer.mjs --check',
+  'web/tools/build-city-board.mjs --check',
   'content/validate-slice.mjs',
   'web/test/v3-contract.mjs',
   'web/test/v3-state.mjs',

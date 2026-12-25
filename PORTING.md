@@ -92,6 +92,10 @@ wrong build waiting on the wrong build.
 
 **4. THE MAP'S REAL GEOMETRY — OPEN, and this is the whole remaining gap.**
 
+> *Since v4.111 (25 December 2026) the web map is Toko Move's board, and it has its
+> own data (`web/tools/build-city-board.mjs`). The generator named below makes
+> Godot's file only. The Godot map screen is still its own; the board is owed there.*
+
 `godot/data/map-geometry.json` is 425 KB of imported OSM, nine layers:
 
 | layer | polylines |

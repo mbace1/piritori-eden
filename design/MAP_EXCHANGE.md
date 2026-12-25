@@ -68,6 +68,16 @@ grey night map with dark blue water (v2.20); less of the old map with visible
 trams (v3.0); the top view needs polish (v3.8); Toko's face was hidden behind
 the small map (v3.22).
 
+## What Piritori has taken (v4.111)
+
+The owner on 25 December 2026: *"We still need the Toko Move map absolutely."* So
+the web build's map IS Toko Move's board now, v4.3, copied whole and unchanged
+into `web/vendor/toko-move/` (its README says how to take a newer one). It is at
+night, with Piritori's fifteen places on it and the four lines that ran in 2003.
+From the list below: 1 (trouble meets you half way), 4 (church, shoreline,
+district names), and the street names from PR #139's `streets.js`. PR #139's own
+screen is not used by this and stays a draft.
+
 ## What Piritori would take, in this order
 
 0. One movement from the map into the place and back, as in v4.1. In Piritori the

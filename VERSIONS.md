@@ -1,3 +1,24 @@
+## v4.111 — 2026-12-25
+
+**The map is Toko Move's map** (owner, 2026-12-25: *"We still need the Toko Move map absolutely"*). Its night board, with real streets, water and rails, and Piritori's fifteen places on it.
+
+- **The map is the screen.** On a phone it was a square picture; it takes the height there is now. It opens on the places that matter to you, and ALL KALLIO shows every one.
+- **You see the trip.** Press TRAVEL and Aatami goes: on the metro or the tram with its number on, or on foot along real streets with their names. The camera goes with him. It takes two to five seconds, a tap ends it, and with less motion asked for there is none. He is there the moment you press; only the picture takes time.
+- **Trouble meets you on the way.** When something happens on a trip, he gets half way and then it speaks. It used to come up before he had moved.
+- **Tap a place and the button at the bottom takes you there.** It only ever offered the story's place; any other had to be found further down.
+- **It is 2003.** Only the metro and the trams 1, 3B and 6 run, on the rails they have today. Kalasatama is not written on the map, because it was not there.
+- **His own face marks where he is,** from the painted Aatami the talks already use.
+
+**Also:** a journey's preview says how each part is gone: 3B, METRO, ON FOOT. The words said he "walks" even on the metro; he "goes".
+
+**Not judged yet:** nobody has used it on a phone. The map does not yet open into the place in one movement.
+
+### Port
+
+- **RULES:** nothing. A journey costs and does what it did.
+- **DATA:** `web/data/city-board-v1.json` (`web/tools/build-city-board.mjs`), from the maps in `map/`. `godot/tools/build-map-geometry.mjs` makes Godot's file only, and it is byte for byte the same.
+- **PRESENTATION, not in Godot yet:** the board, the trip, trouble half way, the button for a tapped place. Two texts are changed in both.
+
 ## v4.110 — 2026-12-25
 
 **A deal gone wrong** (owner, 2026-12-25: *"More like drug deal gone wrong. Card table is fun but not usual in the rain"*).

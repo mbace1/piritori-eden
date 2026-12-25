@@ -6,7 +6,7 @@ const [indexHtml, html, css, js, manifest] = await Promise.all([
   read('../index.html'),
   read('../fighter-test.html'),
   read('../fighter-test.css?v=2'),
-  read('../js/v3/fighter-test.js?v=3'),
+  read('../js/v3/fighter-test.js?v=4'),
   read('../../art/v3/manifest.json').then(JSON.parse),
 ]);
 

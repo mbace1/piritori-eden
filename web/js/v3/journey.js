@@ -18,7 +18,7 @@
 //     no extra block. The story clock still advances after a story beat.
 //
 // Pure: no DOM, no clock. The browser and bare node share this file.
-import { shortestPath } from './content.js?v=2';
+import { shortestPath } from './content.js?v=3';
 import { markSeen } from './board.js?v=4';
 import { chargeTrip } from './state.js?v=18';
 
@@ -66,7 +66,7 @@ export function commitJourney(state, data, preview) {
   const names = preview.path.map(id => data.anchors.get(id)?.label ?? id);
   // state.js's addLog, which is not exported: newest first, 24 kept.
   state.logs = Array.isArray(state.logs) ? state.logs : [];
-  state.logs.unshift(`Aatami walks ${names.join(' → ')}.`);
+  state.logs.unshift(`Aatami goes ${names.join(' → ')}.`);
   state.logs.length = Math.min(24, state.logs.length);
   return { ok: true, destination: preview.destination, path: [...preview.path] };
 }

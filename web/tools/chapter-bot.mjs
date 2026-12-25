@@ -32,7 +32,7 @@ const S = await import('../js/v3/state.js?v=18');
 const J = await import('../js/v3/journey.js?v=7');
 const D = await import('../js/v3/doors.js?v=13');
 const R = await import('../js/v3/road.js?v=15');
-const { shortestPath } = await import('../js/v3/content.js?v=2');
+const { shortestPath } = await import('../js/v3/content.js?v=3');
 const { settleCut } = await import('../js/v3/story.js?v=13');
 const { settleStanding } = await import('../js/v3/standing.js?v=2');
 

@@ -321,91 +321,61 @@ html body .arcade-home { display: none; }
    the bottom of the screen, and on a 412px-wide phone it wrapped a 362px
    map in 200px of empty frame. */
 .map-panel { overflow: hidden; background: #0e1c29; }
-/* THE MAP STAGE. The relief canvas and the interactive SVG are two layers of
-   ONE picture and must occupy the exact same box, or the streets sit beside
-   their own anchors — a misalignment that reads as "the data is wrong" rather
-   than "the box is". Both are absolutely positioned inside this one element,
-   so they are the same box by construction rather than by two rules agreeing.
-
-   IT IS SQUARE, and that is load-bearing twice over.
-
-   1. It matches the SVG's `viewBox="0 0 1000 1000"`, which makes the default
-      `xMidYMid meet` a no-op and the canvas projection exact.
-   2. It CLIPS. Real map data does not stop at the board's declared extent —
-      build-map-geometry.mjs says so explicitly, "land simply continues past
-      it and is clipped, the way a city map continues past its own edge" — and
-      Godot has `_draw_edge_mask()` for precisely this. A square stage is that
-      mask for free: an SVG viewport clips its own overflow, and a canvas
-      cannot draw outside its bitmap.
-
-   The width clamp is the fix for a real fault the relief exposed rather than
-   caused. Measured 2026-09-02: the map panel grew to 943px tall inside a
-   768px landscape viewport, and 1776px on the phone — the southern half of
-   Kallio, Hakaniemi and Siltasaari included, was simply off-screen and always
-   had been. `min-height: 560px` was holding the floor up while nothing at all
-   held the ceiling down. Now the board is sized to FIT, which is what a map
-   you navigate by has to do. */
-.map-stage {
-  position: relative;
-  width: min(100%, calc(100dvh - 15rem));
-  aspect-ratio: 1 / 1;
-  margin-inline: auto;
-  border-radius: inherit;
-}
-.city-relief, .city-map {
-  position: absolute; inset: 0;
-  display: block; width: 100%; height: 100%;
-  border-radius: inherit;
-}
-.city-relief { pointer-events: none; }
-.city-map { touch-action: manipulation; z-index: 1; }
+/* THE MAP STAGE: Toko Move's board and, over it, the places. Two layers of one
+   picture in one box, looked at through one camera (city-board.js), so the box
+   can be any shape. It takes the height there is: a map you go about by is the
+   screen, not a picture on it (owner, 24 December 2026: "Walk should likely be
+   big map, not small map with character"). */
+.map-stage { position: relative; height: clamp(190px, calc(100dvh - 15rem), 860px); overflow: hidden; border-radius: inherit; background: #22282d; }
+@media (max-height: 560px) and (min-width: 761px) { .map-stage { height: clamp(180px, calc(100dvh - 12rem), 860px); } }
+.city-ground, .city-map { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.city-ground { pointer-events: none; }
+.city-map { touch-action: manipulation; z-index: 1; user-select: none; -webkit-user-select: none; }
+.map-way { position: absolute; z-index: 2; left: 50%; bottom: 14px; transform: translateX(-50%); margin: 0; padding: 7px 14px; max-width: calc(100% - 28px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; color: #f6efe2; background: rgba(13, 17, 21, .86); border-radius: 999px; font: 700 15px/1.2 var(--mono); letter-spacing: .04em; }
+.map-wide { position: absolute; z-index: 2; right: 8px; top: 8px; min-height: 44px; padding: 0 14px; color: #f6efe2; background: rgba(13, 17, 21, .82); border: 1px solid rgba(246, 239, 226, .28); border-radius: 999px; font: 700 13px/1 var(--mono); letter-spacing: .06em; cursor: pointer; }
 .map-credit { margin: 6px 12px 8px; font: 12px/1.4 var(--mono); color: #a9b3b8; }
 .map-credit a { color: inherit; }
-/* .map-water / .map-land / .map-district / .map-park are gone with the seven
-   invented shapes they styled — see mapBackground() in app.js. */
-/* The real HSL tram/metro network (TRANSIT_LAYERS.md §3 L2, §9.3's Era I
-   "printed" treatment — flat colour, hard keyline, no glow, since this
-   build has no live layer for a glow to distinguish from). Replaces the
-   old single hand-drawn `.map-rail` dashed line, the same leftover
-   `build-map-geometry.mjs` replaced on the Godot side. */
-.transit-keyline { fill: none; stroke: #0d0c0a; stroke-linecap: round; stroke-linejoin: round; }
-.transit-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.transit-chip-text { font: 700 15px var(--mono); text-anchor: middle; dominant-baseline: central; }
 .map-route {
   fill: none;
   stroke: var(--cyan);
-  stroke-width: 13;
+  stroke-width: 6;
   stroke-linejoin: round;
   stroke-linecap: round;
   filter: drop-shadow(0 2px 1px #000);
 }
 /* M2: a JOURNEY is Aatami walking himself, not a pinned delivery route, so it
    is drawn apart from .map-route: thin, cream, dashed (a shape, not a colour). */
-.map-journey { fill: none; stroke: #f3ead8; stroke-width: 7; stroke-dasharray: 4 14; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 2px 1px #000); }
+.map-journey { fill: none; stroke: #f3ead8; stroke-width: 3.5; stroke-dasharray: 1 8; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 1px #000); }
 .journey-preview { margin-top: 12px; padding-top: 10px; border-top: 2px dashed #6b604f; }
-.map-flow { fill: #d7c89e; stroke: #252824; stroke-width: 2; }
 .map-hidden-flow { fill: var(--magenta); stroke: #2c101e; stroke-width: 2; }
-.map-node-card { fill: #22282d; stroke: #ad9572; stroke-width: 2; }
-.map-node-label {
-  fill: var(--ink);
-  font: 700 18px var(--mono);
-  letter-spacing: .03em;
-  paint-order: stroke;
-  stroke: #11171d;
-  stroke-width: 5px;
-}
-.map-node-label.small { font-size: 14px; }
-.map-node-dot { fill: #1b2228; stroke: var(--ink-dim); stroke-width: 5; }
-.map-node.current .map-node-dot { fill: var(--orange); stroke: #ffd19b; }
-.map-node.selected .map-node-dot { fill: var(--cyan); stroke: #c8fbff; }
-.map-node.locked .map-node-dot { fill: #26282b; stroke: #645f57; }
-.map-node.landmark .map-node-dot { fill: var(--mustard); stroke: #f5dda4; }
+/* The places, in the screen's own pixels. Toko Move's look: a white disc in a
+   dark ring, and the name in white with the ground's colour round it. */
+.map-node-label { fill: #f3f1ea; font: 700 13px var(--mono); letter-spacing: .03em; paint-order: stroke; stroke: #1d2226; stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.map-node.unnamed .map-node-label { visibility: hidden; }
+.map-node-dot { fill: #fff; stroke: #15262b; stroke-width: 2.5; }
+.map-node.locked .map-node-dot { fill: #3a4147; stroke: #8b949a; stroke-width: 1.5; }
+.map-node.locked .map-node-label { fill: #a9b3b8; }
+.map-node.landmark .map-node-dot { fill: var(--mustard); }
+.map-node.selected .map-node-dot { stroke: var(--cyan); stroke-width: 4; }
+.map-node.selected .map-node-label { fill: #bff6fb; }
+.map-node.current .map-node-dot { fill: var(--orange); }
+.map-node.current .map-node-label { fill: #ffd9ac; }
+.map-node.door .map-node-dot { r: 11px; fill: var(--mustard); }
+.door-pin { fill: #2a2014; pointer-events: none; }
+.map-line rect { stroke: #15262b; stroke-width: 1.5; }
+.map-line text { font: 700 12px var(--mono); text-anchor: middle; }
+.map-line { pointer-events: none; }
 .map-anchor-hit { cursor: pointer; }
-.mission-pulse { fill: var(--orange); stroke: #ffe1b0; stroke-width: 3; }
-/* M1: presence is a SHAPE as well as a word — a hollow diamond around the
-   node Aatami stands at, so it reads apart from the orange lead and the cyan
-   inspection ring even without colour. */
-.presence-mark { fill: none; stroke: #f3ead8; stroke-width: 4; stroke-dasharray: 10 6; pointer-events: none; }
+.map-anchor-hit:focus-visible { outline: none; stroke: #fff; stroke-width: 3; }
+.mission-pulse { fill: none; stroke: var(--orange); stroke-width: 3; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: lead-pulse 1.8s ease-out infinite; }
+@keyframes lead-pulse { from { transform: scale(.8); opacity: .9; } to { transform: scale(2.3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mission-pulse { animation: none; transform: scale(1.5); } }
+/* M1: presence is a SHAPE as well as a word: his face, in a dashed diamond, so
+   it reads apart from the orange lead and the cyan ring even without colour. */
+.map-aatami { pointer-events: none; }
+.map-aatami circle { fill: #e9dcc3; stroke: #15262b; stroke-width: 2.5; }
+.presence-mark { fill: none; stroke: #f3ead8; stroke-width: 2; stroke-dasharray: 5 4; pointer-events: none; }
+.tag.by { border-style: dashed; opacity: .85; }
 .presence-line { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 8px; font-size: .82rem; letter-spacing: .06em; color: var(--ink-dim); }
 .presence-line b { color: var(--ink); font-weight: 700; }
 .map-side {
@@ -867,6 +837,7 @@ body:has(.next-step) .toast { bottom: calc(184px + var(--safe-bottom)); }
   .mode-nav button { flex-direction: column; gap: 2px; padding: 4px 2px; font-size: 8px; letter-spacing: .03em; }
   .nav-icon { font-size: 17px; }
   .route-layout, .encounter-layout, .ledger-layout, .news-layout { min-height: auto; display: block; padding: 7px; }
+  .map-stage { height: clamp(220px, calc(100dvh - 21rem), 860px); }
   /* The stage sizes itself now — see .map-stage. A min-height here is what
      pushed the board off the bottom of the screen in the first place. */
   .map-side { margin-top: 7px; }
@@ -938,8 +909,6 @@ body:has(.next-step) .toast { bottom: calc(184px + var(--safe-bottom)); }
   .top-actions { grid-column: 2; grid-row: 2; }
   .resource-strip { grid-column: 1 / -1; grid-row: 3; }
   .brand-lockup h1 { font-size: clamp(20px, 6vw, 30px); }
-  .map-node-label { font-size: 15px; }
-  .map-node-label.small { font-size: 12px; }
 }
 
 @media (max-width: 340px) {

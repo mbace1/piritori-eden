@@ -66,7 +66,6 @@ const DATA = [
   ['content/families-v1.json', 'content/'],
   ['content/places-v1.json', 'content/'],
   ['map/kallio-era1-2003-v1.json', 'map/'],
-  ['map/kallio-transit-layer-v1.json', 'map/'],
   ['market/model.mjs', 'market/'],
   ['people/hiring.mjs', 'people/'],
   ['people/roster.mjs', 'people/'],
