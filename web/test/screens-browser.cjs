@@ -49,9 +49,8 @@ const S = page => page.evaluate(() => structuredClone(window.__ptv3.state));
 const fixture = (page, body) => page.evaluate(b => { const s = structuredClone(window.__ptv3.state); new Function('s', b)(s); window.__ptv3.debug.setState(s); }, body);
 const nav = (page, mode) => page.locator(`#modeNav [data-mode-target="${mode}"]`).click();
 async function travel(page, id) {
-  await page.waitForFunction(() => window.__ptv3.map.atRest); await page.locator(`[data-anchor-group="${id}"] .map-anchor-hit`).click({ force: true });
-  await page.locator('[data-action="plan-journey"]').click();
-  await page.locator('[data-action="commit-journey"]').click();
+  await page.waitForFunction(() => window.__ptv3.map.atRest); await page.locator(`[data-anchor-group="${id}"] .map-anchor-hit`).click();
+  await page.locator('[data-action="next-step"][data-step="commit"]').click();
 }
 async function boot(page, base, button = '#beginButton') {
   await page.goto(`${base}/web/?skip`);
@@ -90,14 +89,19 @@ server.listen(0, '127.0.0.1', async () => {
     await fixture(page, `s.recruited = ['crew-slot-runner', 'crew-slot-muscle', 'crew-slot-watcher']; s.deployed = [...s.recruited];`);
     await page.evaluate(() => window.__ptv3.debug.startBattle('battle-hermanni-training'));
     await page.evaluate(() => { const b = window.__ptv3.state.battle; b.status = 'resolved'; b.result = 'withdraw'; window.__ptv3.debug.render(); });
-    // The nav bar is hidden over a fight (v3.css, UX_SPEC §3.2), so a player
-    // cannot leave this way today. The rule now lives in the state too, so a
-    // stylesheet change cannot reopen it: a click that reaches it anyway.
-    ok('the nav bar is hidden over a fight', await page.locator('#modeNav').isHidden());
+    // The map and the ledger stay in reach over a fight now, so the rule is met
+    // by a real tap: a finished fight is not left before its result is taken.
+    for (const mode of ['route', 'ledger']) {
+      await nav(page, mode);
+      s = await S(page);
+      ok(`a tap on the ${mode} button does not leave a finished fight`, s.mode === 'battle' && s.battle?.status === 'resolved', s.mode);
+      ok('it says why', /Finish the fight first/.test(await page.locator('#toast').innerText()) && await page.locator('#toast').isVisible());
+      await page.waitForFunction(() => { const t = document.querySelector('#toast'); return getComputedStyle(t).visibility === 'hidden' || Number(getComputedStyle(t).opacity) < .1 || t.hidden || !t.textContent; }, null, { timeout: 15000 });
+    }
+    // The rule is in the state, not in the stylesheet: a button that is not shown is no way round it.
     await page.evaluate(() => document.querySelector('#modeNav [data-mode-target="encounter"]').click());
     s = await S(page);
-    ok('and a click that reaches it does not leave a finished fight', s.mode === 'battle' && s.battle?.status === 'resolved', s.mode);
-    ok('it says why', /Finish the fight first/.test(await page.locator('#toast').innerText()));
+    ok('and a click that reaches a hidden one does not either', s.mode === 'battle' && s.battle?.status === 'resolved', s.mode);
     const block = s.scheduleIndex;
     await page.locator('[data-action="finish-battle"]').first().click();
     s = await S(page);

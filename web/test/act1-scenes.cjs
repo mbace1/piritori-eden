@@ -12,10 +12,11 @@ const drawn=p=>p==='toko'?'canvas.toko-stage':p==='jaska'?'.cutin-canvas':'.scen
  for(const [person,index,mode] of [['jaska',2,'encounter'],['toko',5,'encounter'],['arvo',4,'news']]) {
  await page.evaluate(async({index,mode})=>{const {createState,SAVE_KEY}=await import('./js/v3/state.js');const c=await(await fetch('../content/era1-slice-v1.json')).json();const s=createState(c);s.scheduleIndex=index;s.mode=mode;s.selectedAnchor=c.schedule[index].anchor_id;localStorage.setItem(SAVE_KEY,JSON.stringify(s));},{index,mode});
  await page.reload();
- await page.getByRole('button',{name:'RESUME DAY'}).click();
+ await page.getByRole('button',{name:/^Go on/}).click();
  await page.locator(ready(person)).waitFor({timeout:30000});
  await page.waitForTimeout(700);
- if(mode==='encounter') assert.equal(await page.locator('.choice-card strong').first().evaluate(el=>getComputedStyle(el).color),'rgb(22, 25, 27)','Dark ink on the cream choice face');
+ // v4.116: a choice is cream ink on a dark card (it was the other way round). Both halves are held, or a card that lost its face would pass.
+ if(mode==='encounter') assert.deepEqual(await page.locator('.choice-card:not([disabled])').first().evaluate(el=>[getComputedStyle(el.querySelector('strong')).color,getComputedStyle(el).backgroundColor]),['rgb(241, 230, 204)','rgb(34, 49, 71)'],'Cream ink on the dark choice face');
  await page.screenshot({path:path.resolve(process.env.PIRITORI_CAPTURE_DIR || '.',`act1-${person}-${width}.png`),fullPage:true});
  assert.equal(await page.locator(drawn(person)).count(),1);
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
@@ -23,18 +24,22 @@ const drawn=p=>p==='toko'?'canvas.toko-stage':p==='jaska'?'.cutin-canvas':'.scen
  }
  for(const person of ['jaska','toko']) {
  await page.evaluate(async person=>{const {createState,SAVE_KEY}=await import('./js/v3/state.js');const c=await(await fetch('../content/era1-slice-v1.json')).json();const map=await(await fetch('../map/kallio-era1-2003-v1.json')).json();const v=c.optional_visits.find(v=>v.participants.includes(person));const s=createState(c);s.scheduleIndex=6;s.choices[v.requires_encounter]='met';s.selectedAnchor=map.sites.find(x=>x.id===v.site_id).anchorId;localStorage.setItem(SAVE_KEY,JSON.stringify(s));},person);
- await page.reload();await page.getByRole('button',{name:'RESUME DAY'}).click();
+ await page.reload();await page.getByRole('button',{name:/^Go on/}).click();
+ // v4.116: who is here is asked in the place itself, one tap in from the map.
+ await page.locator('[data-action="open-place"]').tap();
  await page.locator('[data-action="open-visit"]').tap();
  await page.locator(ready(person)).waitFor();
- await page.reload();await page.getByRole('button',{name:'RESUME DAY'}).click();
- if(person==='jaska'){ // the cut-in carries the choice: answer, Aatami says it, Jaska reacts, CONTINUE returns to the map
+ await page.reload();await page.getByRole('button',{name:/^Go on/}).click();
+ if(person==='jaska'){ // the cut-in carries the choice: answer, Aatami says it, Jaska reacts, CONTINUE leads out
   await page.locator('.cutin-options button:not([disabled])').first().tap();
   await page.locator('.cutin-options button',{hasText:/continue/i}).tap({timeout:8000});
  } else {
   await page.locator('[data-action="choose"]').first().tap();
-  await page.getByRole('button',{name:'RETURN TO MAP'}).tap();
+  await page.locator('[data-action="leave-visit"]',{hasText:'Go on'}).tap();
  }
- assert.equal(await page.locator('[data-action="open-visit"]').count(),0);
+ // The way out is the map after a reload. Look in the place again: only there can the visit still be offered.
+ await page.locator('[data-action="open-place"]').tap();await page.locator('.place-layout').waitFor();
+ assert.equal(await page.locator('[data-action="open-visit"]').count(),0,'The visit is over');
  assert.equal(await page.locator(drawn(person)).count(),0,'Speaker disposed on leaving');
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('piritori-to-eden:v3')));
  assert.equal(saved.scheduleIndex,6);assert.equal(saved.cash,160);assert.equal(saved.intel,0);

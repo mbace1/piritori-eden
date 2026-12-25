@@ -112,12 +112,13 @@ server.listen(0, '127.0.0.1', async () => {
     ok('the whole fifteen-anchor Kallio board is present', await page.locator('[data-anchor-group]').count() === 15);
     ok('Piritori is both selected and the live destination',
       await page.locator('[data-anchor-group="piritori"].current.selected').count() === 1);
-    ok('the player chooses to enter Piritori from the map',
-      await page.locator('[data-action="open-encounter"]').isVisible());
+    // Inside a place its lead is the first thing there; on the map it is the lit button.
+    const enter = page.locator('[data-action="open-encounter"], [data-action="next-step"][data-step="enter"]');
+    ok('the player chooses to enter Piritori from the map', await enter.isVisible());
 
-    await page.locator('[data-action="open-encounter"]').click();
+    await enter.click();
     ok('the first location is the first-bag encounter',
-      /THE FIRST BAG/.test(await page.locator('#modeRoot').textContent()));
+      /The first bag/i.test(await page.locator('#modeRoot').textContent()));
     await page.locator('.look-around > summary').first().click(); // the UI diet folds the things to look at
     await page.locator('[data-action="inspect"]').first().click();
     ok('LOOK produces a live observation', (await page.locator('.observation').textContent()).length > 20);
@@ -132,39 +133,34 @@ server.listen(0, '127.0.0.1', async () => {
     // M2: the story moves the lead, not Aatami — he travels there himself.
     ok('Aatami is still at Piritori until he travels',
       await page.evaluate(() => window.__ptv3.state.selectedAnchor === 'piritori'));
-    await page.waitForFunction(() => window.__ptv3.map.atRest); await page.locator('[data-anchor-group="siltasaari"] .map-anchor-hit').click({ force: true });
-    await page.locator('[data-action="plan-journey"]').click();
-    await page.locator('[data-action="commit-journey"]').click();
+    await page.waitForFunction(() => window.__ptv3.map.atRest); await page.locator('[data-anchor-group="siltasaari"] .map-anchor-hit').click();
+    await page.locator('[data-action="next-step"][data-step="commit"]').click();
     ok('travelling there makes the Siltasaari lead enterable',
-      await page.locator('[data-anchor-group="siltasaari"].current.selected').count() === 1
-        && await page.locator('[data-action="open-encounter"]').isVisible());
-    const openingLadder = await page.locator('.progression-card').textContent();
-    ok('the opening names the full €45 → €68 spread',
+      await page.locator('.place-layout[data-place="siltasaari"]').waitFor({ timeout: 15000 }).then(() => true).catch(() => false)
+        && await enter.isVisible());
+
+    // Only the controls that lead somewhere are shown: the ledger always, the
+    // map from anywhere else, the news when there is a bulletin, the fight
+    // when one is on (both further down). An encounter is entered in its place.
+    const shown = () => page.locator('#modeNav [data-mode-target]:visible').evaluateAll(els => els.map(el => el.dataset.modeTarget).sort().join());
+    const inMode = async mode => await page.locator('#game').getAttribute('data-mode') === mode
+      && (await page.locator('#modeRoot').innerText()).trim().length > 30;
+    ok('no control is shown that leads nowhere', await shown() === 'ledger,route', await shown());
+    await page.locator('[data-mode-target="ledger"]').click();
+    ok('ledger is reachable through its real navigation control', await inMode('ledger'));
+    ok('the opening names the full €45 → €68 spread', await page.locator('.progression-card').isVisible());
+    const openingLadder = await page.locator('.progression-card').innerText();
+    ok('and what it earns',
       openingLadder.includes('€45') && openingLadder.includes('€68') && openingLadder.includes('+€23'), openingLadder);
+    await page.locator('.book-head [data-action="to-map"]').click();
+    ok('the book closes onto the map', await inMode('route') && await page.locator('.city-map').isVisible());
+    await page.locator('[data-action="open-place"]').click();
+    await page.locator('[data-mode-target="route"]').click();
+    ok('route is reachable through its real navigation control', await inMode('route') && await page.locator('.city-map').isVisible());
+    await enter.click();
+    ok('encounter is reachable through its real control', await inMode('encounter'));
 
-    // 'encounter' and 'battle' are committed context (UX_SPEC §3.2/§3.4,
-    // VERSIONS.md v4.4): entering either HIDES .mode-nav entirely, so a loop
-    // that clicks straight through mode-nav buttons dies on whichever mode
-    // comes right after one of those two — the nav it needs is gone. 'battle'
-    // goes mid-list because its empty state (no fight has started yet) offers
-    // a real "go-route" button to withdraw through, same as a player would;
-    // 'encounter' goes last because there IS a live encounter at this point
-    // (the Siltasaari lead) and the only real way out is choosing and
-    // advancing it, which this loop has no business doing just to prove a nav
-    // button works.
-    for (const mode of ['ledger', 'battle', 'news', 'route']) {
-      await page.locator(`[data-mode-target="${mode}"]`).click();
-      ok(`${mode} is reachable through its real navigation control`,
-        await page.locator('#game').getAttribute('data-mode') === mode
-          && (await page.locator('#modeRoot').textContent()).trim().length > 30);
-      if (mode === 'battle') await page.locator('[data-action="go-route"]').click();
-    }
-    await page.locator('[data-mode-target="encounter"]').click();
-    ok('encounter is reachable through its real navigation control',
-      await page.locator('#game').getAttribute('data-mode') === 'encounter'
-        && (await page.locator('#modeRoot').textContent()).trim().length > 30);
-
-    // Set up Toko's authored night, then enter it through the visible mode nav.
+    // Set up Toko's authored night, then enter it through the visible button.
     await page.evaluate(() => {
       const next = structuredClone(window.__ptv3.state);
       next.scheduleIndex = 5;
@@ -175,37 +171,24 @@ server.listen(0, '127.0.0.1', async () => {
       next.endingId = null;
       window.__ptv3.debug.setState(next);
     });
-    await page.locator('[data-mode-target="encounter"]').click();
+    await enter.click();
+    // The picture is the empty counter with nothing baked into it (no Toko, no
+    // prototype UI, so nothing is left to crop), and Toko is drawn on it live.
     // A soft wait, not page.waitForSelector: that throws on timeout, and an
-    // uncaught throw here skips the try/catch straight to `finally` — the
-    // AUTO-battle, news and portrait-reflow checks below never even run.
-    // QUEUE.md: content moved enc-toko-quiet-voice's scene_asset_id to
-    // scene-toko-noodles-empty-v01 (the Godot-side live-3D-presenter asset,
-    // no baked Toko or UI drawn into it) while .toko stayed hardcoded to the
-    // old scene-toko-noodles-prototype-v02 id, so the class this test looks
-    // for is never applied on the current content — real content/engine
-    // drift, not a flaky test, and not something to paper over here.
-    const hasToko = await page.locator('.scene-viewport.toko .scene-image').first()
-      .waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
-    if (hasToko) {
-      const tokoCrop = await page.locator('.scene-viewport.toko').evaluate(viewport => {
-        const image = viewport.querySelector('.scene-image');
-        const vr = viewport.getBoundingClientRect();
-        const ir = image.getBoundingClientRect();
-        return {
-          overflow: getComputedStyle(viewport).overflow,
-          cropped: ir.height > vr.height + 20,
-          liveChoices: viewport.closest('.encounter-layout').querySelectorAll('[data-choice]').length,
-        };
-      });
-      ok('Toko art is deliberately cropped above its baked prototype UI',
-        tokoCrop.overflow === 'hidden' && tokoCrop.cropped, JSON.stringify(tokoCrop));
-      ok('Toko receives live narrative choices', tokoCrop.liveChoices === 4, String(tokoCrop.liveChoices));
-    } else {
-      ok('Toko art is deliberately cropped above its baked prototype UI', false,
-        'scene-viewport.toko not found — see QUEUE.md, scene_asset_id drift');
-      ok('Toko receives live narrative choices', false, 'skipped: no .toko viewport');
-    }
+    // uncaught throw here skips the AUTO-battle, news and portrait checks.
+    const drawn = await page.waitForFunction(() => {
+      const canvas = document.querySelector('.scene-viewport canvas[data-toko-stage]');
+      if (!canvas?.checkVisibility() || !canvas.width) return false;
+      const copy = Object.assign(document.createElement('canvas'), { width: 64, height: 36 }), c = copy.getContext('2d');
+      c.drawImage(canvas, 0, 0, 64, 36);
+      const px = c.getImageData(0, 0, 64, 36).data; let n = 0;
+      for (let i = 3; i < px.length; i += 4) if (px[i] > 128) n += 1;
+      return n > 200;
+    }, null, { timeout: 15000 }).then(() => true).catch(() => false);
+    const plate = await page.locator('#modeRoot .scene-viewport img.scene-image').first().getAttribute('src').catch(() => '');
+    ok('Toko stands at a counter with no baked prototype UI', drawn && /toko-slomo-noodles-empty/.test(plate), `drawn ${drawn}, ${plate}`);
+    const live = await page.locator('.encounter-copy [data-choice]:visible').count();
+    ok('Toko receives live narrative choices', live === 4, String(live));
 
     // Set up the 2v2, then issue an actual AUTO command through the interface.
     // Crew ids are role slots now, not authored names (content: "crew names
@@ -235,6 +218,11 @@ server.listen(0, '127.0.0.1', async () => {
     }));
     ok('AUTO is a real actionable battle control', afterAuto.round > beforeRound || afterAuto.log > 1,
       JSON.stringify(afterAuto));
+    // A fight that is on can be left for the map, and then its own button leads back.
+    await page.locator('[data-mode-target="route"]').click();
+    ok('from the map the fight has its own control', await inMode('route') && /\bbattle\b/.test(await shown()), await shown());
+    await page.locator('[data-mode-target="battle"]').click();
+    ok('battle is reachable through its real navigation control', await inMode('battle') && await page.locator('.battle-stage').isVisible());
 
     // Set up the scheduled bulletin; the News button still performs the action.
     await page.evaluate(() => {
@@ -246,14 +234,16 @@ server.listen(0, '127.0.0.1', async () => {
       window.__ptv3.debug.setState(next);
     });
     await page.locator('[data-mode-target="news"]').click();
+    ok('news is reachable through its real navigation control', await inMode('news'));
     ok('the Era I bulletin renders inside a CRT television', await page.locator('.tv-shell').isVisible());
     ok('Arvo Linde is labelled as a fictional presenter',
-      /ARVO LINDE/.test(await page.locator('.news-lower-third').textContent()));
+      /Arvo Linde/i.test(await page.locator('.news-lower-third').innerText()));
 
     // Portrait reflow: no clipped page, no undersized visible action, map remains usable.
-    await page.setViewportSize({ width: 390, height: 844 });
     await page.locator('[data-mode-target="route"]').click();
-    ok('portrait keeps all five mode controls', await page.locator('.mode-nav button:visible').count() === 5);
+    const wide = await shown();
+    await page.setViewportSize({ width: 390, height: 844 });
+    ok('portrait keeps every mode control the wide screen has', wide.length > 0 && await shown() === wide, `${wide} / ${await shown()}`);
     ok('portrait has no horizontal page overflow', await page.evaluate(() => (
       document.documentElement.scrollWidth <= window.innerWidth + 1
     )), await page.evaluate(() => `${document.documentElement.scrollWidth}/${window.innerWidth}`));

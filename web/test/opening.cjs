@@ -9,6 +9,8 @@
 // reduced motion it is one still frame; after it the next step is lit. Sound
 // wakes on Begin, goes through one master gain, and the pause menu's SOUND
 // switch really stops it and is remembered.
+// v4.116: sellers and the ramen counter are in their place, one tap in from the
+// map, and a trip ends in the place it goes to.
 const { chromium } = require('playwright');
 const http = require('http');
 const fs = require('fs');
@@ -91,17 +93,20 @@ server.listen(0, '127.0.0.1', async () => {
       ok(`${name}: the arrival is noir: rain, the debt due, the ramen sign up Vaasankatu, the man in the fur hat`,
         /rained for a week/.test(text) && /grows by €5 every night/.test(text) && !/due on day/.test(text) && /Tokon Ramen/.test(text) && /fur hat/.test(text), text);
       // The Piritori street seller keeps the gear (GDD §10.2); unlit.
+      await page.locator('[data-action="open-place"]').click();
+      await page.waitForSelector('.place-layout[data-place="piritori"]');
       const shopBtn = page.locator('[data-action="open-shop"]');
-      ok(`${name}: the street seller is at Piritori on day one, unlit`, await shopBtn.count() === 1 && /STREET SELLER/.test(await shopBtn.innerText())
+      ok(`${name}: the street seller is at Piritori on day one, unlit`, await shopBtn.count() === 1 && /The street seller/.test(await shopBtn.innerText())
         && !(await shopBtn.evaluate(el => el.classList.contains('primary'))));
       ok(`${name}: Tokon Ramen is not at Piritori`, await page.locator('[data-action="open-ramen"]').count() === 0);
       await shopBtn.click();
       ok(`${name}: the street seller sells gear`, await page.locator('.street-layout [data-action="buy-equipment"]').count() > 0);
       await page.locator('[data-action="leave-shop"]').click();
       // Tokon Ramen, Vaasankatu (answer 16): travel there, open on day one.
-      await page.waitForFunction(() => window.__ptv3.map.atRest); await page.locator('[data-anchor-group="vaasankatu"] .map-anchor-hit').click({ force: true });
-      await page.locator('[data-action="plan-journey"]').click();
-      await page.locator('[data-action="commit-journey"]').click();
+      await page.locator('[data-mode-target="route"]').click(); await page.waitForSelector('.city-map');
+      await page.waitForFunction(() => window.__ptv3.map.atRest); await page.locator('[data-anchor-group="vaasankatu"] .map-anchor-hit').click();
+      await page.locator('.next-step[data-step="commit"] [data-action="next-step"]').click();
+      await page.waitForSelector('.place-layout[data-place="vaasankatu"]');
       const ramenBtn = page.locator('[data-action="open-ramen"]');
       ok(`${name}: at Vaasankatu, Tokon Ramen is open on day one, unlit`, await ramenBtn.count() === 1 && !(await ramenBtn.evaluate(el => el.classList.contains('primary'))));
       await ramenBtn.click();
@@ -116,11 +121,14 @@ server.listen(0, '127.0.0.1', async () => {
       ok(`${name}: a bowl costs €6 and he names one buyer`, after.cash === cash0 - 6 && told.length === 1, JSON.stringify(after));
       ok(`${name}: what he heard is said aloud, with the price`, /is paying €\d+/.test(await page.locator('.toko-told').innerText().catch(() => '')));
       const place = (await page.locator('.toko-told').innerText().catch(() => '')).match(/“(.+?)\. Somebody/)?.[1];
+      const price = (await page.locator('.toko-told').innerText().catch(() => '')).match(/is paying (€\d+)/)?.[1];
       ok(`${name}: one bowl a block`, await page.locator('[data-action="buy-bowl"]').isDisabled());
       await page.locator('[data-action="leave-shop"]').click();
       await page.locator('[data-mode-target="ledger"]').click();
-      ok(`${name}: that buyer is in the paper book, at that price`, (await page.locator('.offer-table').first().innerText()).includes(place), place);
-      await page.locator('[data-mode-target="route"]').click();
+      // "Your prices" is a list now: one line a buyer, his place and what he pays.
+      const line = (await page.locator('.facts.offers li').allInnerTexts()).find(t => t.includes(place)) ?? '';
+      ok(`${name}: that buyer is in the book, at that price`, Boolean(place && price) && line.includes(price), `${place} ${price}: ${line}`);
+      await page.locator('[data-action="to-map"]').click();
       ok(`${name}: back on the map`, await page.locator('.city-map').count() === 1);
       // A key skips too, and it goes on its own.
       await page.goto(`${base}/web/`); await ready(page);
@@ -139,14 +147,14 @@ server.listen(0, '127.0.0.1', async () => {
       await page.goto(`${base}/web/?skip`); await ready(page);
       await page.locator('#beginButton').click();
       ok(`${name}: ?skip goes straight to the city`, await page.locator('#opening').count() === 0);
-      // The pause menu's SOUND switch.
+      // The pause menu's sound switch.
       await page.locator('#pauseButton').click();
       const sw = page.locator('[data-pause="sound"]');
-      ok(`${name}: the pause menu has a SOUND switch, ON`, /ON/.test(await sw.innerText()));
+      ok(`${name}: the pause menu has a sound switch, on`, /^Sound: on$/.test((await sw.innerText()).trim()));
       await sw.click();
       const off = await page.evaluate(() => window.__ptv3.sound);
-      ok(`${name}: SOUND OFF stops every voice`, !off.on && !off.running, JSON.stringify(off));
-      ok(`${name}: and says so`, /OFF/.test(await page.locator('[data-pause="sound"]').innerText()));
+      ok(`${name}: Sound off stops every voice`, !off.on && !off.running, JSON.stringify(off));
+      ok(`${name}: and says so`, /^Sound: off$/.test((await page.locator('[data-pause="sound"]').innerText()).trim()));
       await page.goto(`${base}/web/?skip`); await ready(page);
       await page.locator('#resumeButton').click();
       const kept = await page.evaluate(() => window.__ptv3.sound);

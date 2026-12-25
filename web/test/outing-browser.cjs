@@ -129,8 +129,10 @@ server.listen(0, '127.0.0.1', async () => {
       await fixture(page, `s.scheduleIndex = 15; s.selectedAnchor = "torkkelinmaki"; s.recruited = a.slice(0, 2); s.deployed = [...s.recruited]; s.pressure.torkkelinmaki = ${kind === 'police' ? 3 : 0}; s.doors = { offers: { 15: [{ template: "hit-courtyard-ledger", anchor: "torkkelinmaki" }, { template: "gig-rauno-cart", anchor: "harju" }] }, taken: {} }; s.fightsByDay = {};`,
         await page.evaluate(() => window.__ptv3.data.content.crew.map(c => c.id)));
       const before = await S(page);
+      // A job is read before it is taken; taken where he stands, it is the first thing in the place.
+      await tap(page.locator('[data-action="look-door"][data-door="hit-courtyard-ledger"]'));
       await tap(page.locator('[data-action="take-door"][data-door="hit-courtyard-ledger"]'));
-      await tap(page.locator('[data-action="next-step"][data-step="enter"]'));
+      await tap(page.locator('[data-action="open-encounter"]'));
       // Since v4.90 a blow can miss, and an outing's dice are seeded from its id,
       // which carries the clock: pin it for the tap that writes the outing, so
       // the routes below meet the same rolls every run (the bare harness found
@@ -274,18 +276,13 @@ server.listen(0, '127.0.0.1', async () => {
       const clear = await page.evaluate(() => {
         const last = document.querySelector('.fight-strip')?.lastElementChild;
         if (!last) return { ok: false };
-        // scrollIntoView ignores a sticky bar over the scrollport, so scroll
-        // on by whatever still sits under it: the question is whether a
-        // player CAN read the line, not where the browser happens to stop.
-        last.scrollIntoView({ block: 'end' });
-        const barTop = () => Math.min(innerHeight, ...[...document.querySelectorAll('.next-step, nav')]
-          .filter(el => ['fixed', 'sticky'].includes(getComputedStyle(el).position))
-          .map(el => el.getBoundingClientRect()).filter(r => r.height && r.top > innerHeight / 2).map(r => r.top));
-        let scroller = last.parentElement;
-        while (scroller && !(scroller.scrollHeight > scroller.clientHeight && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
-        (scroller ?? document.scrollingElement).scrollTop += Math.max(0, last.getBoundingClientRect().bottom - barTop()) + 4;
-        const r = last.getBoundingClientRect(), top = barTop();
-        return { ok: r.bottom <= top + 1, bottom: Math.round(r.bottom), top: Math.round(top) };
+        // The sheet scrolls by itself, and buttons float over the picture: the
+        // question is whether a player CAN read the line, so ask what is really
+        // on top at both its ends once it is scrolled to.
+        last.scrollIntoView({ block: 'nearest' });
+        const r = last.getBoundingClientRect(), on = (x, y) => last.contains(document.elementFromPoint(x, y));
+        const ends = [on(r.left + 3, r.top + 3), on(r.right - 3, r.top + 3), on(r.left + 3, r.bottom - 3), on(r.right - 3, r.bottom - 3)];
+        return { ok: r.height > 0 && r.top >= 0 && r.bottom <= innerHeight && ends.every(Boolean), top: Math.round(r.top), bottom: Math.round(r.bottom), ends };
       });
       ok(`${name}: the strip's last line scrolls clear of the bars`, clear.ok, JSON.stringify(clear));
       await page.reload();

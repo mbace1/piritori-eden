@@ -73,16 +73,20 @@ server.listen(0, '127.0.0.1', async () => {
 
     // A little play: a pause, a journey, the ledger.
     await page.waitForTimeout(1200);
-    await page.waitForFunction(() => window.__ptv3.map.atRest); await page.locator('[data-anchor-group="siltasaari"] .map-anchor-hit').click({ force: true });
-    await page.locator('[data-action="plan-journey"]').click();
-    await page.locator('[data-action="commit-journey"]').click();
+    await page.waitForFunction(() => window.__ptv3.map.atRest); await page.locator('[data-anchor-group="siltasaari"] .map-anchor-hit').click();
+    await page.locator('[data-action="next-step"][data-step="commit"]').click();
     await page.locator('#modeNav [data-mode-target="ledger"]').click();
+    // The book opens on its money: the route he could share is there to be read, the people to hire are a page away.
+    const onScreen = async action => page.locator(`[data-action="${action}"]`).evaluateAll(els => els.some(el => el.checkVisibility() && !el.disabled));
+    const route = await onScreen('plan-route'), hire = await onScreen('hire-from-pool');
 
     await openNotes(page);
     let text = await notes(page);
     ok('the pause menu has the notes', /playtest notes/.test(text) && /Played: 1 session,/.test(text), text);
-    ok('they name the slowest moments, with what came next', /Slowest moments/.test(text) && /→ (select-anchor|plan-journey|commit-journey)/.test(text), text);
-    ok('what was on screen and never used', /Offered, never used: .*market trade|Offered, never used: .*Toko|Offered, never used: .*showing the lead/.test(text), text);
+    ok('they name the slowest moments, with what came next', /Slowest moments/.test(text) && /→ (select-anchor|next-step)/.test(text), text);
+    const unused = text.match(/Offered, never used: (.*)/)?.[1] ?? '';
+    ok('what was on screen and never used', route && /a delivery route/.test(unused), text);
+    ok('and nothing that was not on screen', !hire && !/hiring/.test(unused), unused);
     ok('and where play stopped', /Stopped: DAY 1 · DAY/.test(text), text);
 
     await page.locator('[data-pause="pt-send"]').click();
@@ -106,7 +110,7 @@ server.listen(0, '127.0.0.1', async () => {
     text = await notes(page);
     // A reload a moment later is the same sitting (v4.104: a session is a
     // sitting, not a page load; every fight is two page loads).
-    ok('a reload keeps them, and is the same sitting', /Played: 1 session,/.test(text) && /→ (select-anchor|plan-journey|commit-journey)/.test(text), text.split('\n')[1]);
+    ok('a reload keeps them, and is the same sitting', /Played: 1 session,/.test(text) && /→ (select-anchor|next-step)/.test(text), text.split('\n')[1]);
 
     await page.locator('[data-pause="pt-clear"]').click();
     ok('CLEAR empties them', /Nothing played on this device yet/.test(await notes(page)) && /Cleared/.test(await said(page)));

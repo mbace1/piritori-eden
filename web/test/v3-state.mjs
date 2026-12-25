@@ -296,7 +296,7 @@ console.log(`V3 STATE OK: ${content.schedule.length} blocks, deferred purchase, 
   // And the chapter panel says so. Until v4.97 it told the player that
   // market sales did not count, the opposite of the rule just checked.
   const panel = await readFile(new URL('../js/v3/app.js', import.meta.url), 'utf8');
-  assert(/Only selling counts: packs from the paper book or down a route, and loot at the fence/.test(panel)
+  assert(/Only selling counts: packs, on the street or down a route, and what you took, to the street seller\. Money from scenes, jobs, doors and the road does not/.test(panel)
     && !/market sales and mission payouts do not count/.test(panel), 'the chapter panel names every way of earning that counts');
   const afterDelivery = JSON.stringify(trader);
   assert.equal(sendOnRoute(trader, data).ok, false);

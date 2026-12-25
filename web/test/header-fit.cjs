@@ -7,6 +7,10 @@
 // shell's floating HUB button sat on "2003 · AATAMI · ERA I" at every width;
 // INTEL read "INTE" at 390px and every value was cut at 360px ("16" for 160);
 // the wordmark ran under the day card at 320px. Measured, not eyeballed.
+//
+// v4.116: the header is three things floating over the picture: the way home,
+// one pill (the clock and the money) and pause. The wordmark is on the title
+// screen only, so what must keep clear of each other now is those three.
 const { chromium } = require('playwright');
 const http = require('http');
 const fs = require('fs');
@@ -55,8 +59,10 @@ function watchErrors(page) {
 }
 
 // The arcade's shell is only on the deployed site (../hub/shell.js 404s here),
-// so a stand-in with the shell's OWN rule is injected after the page's sheet —
-// exactly how the real one arrives — and must still end up hidden.
+// so a stand-in with the shell's OWN rule is injected after the page's sheet,
+// exactly how the real one arrives. Which of the two ways home is on show is the
+// game's choice. That there is exactly ONE is not: two sat on each other in
+// v4.54, and none at all leaves a player with no way back to the arcade.
 const SHELL_RULE = `.arcade-home{position:fixed;top:10px;left:10px;z-index:2147483000;display:inline-flex;min-height:44px;padding:10px 13px}`;
 
 server.listen(0, '127.0.0.1', async () => {
@@ -73,31 +79,48 @@ server.listen(0, '127.0.0.1', async () => {
       await page.waitForFunction(() => Boolean(window.__ptv3?.data));
       await page.locator('#beginButton').click();
       await page.waitForSelector('.city-map');
-      const r = await page.evaluate(rule => {
+      const look = () => page.evaluate(() => {
+        const box = el => el.getBoundingClientRect(), shown = el => { const r = box(el); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
+        const hit = (p, q) => !(p.right <= q.left || q.right <= p.left || p.bottom <= q.top || q.bottom <= p.top);
+        const on = el => { const r = box(el), top = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return el.contains(top); };
+        const ways = [...document.querySelectorAll('.topbar .home, .arcade-home')].filter(shown);
+        const shell = document.querySelector('.arcade-home');
+        const covered = shell && shown(shell) ? [...document.querySelectorAll('.topbar *')]
+          .filter(e => !e.children.length && e.textContent.trim() && shown(e) && hit(box(e), box(shell))).map(e => e.textContent.trim()) : [];
+        const clipped = [...document.querySelectorAll('.time-card span, .resource-strip dt, .resource-strip dd')].filter(shown)
+          .filter(e => e.scrollWidth > e.clientWidth + 0.5 && getComputedStyle(e).display !== 'inline' || box(e).right > box(e.parentElement).right + 0.5).map(e => e.textContent);
+        const parts = [...ways, ...document.querySelectorAll('.topbar .hud, #pauseButton')], money = document.querySelector('.res-cash dd');
+        return { ways: ways.map(e => e.className), homeOk: ways.length === 1 && box(ways[0]).width >= 44 && box(ways[0]).height >= 44 && on(ways[0]), covered, clipped,
+          cash: shown(money) && on(money) ? money.textContent.replace(/\s/g, '') : 'not on show',
+          apart: parts.every((a, k) => box(a).left >= 0 && box(a).right <= innerWidth && box(a).top >= 0 && parts.slice(k + 1).every(b => !hit(box(a), box(b)))) && !hit(box(document.querySelector('.time-card')), box(document.querySelector('.resource-strip'))),
+          where: parts.map(e => [Math.round(box(e).left), Math.round(box(e).right)].join('-')).join(' '),
+          overflowX: document.documentElement.scrollWidth > innerWidth };
+      });
+      const own = await look();
+      ok(`${w}px: one way home, at 44px+`, own.homeOk, JSON.stringify(own.ways));
+      await page.evaluate(rule => {
         const s = document.createElement('style'); s.textContent = rule; document.head.appendChild(s);
         const a = document.createElement('a'); a.className = 'arcade-home'; a.textContent = '⌂ Hub'; document.body.appendChild(a);
-        const box = el => el.getBoundingClientRect();
-        const hit = (p, q) => !(p.right <= q.left || q.right <= p.left || p.bottom <= q.top || q.bottom <= p.top);
-        const shellShown = getComputedStyle(a).display !== 'none';
-        const covered = shellShown ? [...document.querySelectorAll('.topbar *')]
-          .filter(e => !e.children.length && e.textContent.trim() && hit(box(e), box(a))).map(e => e.textContent.trim()) : [];
-        const clipped = [...document.querySelectorAll('.resource-strip dt, .resource-strip dd')]
-          .filter(e => e.scrollWidth > e.clientWidth + 0.5 || box(e).right > box(e.parentElement).right + 0.5).map(e => e.textContent);
-        const range = document.createRange(); range.selectNodeContents(document.querySelector('.brand-lockup h1'));
-        const ink = Math.max(...[...range.getClientRects()].map(q => q.right));
-        const card = box(document.querySelector('.time-card'));
-        const wordmarkClear = ink <= card.left + 0.5 || card.top >= Math.max(...[...range.getClientRects()].map(q => q.bottom));
-        const home = document.querySelector('.top-actions a[href*="Suds-Jack"]');
-        const hb = home && box(home);
-        return { shellShown, covered, clipped, wordmarkClear, homeOk: Boolean(hb && hb.width >= 44 && hb.height >= 44),
-          overflowX: document.documentElement.scrollWidth > innerWidth };
       }, SHELL_RULE);
-      ok(`${w}px: the shell's floating HUB button is hidden on this page`, !r.shellShown);
-      ok(`${w}px: nothing in the header sits under it`, r.covered.length === 0, r.covered.join(' | '));
-      ok(`${w}px: the page's own ⌂ hub link is there at 44px+`, r.homeOk);
-      ok(`${w}px: every resource label and value fits its card`, r.clipped.length === 0, r.clipped.join(' | '));
-      ok(`${w}px: the wordmark clears the day card`, r.wordmarkClear);
-      ok(`${w}px: no horizontal scroll`, !r.overflowX);
+      const r = await look();
+      ok(`${w}px: on the arcade there is still exactly one way home, at 44px+`, r.homeOk, `${r.ways.length} on show: ${r.ways}`);
+      ok(`${w}px: nothing in the header sits under the shell's button`, r.covered.length === 0, r.covered.join(' | '));
+      ok(`${w}px: the money is on show`, r.cash === '160', r.cash);
+      ok(`${w}px: every resource label and value fits`, r.clipped.length === 0, r.clipped.join(' | '));
+      ok(`${w}px: home, the pill and pause keep clear of each other and of the edge`, own.apart && r.apart, `${own.where} / ${r.where}`);
+      // The first purchase. The change is named beside the money, never on top of
+      // it: the few seconds it is up are the ones when you look at the money.
+      await page.locator('[data-action="next-step"]').click();
+      await page.locator('[data-choice="buy"]').click();
+      const over = await page.evaluate(() => { const a = document.querySelector('.cash-delta')?.getBoundingClientRect(), b = document.querySelector('.res-cash dd').getBoundingClientRect();
+        return a ? Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * (Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top) ? 1 : 0) / b.width : null; });
+      ok(`${w}px: the change is named and does not cover the money`, over === 0, over === null ? 'no change named' : `${Math.round(over * 100)}% of the number is under it`);
+      // FIXTURE (setup only): late in a good run every number is longer.
+      await page.evaluate(() => { const s = structuredClone(window.__ptv3.state); s.scheduleIndex = window.__ptv3.data.content.schedule.length - 1; s.cash = 12345; s.debt = 1250; window.__ptv3.debug.setState(s); });
+      const late = await look();
+      ok(`${w}px: late in the run the money is still on show and fits`, late.cash === '12345' && late.clipped.length === 0, `${late.cash} ${late.clipped.join(' | ')}`);
+      ok(`${w}px: and the header still keeps clear`, late.apart, late.where);
+      ok(`${w}px: no horizontal scroll`, !own.overflowX && !r.overflowX && !late.overflowX);
       ok(`${w}px: no browser errors`, errs().length === 0, errs().join(' | '));
       await page.close();
     }
@@ -115,6 +138,14 @@ server.listen(0, '127.0.0.1', async () => {
       ok(`${vp.width}x${vp.height}: the command bar is fully on screen`, r.nav <= r.vh + 1, JSON.stringify(r));
       await page.locator('[data-mode-target="ledger"]').tap();
       ok(`${vp.width}x${vp.height}: and answers a tap`, await page.locator('#game').getAttribute('data-mode') === 'ledger');
+      // Sideways the book is one narrow sheet: nothing in it may run out past its
+      // edge. Looked at after the first purchase, when it has something to say.
+      await page.locator('[data-action="to-map"]').tap(); await page.locator('[data-action="next-step"]').tap();
+      await page.locator('[data-choice="buy"]').tap(); await page.locator('[data-action="advance"]').tap();
+      await page.locator('[data-mode-target="ledger"]').tap(); await page.waitForSelector('.sheet.book');
+      const cut = await page.evaluate(() => [...document.querySelectorAll('#modeRoot *')].filter(e => e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'visible')
+        .map(e => `.${[...e.classList].join('.')} shows ${e.clientWidth} of ${e.scrollWidth}px`));
+      ok(`${vp.width}x${vp.height}: and the book is not cut at the side`, cut.length === 0, cut.join(' | '));
       await page.close();
     }
   } catch (error) {

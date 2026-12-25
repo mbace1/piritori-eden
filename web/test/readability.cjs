@@ -84,7 +84,7 @@ const sample = async ({ png, boxes }) => {
   });
 };
 
-async function judge(page, label) {
+async function measure(page) {
   // Where the text is and what is behind it are read from the same picture:
   // never half way from the map into a place, or while something still moves.
   await page.waitForFunction(() => !window.__ptv3?.passage && !document.querySelector('.passage, .passing') && document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity));
@@ -109,10 +109,27 @@ async function judge(page, label) {
     const need = (r.glyph || r.size >= 24 || (r.bold && r.size >= 18.66)) ? 3 : 4.5;
     if (ratio < need) low.push(`${r.text} ${ratio.toFixed(2)}:1 (${r.size}px)`);
   });
-  ok(`${label}: no text under 12px`, small.length === 0, small.join(' | '));
-  ok(`${label}: monospace only in the ledger voice`, mono.length === 0, mono.join(' | '));
-  ok(`${label}: every enabled text meets AA against its real background`, low.length === 0, low.join(' | '));
-  return rows.length;
+  return { rows: rows.length, small, mono, low };
+}
+async function judge(page, label) {
+  const { rows, small, mono, low } = await measure(page);
+  ok(`${label}: no text under 12px`, rows > 0 && small.length === 0, small.join(' | '));
+  ok(`${label}: monospace only in the ledger voice`, rows > 0 && mono.length === 0, mono.join(' | '));
+  ok(`${label}: every enabled text meets AA against its real background`, rows > 0 && low.length === 0, low.join(' | '));
+}
+// The control: the ruler must be able to say no. It was the old interface under
+// `?look=classic`; that switch is gone (v4.116), so one screen is spoiled on
+// purpose, one fault at a time. Each must be caught, on a line that was clean
+// before, and by its own rule only: a ruler that shouts at everything is broken too.
+async function control(page, label, sel) {
+  const word = (await page.locator(sel).first().innerText()).trim().slice(0, 12), clean = await measure(page), at = m => ['small', 'mono', 'low'].filter(k => m[k].some(t => t.startsWith(word)));
+  ok(`${label} control: "${word}" is clean to begin with`, clean.rows > 0 && at(clean).length === 0, at(clean).join());
+  for (const [fault, rule, css] of [['ink almost the colour of the sheet', 'low', 'color:#2b3647!important'], ['10px text', 'small', 'font-size:10px!important'], ['a typewriter face', 'mono', 'font-family:monospace!important']]) {
+    await page.addStyleTag({ content: `${sel}{${css}}` }).then(h => h.evaluate(n => n.setAttribute('data-control', '')));
+    const caught = at(await measure(page));
+    ok(`${label} control: the ruler catches ${fault}, and only that`, caught.join() === rule, caught.join() || 'nothing caught');
+    await page.evaluate(() => document.querySelectorAll('style[data-control]').forEach(n => n.remove()));
+  }
 }
 
 server.listen(0, '127.0.0.1', async () => {
@@ -124,19 +141,20 @@ server.listen(0, '127.0.0.1', async () => {
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       const settle = () => page.waitForTimeout(700);
       const fixture = async fn => { await page.evaluate(fn); await settle(); };
-      // READABILITY_QUERY=?look=classic runs the control: the old interface must FAIL.
-      await page.goto(`${base}/web/?skip${(process.env.READABILITY_QUERY || '').replace(/^\?/, "&")}`);
+      await page.goto(`${base}/web/?skip`);
       await page.waitForFunction(() => Boolean(window.__ptv3?.data));
       await page.evaluate(() => document.fonts.ready);
       await judge(page, `${name} splash`);
       await page.locator('#beginButton').click(); await page.waitForSelector('.city-map'); await settle();
       await judge(page, `${name} map`);
-      await page.waitForFunction(() => window.__ptv3.map.atRest); await page.locator('[data-anchor-group="siltasaari"] .map-anchor-hit').click({ force: true });
-      await page.locator('[data-action="plan-journey"]').click();
+      await control(page, name, '.sheet.now .say');
+      await page.waitForFunction(() => window.__ptv3.map.atRest); await page.locator('[data-anchor-group="siltasaari"] .map-anchor-hit').click();
       await page.locator('.journey-preview').scrollIntoViewIfNeeded(); await settle();
       await judge(page, `${name} journey preview`);
       await page.locator('[data-action="cancel-journey"]').click();
-      await page.locator('[data-action="show-lead"]').click();
+      // v4.116: the place itself is a screen now, with its people and its story.
+      await page.locator('[data-action="open-place"]').click(); await page.waitForSelector('.place-layout[data-place="piritori"]'); await settle();
+      await judge(page, `${name} place`);
       await page.locator('[data-action="open-encounter"]').click(); await settle();
       await judge(page, `${name} encounter`);
       await page.locator('.choice-card').first().scrollIntoViewIfNeeded(); await settle();
@@ -145,9 +163,11 @@ server.listen(0, '127.0.0.1', async () => {
       await page.locator('[data-action="advance"]').click(); await page.waitForSelector('.city-map');
       await page.locator('[data-mode-target="ledger"]').click(); await settle();
       await judge(page, `${name} ledger`);
-      // The Piritori street seller, through its own button.
-      await page.locator('[data-mode-target="route"]').click(); await settle();
-      await page.waitForFunction(() => window.__ptv3.map.atRest); await page.locator('[data-anchor-group="piritori"] .map-anchor-hit').click({ force: true }).catch(() => {});
+      // The book has four pages now; the old ledger was one long one.
+      for (const leaf of ['people', 'gear', 'jobs']) { await page.locator(`[data-action="book-page"][data-page="${leaf}"]`).click(); await settle(); await judge(page, `${name} ledger, ${leaf}`); }
+      // The Piritori street seller, through its own button, in the square.
+      await page.locator('[data-action="to-map"]').click(); await page.waitForSelector('.city-map');
+      await page.locator('[data-action="open-place"]').click(); await page.waitForSelector('.place-layout[data-place="piritori"]');
       await page.locator('[data-action="open-shop"]').click(); await settle();
       await judge(page, `${name} street seller`);
       await page.locator('[data-action="leave-shop"]').click(); await settle();

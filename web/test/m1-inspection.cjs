@@ -54,44 +54,75 @@ function watchErrors(page) {
     return errors.filter(e => !(forgive > 0 && /Failed to load resource: .*404/.test(e) && forgive--));
   };
 }
-const snap = page => page.evaluate(() => ({
-  state: JSON.stringify(window.__ptv3.state),
-  // What the game keeps, not the play log (v4.103), which records every tap
-  // and look by design, so it changes when nothing in the game does.
-  save: JSON.stringify(Object.entries(localStorage).filter(([key]) => key !== 'piritori-playlog:v1').sort()),
-}));
-const S = page => page.evaluate(() => structuredClone(window.__ptv3.state));
+// "No visit open" is written two ways, missing or null. That is one meaning, so
+// it is read as one here; the save is compared as it is, to the letter.
+const snap = page => page.evaluate(() => {
+  const state = structuredClone(window.__ptv3.state); state.activeVisit ??= null;
+  return {
+    state: JSON.stringify(state),
+    // What the game keeps, not the play log (v4.103), which records every tap
+    // and look by design, so it changes when nothing in the game does.
+    save: JSON.stringify(Object.entries(localStorage).filter(([key]) => key !== 'piritori-playlog:v1').sort()),
+  };
+});
+const S = page => page.evaluate(() => { const s = structuredClone(window.__ptv3.state); s.activeVisit ??= null; return s; });
+const screen = page => page.locator('#game').getAttribute('data-screen');
 const panel = page => page.locator('.inspect-panel');
-const attr = async (page, name) => (await panel(page).count()) ? panel(page).getAttribute(name) : null;
+// v4.116: a place's card, and the place itself, say who is where. With nothing
+// tapped the sheet is about now and says none of it, so it is read where the
+// player reads it: off the pins (he is here / the story is here / looked at).
+const PIN = { 'data-present': 'present', 'data-lead': 'current', 'data-inspected': 'selected' };
+const attr = async (page, name) => {
+  if (await panel(page).count()) return panel(page).getAttribute(name);
+  const pins = await page.locator(`.map-node.${PIN[name]}`).evaluateAll(els => els.map(e => e.dataset.anchorGroup));
+  return pins.length === 1 ? pins[0] : `${pins.length} pins: ${pins}`;
+};
 async function boot(page, base, { resume = false } = {}) {
   await page.goto(`${base}/web/?skip`);
   await page.waitForFunction(() => Boolean(window.__ptv3?.data));
   await page.locator(resume ? '#resumeButton' : '#beginButton').click();
   await page.waitForSelector('.city-map');
 }
-// M2: moving is a JOURNEY — plan it, then TRAVEL. USE AREA is gone.
+const atRest = page => page.waitForFunction(() => window.__ptv3.map.atRest); // the map may still be pulling out of the place he left
+// M2: moving is a JOURNEY. v4.116: a place's card has worked the way out before
+// you ask, "Go to X" is the one deliberate move, and it ends in the place.
+const GO = '.next-step[data-step="commit"] [data-action="next-step"]', ENTER = '[data-action="open-encounter"]';
+const arrive = (page, id) => page.waitForSelector(`.place-layout[data-place="${id}"]`);
 async function travel(page, id) {
   await tapAnchor(page, id);
-  await page.locator('[data-action="plan-journey"]').click();
-  await page.locator('[data-action="commit-journey"]').click();
+  await page.locator(GO).click();
+  await arrive(page, id);
 }
+// A finger on the middle of the pin. If the pin is off the picture or under
+// something, do what a player does: close the card, pull the map all the way out.
 async function tapAnchor(page, id, how = 'click') {
-  await page.waitForFunction(() => window.__ptv3.map.atRest); // the map may still be pulling out of the place he left
-  const hit = page.locator(`[data-anchor-group="${id}"] .map-anchor-hit`);
-  if (how === 'key') { await hit.focus(); await page.keyboard.press('Enter'); }
-  else if (how === 'tap') await hit.tap({ force: true });
-  else await hit.click({ force: true });
+  if (await screen(page) !== 'route') await toRoute(page);
+  await atRest(page);
+  const hit = page.locator(`[data-anchor-group="${id}"] .map-anchor-hit`), press = l => (how === 'tap' ? l.tap() : l.click());
+  if (how === 'key') { await hit.focus(); await page.keyboard.press('Enter'); return; }
+  const free = () => hit.evaluate(el => { const r = el.getBoundingClientRect(); return document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2) === el; });
+  if (!await free()) {
+    const close = page.locator('[data-action="cancel-journey"]'), wide = page.locator('[data-action="map-wide"][aria-pressed="false"]');
+    if (await close.count()) { await press(close); await atRest(page); }
+    if (!await free() && await wide.count()) { await press(wide); await atRest(page); }
+  }
+  // By touch it is a bare finger on that spot: whatever is on top there gets it.
+  if (how === 'tap') { const b = await hit.boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await atRest(page); }
+  else await press(hit);
 }
-// Back to the map by whatever control is actually on screen. Encounter and
-// battle are committed context and HIDE the mode nav (UX_SPEC §3.2), so from
-// the away-from-lead screen its own MAP button is the only way out.
+// Back to the map by whatever control is actually on screen: the book has its
+// own way out, a visit is left first, and everything else has the map chip.
 async function toRoute(page) {
-  const mode = await page.locator('#game').getAttribute('data-mode');
-  if (mode === 'route') return page.waitForSelector('.city-map');
-  if (await page.locator('[data-action="go-lead"]').count()) await page.locator('[data-action="go-lead"]').click();
-  else if (await page.locator('[data-action="leave-visit"]').count()) await page.locator('[data-action="leave-visit"]').click();
-  else await page.locator('[data-mode-target="route"]').click();
+  if (await screen(page) === 'ledger') await page.locator('[data-action="to-map"]').click();
+  if (await page.locator('[data-action="leave-visit"]').count()) await page.locator('[data-action="leave-visit"]').click();
+  if (await screen(page) !== 'route') await page.locator('[data-mode-target="route"]').click();
   await page.waitForSelector('.city-map');
+}
+// v4.116: the route planner opens from the book.
+async function planRoute(page) {
+  await page.locator('[data-mode-target="ledger"]').click();
+  await page.locator('[data-action="plan-route"]').click();
+  await page.waitForSelector('.sheet.planner');
 }
 
 server.listen(0, '127.0.0.1', async () => {
@@ -126,12 +157,13 @@ server.listen(0, '127.0.0.1', async () => {
         await attr(page, 'data-inspected') === id && await attr(page, 'data-present') === 'piritori');
     }
     await tapAnchor(page, locked);
-    ok('2 a locked area offers no Travel', await page.locator('[data-action="plan-journey"]').count() === 0);
+    ok('2 a locked area offers no Travel', await attr(page, 'data-inspected') === locked && await page.locator('[data-action="next-step"], .journey-preview').count() === 0);
     await tapAnchor(page, landmark);
-    ok('2 a landmark offers no Travel', await page.locator('[data-action="plan-journey"]').count() === 0);
+    ok('2 a landmark offers no Travel', await attr(page, 'data-inspected') === landmark && await page.locator('[data-action="next-step"], .journey-preview').count() === 0);
 
     // ── 3. Show lead is a look; a journey is the one deliberate move ─
-    await tapAnchor(page, remoteActive);
+    // v4.116: only a place you cannot go to yet still offers it (elsewhere the way out is the X).
+    await tapAnchor(page, locked);
     let before = await snap(page);
     await page.locator('[data-action="show-lead"]').click();
     let after = await snap(page);
@@ -161,26 +193,30 @@ server.listen(0, '127.0.0.1', async () => {
     await tapAnchor(page, 'piritori');
     ok('4 inspecting the lead from elsewhere offers no Enter', await page.locator('[data-action="open-encounter"]').count() === 0);
     before = await snap(page);
-    await page.locator('[data-mode-target="encounter"]').click();
-    ok('4 the ENCOUNTER tab from elsewhere offers no choices', await page.locator('[data-action="choose"]').count() === 0);
-    ok('4 the ENCOUNTER tab from elsewhere offers no LOOK', await page.locator('[data-action="inspect"]').count() === 0);
+    // v4.116: there is no ENCOUNTER tab any more. The place he stands in is the
+    // one other way in, and from elsewhere it must offer nothing of the lead's.
+    ok('4 no ENCOUNTER tab is offered from elsewhere', await page.locator('[data-mode-target="encounter"]').isHidden());
+    await page.locator('[data-action="cancel-journey"]').click();
+    await page.locator('[data-action="open-place"]').click();
+    await arrive(page, remoteActive);
+    ok('4 the place he is in, away from the lead, offers no Enter and no choices', await page.locator(`${ENTER}, [data-action="choose"]`).count() === 0);
+    ok('4 and no LOOK', await page.locator('[data-action="inspect"]').count() === 0);
     after = await snap(page);
-    const noMode = s => { const c = JSON.parse(s); delete c.mode; delete c.newsReturnMode; return JSON.stringify(c); };
-    ok('4 the ENCOUNTER tab from elsewhere learns nothing and changes nothing but the tab', noMode(after.state) === noMode(before.state));
-    await toRoute(page);
+    ok('4 looking around there learns nothing and changes nothing', after.state === before.state && after.save === before.save);
     await travel(page, 'piritori');
     ok('4 returning explicitly puts Aatami back at the lead', (await S(page)).selectedAnchor === 'piritori');
     ok('4 and the lead can be entered again', await page.locator('[data-action="open-encounter"]').isVisible());
 
     // ── 5. routes: preview and cancel are free; pinning is not travel ─
+    await toRoute(page);
     before = await snap(page);
-    await page.locator('[data-action="plan-route"]').click();
+    await planRoute(page);
     await tapAnchor(page, 'hakaniemi');
     ok('5 a route preview draws a path', await page.locator('.map-route').count() === 1);
     await page.locator('[data-action="cancel-route"]').click();
     after = await snap(page);
     ok('5 preview then cancel changes nothing', after.state === before.state && after.save === before.save);
-    await page.locator('[data-action="plan-route"]').click();
+    await planRoute(page);
     await tapAnchor(page, 'hakaniemi');
     const beforePin = await S(page);
     await page.locator('[data-action="commit-route"]').click();
@@ -190,9 +226,9 @@ server.listen(0, '127.0.0.1', async () => {
       && pinned.scheduleIndex === beforePin.scheduleIndex && pinned.cash === beforePin.cash);
 
     // ── 6. the opening purchase and sale, with reloads ──────────────
-    // Tapping a route's destination also inspected it; look back at the lead.
-    await page.locator('[data-action="show-lead"]').click();
-    await page.locator('[data-action="open-encounter"]').click();
+    // Tapping a route's destination also inspected it; look back at where he is.
+    await page.locator('[data-action="cancel-journey"]').click();
+    await page.locator('.next-step[data-step="enter"] [data-action="next-step"]').click();
     ok('6 cash starts at €160, stock 0', (await S(page)).cash === 160 && (await S(page)).stock.piri === 0);
     await page.locator('[data-choice="buy"]').click();
     const bought = await S(page);
@@ -203,14 +239,14 @@ server.listen(0, '127.0.0.1', async () => {
     ok('6 reload after buying keeps €115 and one pack', reloaded.cash === 115 && reloaded.stock.piri === 1);
     ok('6 the purchase cannot be taken twice', await page.locator('[data-choice="buy"]').count() === 0
       || (await page.locator('[data-choice="buy"]').click().then(() => true), (await S(page)).cash === 115));
-    if (await page.locator('#game').getAttribute('data-mode') !== 'encounter') await page.locator('[data-mode-target="encounter"]').click();
+    ok('6 Resume is back in the encounter he was in', await screen(page) === 'encounter', await screen(page));
     await page.locator('[data-action="advance"]').click();
     const moved = await S(page);
     ok('6 the story moves the lead to Siltasaari', await attr(page, 'data-lead') === 'siltasaari');
     ok('6 M2: the story moves the lead, not Aatami', moved.selectedAnchor === 'piritori');
     ok('6 inspection resets with the schedule', await attr(page, 'data-inspected') === 'piritori');
     await travel(page, 'siltasaari');
-    await page.locator('[data-action="open-encounter"]').click();
+    await page.locator(ENTER).click();
     await page.locator('[data-choice="complete"]').click();
     const sold = await S(page);
     ok('6 selling: €115 → €183, stock 1 → 0', sold.cash === 183 && sold.stock.piri === 0);
@@ -232,24 +268,26 @@ server.listen(0, '127.0.0.1', async () => {
     await toRoute(page);
     await tapAnchor(page, 'vaasankatu');
     ok('7 inspecting Vaasankatu from elsewhere offers no visit', await page.locator('[data-action="open-visit"]').count() === 0);
-    await page.locator('[data-action="plan-journey"]').click();
-    ok('7 a planned journey is not yet arrival: no visit', await page.locator('[data-action="open-visit"]').count() === 0);
-    await page.locator('[data-action="commit-journey"]').click();
+    ok('7 a planned journey is not yet arrival: no visit', await page.locator('.journey-preview[data-journey$=">vaasankatu"]').isVisible()
+      && await page.locator('[data-action="open-visit"]').count() === 0);
+    await page.locator(GO).click();
+    await arrive(page, 'vaasankatu');
     ok('7 being at Vaasankatu offers the visit', await page.locator('[data-action="open-visit"]').count() === 1);
     await page.locator('[data-action="open-visit"]').click();
     ok('7 the visit opens', await page.locator('#game').getAttribute('data-mode') === 'visit');
     await page.locator('[data-action="leave-visit"]').click();
-    ok('7 leaving returns to the map with the visit still offered', await page.locator('[data-action="open-visit"]').count() === 1);
+    ok('7 leaving returns to the place with the visit still offered', await screen(page) === 'place' && await page.locator('[data-action="open-visit"]').count() === 1);
     await page.locator('[data-action="open-visit"]').click();
     const choice = page.locator('[data-action="choose"]').first();
     await choice.click();
     const visited = await S(page);
     ok('7 a visit choice is recorded once', Boolean(visited.choices['visit-toko-after-service']));
-    if (await page.locator('[data-action="leave-visit"]').count()) await page.locator('[data-action="leave-visit"]').click();
-    await toRoute(page);
+    await page.locator('[data-action="leave-visit"]').click();
+    await arrive(page, 'vaasankatu');
     ok('7 a finished visit is not offered again', await page.locator('[data-action="open-visit"]').count() === 0);
 
     // ── 8. keyboard, touch, and Begin/reset/Resume ──────────────────
+    await toRoute(page);
     before = await snap(page);
     await tapAnchor(page, 'hakaniemi', 'key');
     after = await snap(page);
@@ -270,19 +308,20 @@ server.listen(0, '127.0.0.1', async () => {
       await tapAnchor(tp, 'hakaniemi', 'tap');
       const a = await snap(tp);
       ok(`8 ${name} touch: a tap inspects without moving`, await attr(tp, 'data-inspected') === 'hakaniemi' && a.state === b.state);
-      for (const sel of ['[data-action="plan-journey"]', '[data-action="show-lead"]']) {
-        const box = await tp.locator(sel).boundingBox();
-        ok(`8 ${name} touch: ${sel} is reachable and at least 44px`, Boolean(box) && box.height >= 44 && box.width >= 44, JSON.stringify(box));
-      }
-      await tp.locator('[data-action="plan-journey"]').scrollIntoViewIfNeeded();
-      await tp.locator('[data-action="plan-journey"]').tap();
-      for (const sel of ['[data-action="commit-journey"]', '[data-action="cancel-journey"]']) {
-        const box = await tp.locator(sel).boundingBox();
-        ok(`8 ${name} touch: ${sel} is reachable and at least 44px`, Boolean(box) && box.height >= 44 && box.width >= 44, JSON.stringify(box));
-      }
+      // Big enough, and a finger in the middle of it lands on it: a sheet scrolls inside itself.
+      const reachable = async sel => {
+        const at = tp.locator(sel); await at.scrollIntoViewIfNeeded();
+        const box = await at.boundingBox(), top = await at.evaluate(e => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)); });
+        ok(`8 ${name} touch: ${sel} is reachable and at least 44px`, Boolean(box) && top && box.height >= 44 && box.width >= 44, JSON.stringify({ top, box }));
+      };
+      await tapAnchor(tp, locked, 'tap');
+      await reachable('[data-action="show-lead"]');
+      await tapAnchor(tp, 'hakaniemi', 'tap');
+      for (const sel of [GO, '[data-action="cancel-journey"]']) await reachable(sel);
       ok(`8 ${name} touch: a planned journey has not moved Aatami`, (await S(tp)).selectedAnchor === 'piritori');
-      await tp.locator('[data-action="commit-journey"]').scrollIntoViewIfNeeded();
-      await tp.locator('[data-action="commit-journey"]').tap();
+      await tp.locator(GO).scrollIntoViewIfNeeded();
+      await tp.locator(GO).tap();
+      await arrive(tp, 'hakaniemi');
       ok(`8 ${name} touch: Travel moves Aatami`, (await S(tp)).selectedAnchor === 'hakaniemi');
       await tp.screenshot({ path: path.join(process.env.M1_CAPTURE_DIR || '/tmp', `m1-${name}.png`) });
       // Begin again over the save: a new campaign starts at Piritori with no

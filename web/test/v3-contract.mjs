@@ -63,8 +63,14 @@ assert.deepEqual(content.schedule.slice(0, 2).map(item => item.encounter_id),
 // gate was parked; a fourth (battle-hermanni-training) on 2026-08-28.
 // Asserted as it IS, to stop the next silent change.
 assert.equal(content.battles.map(item => item.format).sort().join(','), '2v2,3v3,3v3,3v3');
-assert(app.includes('FIRST ARBITRAGE') && app.includes('EMERGING SUPPLIER'),
-  'map communicates the buyer-to-supplier growth ladder');
+// v4.116: the ladder is one function, `progress()`. The map says its line and
+// the book holds the whole card, so both have to read it.
+const ladder = app.slice(app.indexOf('function progress('), app.indexOf('function progressionCard('));
+for (const rung of ['Street buyer', 'First profit', 'Neighbourhood seller', 'Network', 'Supplier']) {
+  assert(ladder.includes(`phase = '${rung}'`), `the buyer-to-supplier growth ladder has its rung: ${rung}`);
+}
+assert(/function renderNow\([^]*?progress\(slot\)[^]*?\n}/.test(app) && /function renderMoney\([^]*?progressionCard\([^]*?\n}/.test(app),
+  'map and book communicate the buyer-to-supplier growth ladder');
 
 const ids = new Set();
 for (const group of art.assets) {

@@ -63,16 +63,27 @@ async function backToKallio(page, base) {
   await page.locator('#resumeButton').click();
 }
 const fixture = (page, body, arg) => page.evaluate(([b, a]) => { const s = structuredClone(window.__ptv3.state); new Function('s', 'a', b)(s, a); window.__ptv3.debug.setState(s); }, [body, arg]);
+// Inside a place its lead is the first thing there; on the map it is the lit button.
+const ENTER = '[data-action="open-encounter"], [data-action="next-step"][data-step="enter"]';
+// The jobs lie on the map, and a job is read before it is taken: its name opens it, then "Take it".
+async function toMap(page) { if (await page.locator('.map-chip').isVisible()) await page.locator('.map-chip').click(); }
+async function takeDoor(page, id) {
+  await toMap(page);
+  await page.locator(`[data-action="look-door"][data-door="${id}"]`).click();
+  await page.locator(`[data-action="take-door"][data-door="${id}"]`).click();
+}
 async function walkToLead(page) {
-  for (let i = 0; i < 6; i += 1) {
-    const step = await page.locator('[data-action="next-step"]').getAttribute('data-step').catch(() => null);
-    if (step === 'enter') return true;
+  for (let i = 0; i < 8; i += 1) {
+    // The trip is seen first; whatever waits on the way speaks after it.
+    await page.waitForFunction(() => !window.__ptv3.map.travelling);
     if (await page.locator('[data-action="road-choose"]').count()) {
       const open = page.locator('[data-action="road-choose"]:not([disabled])');
       await open.last().click(); await page.locator('[data-action="road-continue"]').click(); continue;
     }
-    if (step === 'plan' || step === 'commit') { await page.locator('[data-action="next-step"]').click(); continue; }
-    return false;
+    if (await page.locator(ENTER).count()) return true;
+    const step = await page.locator('[data-action="next-step"]').getAttribute('data-step', { timeout: 2000 }).catch(() => null);
+    if (!['plan', 'go', 'commit'].includes(step)) return false;
+    await page.locator('[data-action="next-step"]').click();
   }
   return false;
 }
@@ -97,32 +108,39 @@ server.listen(0, '127.0.0.1', async () => {
       ok(`${name}: a free block shows its doors`, await board.isVisible());
       const cards = await page.locator('.door-card').count();
       ok(`${name}: two or three doors (${cards})`, cards >= 2 && cards <= 3);
-      ok(`${name}: one of them can become a fight`, await page.locator('.door-card .door-fight').count() >= 1);
+      // A job says it can become a fight before it is taken: read each one.
+      const says = [];
+      for (const id of await page.locator('.door-card').evaluateAll(els => els.map(e => e.dataset.door))) {
+        await page.locator(`[data-action="look-door"][data-door="${id}"]`).click();
+        says.push(await page.locator(`.door-card[data-door="${id}"] .door-more`).innerText());
+      }
+      ok(`${name}: one of them can become a fight`, says.some(t => /fight/i.test(t)), says.join(' | '));
+      ok(`${name}: only the job being read is open`, await page.locator('.door-more').count() === 1);
       const anchors = new Set(await page.locator('.door-card').evaluateAll(els => els.map(e => e.dataset.anchor)));
       ok(`${name}: every door is pinned on the map`, await page.locator('.door-pin').count() === anchors.size);
-      ok(`${name}: the next step says to choose a door`, await page.locator('[data-action="next-step"][data-step="doors"]').count() === 1);
+      ok(`${name}: the next step says to choose a door`, /Take one of these/.test(await page.locator('.sheet.now .say').innerText()) && !(await page.locator('[data-action="next-step"]').count()));
       // Take a door that cannot become a fight, walk there, do it.
       // Most doors can go bad now (answer 25); pin one that cannot, so the walk is about walking.
       await fixture(page, 's.doors.offers[15] = [{ template: "gig-rauno-cart", anchor: "harju" }, { template: "hit-bear-debt", anchor: "karhupuisto" }];');
-      const quiet = page.locator('[data-action="take-door"][data-door="gig-rauno-cart"]');
-      const doorId = await quiet.getAttribute('data-door');
-      await quiet.click();
+      const doorId = 'gig-rauno-cart';
+      await takeDoor(page, doorId);
       let s = await S(page);
       ok(`${name}: the door is taken`, s.doors.taken[15]?.template === doorId && !(await board.count()));
       ok(`${name}: and Aatami can walk to it`, await walkToLead(page));
-      await page.locator('[data-action="next-step"][data-step="enter"]').click();
+      await page.locator(ENTER).click();
       // The UI diet (design/UI_DIET.md): a door plays as a scene with its choices, and no step list.
       ok(`${name}: the door plays as a scene, choices first`, await page.locator('.encounter-copy .choice-card').count() >= 2 && await page.locator('.encounter-copy .mission-steps').count() === 0);
       await page.locator('[data-action="choose"]:not([disabled])').last().click();
       await page.locator('[data-action="advance"]').click();
       s = await S(page);
       ok(`${name}: it cost the block`, s.scheduleIndex === 16);
+      await toMap(page);
       ok(`${name}: the next free block has its own doors`, await page.locator('.door-card').count() >= 2
         && !(await page.locator('.door-card').evaluateAll(els => els.map(e => e.dataset.door))).includes(doorId));
       // A door fight (answer 23): the bear debt, with a crew.
       await fixture(page, 's.scheduleIndex = 15; s.selectedAnchor = "karhupuisto"; s.doors = { offers: { 15: [{ template: "hit-bear-debt", anchor: "karhupuisto" }, { template: "gig-rauno-cart", anchor: "harju" }] }, taken: {} }; s.fightsByDay = {};');
-      await page.locator('[data-action="take-door"][data-door="hit-bear-debt"]').click();
-      await page.locator('[data-action="next-step"][data-step="enter"]').click();
+      await takeDoor(page, 'hit-bear-debt');
+      await page.locator(ENTER).click();
       const lean = page.locator('[data-action="choose"][data-choice="lean"]');
       ok(`${name}: the fight is offered with a crew`, await lean.isEnabled());
       await lean.click();
@@ -136,8 +154,8 @@ server.listen(0, '127.0.0.1', async () => {
       ok(`${name}: fought at the door, by its side`, s.outing.anchor === 'karhupuisto' && s.outing.by === 'piritori_independents' && s.outing.kit === 'park');
       // Back in Act I with it unfinished: the fight is still on, and nothing else opens.
       await backToKallio(page, base);
-      ok(`${name}: back unfinished, the fight is still on`, /The clearing in Karhupuisto/.test(await page.locator('.outing-panel').innerText())
-        && (await page.locator('.outing-panel a.paper-button.primary').getAttribute('href')) === `crew-run/?campaign=1&outing=${s.outing.id}&arena=park`);
+      ok(`${name}: back unfinished, the fight is still on`, /The clearing in Karhupuisto/i.test(await page.locator('.sign b').innerText())
+        && (await page.locator('.outing-panel a.option.primary').getAttribute('href')) === `crew-run/?campaign=1&outing=${s.outing.id}&arena=park`);
       ok(`${name}: nothing else opens past it`, !(await page.locator('.door-board').count()) && !(await page.locator('[data-action="advance"]').count()));
       // The board fallback, for a device without 3D: the same fight, counted once.
       await page.locator('[data-action="outing-board"]').click();
@@ -155,9 +173,9 @@ server.listen(0, '127.0.0.1', async () => {
       // Answer 25: a bad deal escalates. Selling two at the quay goes bad on this block's roll.
       const quay = (crew) => `s.battle = null; s.outing = null; s.mode = "route"; s.scheduleIndex = 15; s.selectedAnchor = "sornainen_harbour"; s.stock.piri = 2; s.recruited = ${crew}; s.deployed = [...s.recruited]; s.doors = { offers: { 15: [{ template: "sale-quay-shift", anchor: "sornainen_harbour" }, { template: "gig-rauno-cart", anchor: "harju" }] }, taken: {} }; s.fightsByDay = {}; s.choices = {};`;
       await fixture(page, quay('a.slice(0, 3)'), await page.evaluate(() => window.__ptv3.data.content.crew.map(c => c.id)));
-      await page.locator('[data-action="take-door"][data-door="sale-quay-shift"]').click();
-      await page.locator('[data-action="next-step"][data-step="enter"]').click();
-      ok(`${name}: a bad deal says it can go bad`, /CAN GO BAD · 40%/.test(await page.locator('[data-choice="sell-two"]').innerText()));
+      await takeDoor(page, 'sale-quay-shift');
+      await page.locator(ENTER).click();
+      ok(`${name}: a bad deal says it can go bad`, /40% it goes bad/.test(await page.locator('[data-choice="sell-two"]').innerText()));
       await page.locator('[data-action="choose"][data-choice="sell-two"]').click();
       await page.waitForURL(/\/web\/crew-run\/\?campaign=1&outing=/);
       s = await saved(page);
@@ -167,8 +185,8 @@ server.listen(0, '127.0.0.1', async () => {
       ok(`${name}: a getaway, on the quay, not in the boiler hall`, s.outing.goal === 'getaway' && s.outing.anchor === 'sornainen_harbour' && s.outing.kit === 'quay' && s.outing.place === 'The Sörnäinen quay');
       await backToKallio(page, base);
       await fixture(page, quay('[]'));
-      await page.locator('[data-action="take-door"][data-door="sale-quay-shift"]').click();
-      await page.locator('[data-action="next-step"][data-step="enter"]').click();
+      await takeDoor(page, 'sale-quay-shift');
+      await page.locator(ENTER).click();
       await page.locator('[data-action="choose"][data-choice="sell-two"]').click();
       s = await S(page);
       ok(`${name}: alone, it goes bad without a fight and costs the door`, !s.battle && /too few of you/.test(await page.locator('.outcome-card').innerText()));
