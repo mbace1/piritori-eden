@@ -167,8 +167,8 @@ server.listen(0, '127.0.0.1', async () => {
     await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
     s = await S(page);
     ok('A TRAVEL arrives at Siltasaari', s.selectedAnchor === 'siltasaari' && await attr(page, 'data-present') === 'siltasaari');
-    ok('A a double tap arrives once: one log line', s.logs.filter(l => l.startsWith('Aatami walks')).length === 1
-      && s.logs[0].startsWith('Aatami walks'), s.logs.slice(0, 3).join(' | '));
+    ok('A a double tap arrives once: one log line', s.logs.filter(l => l.startsWith('Aatami goes')).length === 1
+      && s.logs[0].startsWith('Aatami goes'), s.logs.slice(0, 3).join(' | '));
     ok('A no clock charge: the same block', s.scheduleIndex === blockBefore && s.scheduleIndex === pre.scheduleIndex);
     ok('A no fare: cash and stock unchanged (€115, 1)', s.cash === 115 && s.stock.piri === 1);
     ok('A arrival observes Siltasaari', s.seen?.siltasaari != null);

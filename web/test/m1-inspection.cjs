@@ -153,7 +153,7 @@ server.listen(0, '127.0.0.1', async () => {
     ok('3 the road counts the journey and nothing fires on day one', (after.road?.journeys ?? 0) === (before.road?.journeys ?? 0) + 1 && !after.road?.pending);
     ok('3 a journey changes nothing but presence, its time, that one observation and one log line', strip(after) === strip(before)
       && JSON.stringify(after.logs.slice(1)) === JSON.stringify(before.logs.slice(0, after.logs.length - 1))
-      && after.logs[0].startsWith('Aatami walks'), after.logs[0]);
+      && after.logs[0].startsWith('Aatami goes'), after.logs[0]);
     ok('3 the journey was persisted', await page.evaluate(k => JSON.parse(Object.values(localStorage).find(v => v.includes('"selectedAnchor"')) || '{}').selectedAnchor === k, remoteActive));
 
     // ── 4. away from the lead: no remote encounter ──────────────────
