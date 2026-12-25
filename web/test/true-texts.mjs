@@ -6,7 +6,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createState, restoreState, chooseEncounter, advanceSchedule, fighters, ageCrew, moveCrew, forOneJob, actionsLeft, chargeTrip,
-  applyEffects, requirementStatus, transactOffer, sellLoot, resaleAt, settleMission, attemptChapterEnding } from '../js/v3/state.js?v=19';
+  applyEffects, requirementStatus, sellLoot, resaleAt, settleMission, attemptChapterEnding } from '../js/v3/state.js?v=19';
+import { buyPack } from '../js/v3/trade.js?v=1';
 
 const read = p => readFile(new URL(p, import.meta.url), 'utf8');
 const json = async p => JSON.parse(await read(p));
@@ -113,7 +114,7 @@ for (const [id, c] of choices) {
 // ── what a choice promises, the rules do ───────────────────────────────────
 {
   const s = createState(content);
-  ok(transactOffer(s, content.market_offers.find(o => o.id === 'offer-piritori-buy')).ok && s.flags.includes('first-purchase-made'), 'a pack from the paper book is a first purchase');
+  ok(buyPack(s, data, 'piri').ok && s.flags.includes('first-purchase-made'), 'a pack bought on the square is a first purchase');
   s.obligations = { toko: 2, 'mccormick-family': 1 };
   const pay = content.encounters.find(e => e.id === 'enc-family-calls').choices.find(c => c.id === 'pay-it-off');
   applyEffects(s, pay.effects, data);

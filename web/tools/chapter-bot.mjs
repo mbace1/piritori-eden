@@ -3,6 +3,7 @@
 //   node web/tools/chapter-bot.mjs            # every policy, one table
 //   POLICY=trader TRACE=1 node web/tools/chapter-bot.mjs
 //   SEEDS=200 node web/tools/chapter-bot.mjs   # the shipment's outcome over 200 seeds
+//   CHECK=1 SEEDS=60 node …                    # the same, and fail if the money goal is broken (CI)
 //   NOTIME=1 node web/tools/chapter-bot.mjs    # the same chapter before D002 (v4.98)
 //
 // A measuring tool, like fight-balance.mjs, not a gate. It walks every block
@@ -212,11 +213,23 @@ if (SEEDS) {
   // Every seed is another city: other prices, other news, other luck on the
   // road (v4.110 dice, v4.117 trade). The middle and the tenths at each end.
   const at = (list, q) => [...list].sort((x, y) => x - y)[Math.min(list.length - 1, Math.floor(q * list.length))];
+  const seen = {};
   for (const policy of policies) {
     const runs = Array.from({ length: SEEDS }, (_, i) => play(policy, i + 1)), count = {}, goods = {};
     for (const r of runs) { count[r.outcome] = (count[r.outcome] ?? 0) + 1; for (const [g, n] of Object.entries(r.goods)) goods[g] = (goods[g] ?? 0) + n; }
     const spread = key => [.1, .5, .9].map(q => `€${Math.round(at(runs.map(r => r[key]), q))}`).join(' / ');
     console.log(`${policy.padEnd(7)} made ${spread('earned')} · goal ${Math.round(100 * runs.filter(r => r.goalMet).length / SEEDS)}% · cash ${spread('cash')} · room ${at(runs.map(r => r.room), .5)} · ${Object.entries(count).map(([o, n]) => `${o} ${Math.round(100 * n / SEEDS)}%`).join(', ')} · bought ${Object.entries(goods).map(([g, n]) => `${g} ${(n / SEEDS).toFixed(1)}`).join(', ') || 'nothing'}`);
+    const goal = runs.filter(r => r.goalMet).length / SEEDS, most = at(runs.map(r => r.earned), .5);
+    seen[policy] = { goal, most };
+  }
+  // CHECK=1 (CI): the money goal is there to be traded for. Somebody who only
+  // follows the story never makes it; somebody who trades with what they know
+  // mostly does, not always; knowing every price is worth more than luck.
+  if (process.env.CHECK) {
+    const wrong = [seen.forward?.goal > .1 && 'the story alone pays for the shipment', !(seen.trader?.goal >= .6 && seen.trader.goal < 1) && 'trading should mostly reach the goal and not always',
+      !(seen.dealer?.most > seen.trader?.most * 1.5) && 'knowing the prices should be worth a lot'].filter(Boolean);
+    if (wrong.length) { console.error(`CHAPTER BOT: ${wrong.join('; ')}`); process.exit(1); }
+    console.log('CHAPTER BOT OK');
   }
   process.exit(0);
 }

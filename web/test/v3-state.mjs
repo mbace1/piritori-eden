@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
   createState, currentSchedule, currentEncounter, choiceStatus, chooseEncounter,
-  advanceSchedule, transactOffer, requirementStatus,
+  advanceSchedule, requirementStatus,
   canShopHere, buyOf, buyEquipment, isPurchasable, countOf,
 } from '../js/v3/state.js?v=19';
 import { previewJourney, commitJourney, JOURNEY_EXTRA_BLOCKS } from '../js/v3/journey.js?v=8';
+import { buyPack, sellPack, sendPack, priceAt } from '../js/v3/trade.js?v=1';
 
 const content = JSON.parse(await readFile(new URL('../../content/era1-slice-v1.json', import.meta.url)));
 const map = JSON.parse(await readFile(new URL('../../map/kallio-era1-2003-v1.json', import.meta.url)));
@@ -34,10 +35,10 @@ assert.equal(chooseEncounter(state, opening, walk, data).ok, true);
 assert.equal(state.cash, 160, 'walking away preserves cash');
 assert(state.flags.includes('first-purchase-deferred'));
 
-const firstOffer = data.offers.get('offer-piritori-buy');
-assert.equal(transactOffer(state, firstOffer).ok, true, 'deferred purchase remains possible in ledger');
+const firstPrice = priceAt(state, data, 'piritori', 'piri').asks;
+assert.equal(buyPack(state, data, 'piri').ok, true, 'the deferred purchase is still there on the square');
 assert.equal(state.stock.piri, 1);
-assert.equal(state.cash, 115);
+assert.equal(state.cash, 160 - firstPrice, 'at the price of the day');
 
 advanceSchedule(state, data);
 assert.equal(currentSchedule(state, content).encounter_id, 'enc-first-sale',
@@ -272,39 +273,40 @@ console.log(`V3 STATE OK: ${content.schedule.length} blocks, deferred purchase, 
 
 // Chapter income must include the main market loop, not only fenced weapons.
 {
-  const { chapterProgress, chapterEndingAvailable, commitRoute, sendOnRoute,
-    restoreState } = await import('../js/v3/state.js?v=19');
-  const trader = createState(content);
-  const buy = data.offers.get('offer-piritori-buy');
-  const sell = content.market_offers.find(offer => offer.side === 'sell');
-  assert(sell, 'authored buyer exists');
-  const price = sell.quote.kind === 'exact' ? sell.quote.eur :
-    Math.round((sell.quote.min_eur + sell.quote.max_eur) / 2);
-  assert.equal(transactOffer(trader, buy).ok, true);
+  const { chapterProgress, chapterEndingAvailable, commitRoute, restoreState } = await import('../js/v3/state.js?v=19');
+  const trader = createState(content), at = (place, good = 'piri') => { trader.selectedAnchor = place; return priceAt(trader, data, place, good); };
+  const cost = at('piritori').asks;
+  assert.equal(buyPack(trader, data, 'piri').ok, true);
   assert.equal(chapterProgress(trader), 0, 'purchases do not count as income');
-  assert.equal(transactOffer(trader, sell).ok, true);
-  assert.equal(chapterProgress(trader), price, 'a successful market sale counts once');
+  const price = at('siltasaari').pays;
+  assert(price > cost, 'the first lesson holds: across the bridge it is worth more');
+  assert.equal(sellPack(trader, data, 'piri').ok, true);
+  assert.equal(chapterProgress(trader), price - cost, 'what he made counts once: the price less what it cost');
   const afterSale = JSON.stringify(trader);
-  assert.equal(transactOffer(trader, sell).ok, false);
+  assert.equal(sellPack(trader, data, 'piri').ok, false);
   assert.equal(JSON.stringify(trader), afterSale, 'failed sale changes nothing');
-  trader.stock.piri = 1;
-  trader.revealedOffers.push(sell.id);
-  commitRoute(trader, ['piritori', sell.anchor_id]);
-  const beforeDelivery = chapterProgress(trader);
-  assert.equal(sendOnRoute(trader, data).ok, true);
-  assert.equal(chapterProgress(trader), beforeDelivery + price, 'delivery counts its actual receipt once');
+  const buyer = content.market_offers.find(offer => offer.id === 'offer-siltasaari-sell');
+  const carry = n => { trader.stock.piri = n; trader.paid.piri = { n, eur: 30 * n }; };
+  carry(1);
+  trader.revealedOffers.push(buyer.id);
+  commitRoute(trader, ['piritori', buyer.anchor_id]);
+  const beforeDelivery = chapterProgress(trader), far = priceAt(trader, data, buyer.anchor_id, 'piri').pays;
+  assert.equal(sendPack(trader, data, 'piri').ok, true);
+  assert.equal(chapterProgress(trader), beforeDelivery + far - 30, 'and so does a pack sent, at the far end\'s price');
   // And the chapter panel says so. Until v4.97 it told the player that
   // market sales did not count, the opposite of the rule just checked.
   const panel = await readFile(new URL('../js/v3/app.js', import.meta.url), 'utf8');
-  assert(/Only selling counts: packs from the paper book or down a route, and loot at the fence/.test(panel)
+  assert(/What you make counts: a pack’s price less what it cost you, wherever you sell it, and what you took and sold to the street seller\. Pay for a job does not\./.test(panel)
     && !/market sales and mission payouts do not count/.test(panel), 'the chapter panel names every way of earning that counts');
   const afterDelivery = JSON.stringify(trader);
-  assert.equal(sendOnRoute(trader, data).ok, false);
+  assert.equal(sendPack(trader, data, 'piri').ok, false);
   assert.equal(JSON.stringify(trader), afterDelivery, 'failed delivery changes nothing');
-  trader.chapterEarned = trader.chapterThreshold - price;
-  trader.stock.piri = 1;
+  trader.selectedAnchor = 'hakaniemi';
+  const last = priceAt(trader, data, 'hakaniemi', 'piri').pays - 30;
+  trader.chapterEarned = trader.chapterThreshold - last;
+  carry(1);
   assert.equal(chapterEndingAvailable(trader, data), false);
-  assert.equal(transactOffer(trader, sell).ok, true);
+  assert.equal(sellPack(trader, data, 'piri').ok, true);
   assert.equal(chapterEndingAvailable(trader, data), true, 'trade unlocks the existing climax');
   assert.equal(trader.chapterCleared, false, 'earning the threshold does not force an ending');
   const restored = restoreState(JSON.parse(JSON.stringify(trader)), content);
@@ -339,30 +341,30 @@ console.log('PASS a board battle survives a reload');
 // always go (the block's story may be at the far end); trades wait for the
 // block to turn. The shipment's €400 stopped being one block's work.
 {
-  const { TIME, timeSpent, actionsLeft, tradeBlocker, sellLoot, addEquipment, commitRoute, sendOnRoute, chapterProgress } = await import('../js/v3/state.js?v=19');
+  const { TIME, timeSpent, actionsLeft, tradeBlocker, sellLoot, addEquipment, commitRoute, chapterProgress } = await import('../js/v3/state.js?v=19');
   const t = createState(content);
-  const buy = data.offers.get('offer-piritori-buy');
+  t.cash = 400;
   const sell = content.market_offers.find(o => o.id === 'offer-siltasaari-sell');
   t.revealedOffers.push(sell.id);
   assert.deepEqual([TIME.block, TIME.trip, TIME.visit], [10, 3, 3], 'a trip and a visit are each 30% of a block');
   assert.equal(actionsLeft(t), 3, 'three fit in a fresh block');
   const look = previewJourney(t, data, 'siltasaari');
   assert.equal(timeSpent(t), 0, 'planning a journey costs nothing');
-  assert.equal(transactOffer(t, buy).ok, true);
+  assert.equal(buyPack(t, data, 'piri').ok, true);
   assert.equal(timeSpent(t), 3, 'the first trade at a place is a visit');
-  assert.equal(transactOffer(t, buy).ok, true);
+  assert.equal(buyPack(t, data, 'piri').ok, true);
   assert.equal(timeSpent(t), 3, 'and every trade in the same visit is free');
   assert.equal(commitJourney(t, data, look).ok, true);
   assert.equal(timeSpent(t), 6, 'a trip is 30%');
-  assert.equal(transactOffer(t, sell).ok, true);
-  assert.equal(transactOffer(t, sell).ok, true);
+  assert.equal(sellPack(t, data, 'piri').ok, true);
+  assert.equal(sellPack(t, data, 'piri').ok, true);
   assert.equal(timeSpent(t), 9, 'selling both is one visit');
   assert.equal(actionsLeft(t), 0, 'three used: nothing more fits');
   const back = previewJourney(t, data, 'piritori');
   assert.equal(back.ok, true, 'a walk is never refused for time');
   assert.equal(commitJourney(t, data, back).ok, true);
   const before = JSON.stringify({ cash: t.cash, stock: t.stock, progress: chapterProgress(t) });
-  const refused = transactOffer(t, buy);
+  const refused = buyPack(t, data, 'piri');
   assert.equal(refused.ok, false, 'but the next trade waits for the block to turn');
   assert.match(refused.message, /No time left to trade this block/);
   assert.equal(JSON.stringify({ cash: t.cash, stock: t.stock, progress: chapterProgress(t) }), before, 'and a refused trade changes nothing');
@@ -373,42 +375,41 @@ console.log('PASS a board battle survives a reload');
   assert.equal(timeSpent(t), 0, 'a new block has its own time');
   assert.equal(actionsLeft(t), 3);
   assert.ok(sellLoot(t, data, 'pipe') > 0, 'the fence is a seller visit');
-  assert.equal(transactOffer(t, buy).ok, true, 'and the market at the same place is the same visit');
+  assert.equal(buyPack(t, data, 'piri').ok, true, 'and the market at the same place is the same visit');
   assert.equal(timeSpent(t), 3);
   commitRoute(t, ['piritori', sell.anchor_id]);
-  assert.equal(sendOnRoute(t, data).ok, true);
+  assert.equal(sendPack(t, data, 'piri').ok, true);
   assert.equal(timeSpent(t), 3, 'a pack sent down a route is not Aatami\'s time');
   // The loop that cleared the shipment's €400 in one block (ROADMAP §8 item 7):
-  // with time it is two packs a block, not three loops.
+  // one piri walk back and forth over the same bridge. With time, and with each
+  // sale leaving its mark on the corner, that is not a chapter's work any more:
+  // the goal wants more goods and more places (web/tools/chapter-bot.mjs).
   const u = createState(content);
   u.revealedOffers.push(sell.id);
-  let blocks = 0;
-  while (chapterProgress(u) < u.chapterThreshold && blocks < 20) {
-    if (u.selectedAnchor === 'piritori') { while (transactOffer(u, buy).ok); commitJourney(u, data, previewJourney(u, data, 'siltasaari')); }
-    while (transactOffer(u, sell).ok);
-    commitJourney(u, data, previewJourney(u, data, 'piritori'));
-    u.scheduleIndex += 1; blocks += 1;
+  const made = [];
+  for (let i = 0; i < 6; i += 1) {
+    u.selectedAnchor = 'piritori'; while (buyPack(u, data, 'piri').ok);
+    commitJourney(u, data, previewJourney(u, data, 'siltasaari')); while (sellPack(u, data, 'piri').ok);
+    made.push(chapterProgress(u)); u.scheduleIndex += 1;
   }
-  assert.ok(blocks >= 3, `the €400 takes ${blocks} blocks of trading, not one`);
-  console.log(`  the €400 by trading alone: ${blocks} blocks (one buy-walk-sell-walk loop a block)`);
+  assert.ok(made[0] > 0 && Math.max(...made) < 60 && made.at(-1) < made[0], `the first trip pays and the sixth over the same bridge does not (${made.join(', ')})`);
 }
 console.log('PASS D002: a trip or a seller visit is 30% of a block');
 
 // A route's capacity is a block's. Re-pinning used to empty its count, so one
 // Piritori visit could buy, send and re-pin without end (the chapter bot, G4).
 {
-  const { commitRoute, sendOnRoute, advanceSchedule, chapterProgress } = await import('../js/v3/state.js?v=19');
+  const { commitRoute, advanceSchedule, chapterProgress } = await import('../js/v3/state.js?v=19');
   const sell = data.offers.get('offer-hakaniemi-sell');
-  const buy = data.offers.get('offer-piritori-buy');
   const r = createState(content);
   r.revealedOffers.push(sell.id);
   r.cash = 2000;
   const path = ['piritori', 'kallio_church', 'hakaniemi'];
   let sent = 0;
   for (let i = 0; i < 10; i += 1) {
-    while (transactOffer(r, buy).ok);
+    while (buyPack(r, data, 'piri').ok);
     commitRoute(r, path);
-    while (sendOnRoute(r, data).ok) sent += 1;
+    while (sendPack(r, data, 'piri').ok) sent += 1;
   }
   const free = 4 - r.route.ordinary;
   assert.equal(sent, free, `re-pinning does not empty the count: ${sent} sent, ${free} free this block`);
@@ -420,13 +421,13 @@ console.log('PASS D002: a trip or a seller visit is 30% of a block');
   assert.equal(r.route.block, r.scheduleIndex);
   assert.ok(r.route.ordinary >= 1 && r.route.ordinary <= 3, 'and rolls its ordinary traffic for the new block');
   const before = chapterProgress(r);
-  r.stock.piri = 1;
-  assert.equal(sendOnRoute(r, data).ok, true, 'the new block sends again');
+  r.stock.piri = 1; r.paid.piri = { n: 1, eur: 30 };
+  assert.equal(sendPack(r, data, 'piri').ok, true, 'the new block sends again');
   assert.ok(chapterProgress(r) > before, 'a pack goes down it again');
   const old = createState(content);
   old.revealedOffers.push(sell.id);
   old.route = { path, capacity: 4, ordinary: 1, hidden: 3 };
-  old.stock.piri = 1;
-  assert.equal(sendOnRoute(old, data).ok, true, 'a save from before v4.99 starts the block with its route free');
+  old.stock.piri = 1; old.paid.piri = { n: 1, eur: 45 };
+  assert.equal(sendPack(old, data, 'piri').ok, true, 'a save from before v4.99 starts the block with its route free');
 }
 console.log('PASS route capacity: hidden loads are counted per block, re-pinned or not');

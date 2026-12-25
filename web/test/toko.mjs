@@ -3,7 +3,9 @@
 //   node web/test/toko.mjs
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createState, restoreState, transactOffer, offerPrice } from '../js/v3/state.js?v=19';
+import { createState, restoreState, offerPrice } from '../js/v3/state.js?v=19';
+import { priceAt, sellPack, contactAt } from '../js/v3/trade.js?v=1';
+import { known as knownPrice, INFO } from '../js/v3/board.js?v=5';
 import { markSeen } from '../js/v3/board.js?v=5';
 import { buyBowl, bowlBlocker, tokoTip, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid } from '../js/v3/toko.js?v=15';
 
@@ -37,9 +39,10 @@ ok(buyBowl(s, data).reason === 'already-this-block', 'one bowl a block');
 {
   const seller = restoreState(JSON.parse(JSON.stringify(s)), content);
   seller.selectedAnchor = tip.anchor_id; seller.stock.piri = 1; const had = seller.cash;
-  const sold = transactOffer(seller, tip);
-  const got = seller.cash - had;
-  ok(sold.ok && got === offerPrice(tip) && got >= (tip.quote.min_eur ?? tip.quote.eur) && got <= (tip.quote.max_eur ?? tip.quote.eur), `a pack sells there, inside the band he gave (€${got})`);
+  const said = priceAt(seller, data, tip.anchor_id, 'piri').pays; // the sum in his line (app.js, renderToko)
+  const sold = sellPack(seller, data, 'piri');
+  ok(sold.ok && seller.cash - had === said, `a pack sells there, for what he said (€${said})`);
+  ok(contactAt(seller, data, tip.anchor_id) && knownPrice(seller, data, tip.anchor_id, 'koka').level === INFO.QUOTE, 'and from then on they ring you with the price');
 }
 const saved = restoreState(JSON.parse(JSON.stringify(s)), content);
 ok(saved.revealedOffers.includes(tip.id), 'what he said survives a reload');

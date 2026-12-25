@@ -644,6 +644,13 @@ function bag() {
     <span class="room" title="Room">${carried(state)} of ${state.capacity}</span>
   </div>`;
 }
+/** What the money is for: the chapter's goal, from the first sale until it is met. */
+function aim() {
+  const def = data.content.chapters?.find(item => item.index === state.chapter), made = chapterProgress(state);
+  if (state.chapterGoal !== 'money' || state.chapterCleared || !def?.ending || !(state.choices['enc-first-sale'] || made)) return '';
+  return `<div class="aim"><span>${chapterGoalMet(state) ? 'You have made enough for the shipment' : 'Make enough for the shipment'}, day ${def.days ?? 10}</span><b>${money(made)} of ${money(state.chapterThreshold)}</b>
+    <div class="goal" aria-hidden="true"><i style="width:${Math.min(100, Math.round(made / Math.max(1, state.chapterThreshold) * 100))}%"></i></div></div>`;
+}
 /** What people say is happening, one line each. */
 const cityTalk = () => newsNow(state, data).map(e => { const inner = `${icon('talk')}<span>${esc(e.line)}</span>`;
   return state.mode === 'route' ? `<button class="talk" type="button" data-action="show-news" data-news="${esc(e.id)}">${inner}</button>` : `<p class="talk">${inner}</p>`; }).join('');
@@ -890,13 +897,15 @@ function renderRoute() {
 function renderNow(slot, present) {
   const next = nextStep(slot), doorsNow = renderDoorBoard(slot), p = progress(slot);
   const say = !next ? p.body : next.step === 'enter' && !Object.keys(state.choices).length ? p.body : next.hint;
+  // Once he trades, the sheet carries his pockets too: the line goes under the button.
+  const trades = Boolean(shownGood()) || state.flags.includes('first-purchase-made'), folded = trades && Boolean(next) && next.step !== 'doors';
   return sheet('now', `
     ${renderFightStrip()}
-    ${shownGood() || state.flags.includes('first-purchase-made') ? `${bag()}${cityTalk()}` : ''}
-    <p class="say">${esc(say)}</p>
+    ${trades ? `${bag()}${aim()}${cityTalk()}` : ''}
+    ${folded ? '' : `<p class="say">${esc(say)}</p>`}
     ${doorsNow}
-    ${next && next.step !== 'doors' ? `<div class="next-step" data-step="${next.step}">${option({ action: 'next-step', attrs: `data-step="${next.step}"`, cls: 'primary', title: esc(next.label) })}</div>` : ''}
-    ${option({ action: 'open-place', mark: icon(present.id), title: esc(place(present.id)), sub: 'You are here. Look around.' })}`);
+    ${next && next.step !== 'doors' ? `<div class="next-step" data-step="${next.step}">${option({ action: 'next-step', attrs: `data-step="${next.step}"`, cls: 'primary', title: esc(next.label), sub: folded ? esc(say) : '' })}</div>` : ''}
+    ${option({ action: 'open-place', mark: icon(present.id), title: esc(place(present.id)), sub: isMarket(present) ? 'You are here. Buy, sell, look around.' : 'You are here. Look around.' })}`);
 }
 
 /** What can be done, bought, sold or learned at a place. Pressable only where he stands. */

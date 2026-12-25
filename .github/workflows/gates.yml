@@ -206,6 +206,8 @@ jobs:
           node web/test/city-board.mjs
           node web/test/shelf.mjs
           node web/test/v3-state.mjs
+          node web/test/trade.mjs
+          CHECK=1 SEEDS=60 node web/tools/chapter-bot.mjs
           node web/test/machines.mjs
           node web/test/playlog.mjs
           node web/test/road.mjs
