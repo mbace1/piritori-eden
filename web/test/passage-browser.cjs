@@ -15,7 +15,7 @@ async function run(browser, base, name) {
   const page = await (await browser.newContext(VIEWS[name])).newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(`${base}/web/?skip`); await page.waitForFunction(() => Boolean(window.__ptv3?.data)); await page.locator('#beginButton').click();
-  await page.waitForFunction(() => window.__ptv3.map.drawn); await page.waitForTimeout(700);
+  await page.waitForFunction(() => window.__ptv3.map.drawn); await page.waitForTimeout(100); await page.waitForFunction(() => window.__ptv3.map.atRest);
   // Held at its first and last frames, so a slow machine measures the same thing.
   const go = (selector, at) => page.evaluate(([selector, at]) => {
     const him = document.querySelector('.map-aatami circle')?.getBoundingClientRect(), root = document.querySelector('#modeRoot'), tall = root.scrollHeight - root.clientHeight;
@@ -43,7 +43,7 @@ async function run(browser, base, name) {
     const back = await go('[data-mode-target="route"]', 'end');
     ok(`${name}: leaving, the picture goes back to him`, back.passage === 'back' && Boolean(back.ghost), JSON.stringify(back));
     await end(); ok(`${name}: and is gone`, await gone());
-    await page.waitForTimeout(900);
+    await page.waitForTimeout(100); await page.waitForFunction(() => window.__ptv3.map.atRest);
     const aim = await page.evaluate(() => { const r = document.querySelector('.map-aatami circle').getBoundingClientRect(), s = document.querySelector('.map-stage').getBoundingClientRect(); return r.left > s.left && r.right < s.right && r.top > s.top && r.bottom < s.bottom; });
     ok(`${name}: the map is at rest with him on it`, aim);
     // Cut short: in, out and in again before any of it has finished.

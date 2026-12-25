@@ -14,7 +14,7 @@ async function run(browser, base, name) {
   const c = await browser.newContext(RUNS[name]), page = await c.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message));
   const map = () => page.evaluate(() => window.__ptv3.map), state = () => page.evaluate(() => structuredClone(window.__ptv3.state));
   const press = sel => page.locator(sel).first()[RUNS[name].hasTouch ? 'tap' : 'click']();
-  const stand = async (at, road, block = 2) => { await page.evaluate(([at, road, block]) => { const s = structuredClone(window.__ptv3.state); s.selectedAnchor = at; s.mode = 'route'; s.scheduleIndex = block; s.road = { journeys: 3, since: road ? 3 : 0, seen: [], pending: null, minutes: 0, minutesBlock: -1, last: null }; window.__ptv3.debug.setState(s); }, [at, road, block]); await page.waitForTimeout(700); };
+  const stand = async (at, road, block = 2) => { await page.evaluate(([at, road, block]) => { const s = structuredClone(window.__ptv3.state); s.selectedAnchor = at; s.mode = 'route'; s.scheduleIndex = block; s.road = { journeys: 3, since: road ? 3 : 0, seen: [], pending: null, minutes: 0, minutesBlock: -1, last: null }; window.__ptv3.debug.setState(s); }, [at, road, block]); await page.waitForTimeout(100); await page.waitForFunction(() => window.__ptv3.map.atRest); };
   const go = async to => { await press(`[data-anchor-group="${to}"] .map-anchor-hit`); await press('[data-action="next-step"][data-step="go"], [data-action="next-step"][data-step="plan"]'); await press('[data-action="next-step"][data-step="commit"]'); };
   await page.goto(`${base}/web/?skip`); await page.waitForFunction(() => Boolean(window.__ptv3?.data && window.__ptv3.road?.events?.length)); await press('#beginButton');
   await page.waitForFunction(() => window.__ptv3.map.drawn);
@@ -60,7 +60,7 @@ async function run(browser, base, name) {
   await stand('siltasaari', true); await go('piritori'); if (name !== 'still') ok(`${name}: trouble on the way waits until he is on the way`, await page.locator('.road-card').count() === 0 && await page.locator('.map-stage').count() === 1);
   await page.waitForSelector('.road-card', { timeout: 15000 }).catch(() => {}); ok(`${name}: and then it is on the screen`, await page.locator('.road-card').count() === 1);
   // Everything at once, and back.
-  await stand('piritori'); await press('.map-wide'); await page.waitForTimeout(700);
+  await stand('piritori'); await press('.map-wide'); await page.waitForTimeout(100); await page.waitForFunction(() => window.__ptv3.map.atRest);
   const all = await page.evaluate(() => { const b = document.querySelector('.map-stage').getBoundingClientRect(); return [...document.querySelectorAll('.map-node-dot')].every(e => { const r = e.getBoundingClientRect(); return r.left >= b.left && r.right <= b.right && r.top >= b.top && r.bottom <= b.bottom; }); });
   ok(`${name}: ALL KALLIO shows all fifteen places`, all); ok(`${name}: no errors`, !errors.length, errors.join(' | ')); await c.close();
 }
