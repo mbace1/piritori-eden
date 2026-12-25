@@ -59,7 +59,8 @@ function watchErrors(page) {
 
 const S = page => page.evaluate(() => structuredClone(window.__ptv3.state));
 const fixture = (page, fn, arg) => page.evaluate(([f, a]) => { const s = structuredClone(window.__ptv3.state); new Function('s', 'a', f)(s, a); window.__ptv3.debug.setState(s); }, [fn, arg]);
-const inView = async (page, sel) => page.locator(sel).first().evaluate(el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.width > 0; }).catch(() => false);
+// On the screen, and not under anything: the sheet scrolls by itself, so a place on the screen alone does not say it is seen.
+const inView = async (page, sel) => page.locator(sel).first().evaluate(el => { const r = el.getBoundingClientRect(), on = y => el.contains(document.elementFromPoint(r.left + r.width / 2, y)); return r.width > 0 && r.top >= 0 && r.bottom <= innerHeight && on(r.top + 6) && on(r.bottom - 6); }).catch(() => false);
 
 server.listen(0, '127.0.0.1', async () => {
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -87,10 +88,12 @@ server.listen(0, '127.0.0.1', async () => {
       ok(`${name}: Aatami still arrived`, s1.selectedAnchor !== lead);
       const event = await page.evaluate(id => window.__ptv3.road.events.find(e => e.id === id), s1.road.pending.id);
       ok(`${name}: the first road event is low-end hustle (tier 0)`, event?.tier === 0, event?.id);
-      const label = await page.locator('.road-card .section-label').innerText();
-      ok(`${name}: it says where it happens`, /ON THE WAY|ARRIVING/.test(label), label);
-      const times = await page.locator('.road-card .road-time').allInnerTexts();
-      ok(`${name}: every choice says what it costs in time`, times.length === event.choices.length && times.every(t => /MIN|NO TIME/.test(t)), times.join('|'));
+      // On the way the sign names what he is on; where he gets off it names the place.
+      const label = await page.locator('.road-layout .sign b').innerText(), to = await page.evaluate(id => window.__ptv3.data.anchors.get(id).label, s1.selectedAnchor);
+      ok(`${name}: it says where it happens`, s1.road.pending.phase === 'arrival' ? label === to.toUpperCase() : /^(METRO|TRAM \w+|ON THE WAY)$/.test(label), `${s1.road.pending.phase}: ${label}`);
+      // The minutes stand at the right of a choice; one that takes none says nothing there.
+      const times = await page.locator('.road-card .choice-card').evaluateAll(els => els.map(el => el.querySelector('.right')?.innerText ?? ''));
+      ok(`${name}: every choice says what it costs in time`, JSON.stringify(times) === JSON.stringify(event.choices.map(c => (c.minutes ? `+${c.minutes} min` : ''))), times.join('|'));
       ok(`${name}: the first choice is in view without scrolling`, await inView(page, '.road-card .choice-card'));
       // Reload: the event is still waiting, and the ledger cannot skip it.
       await page.reload(); await page.waitForFunction(() => Boolean(window.__ptv3?.data && window.__ptv3.road?.events?.length));
@@ -110,7 +113,7 @@ server.listen(0, '127.0.0.1', async () => {
       ok(`${name}: time moved, the block did not (D002)`, s2.scheduleIndex === before.scheduleIndex && s2.road.minutes === pick.minutes);
       const block = await page.locator('#blockLabel').innerText();
       ok(`${name}: the clock reads later`, pick.minutes === 0 || /\d\d:\d\d/.test(block), block);
-      ok(`${name}: CONTINUE is the one lit action, in view`, await page.locator('.road-card .paper-button.primary').count() === 1 && await inView(page, '.road-card .paper-button.primary'));
+      ok(`${name}: CONTINUE is the one lit action, in view`, await page.locator('.road-layout .primary:visible').count() === 1 && await inView(page, '.road-card .option.primary[data-action="road-continue"]'));
       await page.locator('[data-action="road-continue"]').click(); await page.waitForSelector('.city-map');
       ok(`${name}: CONTINUE returns to the map with the next step lit`, await page.locator('.next-step .primary').count() === 1);
 

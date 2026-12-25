@@ -55,6 +55,15 @@ function watchErrors(page) {
 
 const S = page => page.evaluate(() => structuredClone(window.__ptv3.state));
 const fixture = (page, body, arg) => page.evaluate(([b, a]) => { const s = structuredClone(window.__ptv3.state); new Function('s', 'a', b)(s, a); window.__ptv3.debug.setState(s); }, [body, arg]);
+// Inside a place its lead is the first thing there; on the map it is the lit button.
+const ENTER = '[data-action="open-encounter"], [data-action="next-step"][data-step="enter"]';
+// The jobs lie on the map, and a job is read before it is taken: its name opens it, then "Take it".
+async function toMap(page) { if (await page.locator('.map-chip').isVisible()) await page.locator('.map-chip').click(); }
+async function takeDoor(page, id) {
+  await toMap(page);
+  await page.locator(`[data-action="look-door"][data-door="${id}"]`).click();
+  await page.locator(`[data-action="take-door"][data-door="${id}"]`).click();
+}
 server.listen(0, '127.0.0.1', async () => {
   const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -77,8 +86,8 @@ server.listen(0, '127.0.0.1', async () => {
       const scene = n => `s.battle = null; s.outing = null; s.mode = "route"; s.scheduleIndex = 15; s.selectedAnchor = "karhupuisto"; s.recruited = a.slice(0, ${n}); s.deployed = [...s.recruited]; s.doors = { offers: { 15: [{ template: "hit-bear-debt", anchor: "karhupuisto" }] }, taken: {} }; s.fightsByDay = {}; s.choices = {}; s.flags = s.flags.filter(f => f !== "memory:aatami-stepped-back");`;
       // One hire: Aatami makes the second fighter.
       await fixture(page, scene(1), crew);
-      await page.locator('[data-action="take-door"][data-door="hit-bear-debt"]').click();
-      await page.locator('[data-action="next-step"][data-step="enter"]').click();
+      await takeDoor(page, 'hit-bear-debt');
+      await page.locator(ENTER).click();
       const lean = page.locator('[data-action="choose"][data-choice="lean"]');
       ok(`${name}: with one hire the fight is open (Aatami fights)`, await lean.isEnabled());
       await lean.click();
@@ -90,13 +99,13 @@ server.listen(0, '127.0.0.1', async () => {
       await backToKallio();
       // Nobody hired: the bear debt's fight is closed, and says why.
       await fixture(page, scene(0), crew);
-      await page.locator('[data-action="take-door"][data-door="hit-bear-debt"]').click();
-      await page.locator('[data-action="next-step"][data-step="enter"]').click();
+      await takeDoor(page, 'hit-bear-debt');
+      await page.locator(ENTER).click();
       ok(`${name}: alone he cannot take a two-a-side fight, and the card says so`, await lean.isDisabled() && /needs 2 who can fight/.test(await lean.innerText()));
       // Three crew in chapter 1: Aatami still leads the outing.
       await fixture(page, scene(3), crew);
-      await page.locator('[data-action="take-door"][data-door="hit-bear-debt"]').click();
-      await page.locator('[data-action="next-step"][data-step="enter"]').click();
+      await takeDoor(page, 'hit-bear-debt');
+      await page.locator(ENTER).click();
       await lean.click();
       await page.waitForURL(/\/web\/crew-run\/\?campaign=1&outing=/);
       s = await saved();

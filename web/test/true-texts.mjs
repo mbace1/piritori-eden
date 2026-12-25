@@ -100,8 +100,8 @@ for (const [id, c] of choices) {
   ok(actionsLeft(s) === left - 1, 'a walk takes one of the block\'s three');
   ok(/It costs no money and one of the three trips or trades/.test(app), 'and the journey card says it');
 }
-ok(/You do not trade at these/.test(app), 'the board says its prices are the street\'s, not yours');
-ok(/OpenStreetMap contributors/.test(app) && /© HSL, CC BY 4\.0/.test(app), 'the map names whose data it is');
+ok(/What a pack costs you there, and what they pay you for one/.test(app), 'the board says whose prices these are: yours, there');
+ok(/OpenStreetMap contributors/.test(app) && /© HSL CC BY 4\.0/.test(app), 'the map names whose data it is');
 
 // ── nobody spends money they do not have ───────────────────────────────────
 for (const [id, c] of choices) {

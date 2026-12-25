@@ -137,7 +137,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.116';
+const APP_VERSION = 'v4.117';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Toko in cut card behind his counter (owner, 2026-10-21: "Approved, put it in the game"; placed in the empty bar in
@@ -555,7 +555,7 @@ function render() {
   root.dataset.fresh = fresh;
   if (scrolled && !root.querySelector('.outcome-card')) { const inner = root.querySelector('.sheet-in'); if (inner) inner.scrollTop = scrolled; }
   playlog?.seen({ screen: state.mode, block: state.scheduleIndex, label: formatBlock(state, data.content),
-    actions: [...root.querySelectorAll('[data-action]:not([disabled])')].map(el => el.dataset.action) });
+    actions: [...root.querySelectorAll('[data-action]:not([disabled])')].filter(el => !el.closest('[hidden]')).map(el => el.dataset.action) }); // only what was on the screen
   if (state.chapterCleared && !playlogEnded) { playlogEnded = true; playlog?.add('ending', { outcome: state.lastEndingOutcome ?? '' }); }
   // A new screen starts at its top. The scroller is shared by every mode, so
   // coming back to the map after an encounter used to land mid-panel with the

@@ -55,6 +55,8 @@ function watchErrors(page) {
 
 const S = page => page.evaluate(() => structuredClone(window.__ptv3.state));
 const fixture = (page, body, arg) => page.evaluate(([b, a]) => { const s = structuredClone(window.__ptv3.state); new Function('s', 'a', b)(s, a); window.__ptv3.debug.setState(s); }, [body, arg]);
+// Inside a place its lead is the first thing there; on the map it is the lit button.
+const ENTER = '[data-action="open-encounter"], [data-action="next-step"][data-step="enter"]';
 server.listen(0, '127.0.0.1', async () => {
   const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -67,7 +69,7 @@ server.listen(0, '127.0.0.1', async () => {
       await page.locator('#beginButton').click(); await page.waitForSelector('.city-map');
       // H1: the shipment is day 10's night at Sörnäinen, an encounter like any other.
       await fixture(page, 's.scheduleIndex = 19; s.selectedAnchor = "sornainen_harbour"; s.cash = 700; s.chapterEarned = 450; s.stock.piri = 2; s.equipment.push({ id: "knife", cond: 0 });');
-      await page.locator('[data-action="next-step"][data-step="enter"]').click();
+      await page.locator(ENTER).click();
       const run = page.locator('[data-action="choose"][data-choice="run-shipment"]');
       ok(`${name}: the shipment can be run`, await run.isEnabled());
       await run.click();
@@ -75,13 +77,13 @@ server.listen(0, '127.0.0.1', async () => {
       const list = page.locator('.turn-list');
       await list.waitFor({ timeout: 5000 }).catch(() => {});
       const close = page.locator('.chapter-close');
-      ok(`${name}: the chapter closes, to be continued`, await close.isVisible() && /TO BE CONTINUED/.test(await close.innerText()));
-      ok(`${name}: it says what goes into chapter 2`, await list.isVisible() && /INTO CHAPTER 2/.test(await close.innerText()));
-      ok(`${name}: and where the road points`, /WHERE THIS ROAD POINTS/.test(await close.innerText()));
+      ok(`${name}: the chapter closes, to be continued`, await close.isVisible() && /^Chapter 1$/im.test(await page.locator('.end-screen .sign').innerText()) && /Chapter 2 opens/.test(await close.innerText()), await close.innerText());
+      ok(`${name}: it says what goes into chapter 2`, await list.isVisible() && /Into chapter 2/i.test(await close.innerText()));
+      ok(`${name}: and where the road points`, /Where this road points/i.test(await close.innerText()));
       const text = await list.innerText();
       const stake = await page.evaluate(() => window.__ptv3.data.content.chapter_turn.opening_cash_eur);
-      ok(`${name}: cash goes to the stake`, new RegExp(`Cash[\\s\\S]*€${stake}[\\s\\S]*STANDARD STAKE`, 'i').test(text), text);
-      ok(`${name}: stock resets and weapons carry`, /Stock[\s\S]*2 → 0[\s\S]*RESETS/i.test(text) && /Weapons and gear[\s\S]*CARRIES/i.test(text), text);
+      ok(`${name}: cash goes to the stake`, new RegExp(`Cash[\\s\\S]*€${stake}\\s+what you start with`, 'i').test(text), text);
+      ok(`${name}: stock resets and weapons carry`, /Stock\s+2 → 0\s+is gone/i.test(text) && /Weapons and gear\s+2 → 2\s+comes with you/i.test(text), text);
       const s = await S(page);
       ok(`${name}: shown, not applied`, s.chapter === 1 && s.chapterCleared && s.stock.piri === 2 && !s.endingId);
       ok(`${name}: chapter 2 is not authored yet, and it says so`, /later build/.test(await close.innerText()));

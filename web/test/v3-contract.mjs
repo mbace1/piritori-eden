@@ -9,7 +9,7 @@ const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 const [html, css, app, render3d, content, map, art] = await Promise.all([
   read('../index.html'),
   read('../v3.css?v=16'),
-  read('../js/v3/app.js?v=80'),
+  read('../js/v3/app.js?v=81'),
   read('../js/v3/render3d.js'),
   read('../../content/era1-slice-v1.json').then(JSON.parse),
   read('../../map/kallio-era1-2003-v1.json').then(JSON.parse),
@@ -20,10 +20,10 @@ assert.equal([...html.matchAll(/data-mode-target="/g)].length, 5, 'five mode con
 for (const mode of ['route', 'encounter', 'ledger', 'battle', 'news']) {
   assert(html.includes(`data-mode-target="${mode}"`), `${mode} is reachable`);
 }
-assert(html.includes('js/v3/app.js?v=80'));
+assert(html.includes('js/v3/app.js?v=81'));
 for (const file of ['app.js','battle.js','doors.js','road.js','story.js','toko.js','visits.js']) {
   const source=await read(`../js/v3/${file}`);
-  assert(source.includes('state.js?v=19') && !source.includes('state.js?v=17'), `${file} uses the same campaign rules version`);
+  assert(source.includes('state.js?v=20') && !source.includes('state.js?v=19'), `${file} uses the same campaign rules version`);
 }
 assert.equal([...html.matchAll(/js\/v3\/app\.js\?v=/g)].length, 1, 'one app module token');
 // v12: the stand-in-only runtime changes render3d bytes and advances the token.
@@ -63,8 +63,14 @@ assert.deepEqual(content.schedule.slice(0, 2).map(item => item.encounter_id),
 // gate was parked; a fourth (battle-hermanni-training) on 2026-08-28.
 // Asserted as it IS, to stop the next silent change.
 assert.equal(content.battles.map(item => item.format).sort().join(','), '2v2,3v3,3v3,3v3');
-assert(app.includes('FIRST ARBITRAGE') && app.includes('EMERGING SUPPLIER'),
-  'map communicates the buyer-to-supplier growth ladder');
+// v4.116: the ladder is one function, `progress()`. The map says its line and
+// the book holds the whole card, so both have to read it.
+const ladder = app.slice(app.indexOf('function progress('), app.indexOf('function progressionCard('));
+for (const rung of ['Street buyer', 'First profit', 'Neighbourhood seller', 'Network', 'Supplier']) {
+  assert(ladder.includes(`phase = '${rung}'`), `the buyer-to-supplier growth ladder has its rung: ${rung}`);
+}
+assert(/function renderNow\([^]*?progress\(slot\)[^]*?\n}/.test(app) && /function renderMoney\([^]*?progressionCard\([^]*?\n}/.test(app),
+  'map and book communicate the buyer-to-supplier growth ladder');
 
 const ids = new Set();
 for (const group of art.assets) {

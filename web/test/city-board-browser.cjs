@@ -1,5 +1,6 @@
 // The map screen: Toko Move's board with Piritori's places on it, and a trip
-// that is SEEN. Every trip here is planned and taken with the visible buttons;
+// that is SEEN. Every trip here is taken with the visible buttons: the place on
+// the map, then the one button on its card;
 // only the starting place of a run is set.
 //   NODE_PATH=$(npm root -g) node web/test/city-board-browser.cjs [phone|wide|still]
 const { chromium } = require('playwright');
@@ -14,8 +15,13 @@ async function run(browser, base, name) {
   const c = await browser.newContext(RUNS[name]), page = await c.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message));
   const map = () => page.evaluate(() => window.__ptv3.map), state = () => page.evaluate(() => structuredClone(window.__ptv3.state));
   const press = sel => page.locator(sel).first()[RUNS[name].hasTouch ? 'tap' : 'click']();
-  const stand = async (at, road, block = 2) => { await page.evaluate(([at, road, block]) => { const s = structuredClone(window.__ptv3.state); s.selectedAnchor = at; s.mode = 'route'; s.scheduleIndex = block; s.road = { journeys: 3, since: road ? 3 : 0, seen: [], pending: null, minutes: 0, minutesBlock: -1, last: null }; window.__ptv3.debug.setState(s); }, [at, road, block]); await page.waitForTimeout(100); await page.waitForFunction(() => window.__ptv3.map.atRest); };
-  const go = async to => { await press(`[data-anchor-group="${to}"] .map-anchor-hit`); await press('[data-action="next-step"][data-step="go"], [data-action="next-step"][data-step="plan"]'); await press('[data-action="next-step"][data-step="commit"]'); };
+  const stand = async (at, road, block = 2) => { await page.evaluate(([at, road, block]) => { const s = structuredClone(window.__ptv3.state); s.selectedAnchor = at; s.mode = 'route'; s.scheduleIndex = block; s.road = { journeys: 3, since: road ? 3 : 0, seen: [], pending: null, minutes: 0, minutesBlock: -1, last: null }; window.__ptv3.debug.setState(s); }, [at, road, block]); if (await page.locator('.map-chip').isVisible()) await press('.map-chip'); await page.waitForTimeout(100); await page.waitForFunction(() => window.__ptv3.map.atRest); };
+  // A phone shows the places that matter now; the corner button brings in the rest, as it does for a player.
+  const onMap = to => page.locator(`[data-anchor-group="${to}"] .map-anchor-hit`).evaluate(e => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('[data-anchor-group]') === e.parentElement; });
+  const go = async to => { if (!await onMap(to)) { await press('.map-wide'); await page.waitForTimeout(50); await page.waitForFunction(() => window.__ptv3.map.atRest); } await press(`[data-anchor-group="${to}"] .map-anchor-hit`); await press(`.place-card[data-inspected="${to}"] [data-action="next-step"][data-step="commit"]`); };
+  // How much of the view from the seat the sheet leaves open, 0 to 1, and how many names are written over their own place.
+  const open = () => page.evaluate(() => { const v = document.querySelector('.map-view').getBoundingClientRect(), s = document.querySelector('.sheet')?.getBoundingClientRect(), gone = !s || Number(getComputedStyle(document.querySelector('.sheet')).opacity) < .1; const w = gone ? 0 : Math.max(0, Math.min(v.right, s.right) - Math.max(v.left, s.left)), h = gone ? 0 : Math.max(0, Math.min(v.bottom, s.bottom) - Math.max(v.top, s.top)); return 1 - w * h / (v.width * v.height); });
+  const onPins = () => page.evaluate(() => [...document.querySelectorAll('.map-node:not(.unnamed)')].filter(n => { const label = n.querySelector('.map-node-label'), l = label.getBoundingClientRect(), d = n.querySelector('.map-node-dot').getBoundingClientRect(), css = getComputedStyle(label); return css.visibility !== 'hidden' && Number(css.opacity) > .1 && Math.min(l.right, d.right) - Math.max(l.left, d.left) > 6 && Math.min(l.bottom, d.bottom) - Math.max(l.top, d.top) > 6; }).map(n => n.dataset.anchorGroup));
   await page.goto(`${base}/web/?skip`); await page.waitForFunction(() => Boolean(window.__ptv3?.data && window.__ptv3.road?.events?.length)); await press('#beginButton');
   await page.waitForFunction(() => window.__ptv3.map.drawn);
 
@@ -36,33 +42,44 @@ async function run(browser, base, name) {
 
   // A trip: decided at once, then shown, and it ends.
   await stand('siltasaari'); const before = await state(); await go('piritori');
-  const moved = await state(); ok(`${name}: he is there the moment TRAVEL is pressed`, moved.selectedAnchor === 'piritori' && before.selectedAnchor === 'siltasaari');
+  const moved = await state(); ok(`${name}: he is there the moment the trip is taken`, moved.selectedAnchor === 'piritori' && before.selectedAnchor === 'siltasaari');
   if (name === 'still') { ok('still: with less motion there is no ride to watch', !(await map()).travelling && !(await map()).view); }
   else {
-    const spots = []; for (const end = Date.now() + 15000; Date.now() < end;) { const m = await map(); if (!m.travelling) break; spots.push([m.leg?.by ?? 'foot', ...m.at, m.view]); await page.waitForTimeout(60); }
+    const spots = [], over = new Set(); let free = 0; for (const end = Date.now() + 15000; Date.now() < end;) { const m = await map(); if (!m.travelling) break; spots.push([m.leg?.by ?? 'foot', ...m.at, m.view]); if (m.view) free = Math.max(free, await open()); for (const id of await onPins()) over.add(id); await page.waitForTimeout(60); }
     ok(`${name}: the trip is seen, by metro, and it ends`, spots.length > 3 && spots.some(s => s[0] === 'M') && !(await map()).travelling, JSON.stringify(spots.at(-1)));
+    ok(`${name}: and it ends in the place he went to`, await page.locator('.place-layout[data-place="piritori"]').count() === 1);
     ok(`${name}: on the metro he looks out into the tunnel, and only then`, spots.some(s => s[3] === 'metro.mp4') && spots.every(s => !s[3] || s[3] === 'metro.mp4') && !(await map()).view, JSON.stringify(spots.map(s => s[3])));
+    ok(`${name}: and the sheet does not lie over what he sees`, free > .9, `${Math.round(free * 100)}% of it is open`);
+    ok(`${name}: on the way no name is written over its own place`, !over.size, [...over].join(', '));
     ok(`${name}: watching changed nothing`, JSON.stringify({ ...await state(), log: 0 }) === JSON.stringify({ ...moved, log: 0 }));
     // A tap ends it.
     await stand('siltasaari'); await go('harju'); await page.waitForFunction(() => window.__ptv3.map.view, null, { timeout: 8000 }).catch(() => {}); const seat = await map(), hour = await page.evaluate(() => window.__ptv3.data.content.schedule[window.__ptv3.state.scheduleIndex].block);
     ok(`${name}: from the tram he sees the city, by ${hour}`, seat.view === `tram-${hour === 'day' ? 'day' : 'night'}.mp4`, seat.view);
-    const over = await page.evaluate(() => { const v = document.querySelector('.map-view').getBoundingClientRect(), a = document.querySelector('.map-aatami circle').getBoundingClientRect(); return a.bottom > v.top + 8 && a.right > v.left && a.left < v.right; });
-    ok(`${name}: and it does not cover him`, !over); await press('.map-stage .map-anchor-hit[data-anchor="harju"]').catch(() => {});
+    const hides = await page.evaluate(() => { const a = document.querySelector('.map-aatami circle').getBoundingClientRect(); return ['.map-view', '.sheet'].filter(s => { const v = document.querySelector(s)?.getBoundingClientRect(); return v && a.bottom > v.top + 8 && a.right > v.left && a.left < v.right; }); });
+    ok(`${name}: and neither it nor the sheet covers him`, !hides.length, hides.join(', ')); await press('.map-stage .map-anchor-hit[data-anchor="harju"]').catch(() => {});
     ok(`${name}: a tap goes straight to the end`, !(await map()).travelling && !(await map()).view && (await state()).selectedAnchor === 'harju');
   }
-  // On foot: a street at night, the first time and on a long way; by day, and on a short way after that, only the map.
+  // A walk is the big map and nothing over it, by day and by night; a line shows its view the first time only.
   if (name !== 'still') {
-    const walk = async (from, to, block) => { await stand(from, false, block); await go(to); const views = []; for (const end = Date.now() + 15000; Date.now() < end;) { const m = await map(); if (!m.travelling) break; views.push(m.view); await page.waitForTimeout(50); } return [...new Set(views.filter(Boolean))].join(); };
-    const day = await walk('vaasankatu', 'piritori', 2), first = await walk('hakaniemi', 'karhupuisto', 3), short = await walk('vaasankatu', 'piritori', 3), far = await walk('piritori', 'suvilahti', 3);
-    ok(`${name}: on foot at night he sees a street, not by day and not on every short way`, first === 'walk-night.mp4' && far === 'walk-night.mp4' && !day && !short, JSON.stringify({ day, first, short, far }));
+    const watch = async (from, to, block) => { await stand(from, false, block); await go(to); const by = new Set(), views = new Set(); for (const end = Date.now() + 15000; Date.now() < end;) { const m = await map(); if (!m.travelling) break; by.add(m.leg?.by ?? 'foot'); if (m.view) views.add(m.view); await page.waitForTimeout(50); } return { by: [...by].join(), views: [...views].join() }; };
+    const day = await watch('vaasankatu', 'piritori', 2), night = await watch('hakaniemi', 'karhupuisto', 3), far = await watch('piritori', 'suvilahti', 3), again = await watch('siltasaari', 'piritori', 2);
+    ok(`${name}: on foot there is only the map, by day and by night`, [day, night, far].every(w => w.by === 'foot' && !w.views), JSON.stringify({ day, night, far }));
+    ok(`${name}: the second time on the metro there is only the map`, /M/.test(again.by) && !again.views, JSON.stringify(again));
   }
   // Something on the way: the map shows him getting that far, then it speaks.
   await stand('siltasaari', true); await go('piritori'); if (name !== 'still') ok(`${name}: trouble on the way waits until he is on the way`, await page.locator('.road-card').count() === 0 && await page.locator('.map-stage').count() === 1);
   await page.waitForSelector('.road-card', { timeout: 15000 }).catch(() => {}); ok(`${name}: and then it is on the screen`, await page.locator('.road-card').count() === 1);
   // Everything at once, and back.
-  await stand('piritori'); await press('.map-wide'); await page.waitForTimeout(100); await page.waitForFunction(() => window.__ptv3.map.atRest);
-  const all = await page.evaluate(() => { const b = document.querySelector('.map-stage').getBoundingClientRect(); return [...document.querySelectorAll('.map-node-dot')].every(e => { const r = e.getBoundingClientRect(); return r.left >= b.left && r.right <= b.right && r.top >= b.top && r.bottom <= b.bottom; }); });
-  ok(`${name}: ALL KALLIO shows all fifteen places`, all); ok(`${name}: no errors`, !errors.length, errors.join(' | ')); await c.close();
+  await stand('piritori'); if (!(await map()).wide) await press('.map-wide'); await page.waitForTimeout(100); await page.waitForFunction(() => window.__ptv3.map.atRest);
+  // On the map, and not under the sheet or the bar that lie over it.
+  const all = await page.evaluate(() => { const b = document.querySelector('.map-stage').getBoundingClientRect(), lies = ['.sheet', '.hud'].map(s => document.querySelector(s).getBoundingClientRect()), hit = (r, o) => r.left < o.right && o.left < r.right && r.top < o.bottom && o.top < r.bottom; return [...document.querySelectorAll('.map-node')].filter(n => { const r = n.querySelector('.map-node-dot').getBoundingClientRect(); return !(r.left >= b.left && r.right <= b.right && r.top >= b.top && r.bottom <= b.bottom) || lies.some(o => hit(r, o)); }).map(n => n.dataset.anchorGroup); });
+  ok(`${name}: "All of Kallio" shows all fifteen places`, !all.length, `not to be seen: ${all.join(', ')}`);
+  // By hand: the map goes with the finger, and the end of a drag is not a tap on what lies there.
+  const was = await page.evaluate(() => { const r = document.querySelector('[data-anchor-group="karhupuisto"] .map-node-dot').getBoundingClientRect(); return { at: window.__ptv3.map.at, x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  if (RUNS[name].hasTouch) { const cdp = await c.newCDPSession(page), touch = (type, d) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: was.x + d, y: was.y - d / 2 }] }); await touch('touchStart', 0); for (const d of [12, 30, 48, 60]) await touch('touchMove', d); await touch('touchEnd'); }
+  else { await page.mouse.move(was.x, was.y); await page.mouse.down(); await page.mouse.move(was.x + 60, was.y - 30, { steps: 5 }); await page.mouse.up(); }
+  await page.waitForTimeout(300); const now = (await map()).at; ok(`${name}: the map goes with the hand, and nothing is opened by it`, Math.abs(now[0] - was.at[0] - 60) < 4 && Math.abs(now[1] - was.at[1] + 30) < 4 && !await page.locator('.place-card, .place-layout').count(), JSON.stringify({ was: was.at, now }));
+  ok(`${name}: no errors`, !errors.length, errors.join(' | ')); await c.close();
 }
 server.listen(0, '127.0.0.1', async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

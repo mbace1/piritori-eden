@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "status": "on-trial",
+  "source": "web/tools/build-door-pictures.cjs --places, from the game's own 3D places",
+  "note": "Owner, 2026-12-25: \"No need to show the empty squares concept art\". These stand in their place. Tested as added visuals, not approved final art. The sets are the fight's, not surveyed places.",
+  "width": 960,
+  "height": 576,
+  "seconds": 4,
+  "pictures": {
+    "piritori": {
+      "loop": "piritori.mp4",
+      "poster": "piritori.jpg",
+      "set": "watch-back-door",
+      "moves": 3.33,
+      "sha256": {
+        "loop": "ed4d37eee4896cb87ec1e129a7700c59c5e5d409d550e8d17e31aa3946a0b972",
+        "poster": "b6487596fef9d37c3228e936cf218a06264070d6d3995e2906e148e7092340c9"
+      }
+    },
+    "hakaniemi": {
+      "loop": "hakaniemi.mp4",
+      "poster": "hakaniemi.jpg",
+      "set": "pickup-fish-stall",
+      "moves": 5.79,
+      "sha256": {
+        "loop": "26ba6fc3cc6a722e9abc56f8ee679ddaf40781e672987730b7268417e180713d",
+        "poster": "1be32fd4b590779986b3521ab79c086ee108370fc79da5cd1fcda6156d429c96"
+      }
+    },
+    "vaasankatu": {
+      "loop": "vaasankatu.mp4",
+      "poster": "vaasankatu.jpg",
+      "set": "watch-back-door",
+      "moves": 3.54,
+      "sha256": {
+        "loop": "da9c1003d6f00c0e43147b280d10a22f9d6397fc66a01c1884d736bb021ab899",
+        "poster": "97f32774aa939ddd3d8a01ecc3c30fa199695dec532312327ecbed1248f3726d"
+      }
+    },
+    "linjat_yard": {
+      "loop": "linjat_yard.mp4",
+      "poster": "linjat_yard.jpg",
+      "set": "pickup-yard-van",
+      "moves": 1.85,
+      "sha256": {
+        "loop": "e6d984be5ba27ea548f15abe9b196bfe97a2fe3c53426233fc6fafdf5fb4f7a1",
+        "poster": "813102316e74a50e690898f2af03de95ec33e0d303250fd454a680ae8b8f6e09"
+      }
+    },
+    "suvilahti": {
+      "loop": "suvilahti.mp4",
+      "poster": "suvilahti.jpg",
+      "set": "pickup-boiler-hall",
+      "moves": 0.89,
+      "sha256": {
+        "loop": "0b92f25145ffc560b7f9762cb48bbb4ca4c7bb1e2faf89d3cace7ecd3c938dc3",
+        "poster": "aea8bbff11382765e784ac01ac2bf990acacb1cb7a75f6055ea22000e3a7b772"
+      }
+    },
+    "sornainen_harbour": {
+      "loop": "sornainen_harbour.mp4",
+      "poster": "sornainen_harbour.jpg",
+      "set": "sale-quay-shift",
+      "moves": 2.9,
+      "sha256": {
+        "loop": "6560c84516131aafdc8e4c4ec657e1db3600eaa2df2e9437d2b2fb65f1675167",
+        "poster": "fef263f6d661d24bcecf4681240d2595992e9e53c92d0aba3b617986a4fdf3be"
+      }
+    },
+    "karhupuisto": {
+      "loop": "karhupuisto.mp4",
+      "poster": "karhupuisto.jpg",
+      "set": "sale-park-bench",
+      "moves": 3.11,
+      "sha256": {
+        "loop": "d1ec55650cd1736ef0ed2ee79d84248f1360e89da1d47acd5e32277aa23e1d67",
+        "poster": "2527d3c5b78ea181240cc1c2c701fd84f27bf44d3c9f7c01f4073a8309babafc"
+      }
+    },
+    "torkkelinmaki": {
+      "loop": "torkkelinmaki.mp4",
+      "poster": "torkkelinmaki.jpg",
+      "set": "hit-courtyard-ledger",
+      "moves": 2.89,
+      "sha256": {
+        "loop": "cca851f756a0f0745e1859ce43b86814f235760a9d4d3f15a5b1661a8d463393",
+        "poster": "c48040a76e551c055763e6e22890930356312be4237184522e904bb9aa35cd8d"
+      }
+    },
+    "harju": {
+      "loop": "harju.mp4",
+      "poster": "harju.jpg",
+      "set": "hit-courtyard-ledger",
+      "moves": 3.74,
+      "sha256": {
+        "loop": "358b60407c7d7954c64ca58ce31b718dabe89f3c357dc904d4c04d75c7f178f1",
+        "poster": "8b85b338859e9d102c44ec750c8106157b5917a5ee32a110da83582b3a6fd393"
+      }
+    }
+  }
+}
