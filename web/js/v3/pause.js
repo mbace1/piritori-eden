@@ -47,18 +47,18 @@ export function createPauseMenu({ root, version, jump, onClose, sound, language,
 
   function menuMarkup(open, done) {
     return `<section class="pause-card">
-      <p class="eyebrow">PAUSED · ${esc(version)}</p>
+      <p class="eyebrow">Paused · ${esc(version)}</p>
       <h2 class="section-title">PIRITORI <span aria-hidden="true">→</span> EDEN</h2>
       <div class="pause-actions">
-        <button class="paper-button primary" data-pause="resume" type="button">RESUME</button>
-        ${sound ? `<button class="paper-button" data-pause="sound" type="button" aria-pressed="${sound.get()}">SOUND · ${sound.get() ? 'ON' : 'OFF'}</button>` : ''}
-        ${language ? `<button class="paper-button" data-pause="language" type="button">LANGUAGE · ${esc(language.get().toUpperCase())}</button>` : ''}
+        <button class="paper-button primary" data-pause="resume" type="button">Go on</button>
+        ${sound ? `<button class="paper-button" data-pause="sound" type="button" aria-pressed="${sound.get()}">Sound: ${sound.get() ? 'on' : 'off'}</button>` : ''}
+        ${language ? `<button class="paper-button" data-pause="language" type="button">Language: ${esc(language.get().toUpperCase())}</button>` : ''}
         <button class="paper-button" data-pause="tests" type="button">
-          THINGS TO TEST <span class="pause-count">${open.length}</span>
+          Things to test <span class="pause-count">${open.length}</span>
         </button>
-        ${playtest ? '<button class="paper-button" data-pause="playtest" type="button">PLAYTEST NOTES</button>' : ''}
+        ${playtest ? '<button class="paper-button" data-pause="playtest" type="button">Playtest notes</button>' : ''}
       </div>
-      ${reset ? '<button class="paper-button ghost" data-pause="reset" type="button">START OVER</button>' : ''}
+      ${reset ? '<button class="paper-button ghost" data-pause="reset" type="button">Start over</button>' : ''}
       <p class="pause-foot">${done.length
         ? `${done.length} approved. An item comes back if the screen it points at moves.`
         : 'Nothing approved yet.'}</p>
@@ -69,17 +69,17 @@ export function createPauseMenu({ root, version, jump, onClose, sound, language,
   // the phone until the player presses SEND.
   function playtestMarkup() {
     return `<section class="pause-card wide">
-      <p class="eyebrow">PLAYTEST NOTES · ${esc(version)}</p>
-      <h2 class="section-title">WHAT THIS DEVICE SAW</h2>
-      <p class="pause-lede">Kept on this device only. SEND passes it to the arcade's feedback; COPY puts it on the clipboard to paste anywhere.</p>
+      <p class="eyebrow">Playtest notes · ${esc(version)}</p>
+      <h2 class="section-title">What this device saw</h2>
+      <p class="pause-lede">Kept on this device only. Send passes it to the arcade's feedback; Copy puts it on the clipboard to paste anywhere.</p>
       <pre class="playtest-notes" tabindex="0" style="white-space:pre-wrap;max-height:46vh;overflow:auto;font-size:13px;line-height:1.45;margin:0 0 12px">${esc(playtest.text())}</pre>
       <p class="playtest-said" aria-live="polite">${esc(playtestSaid)}</p>
       <div class="pause-actions">
-        <button class="paper-button primary" data-pause="pt-send" type="button">SEND</button>
-        <button class="paper-button" data-pause="pt-copy" type="button">COPY</button>
-        <button class="paper-button" data-pause="menu" type="button">BACK</button>
+        <button class="paper-button primary" data-pause="pt-send" type="button">Send</button>
+        <button class="paper-button" data-pause="pt-copy" type="button">Copy</button>
+        <button class="paper-button" data-pause="menu" type="button">Back</button>
       </div>
-      <button class="paper-button ghost" data-pause="pt-clear" type="button">CLEAR THE NOTES</button>
+      <button class="paper-button ghost" data-pause="pt-clear" type="button">Clear the notes</button>
     </section>`;
   }
 
@@ -94,8 +94,8 @@ export function createPauseMenu({ root, version, jump, onClose, sound, language,
       `<ul class="test-list done">${done.map(doneItem).join('')}</ul>`;
 
     return `<section class="pause-card wide">
-      <p class="eyebrow">THINGS TO TEST · ${esc(version)}</p>
-      <h2 class="section-title">${open.length} TO LOOK AT</h2>
+      <p class="eyebrow">Things to test · ${esc(version)}</p>
+      <h2 class="section-title">${open.length} to look at</h2>
       <p class="pause-lede">Screens that are hard to reach by playing. Each says what to
         look for. Approving one removes it — until the screen changes.</p>
       <ul class="test-list">${list}</ul>
@@ -103,8 +103,8 @@ export function createPauseMenu({ root, version, jump, onClose, sound, language,
         ${showDone ? 'HIDE' : 'SHOW'} ${done.length} APPROVED</button>` : ''}
       ${doneList}
       <div class="pause-actions">
-        <button class="paper-button" data-pause="menu" type="button">BACK</button>
-        <button class="paper-button primary" data-pause="resume" type="button">RESUME</button>
+        <button class="paper-button" data-pause="menu" type="button">Back</button>
+        <button class="paper-button primary" data-pause="resume" type="button">Go on</button>
       </div>
     </section>`;
   }
@@ -122,7 +122,7 @@ export function createPauseMenu({ root, version, jump, onClose, sound, language,
       <p class="test-note">${esc(t.note)}</p>
       <div class="test-actions">
         ${canJump
-          ? `<button class="paper-button" data-pause="jump" data-test="${esc(t.id)}" type="button">GO THERE</button>`
+          ? `<button class="paper-button" data-pause="jump" data-test="${esc(t.id)}" type="button">Go there</button>`
           : `<span class="test-hint">${esc(build.hint)}</span>`}
         <button class="paper-button ghost" data-pause="approve" data-test="${esc(t.id)}" type="button">APPROVE</button>
       </div>

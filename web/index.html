@@ -7,9 +7,8 @@
   <meta name="description" content="Piritori to Eden — an adult narrative strategy game set in a fictionalised Kallio, Helsinki, in 2003.">
   <title>Piritori → Eden · Era I</title>
   <link rel="stylesheet" href="v3.css?v=16">
-  <link rel="stylesheet" href="lantern.css?v=11" id="lookSheet">
-  <script>/* ?look=classic shows the pre-v4.56 interface for comparison; URL-only, never stored. */
-    if (new URLSearchParams(location.search).get('look') === 'classic') document.getElementById('lookSheet').disabled = true;</script>
+  <link rel="stylesheet" href="lantern.css?v=11">
+  <link rel="stylesheet" href="stage.css?v=1">
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js?v=2" } }
   </script>
@@ -18,50 +17,46 @@
 <body>
   <div id="game" class="game-shell" data-mode="route">
     <header class="topbar">
+      <a class="round home" href="https://mbace1.github.io/Suds-Jack/#piritori" aria-label="Return to Suds Jack hub"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.800 2.600 11h2.800v10h5v-6h3.200v6h5V11h2.800z"/></svg></a>
       <div class="brand-lockup">
-        <p class="eyebrow" id="eraLabel">2003 · AATAMI · ERA I</p>
         <h1>PIRITORI <span aria-hidden="true">→</span> EDEN</h1>
+        <p id="eraLabel">2003 · AATAMI · ERA I</p>
       </div>
-      <div class="time-card" aria-live="polite">
-        <span id="blockLabel">DAY 1 · DAY</span>
-        <small>ACT I · v4.115</small>
+      <div class="hud">
+        <div class="time-card" aria-live="polite"><span id="blockLabel">DAY 1 · DAY</span></div>
+        <dl class="resource-strip" aria-label="Campaign resources">
+          <div class="res-cash"><dt>€</dt><dd id="cashValue">160</dd></div>
+          <div class="res-stock"><dt>PACKS</dt><dd id="stockValue">0</dd></div>
+          <div class="res-markka"><dt>mk</dt><dd id="markkaValue">300</dd></div>
+          <div class="res-debt"><dt>DEBT</dt><dd id="debtValue">350</dd></div>
+          <div class="res-intel"><dt>INTEL</dt><dd id="intelValue">0</dd></div>
+        </dl>
       </div>
-      <dl class="resource-strip" aria-label="Campaign resources">
-        <div class="res-cash"><dt>€</dt><dd id="cashValue">160</dd></div>
-        <div class="res-markka"><dt>mk</dt><dd id="markkaValue">300</dd></div>
-        <div class="res-debt"><dt>DEBT</dt><dd id="debtValue">350</dd></div>
-        <div class="res-intel"><dt>INTEL</dt><dd id="intelValue">0</dd></div>
-      </dl>
-      <div class="top-actions">
-        <a class="paper-button icon-button" href="https://mbace1.github.io/Suds-Jack/#piritori" aria-label="Return to Suds Jack hub">⌂</a>
-        <button class="paper-button icon-button" id="pauseButton" type="button" aria-label="Pause: language, start over and things to test">⏸</button>
-      </div>
+      <button class="round" id="pauseButton" type="button" aria-label="Pause: language, start over and things to test"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4.400v16H6zM13.600 4H18v16h-4.400z"/></svg></button>
     </header>
 
     <main id="modeRoot" class="mode-root" tabindex="-1"></main>
 
     <nav class="mode-nav" id="modeNav" aria-label="Game modes">
-      <button type="button" data-mode-target="route"><span class="nav-icon">⌁</span><span>ROUTE</span></button>
-      <button type="button" data-mode-target="encounter"><span class="nav-icon">◉</span><span>ENCOUNTER</span></button>
-      <button type="button" data-mode-target="ledger"><span class="nav-icon">▤</span><span>LEDGER</span></button>
-      <button type="button" data-mode-target="battle"><span class="nav-icon">◆</span><span>BATTLE</span></button>
-      <button type="button" data-mode-target="news"><span class="nav-icon">▣</span><span>NEWS</span></button>
+      <button type="button" class="map-chip" data-mode-target="route" hidden><canvas id="mapChip" width="192" height="192" aria-hidden="true"></canvas><span>Map</span></button>
+      <button type="button" class="round" data-mode-target="ledger"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M4 3.400h13.400a2.600 2.600 0 0 1 2.600 2.600v14.600H6.600A2.600 2.600 0 0 1 4 18zM7.400 7.200v2.200h9V7.200zM7.400 11.400v2.200h6v-2.200z"/></svg><span>Ledger</span></button>
+      <button type="button" class="round" data-mode-target="news" hidden><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 6.600h18v13H3zM5.400 9v8.200h10V9z"/><path fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" d="M8 2.600l4 4 4-4"/></svg><span>News</span></button>
+      <button type="button" class="round" data-mode-target="battle" hidden><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9.500 6 8V5.600a1.700 1.700 0 0 1 3.300-.4 1.700 1.700 0 0 1 3.200-.2 1.700 1.700 0 0 1 3.200.6 1.600 1.600 0 0 1 2.900 1V13a7.500 7.500 0 0 1-3.100 6V22H8v-3.200a8.600 8.600 0 0 1-4-6.300z"/></svg><span>Fight</span></button>
+      <button type="button" data-mode-target="encounter" hidden><span>Encounter</span></button>
     </nav>
   </div>
 
   <div class="splash" id="splash" role="dialog" aria-modal="true" aria-labelledby="splashTitle">
-    <div class="splash-map" aria-hidden="true">
-      <i></i><i></i><i></i><i></i><i></i><i></i>
-    </div>
+    <div class="scene-viewport" id="splashPicture" aria-hidden="true"></div>
     <section class="splash-card">
-      <p class="eyebrow">KALLIO · HELSINKI · 2003</p>
+      <p class="eyebrow">Kallio, Helsinki, 2003 <small>ACT I · v4.116</small></p>
       <h2 id="splashTitle">PIRITORI <span>→</span> EDEN</h2>
       <p class="splash-lede">Ten days. One square, one debt, and a city already moving without you.</p>
       <p>This is an adult fictional strategy story about the drug trade, violence, social harm and family consequence. Real public geography grounds the setting; criminal people and operations are composites.</p>
       <div class="splash-actions">
-        <button class="paper-button primary" id="beginButton" type="button">BEGIN ERA I</button>
-        <button class="paper-button" id="resumeButton" type="button" hidden>RESUME DAY</button>
-        <button class="paper-button" id="restoreButton" type="button" hidden>RESTORE YOUR CAMPAIGN</button>
+        <button class="paper-button primary" id="beginButton" type="button">Begin</button>
+        <button class="paper-button" id="resumeButton" type="button" hidden>Go on</button>
+        <button class="paper-button" id="restoreButton" type="button" hidden>Restore your campaign</button>
       </div>
     </section>
   </div>

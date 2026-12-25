@@ -3,8 +3,10 @@ import { settleScreen, enterScreen } from './screens.js?v=6';
 import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
 import { renderChapterPeople } from './chapter-narrative.js?v=2';
 import { loadGameData, shortestPath, assetUrl } from './content.js?v=3';
-import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=2';
-import { mountCityBoard, travel, finish as finishTrip, travelling, toggleWide, isWide, waysOf, cityBoard } from './city-board.js?v=3';
+import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=3';
+import { pictureHtml, fitPicture, sceneClock, sceneFor } from './scenery.js?v=1';
+import { icon, markOf, hasMark } from './icons.js?v=1';
+import { mountCityBoard, travel, finish as finishTrip, travelling, toggleWide, isWide, waysOf, cityBoard, linesAt, rideFilm, drawChip } from './city-board.js?v=4';
 import {
   SAVE_KEY, createState, throwDice, loadState, saveState, currentSchedule, currentEncounter,
   formatBlock, choiceStatus, chooseEncounter, advanceSchedule, deployedCrew,
@@ -61,10 +63,10 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // second translation of the same three words.
 const UI = {
   en: {
-    route: 'ROUTE', encounter: 'ENCOUNTER', ledger: 'LEDGER', battle: 'BATTLE', news: 'NEWS',
-    enter: 'ENTER ENCOUNTER', continue: 'END THE BLOCK · MAP', back: 'RETURN TO MAP', planning: 'PLAN A ROUTE',
-    commit: 'PIN ROUTE', clear: 'CLEAR', send: 'SEND ONE PACK', objective: 'OBJECTIVE',
-    start_training: 'START TRAINING',
+    route: 'Map', encounter: 'Encounter', ledger: 'Ledger', battle: 'To the fight', news: 'News',
+    enter: 'Enter', continue: 'Let the time pass', back: 'Go on', planning: 'Plan a route',
+    commit: 'Pin it', clear: 'Leave it', send: 'Send one pack', objective: 'OBJECTIVE',
+    start_training: 'Start training',
     attack: 'ATTACK', move: 'REPOSITION', brace: 'BRACE', end: 'END TEAM TURN',
     use_item: 'USE',
     auto: 'AUTO TEAM', withdraw: 'WITHDRAW', negotiate: 'NEGOTIATE',
@@ -88,10 +90,10 @@ const UI = {
     'perk.toughness': 'Toughness',
   },
   fi: {
-    route: 'REITTI', encounter: 'KOHTAAMINEN', ledger: 'KIRJANPITO', battle: 'TAISTELU', news: 'UUTISET',
-    enter: 'MENE KOHTAAMISEEN', continue: 'PÄÄTÄ JAKSO · KARTTA', back: 'PALAA KARTALLE', planning: 'SUUNNITTELE REITTI',
-    commit: 'KIINNITÄ REITTI', clear: 'TYHJENNÄ', send: 'LÄHETÄ YKSI PAKKAUS', objective: 'TAVOITE',
-    start_training: 'ALOITA HARJOITUS',
+    route: 'Kartta', encounter: 'Kohtaaminen', ledger: 'Kirjanpito', battle: 'Taisteluun', news: 'Uutiset',
+    enter: 'Mene sisään', continue: 'Anna ajan kulua', back: 'Jatka', planning: 'Suunnittele reitti',
+    commit: 'Kiinnitä reitti', clear: 'Jätä sikseen', send: 'Lähetä yksi pakkaus', objective: 'TAVOITE',
+    start_training: 'Aloita harjoitus',
     attack: 'HYÖKKÄÄ', move: 'VAIHDA ASEMAA', brace: 'SUOJAA', end: 'LOPETA VUORO',
     use_item: 'KÄYTÄ',
     auto: 'AUTO-JOUKKUE', withdraw: 'VETÄYDY', negotiate: 'NEUVOTTELE',
@@ -134,7 +136,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.115';
+const APP_VERSION = 'v4.116';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Toko in cut card behind his counter (owner, 2026-10-21: "Approved, put it in the game"; placed in the empty bar in
@@ -466,6 +468,7 @@ function renderHud() {
   $('markkaValue').textContent = Math.round(state.markka).toLocaleString('fi-FI');
   $('debtValue').textContent = Math.round(state.debt).toLocaleString('fi-FI');
   $('intelValue').textContent = state.intel;
+  $('stockValue').textContent = state.stock.piri ?? 0;
   const clock = clockLabel(state, currentSchedule(state, data.content), roadEvents);
   // D002 (v4.98): three trips or seller visits fit in a block; the pips are
   // what is left, and trading waits once they are gone.
@@ -479,26 +482,54 @@ function renderHud() {
   document.documentElement.lang = state.locale;
 }
 
-function renderNav() {
+// ── one picture (owner, 25 December 2026) ──────────────────────────────────
+// "Layered UI with a animated art should be the view. Map should be big with
+// large info screens of locations. Characters only show up when you enter a
+// location." The screen is either the map or a place, edge to edge, and what you
+// read and press floats over it in one sheet. Where he stands is a place you can
+// step into: that is `inPlace`, a way of looking, never a rule and never saved.
+let inPlace = false;
+/** What is on the screen now: the mode, or on the map's own mode the place he is in. */
+function screenNow() {
+  if (onTheWay) return 'route';
+  return state.mode === 'route' && inPlace && !routePlanning && currentSchedule(state, data.content) && data.anchors.has(state.selectedAnchor) ? 'place' : state.mode;
+}
+/** A bulletin that has aired and has not been watched. */
+function newsWaiting() {
+  const slot = currentSchedule(state, data.content), bulletin = data.content.news[0];
+  return Boolean(bulletin) && !state.newsSeen.includes(bulletin.id) && (slot?.news_before === bulletin.id || state.scheduleIndex >= 4);
+}
+
+/** The few round buttons beside the picture: only the ones that lead somewhere now. */
+function renderNav(screen) {
+  const fight = state.mode === 'battle' || state.battle?.status === 'active';
+  const over = state.endingId || !currentSchedule(state, data.content);
+  const shown = over ? {} : { route: !['route', 'ledger'].includes(screen), encounter: false, ledger: screen !== 'ledger' && screen !== 'outing', battle: fight && state.mode !== 'battle', news: newsWaiting() && !['news', 'road'].includes(state.mode) };
   for (const button of $('modeNav').querySelectorAll('[data-mode-target]')) {
     const mode = button.dataset.modeTarget;
+    button.hidden = !shown[mode];
     button.setAttribute('aria-current', state.mode === mode ? 'page' : 'false');
+    button.setAttribute('aria-label', tr(mode));
     button.querySelector('span:last-child').textContent = tr(mode);
   }
   $('game').dataset.mode = state.mode;
+  $('game').dataset.screen = screen;
 }
 
 let onScreen = null; // the screen that is drawn now; state.mode may be ahead of it
 function render() {
-  renderHud();
-  renderNav();
   const root = $('modeRoot');
   // Which screen holds is screens.js's rule (a pending road event, an open
   // outing, a closed visit, an empty road screen), not this function's.
   settleScreen(state);
+  // Something waits half way: the map shows him getting that far first.
+  const mode = screenNow();
+  renderHud();
+  renderNav(mode);
   const views = {
     outing: renderOuting,
     route: renderRoute,
+    place: renderPlace,
     encounter: renderEncounter,
     visit: renderEncounter,
     ledger: renderLedger,
@@ -510,17 +541,22 @@ function render() {
     case: renderCase,
   };
   disposeSceneSpeaker();
-  // Something waits half way: the map shows him getting that far first.
-  const mode = onTheWay ? 'route' : state.mode;
+  const fresh = onScreen !== mode, film = fresh ? null : root.querySelector('.scene-viewport video.scene-image'), scrolled = fresh ? 0 : root.querySelector('.sheet-in')?.scrollTop ?? 0;
   leaveScreen(root, onScreen, mode, reducedMotion); onScreen = mode;
+  root.style.setProperty('--now', sceneClock());
   root.innerHTML = (views[mode] ?? renderRoute)();
+  // The same film on the same screen goes on; it does not start over.
+  const next = film && root.querySelector('.scene-viewport video.scene-image');
+  if (next && next.getAttribute('src') === film.getAttribute('src')) { next.replaceWith(film); film.play?.().catch(() => {}); }
+  root.dataset.fresh = fresh;
+  if (scrolled && !root.querySelector('.outcome-card')) { const inner = root.querySelector('.sheet-in'); if (inner) inner.scrollTop = scrolled; }
   playlog?.seen({ screen: state.mode, block: state.scheduleIndex, label: formatBlock(state, data.content),
     actions: [...root.querySelectorAll('[data-action]:not([disabled])')].map(el => el.dataset.action) });
   if (state.chapterCleared && !playlogEnded) { playlogEnded = true; playlog?.add('ending', { outcome: state.lastEndingOutcome ?? '' }); }
   // A new screen starts at its top. The scroller is shared by every mode, so
   // coming back to the map after an encounter used to land mid-panel with the
   // map scrolled away. Same-mode re-renders keep their place.
-  if (root.dataset.shown !== state.mode) { root.scrollTop = 0; root.dataset.shown = state.mode; }
+  if (root.dataset.shown !== mode) { root.scrollTop = 0; root.dataset.shown = mode; }
   const speakerHost = root.querySelector('[data-speaker]');
   if (speakerHost) mountSceneSpeaker(speakerHost, assetUrl(data, speakerHost.dataset.asset), speakerHost.dataset.speaker);
   mountTokoStage(root);
@@ -546,7 +582,25 @@ function render() {
   } else {
     disposeBattleStage3D();
   }
+  layPicture(root);
+  const chip = $('mapChip'); if (!chip.parentElement.hidden) drawChip(chip);
   arriveAt(root);
+}
+
+/** What the sheet covers of the screen: its foot on a phone, its right side on a wide one. */
+function covered(root) {
+  const box = root.getBoundingClientRect(), sheet = root.querySelector('.sheet:not(.gone)')?.getBoundingClientRect(), hud = $('game').querySelector('.hud').getBoundingClientRect();
+  const none = { top: Math.max(0, hud.bottom - box.top), right: 0, bottom: 0 };
+  if (!sheet?.width) return none;
+  return sheet.left > box.left + box.width * .3 ? { ...none, right: Math.max(0, box.right - sheet.left) } : { ...none, bottom: Math.max(0, box.bottom - sheet.top) };
+}
+let pictureWatch = null;
+function layPicture(root) {
+  pictureWatch?.disconnect(); pictureWatch = null;
+  const views = [...root.querySelectorAll('.scene-viewport')], map = root.querySelector('.map-stage'); if (!views.length && !map) return;
+  const lay = () => { const c = covered(root); root.style.setProperty('--foot', `${c.bottom}px`); root.style.setProperty('--side', `${c.right}px`); for (const view of views) { const c = view.closest('.sheet') ? {} : covered(root); fitPicture(view, { right: c.right, bottom: Math.max(0, (c.bottom ?? 0) - 18) }); } };
+  lay(); pictureWatch = new ResizeObserver(lay);
+  for (const el of [...views, ...root.querySelectorAll('.sheet')]) pictureWatch.observe(el);
 }
 
 /** Which places the map keeps in the picture, and why. */
@@ -559,22 +613,25 @@ function mapPlaces() {
 function mountMap() {
   const stage = document.querySelector('.map-stage');
   if (stage) mountCityBoard(stage, { places: mapPlaces(), still: reducedMotion, plan: currentJourney()?.path ?? null,
-    hour: currentSchedule(state, data.content)?.block === 'day' ? 'day' : 'night' });
+    hour: currentSchedule(state, data.content)?.block === 'day' ? 'day' : 'night', covered: () => covered($('modeRoot')), floats: () => [...document.querySelectorAll('.hud, #modeNav button:not([hidden]), #pauseButton, .topbar .home, .arcade-home, .map-credit')] });
 }
 
 /** One place: a button with a name. Written round 0,0; city-board.js puts it
  *  where the camera says, in the screen's own pixels. */
 function anchorSvg(anchor, current, selected, present) {
   const locked = ['locked', 'teaser'].includes(anchor.sliceState);
-  const door = openDoorAnchors().has(anchor.id);
-  const stateClass = [current ? 'current' : '', selected ? 'selected' : '', present ? 'present' : '', locked ? 'locked' : '', door ? 'door' : '', anchor.sliceState === 'landmark' ? 'landmark' : ''].join(' ');
-  const roles = [present ? 'you are here' : '', current ? 'story lead' : '', door ? 'a door is open here' : '', selected && !present ? 'inspecting' : ''].filter(Boolean);
+  const door = openDoorAnchors().has(anchor.id), buyer = !locked && data.content.market_offers.some(o => o.side === 'sell' && o.anchor_id === anchor.id && state.revealedOffers.includes(o.id));
+  const stateClass = [current ? 'current' : '', selected ? 'selected' : '', present ? 'present' : '', locked ? 'locked' : '', door ? 'door' : '', buyer ? 'buyer' : '', anchor.sliceState === 'landmark' ? 'landmark' : ''].join(' ');
+  const roles = [present ? 'you are here' : '', current ? 'story lead' : '', door ? 'a door is open here' : '', buyer ? 'somebody buys here' : '', selected && !present ? 'inspecting' : ''].filter(Boolean);
+  const r = locked ? 9 : 15, k = locked ? .5 : .78;
   return `
     <g class="map-node ${stateClass}" data-anchor-group="${esc(anchor.id)}">
-      ${current ? '<circle class="mission-pulse" r="11"/>' : ''}
-      ${present ? '<rect class="presence-mark" x="-19" y="-19" width="38" height="38" transform="rotate(45)"/>' : ''}
-      <circle class="map-node-dot" r="${locked ? 5 : 7}"/>
-      ${door ? '<rect class="door-pin" x="-4" y="-5.5" width="8" height="11" rx="1"/>' : ''}
+      ${current ? '<circle class="mission-pulse" r="17"/>' : ''}
+      ${present ? '<circle class="presence-mark" r="21"/>' : ''}
+      <circle class="map-node-dot" r="${r}"/>
+      <g class="map-node-mark" transform="translate(${-12 * k} ${-12 * k}) scale(${k})">${markOf(anchor.id, locked)}</g>
+      ${door ? '<circle class="door-pin" cx="11" cy="-11" r="5"/>' : ''}
+      <rect class="map-node-card" rx="3"/>
       <text class="map-node-label">${esc(anchor.label)}</text>
       <circle class="map-anchor-hit" data-action="select-anchor" data-anchor="${esc(anchor.id)}"
         r="23" fill="transparent" role="button" tabindex="0"
@@ -582,7 +639,8 @@ function anchorSvg(anchor, current, selected, present) {
     </g>`;
 }
 
-function progressionCard(slot) {
+/** Where the business is: said on the map in one line, and whole in the book. */
+function progress(slot) {
   const firstPurchase = state.flags.includes('first-purchase-made') || (state.stock.piri ?? 0) > 0
     || Boolean(state.choices['enc-first-sale']);
   const firstSaleChoice = state.choices['enc-first-sale'];
@@ -591,55 +649,76 @@ function progressionCard(slot) {
   const knownSellOffers = data.content.market_offers.filter(offer => offer.side === 'sell'
     && state.revealedOffers.includes(offer.id));
 
-  let phase = 'STREET BUYER';
-  let title = 'START AT PIRITORI';
-  let body = 'Piritori is lit on the map because it is the only live lead Aatami has.';
+  let phase = 'Street buyer';
+  let title = 'Start at Piritori';
+  let body = 'A seller works the square. Buy one pack there and find somebody who pays more.';
   // The prices are the offers' own, so the card cannot drift from the book.
   const priceAt = id => offerPrice(data.offers.get(id));
   const buy = priceAt('offer-piritori-buy'), sell = priceAt('offer-siltasaari-sell');
-  let ladder = `<span>${money(state.cash)} CASH</span><i>→</i><strong>BUY ${money(buy)}</strong>`;
+  let ladder = `<span>You have ${money(state.cash)}</span><i>→</i><strong>a pack is ${money(buy)}</strong>`;
 
-  const buyers = `<span>PIRITORI ${money(buy)}</span><i>→</i><strong>${knownSellOffers.length} KNOWN BUYER${knownSellOffers.length === 1 ? '' : 'S'}</strong>`;
+  const buyers = `<span>Piritori ${money(buy)}</span><i>→</i><strong>${knownSellOffers.length} known buyer${knownSellOffers.length === 1 ? '' : 's'}</strong>`;
   if (firstPurchase && !firstSale && firstSaleChoice) {
-    phase = 'STREET BUYER';
-    title = 'FIND A BUYER';
-    body = 'The first buyer is gone. The paper book lists every buyer you know, and people you meet and Toko know more of them.';
+    phase = 'Street buyer';
+    title = 'Find a buyer';
+    body = 'The first buyer is gone. Your book lists every buyer you know; people you meet and Toko know more of them.';
     ladder = buyers;
   } else if (firstPurchase && !firstSale) {
-    phase = 'FIRST ARBITRAGE';
-    title = 'DEMAND AT SILTASAARI';
+    phase = 'First profit';
+    title = 'A buyer at Siltasaari';
     body = (state.stock.piri ?? 0) > 0
-      ? 'A known buyer across the map will pay more tonight. Travel to Siltasaari and make the first profit.'
-      : 'The demand lead is live, but Aatami still needs the one abstract pack offered at Piritori.';
-    ladder = `<span>PIRITORI ${money(buy)}</span><i>→</i><strong>SILTASAARI ${money(sell)} · +${money(sell - buy)}</strong>`;
+      ? 'A buyer across the map pays more tonight. Take the pack to Siltasaari.'
+      : 'There is a buyer, but you have no pack. The seller is at Piritori.';
+    ladder = `<span>Piritori ${money(buy)}</span><i>→</i><strong>Siltasaari ${money(sell)} · +${money(sell - buy)}</strong>`;
   } else if (firstSale && permanentCrew === 0 && state.choices['enc-runner-at-tram-stop']) {
-    phase = 'NEIGHBOURHOOD SELLER';
-    title = 'NOBODY WORKS FOR YOU YET';
-    body = 'Some of the people you meet will work for you, and there are new faces to hire every day in the ledger.';
+    phase = 'Neighbourhood seller';
+    title = 'Nobody works for you yet';
+    body = 'Some of the people you meet will work for you, and there are new faces to hire every day in your book.';
     ladder = buyers;
   } else if (firstSale && permanentCrew === 0) {
-    phase = 'NEIGHBOURHOOD SELLER';
-    title = 'PROFIT CREATES REACH';
-    body = 'The first margin is recorded. A runner works the tram stop: that is the next lead.';
-    ladder = '<span>ONE SALE</span><i>→</i><strong>RECRUIT A RUNNER</strong>';
+    phase = 'Neighbourhood seller';
+    title = 'The first profit is made';
+    body = 'A runner works the tram stop at Harju. Two people reach further than one.';
+    ladder = '<span>One sale</span><i>→</i><strong>find a runner</strong>';
   } else if (permanentCrew > 0 && knownSellOffers.length < 3) {
-    phase = 'NETWORK BUILDER';
-    title = 'DEMAND IS SPREADING';
-    body = 'Aatami still names the destinations, but recruited people and shared routes begin doing the street work.';
-    ladder = `<span>${permanentCrew} CREW</span><i>→</i><strong>${knownSellOffers.length} KNOWN BUYER${knownSellOffers.length === 1 ? '' : 'S'}</strong>`;
+    phase = 'Network';
+    title = 'Word is getting round';
+    body = 'You say where, and your people begin to do the street work.';
+    ladder = `<span>${permanentCrew} with you</span><i>→</i><strong>${knownSellOffers.length} known buyer${knownSellOffers.length === 1 ? '' : 's'}</strong>`;
   } else if (knownSellOffers.length >= 3) {
-    phase = 'EMERGING SUPPLIER';
-    title = 'THE STREET BECOMES A NETWORK';
+    phase = 'Supplier';
+    title = 'The street is a network now';
     body = 'Several areas now depend on Aatami’s supply. Price, crew, information and consequences have replaced the first hand-to-hand sale.';
-    ladder = `<span>${knownSellOffers.length} DEMAND POINTS</span><i>→</i><strong>COMMAND THE SUPPLY</strong>`;
+    ladder = `<span>${knownSellOffers.length} buyers</span><i>→</i><strong>keep them supplied</strong>`;
   }
 
+  return { phase, title, body, ladder };
+}
+function progressionCard(slot) {
+  const p = progress(slot);
   return `<section class="paper-panel progression-card" aria-label="Current business progression">
-    <p class="section-label">${phase} · ${esc(formatBlock(state, data.content))}</p>
-    <h2>${title}</h2>
-    <p>${body}</p>
-    <div class="demand-ladder">${ladder}</div>
+    <p class="section-label">${p.phase}</p>
+    <h2>${p.title}</h2>
+    <p>${p.body}</p>
+    <div class="demand-ladder">${p.ladder}</div>
   </section>`;
+}
+
+// ── the sheet: everything you read and press, in one place ─────────────────
+/** What floats over the picture. On a phone it stands at the foot, on a wide screen at the side. */
+const sheet = (cls, inner, attrs = '') => `<section class="sheet ${cls}" ${attrs}><div class="sheet-in">${inner}</div></section>`;
+/** One thing you can press: what it is, what it means, and what it costs or pays on the right. */
+function option({ action, attrs = '', cls = '', mark = '', title, sub = '', right = '', more = '', why = '', off = false }) {
+  return `<button class="option ${cls}" type="button" data-action="${action}" ${attrs} ${off ? 'disabled' : ''}>
+      ${mark}<strong>${title}</strong>${right ? `<b class="right">${right}</b>` : ''}
+      ${sub ? `<span>${sub}</span>` : ''}${more}${why ? `<em>${why}</em>` : ''}
+    </button>`;
+}
+/** What is here, when there is nothing to press about it. */
+const fact = ({ mark = '', title, sub = '', right = '', cls = '' }) => `<li class="fact ${cls}">${mark}<strong>${title}</strong>${right ? `<b class="right">${right}</b>` : ''}${sub ? `<span>${sub}</span>` : ''}</li>`;
+/** The sign on the wall: where you are, the lines that stop there, and what is going on. */
+function sign(name, { lines = [], under = '' } = {}) {
+  return `<div class="sign"><b>${esc(name)}</b>${lines.length ? `<i class="lines">${lines.map(l => `<u data-line="${esc(l)}">${esc(l)}</u>`).join('')}</i>` : ''}${under ? `<h2>${esc(under)}</h2>` : ''}</div>`;
 }
 
 /** THE next action on the route screen — exactly one, derived from state, so
@@ -650,25 +729,28 @@ function nextStep(slot) {
   if (!slot || state.endingId) return null;
   const journey = currentJourney();
   if (slot.door && !slot.encounter_id && !journey?.ok) {
-    return { step: 'doors', label: 'CHOOSE A DOOR', hint: 'The story leaves this block free. Take one door; the others close.' };
+    return { step: 'doors', label: 'Choose a job', hint: 'Nobody is waiting for you now. Take one of these; the others close.' };
   }
   const leadId = slot.anchor_id;
   const lead = data.anchors.get(leadId);
-  if (journey?.ok) return { step: 'commit', label: `TRAVEL · ${data.anchors.get(journey.destination)?.label ?? journey.destination}`, hint: 'Go there now. Nothing is spent until you arrive.' };
-  // A place you tapped is a place you may want to go: the pinned button offers
-  // the trip there, so nobody has to look for it under a map this tall.
+  if (journey?.ok) return { step: 'commit', label: `Go to ${place(journey.destination)}`, hint: 'Nothing is spent until you get there.' };
+  // A place you tapped is a place you may want to go: the button offers the
+  // trip there, so nobody has to look for it.
   const asked = inspectedAnchorId();
   if (asked !== leadId && asked !== state.selectedAnchor && data.anchors.get(asked)?.sliceState === 'active') {
-    return { step: 'go', to: asked, label: `TRAVEL TO ${data.anchors.get(asked).label}`, hint: 'You are looking at it. The story is somewhere else.' };
+    return { step: 'go', to: asked, label: `Go to ${place(asked)}`, hint: 'You are looking at it. The story is somewhere else.' };
   }
+  const encounter = data.encounters.get(slot.encounter_id);
   if (state.selectedAnchor === leadId) {
-    const encounter = data.encounters.get(slot.encounter_id);
-    if (!encounter || state.choices[encounter.id]) return null;
-    return { step: 'enter', label: `ENTER · ${encounterTitle(encounter)}`, hint: `Aatami is at ${lead?.label ?? leadId}. The story is here.` };
+    if (!encounter) return null;
+    if (state.choices[encounter.id]) return state.battle?.status === 'active' ? null : { step: 'end', label: tr('continue'), hint: `“${encounterTitle(encounter)}” is behind you.${actionsLeft(state) ? ` There is time for ${['no', 'one more trip or trade', 'two more trips or trades', 'three trips or trades'][actionsLeft(state)]} first.` : ''}` };
+    return { step: 'enter', label: encounterTitle(encounter), hint: `This is the place. It happens here, at ${place(leadId)}.` };
   }
   if (lead?.sliceState !== 'active') return null;
-  return { step: 'plan', label: `TRAVEL TO ${lead.label}`, hint: 'The story has moved on. Aatami is still where you left him.' };
+  return { step: 'plan', label: `Go to ${place(leadId)}`, hint: `Next is “${encounter ? encounterTitle(encounter) : 'the job'}”, at ${place(leadId)}.` };
 }
+/** A place's name in a sentence: Piritori, not PIRITORI / KURVI. */
+const place = id => { const name = String(data.anchors.get(id)?.label ?? id).split(' / ')[0].toLowerCase(); return name.replace(/(^|\s)(\p{L})/gu, (_, gap, letter) => gap + letter.toUpperCase()).replace('Harbour', 'harbour').replace('Skate Park', 'skate park'); };
 
 /** He is on the map, on his way to something that will stop him. */
 let onTheWay = false;
@@ -681,12 +763,13 @@ function commitPlannedJourney() {
   inspectAnchor(result.destination);
   // A surprise (owner, answer 6): the preview never forecasts it.
   steps();
-  const event = rollRoad(state, data, roadEvents, result), arrive = () => logToast(`Aatami arrives at ${data.anchors.get(result.destination)?.label}.`);
+  inPlace = false;
+  const event = rollRoad(state, data, roadEvents, result), arrive = () => { inPlace = state.mode === 'route'; render(); };
   if (event) state.mode = 'road';
   persist();
   // The move is made and saved. What is left is to see it: he goes there on the
   // map, or as far as whatever is waiting. A tap goes straight to the end.
-  if (reducedMotion) { if (event) setTimeout(sting, 900); else arrive(); render(); return; }
+  if (reducedMotion) { if (event) setTimeout(sting, 900); else arrive(); if (event) render(); return; }
   onTheWay = Boolean(event);
   travel(result.path, event ? { until: .55, done: () => { onTheWay = false; sting(); render(); } } : { done: arrive });
   render();
@@ -702,18 +785,13 @@ function renderRoad() {
   if (!shown) return renderRoute();
   const phase = event ? r.pending.phase : (r.last.phase ?? 'transit');
   const leg = r.pending ?? r.last ?? {};
-  const from = data.anchors.get(leg.from)?.label, to = data.anchors.get(leg.to ?? state.selectedAnchor)?.label;
-  const where = phase === 'arrival' ? `ARRIVING · ${esc(to ?? '')}` : `ON THE WAY${from && to ? ` · ${esc(from)} → ${esc(to)}` : ''}`;
-  const minutes = m => (m ? `+${m} MIN` : 'NO TIME');
+  const minutes = m => (m ? `+${m} min` : '');
+  const now = clockLabel(state, currentSchedule(state, data.content), roadEvents);
   const body = event
     ? `<div class="choice-list">${event.choices.map(choice => {
         const open = choiceOpen(choice, state, data);
-        return `<button class="choice-card" type="button" data-action="road-choose" data-choice="${esc(choice.id)}" ${open.ok ? '' : 'disabled'}>
-          <strong>${esc(choice.label)}</strong>
-          <span>${esc(choice.detail)}</span>
-          <small class="road-time">${minutes(choice.minutes)}</small>
-          ${open.ok ? '' : `<em>${esc(open.reasons.join(' · ').replace(/deployed-crew >= (\d+)/, 'needs $1 crew with you').replace(/fighters >= (\d+)/, 'needs $1 who can fight').replace(/stock piri >= 1/, 'needs a pack on you'))}</em>`}
-        </button>`;
+        return option({ action: 'road-choose', attrs: `data-choice="${esc(choice.id)}"`, cls: 'choice-card', title: esc(choice.label), sub: esc(choice.detail),
+          right: minutes(choice.minutes), off: !open.ok, why: open.ok ? '' : esc(open.reasons.map(readableReason).join(' · ')) });
       }).join('')}</div>`
     : (() => {
         const choice = last.choices.find(c => c.id === r.last.choice);
@@ -722,36 +800,27 @@ function renderRoad() {
           <h3>${esc(choice?.label ?? '')}</h3>
           <p>${esc(choice?.detail ?? '')}</p>
           ${messages.map(item => `<p>${esc(item)}</p>`).join('')}
-          <div class="consequence-strip">${esc(minutes(r.last.minutes))}${clockLabel(state, currentSchedule(state, data.content), roadEvents) ? ` · NOW ${clockLabel(state, currentSchedule(state, data.content), roadEvents)}` : ''}</div>
-          <button class="paper-button primary" data-action="road-continue">${tr('back')}</button>
+          ${r.last.minutes || now ? `<div class="consequence-strip">${[minutes(r.last.minutes), now && `it is ${now}`].filter(Boolean).join(' · ')}</div>` : ''}
+          <button class="option primary" data-action="road-continue"><strong>${tr('back')}</strong></button>
         </div>`;
       })();
-  return `<div class="road-layout">
-    <section class="paper-panel encounter-copy road-card" data-road="${esc(shown.id)}" data-phase="${esc(phase)}">
-      <p class="section-label">${where}</p>
-      <h2 class="section-title">${esc(shown.title)}</h2>
-      <p class="encounter-opening">${esc(shown.text)}</p>
-      ${body}
-    </section>
+  // On board, the whole screen is the ride; on foot by night it is the street. Where he is getting off is a place.
+  const hour = currentSchedule(state, data.content)?.block === 'day' ? 'day' : 'night', path = leg.from && leg.to ? shortestPath(data.map, leg.from, leg.to) : [];
+  const film = phase === 'arrival' || path.length < 2 ? null : rideFilm(path, hour);
+  const at = leg.to ?? state.selectedAnchor;
+  return `<div class="picture-screen road-layout">
+    ${sceneCard(film ? movingPicture(film.src, null, shown.title, 5 / 3) : paintedPlace(at), film?.name ?? '')}
+    ${sign(film ? (film.by === 'M' ? 'Metro' : film.by ? `Tram ${film.by}` : 'On the way') : data.anchors.get(at)?.label ?? '', { under: shown.title })}
+    ${sheet('encounter-copy road-card', `<div class="paper"><p class="encounter-opening">${esc(shown.text)}</p></div>${body}`, `data-road="${esc(shown.id)}" data-phase="${esc(phase)}"`)}
   </div>`;
 }
 
-function renderNextStep(slot) {
-  const next = nextStep(slot);
-  if (!next) return '';
-  return `<div class="next-step" data-step="${next.step}">
-    <p>${esc(next.hint)}</p>
-    <button class="paper-button primary" data-action="next-step" data-step="${next.step}">${esc(next.label)}</button>
-  </div>`;
-}
-
+/** The map: the whole screen. Over it, what to do next, or the place you tapped. */
 function renderRoute() {
   const slot = currentSchedule(state, data.content);
   if (!slot) return renderCampaignEnd();
   const present = data.anchors.get(state.selectedAnchor) ?? data.anchors.get(slot.anchor_id);
   const selected = data.anchors.get(inspectedAnchorId()) ?? present;
-  const lead = data.anchors.get(slot.anchor_id);
-  const here = selected.id === present.id;
   const draftPath = routeDraft.length === 2 ? shortestPath(data.map, routeDraft[0], routeDraft[1]) : routeDraft;
   const routePath = routePlanning ? draftPath : state.route?.path ?? [];
   // No straight lines between places (owner, 2026-08-28: "the direct map
@@ -763,71 +832,95 @@ function renderRoute() {
   const journeySvg = journey?.ok ? `<path class="map-journey" data-path="${esc(journey.path.join(' '))}"/>` : '';
   const hiddenPips = (state.route?.hidden ?? 0) && !routePlanning
     ? `<circle class="map-hidden-flow" r="5"><animateMotion dur="3s" repeatCount="indefinite"><mpath href="#mapRoute"/></animateMotion></circle>` : '';
-  const routeInfo = state.route ? `
-    <p class="section-label">SHARED CAPACITY</p>
-    <h2>${esc(data.anchors.get(state.route.path[0])?.label)} → ${esc(data.anchors.get(state.route.path.at(-1))?.label)}</h2>
-    <div class="route-capacity" aria-label="${state.route.ordinary} ordinary and ${state.route.hidden} hidden loads of ${state.route.capacity}">
-      ${Array.from({ length: state.route.capacity }, (_, index) => {
-        const className = index < state.route.ordinary ? 'ordinary' : index < state.route.ordinary + state.route.hidden ? 'hidden' : '';
-        return `<i class="${className}"></i>`;
-      }).join('')}
-    </div>
-    <p class="dim">${state.route.ordinary} ordinary journeys · ${state.route.hidden} hidden · ${state.route.capacity} total</p>
-    <button class="paper-button cyan" data-action="send-route">${tr('send')}</button>
-  ` : `<p class="dim">Pin a public path. Ordinary people use its capacity first; hidden traffic never gets a private lane.</p>`;
-  const nextEncounter = data.encounters.get(slot.encounter_id);
   return `
-    <div class="route-layout">
-      <section class="paper-panel map-panel" aria-label="Era I Kallio operations map">
-        <div class="map-stage">
+    <div class="route-layout" data-view="map">
+        <div class="map-stage" aria-label="Kallio on one map">
         <canvas class="city-ground" aria-hidden="true"></canvas>
         <svg class="city-map" role="img" aria-labelledby="mapTitle mapDesc">
-          <title id="mapTitle">Kallio operations map, north up</title>
+          <title id="mapTitle">Kallio, north up</title>
           <desc id="mapDesc">Kallio’s public places on one map, north up. The next encounter is at ${esc(data.anchors.get(slot.anchor_id)?.label)}.</desc>
           <g class="map-lines" aria-hidden="true"></g>
           <g aria-hidden="true">${routeSvg}${journeySvg}${hiddenPips}</g>
           ${data.map.anchors.map(anchor => anchorSvg(anchor, anchor.id === slot.anchor_id, anchor.id === selected.id, anchor.id === present.id)).join('')}
-          <g class="map-aatami" aria-hidden="true"><circle r="16"/><clipPath id="faceClip"><circle r="14"/></clipPath><image href="${esc(assetUrl(data, 'cutin-aatami-front-v01-head'))}" x="-15" y="-21" width="31" height="41" clip-path="url(#faceClip)"/></g>
+          <g class="map-aatami" aria-hidden="true"><circle r="11"/><rect x="-4" y="-4" width="8" height="8" rx="1.500"/></g>
         </svg>
         <div class="map-view" aria-hidden="true"></div>
         <p class="map-way" aria-hidden="true" hidden></p>
-        <button class="map-wide" type="button" data-action="map-wide" aria-pressed="${isWide()}">${isWide() ? 'CLOSER' : 'ALL KALLIO'}</button>
+        <p class="map-credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · trams © HSL CC BY 4.0</p>
+        <button class="map-wide round" type="button" data-action="map-wide" aria-pressed="${isWide()}" aria-label="${isWide() ? 'Closer' : 'All of Kallio'}">${icon(isWide() ? 'near' : 'all')}</button>
         </div>
-        <p class="map-credit">The map is Toko Move’s. Streets and water <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, ODbL. Trams and metro © HSL, CC BY 4.0.</p>
-      </section>
-      <aside class="map-side">
-        ${renderFightStrip()}
-        ${renderDoorBoard(slot)}
-        ${progressionCard(slot)}
-        <section class="paper-panel inspect-panel" data-inspected="${esc(selected.id)}" data-present="${esc(present.id)}" data-lead="${esc(lead?.id ?? '')}">
-          <p class="section-label">${here ? 'YOU ARE HERE' : 'INSPECTING'}${selected.sliceState === 'active' ? '' : ` · ${esc({ landmark: 'LANDMARK', training: 'TRAINING' }[selected.sliceState] ?? 'SEALED')}`}</p>
-          <h2>${esc(selected.label)}</h2>
-          <p class="presence-line"><span>AATAMI · <b>${esc(present.label)}</b></span><span>STORY LEAD · <b>${esc(lead?.label ?? '—')}</b></span></p>
-          <p>${esc(anchorDescription(selected))}</p>
-          <div class="route-steps">${(selected.roles ?? []).map(role => `<span class="tag">${esc(cap(role))}</span>`).join('')}</div>
-          <div class="node-actions">
-            ${here && canShopHere(state) ? '<button class="paper-button" data-action="open-shop">STREET SELLER · GEAR</button>' : ''}
-            ${here && story.case && selected.id === story.case.anchor_id && caseKnown(state, story) && !state.choices[story.case.id] ? `<button class="paper-button case-button" data-action="open-case">CASE · ${esc(story.case.title.toUpperCase())}</button>` : ''}
-            ${here && selected.id === TOKO_ANCHOR ? '<button class="paper-button" data-action="open-ramen">TOKON RAMEN · A BOWL AND WHAT HE HEARD</button>' : ''}
-            ${here ? availableVisits(state, data).map(v => `<button class="paper-button" data-action="open-visit" data-visit="${esc(v.id)}">VISIT · ${esc(data.characters?.get?.(v.participants.find(id => id !== 'aatami'))?.name ?? v.title)}</button>`).join('') : ''}
-            ${here && selected.id === slot.anchor_id ? `<button class="paper-button" data-action="open-encounter">${tr('enter')} · ${esc(nextEncounter?.id.replace('enc-', '').replaceAll('-', ' '))}</button>` : ''}
-            ${!here && canTravelTo(selected) && !journey ? `<button class="paper-button" data-action="plan-journey" data-anchor="${esc(selected.id)}">TRAVEL HERE · ${esc(selected.label)}</button>` : ''}
-            ${lead && selected.id !== slot.anchor_id ? `<button class="paper-button" data-action="show-lead">SHOW LEAD · ${esc(lead?.label ?? '')}</button>` : ''}
-            ${selected.sliceState === 'training'
-              ? `<button class="paper-button primary" data-action="start-training">${tr('start_training')}</button>`
-              : `<button class="paper-button" data-action="plan-route">${routePlanning ? tr('clear') : tr('planning')}</button>`}
-          </div>
-          ${journey ? renderJourneyPreview(journey) : here ? '' : `<p class="consequence-strip">${esc(inspectionNote(selected, slot))}</p>`}
-          ${routePlanning ? renderRoutePlanner(draftPath) : ''}
-        </section>
-        <section class="paper-panel">${routeInfo}</section>
-        <section class="paper-panel">
-          <p class="section-label">CITY MEMORY</p>
-          <ul class="log-list">${state.logs.slice(0, 5).map(item => `<li>${esc(item.replace(/^enc-[a-z0-9-]+:\s*/, ''))}</li>`).join('')}</ul>
-        </section>
-      </aside>
-      ${renderNextStep(slot)}
+      ${routePlanning ? sheet('planner', renderRoutePlanner(draftPath))
+        : selected.id !== present.id || selected.sliceState === 'training' ? renderPlaceCard(selected, slot, journey) : renderNow(slot, present)}
     </div>`;
+}
+
+/** Nothing tapped: one line about what is next, and the button that does it. */
+function renderNow(slot, present) {
+  const next = nextStep(slot), doorsNow = renderDoorBoard(slot), p = progress(slot);
+  const say = !next ? p.body : next.step === 'enter' && !Object.keys(state.choices).length ? p.body : next.hint;
+  return sheet('now', `
+    ${renderFightStrip()}
+    <p class="say">${esc(say)}</p>
+    ${doorsNow}
+    ${next && next.step !== 'doors' ? `<div class="next-step" data-step="${next.step}">${option({ action: 'next-step', attrs: `data-step="${next.step}"`, cls: 'primary', title: esc(next.label) })}</div>` : ''}
+    ${option({ action: 'open-place', mark: icon(present.id), title: esc(place(present.id)), sub: 'You are here. Look around.' })}`);
+}
+
+/** What can be done, bought, sold or learned at a place. Pressable only where he stands. */
+function placeList(anchor, slot, here) {
+  const items = [], open = here ? option : fact, add = o => items.push(open({ ...o, title: esc(o.title), sub: o.sub ? esc(o.sub) : '' }));
+  const lead = anchor.id === slot.anchor_id ? data.encounters.get(slot.encounter_id) : null;
+  if (lead && !state.choices[lead.id]) add({ action: 'open-encounter', cls: 'primary', mark: icon('star'), title: encounterTitle(lead), sub: here ? 'It happens now.' : 'What is next happens here.' });
+  for (const offer of data.content.market_offers.filter(o => o.anchor_id === anchor.id && state.revealedOffers.includes(o.id))) {
+    const buy = offer.side === 'buy', wait = here ? tradeBlocker(state, anchor.id) : '', short = here && (buy ? state.cash < offerPrice(offer) || (state.stock.piri ?? 0) >= state.capacity : (state.stock.piri ?? 0) < 1);
+    add({ action: 'trade', attrs: `data-offer="${esc(offer.id)}"`, cls: 'money', mark: icon('coin'), title: buy ? 'Buy a pack' : 'Sell a pack', right: here ? money(offerPrice(offer)) : quoteText(offer),
+      sub: buy ? 'From the seller on the square' : `Somebody here buys: ${offer.dominant_cause}`, off: Boolean(wait) || short, why: wait ? 'No time left for it in this block.' : short ? (buy ? 'Not enough money, or no room for more.' : 'You have no pack on you.') : '' });
+  }
+  if (anchor.id === 'piritori' && (!here || canShopHere(state))) add({ action: 'open-shop', cls: 'person', mark: icon('coat'), title: 'The street seller', sub: 'Gear, and he buys what you took' });
+  if (anchor.id === TOKO_ANCHOR) add({ action: 'open-ramen', cls: 'person', mark: icon('vaasankatu'), title: 'Tokon Ramen', sub: 'A bowl, and what Toko has heard', right: money(BOWL_EUR) });
+  if (here && story.case && anchor.id === story.case.anchor_id && caseKnown(state, story) && !state.choices[story.case.id]) add({ action: 'open-case', cls: 'person', mark: icon('eye'), title: story.case.title, sub: 'You know enough to act' });
+  if (here) for (const v of availableVisits(state, data)) add({ action: 'open-visit', attrs: `data-visit="${esc(v.id)}"`, cls: 'person', mark: icon('person'), title: nameOf(v.participants.find(id => id !== 'aatami')) || v.title, sub: 'Has a minute for you' });
+  if (openDoorAnchors().has(anchor.id)) for (const offer of offerDoors(state, data, doors).filter(o => o.anchor === anchor.id)) { const t = templateOf(doors, offer.template); items.push(fact({ cls: 'job', mark: icon('door'), title: esc(t.title), sub: `A job is open here · ${esc(t.risk)} risk` })); }
+  if (anchor.sliceState === 'training') items.push(option({ action: 'start-training', cls: 'primary', mark: icon('fight'), title: tr('start_training'), sub: 'Nothing here costs you anything' }));
+  const heat = state.pressure?.[anchor.id] ?? 0, family = data.families?.families?.find(f => f.ground?.includes(anchor.id));
+  if (heat) items.push(fact({ cls: 'heat', mark: icon('police'), title: ['', 'The police have been here', 'The police are watching', 'The police are close'][heat], sub: 'A fight here brings them sooner' }));
+  if (family) items.push(fact({ mark: icon('eye'), title: `${esc(family.name)}’ ground`.replace('Lantern’', 'Lantern’s'), sub: 'They hear about what is done here' }));
+  return items;
+}
+
+/** A place, seen from the map: large, painted, and everything you know about it. */
+function renderPlaceCard(selected, slot, journey) {
+  const lead = data.anchors.get(slot.anchor_id), sealed = ['locked', 'teaser'].includes(selected.sliceState), list = placeList(selected, slot, false), art = placeArt(selected.id);
+  return sheet('place-card inspect-panel', `
+    <div class="place-head${art ? '' : ' bare'}">
+      ${art ? `<div class="scene-viewport">${paintedPlace(selected.id)}</div>` : ''}
+      ${sign(selected.label, { lines: linesAt(selected.id) })}
+      <button class="round close" type="button" data-action="cancel-journey" aria-label="Back to the map">${icon('close')}</button>
+    </div>
+    <p class="say">${esc(anchorDescription(selected))}</p>
+    ${list.length ? `<ul class="facts">${list.join('')}</ul>` : ''}
+    ${journey ? renderJourneyPreview(journey) : `<p class="consequence-strip">${esc(inspectionNote(selected))}</p>`}
+    ${journey?.ok ? `<div class="next-step" data-step="commit">${option({ action: 'next-step', attrs: 'data-step="commit"', cls: 'primary', title: esc(`Go to ${place(selected.id)}`), right: '1 of 3' })}</div>` : ''}
+    ${sealed && lead ? option({ action: 'show-lead', title: esc(`Show ${place(lead.id)}`) }) : ''}`,
+  `data-inspected="${esc(selected.id)}" data-present="${esc(state.selectedAnchor)}" data-lead="${esc(lead?.id ?? '')}"`);
+}
+
+/** The place he stands in: the picture is the screen, and what is here is in the sheet. */
+function renderPlace() {
+  const slot = currentSchedule(state, data.content), here = data.anchors.get(state.selectedAnchor), next = nextStep(slot), list = placeList(here, slot, true);
+  const moving = next && !['enter', 'commit', 'doors'].includes(next.step) ? next : null;
+  return `<div class="picture-screen place-layout" data-place="${esc(here.id)}">
+    ${sceneCard(paintedPlace(here.id))}
+    ${sign(here.label, { lines: linesAt(here.id) })}
+    ${sheet('inspect-panel', `
+      ${renderFightStrip()}
+      <p class="say">${esc(anchorDescription(here))}</p>
+      ${list.some(item => item.startsWith('<li')) ? `<ul class="facts">${list.filter(item => item.startsWith('<li')).join('')}</ul>` : ''}
+      ${list.filter(item => !item.startsWith('<li')).join('')}
+      ${moving ? `<div class="next-step" data-step="${moving.step}">${option({ action: 'next-step', attrs: `data-step="${moving.step}"`, cls: list.some(i => i.includes('option primary')) ? '' : 'primary', title: esc(moving.label), sub: esc(moving.hint) })}</div>`
+        : next?.step === 'doors' ? option({ action: 'to-map', cls: 'primary', title: 'See what jobs are open', sub: 'Nobody is waiting for you now' }) : ''}`,
+    `data-inspected="${esc(here.id)}" data-present="${esc(here.id)}" data-lead="${esc(slot.anchor_id ?? '')}"`)}
+  </div>`;
 }
 
 /** Anchors with a door open on this block (H2): pinned on the map. */
@@ -837,105 +930,89 @@ function openDoorAnchors() {
   return new Set(offerDoors(state, data, doors).map(o => o.anchor));
 }
 
-const DOOR_KIND = { gig: 'GIG', pickup: 'PICKUP', sale: 'SALE', favour: 'FAVOUR', watch: 'WATCH', hit: 'HIT' };
-const DOOR_FROM = { network: 'THE NETWORK', street: 'THE STREET', toko: 'TOKO', mccormick_family: 'THE McCORMICKS', jade_lantern_network: 'THE JADE LANTERN' };
+const DOOR_KIND = { gig: 'Gig', pickup: 'Pickup', sale: 'Sale', favour: 'Favour', watch: 'Watch', hit: 'Hit' };
+const DOOR_FROM = { network: 'your people', street: 'the street', toko: 'Toko', mccormick_family: 'the McCormicks', jade_lantern_network: 'the Jade Lantern' };
 
-/** H2: a block the spine leaves free offers 2-3 doors. Take one; it costs the block. */
+/** H2: a block the spine leaves free offers 2-3 doors. Take one; it costs the
+ *  block. Each is one line until you open it. */
+let openDoor = null;
 function renderDoorBoard(slot) {
   if (!slot?.door || slot.encounter_id) return '';
   const offers = offerDoors(state, data, doors);
-  const today = fightsToday(state, data.content);
-  const cap = doors.rules.fights_per_day_max ?? 2;
   const cards = offers.map(offer => {
-    const t = templateOf(doors, offer.template);
-    const anchor = data.anchors.get(offer.anchor);
-    const blocked = doorBlocker(state, data, doors, offer, roadEvents);
-    return `<article class="door-card" data-door="${esc(t.id)}" data-kind="${esc(t.kind)}" data-anchor="${esc(offer.anchor)}">
-      <p class="section-label">${DOOR_KIND[t.kind] ?? esc(t.kind)} · ${DOOR_FROM[t.from] ?? esc(t.from)} · ${esc(anchor?.label ?? offer.anchor)}</p>
-      <h3>${esc(t.title)}</h3>
-      <p>${esc(t.premise)}</p>
-      <ol class="mission-steps">${(t.steps ?? []).map(step => `<li>${esc(step)}</li>`).join('')}</ol>
-      <p class="door-stakes"><span class="tag risk-${esc(t.risk)}">${esc(t.risk.toUpperCase())} RISK</span>${canFight(t) ? '<span class="tag door-fight">CAN BECOME A FIGHT</span>' : ''}${t.late ? '<span class="tag">LATE · CLOSES 22:00</span>' : ''}</p>
-      <p class="consequence-strip">${esc(t.stakes)}</p>
-      <button class="paper-button ${blocked ? '' : 'primary'}" data-action="take-door" data-door="${esc(t.id)}" ${blocked ? 'disabled' : ''}>${blocked === 'closed' ? 'CLOSED' : `TAKE · ${esc(anchor?.label ?? '')}`}</button>
+    const t = templateOf(doors, offer.template), blocked = doorBlocker(state, data, doors, offer, roadEvents), open = openDoor === t.id;
+    const head = option({ action: 'look-door', attrs: `data-door="${esc(t.id)}" aria-expanded="${open}"`, cls: `job risk-${esc(t.risk)}`, mark: icon(offer.anchor), title: esc(t.title), right: `${esc(t.risk)} risk`,
+      sub: `${DOOR_KIND[t.kind] ?? esc(t.kind)} for ${DOOR_FROM[t.from] ?? esc(t.from)}, ${esc(place(offer.anchor))}${t.late ? ' · until 22:00' : ''}` });
+    return `<article class="door-card${open ? ' open' : ''}" data-door="${esc(t.id)}" data-kind="${esc(t.kind)}" data-anchor="${esc(offer.anchor)}">
+      ${head}
+      ${open ? `<div class="door-more">
+        <p>${esc(t.premise)}</p>
+        <p class="consequence-strip">${esc(t.stakes)}${canFight(t) && !/fight/i.test(t.stakes) ? ' It can turn into a fight.' : ''}</p>
+        ${option({ action: 'take-door', attrs: `data-door="${esc(t.id)}"`, cls: blocked ? '' : 'primary', title: blocked === 'closed' ? 'Closed for tonight' : 'Take it', off: Boolean(blocked) })}
+      </div>` : ''}
     </article>`;
   }).join('');
-  return `<section class="paper-panel door-board" aria-label="Doors open this block">
-    <p class="section-label">${esc(formatBlock(state, data.content))} · FREE BLOCK</p>
-    <h2>${offers.length} DOORS OPEN</h2>
-    <p class="dim">Take one: it becomes this block's work, where it is, and the others close. Fights today: ${today} of ${cap}.</p>
-    ${offers.length ? cards : '<p class="consequence-strip">Nothing is open. Rest, and let the block pass.</p>'}
-    ${offers.length ? '' : '<button class="paper-button" data-action="advance">LET THE BLOCK PASS</button>'}
-  </section>`;
+  return `<div class="door-board" aria-label="Jobs open now">
+    ${offers.length ? cards : option({ action: 'advance', cls: 'primary', title: 'Let the time pass', sub: 'Nothing is open. Rest.' })}
+  </div>`;
 }
 
 /** The journey you are about to make, and what it will and will not cost —
  *  the prototype's REAL cost, not a promise about the finished game (D002). */
 function renderJourneyPreview(journey) {
   if (!journey.ok) return `<p class="consequence-strip">${esc(JOURNEY_REFUSAL[journey.reason] ?? journey.reason)}</p>`;
-  const names = journey.path.map(id => data.anchors.get(id)?.label ?? id), by = waysOf(journey.path);
+  const by = waysOf(journey.path), legs = [];
+  journey.path.slice(1).forEach((id, i) => { const last = legs.at(-1); if (last?.by === by[i]) last.to = id; else legs.push({ by: by[i], to: id }); });
   return `<div class="journey-preview" data-journey="${esc(journey.origin)}>${esc(journey.destination)}">
-    <p class="section-label">JOURNEY · ${journey.path.length - 1} LEG${journey.path.length === 2 ? '' : 'S'}</p>
-    <div class="route-steps">${names.map((name, i) => `${i ? `<span class="tag by" data-by="${esc(by[i - 1])}">${esc({ foot: 'ON FOOT', M: 'METRO' }[by[i - 1]] ?? by[i - 1])}</span>` : ''}<span class="tag">${esc(name)}</span>`).join('')}</div>
+    <p class="way">${legs.map(leg => `<u data-line="${esc(leg.by)}" data-by="${esc(leg.by)}">${leg.by === 'foot' ? 'Walk' : esc(leg.by)}</u> ${esc(place(leg.to))}`).join(' <i>›</i> ')}</p>
     <p class="consequence-strip">${esc(journeyCost())}</p>
-    <div class="route-actions">
-      <button class="paper-button" data-action="commit-journey">TRAVEL</button>
-      <button class="paper-button" data-action="cancel-journey">CANCEL</button>
-    </div>
   </div>`;
 }
 
-/** What the walk takes, from the block's own clock (D002): no money, one of
+/** What the trip takes, from the block's own clock (D002): no money, one of
  *  the three trips or trades it has time for, and never the block itself. */
 function journeyCost() {
   const left = actionsLeft(state);
-  const free = 'Aatami goes there himself. It costs no money and does not turn the block.';
-  if (left <= 0) return `${free} There is no time left to trade there in this block.`;
-  return `${free} It takes one of the three trips or trades a block has time for: ${left} left, ${left - 1} after this walk.`;
+  if (left <= 0) return 'It costs no money, but there is no time left to trade there before the hour turns.';
+  return `It costs no money and one of the three trips or trades you have time for: ${left} left now.`;
 }
 
-/** What looking at a place from elsewhere does and does not let you do —
- *  said in words, so the panel never implies an action it will refuse. */
-function inspectionNote(anchor, slot) {
-  if (['locked', 'teaser'].includes(anchor.sliceState)) return 'Sealed in this slice — you can look, not go.';
-  if (anchor.sliceState === 'landmark') return 'A landmark to look at, not a place to work.';
-  if (anchor.sliceState === 'training') return 'An isolated test area — its fight costs and pays nothing.';
-  const leadNote = anchor.id === slot.anchor_id ? ' The story lead is here.' : '';
-  return `You are only looking.${leadNote} TRAVEL HERE plans a journey you can still cancel.`;
+/** Why a place on the map cannot be gone to. */
+function inspectionNote(anchor) {
+  if (['locked', 'teaser'].includes(anchor.sliceState)) return 'Not in this chapter. You can look, not go.';
+  if (anchor.sliceState === 'landmark') return 'Something to steer by, not a place to work.';
+  if (anchor.sliceState === 'training') return 'A place to practise. A fight here costs and pays nothing.';
+  return JOURNEY_REFUSAL.disconnected;
 }
 
 function anchorDescription(anchor) {
   const descriptions = {
-    piritori: 'Vaasanpuistikko, Kurvi and the western Sörnäinen metro entrance share one readable cluster. The street seller works the square; up Vaasankatu, the Tokon Ramen sign never quite goes out.',
-    vaasankatu: 'Warm counters, cold pavements and the information that moves between them. Tokon Ramen is here: Toko Slomo sells a bowl and what he heard.',
-    harju: 'Brahenkenttä, tram-facing streets and the first people willing to work.',
-    karhupuisto: 'Lime trees, gravel paths and a park porous enough to reveal repeated movement.',
-    torkkelinmaki: 'Residential hill, porttikongi gates and quiet courtyards.',
-    linjat_yard: 'The 2003 public area around Linjat and Hämeentie; faction services remain fictional.',
-    hakaniemi: 'Market, metro and the strongest ordinary crowd source in the southern board.',
-    siltasaari: 'A threshold to the centre, a staffed teller and money that no longer works at the till.',
-    kallio_church: 'A public landmark, not an enterable criminal service.',
-    alppiharju: 'Visible north-western expansion, sealed during this slice.',
-    vallila: 'Visible northern expansion, sealed during this slice.',
-    sornainen_harbour: 'The old harbour edge. The chapter ends here: the shipment’s boat leaves on the last night.',
-    suvilahti: 'The old boiler hall, its yard and Kattilahalli.',
-    makelansilta: 'Scene Club is here, by the bridge, and Jaska with it.',
-    hermanni_skatepark: 'A test area, not a real destination — the crew never has business here. Fight the training set as often as you like; nothing carries back to the campaign.',
+    piritori: 'The square between the trams and the metro. Somebody is always selling, and somebody is always watching.',
+    vaasankatu: 'Bars, wet pavement and the noodle counter where Toko hears everything.',
+    harju: 'The sand pitch under the floodlights. The first people willing to work hang around here.',
+    karhupuisto: 'Lime trees and gravel round the stone bear. A park where you notice who comes back.',
+    torkkelinmaki: 'Steep streets, gateways and quiet courtyards. People live here.',
+    linjat_yard: 'Loading doors and clubs off Hämeentie, and the yard behind them.',
+    hakaniemi: 'The market square and its hall. The biggest crowd in the south of the city.',
+    siltasaari: 'Over the bridge is the centre. The bank still changes old money at a fixed rate.',
+    kallio_church: 'The grey tower you can see from every street.',
+    alppiharju: 'Up the hill, past the railway.',
+    vallila: 'Workshops and wooden houses to the north.',
+    sornainen_harbour: 'The old harbour. The boat leaves from here on the last night.',
+    suvilahti: 'The dead gasworks: a boiler hall and an empty yard.',
+    makelansilta: 'Scene Club is under the bridge, and Jaska with it.',
+    hermanni_skatepark: 'Concrete ramps under the road.',
   };
-  return descriptions[anchor.id] ?? 'A public map anchor. Fictional services inherit the area without claiming a real address.';
+  return descriptions[anchor.id] ?? 'A place on the map.';
 }
 
 function renderRoutePlanner(path) {
-  const names = routeDraft.map(id => data.anchors.get(id)?.label ?? id);
+  const names = routeDraft.map(place);
   return `
-    <div class="consequence-strip">
-      ${names.length ? names.map(esc).join(' → ') : 'Choose a starting anchor, then a destination.'}
-      ${path.length > 2 ? `<div class="route-steps">${path.map(id => `<span class="tag">${esc(data.anchors.get(id)?.label)}</span>`).join('')}</div>` : ''}
-    </div>
-    <div class="route-actions">
-      <button class="paper-button cyan" data-action="commit-route" ${path.length < 2 ? 'disabled' : ''}>${tr('commit')}</button>
-      <button class="paper-button" data-action="cancel-route">${tr('clear')}</button>
-    </div>`;
+    <p class="say">${names.length > 1 ? `${names.map(esc).join(' to ')}.` : names.length ? `From ${esc(names[0])}. Now tap where it goes.` : 'Tap where it starts, then where it goes.'}</p>
+    ${path.length > 2 ? `<p class="way">${path.map(id => esc(place(id))).join(' <i>›</i> ')}</p>` : ''}
+    ${option({ action: 'commit-route', cls: 'primary', title: tr('commit'), off: path.length < 2 })}
+    <button class="option quiet" data-action="cancel-route"><strong>${tr('clear')}</strong></button>`;
 }
 
 function genericScene(siteId) {
@@ -945,24 +1022,28 @@ function genericScene(siteId) {
   </div>`;
 }
 
-function ambientLayers(encounter) {
-  if (encounter.id !== 'enc-karhupuisto-watch' && encounter.id !== 'enc-bear-path') return '';
-  return `
-    <img class="weather-layer" src="${assetUrl(data, 'weather-wet-sheen-v01')}" alt="">
-    <img class="weather-layer front" src="${assetUrl(data, 'weather-rain-fine-v01')}" alt="">
-    <img class="ambient-cutout tree" src="${assetUrl(data, 'foliage-lime-tree-v01:calm')}" alt="">
-    <img class="ambient-cutout grass" src="${assetUrl(data, 'foliage-grass-v01:calm')}" alt="">
-    <img class="ambient-cutout dog" src="${assetUrl(data, 'animal-spitz-v03:idle')}" alt="">`;
+/** The painting of a place, or nothing: some places have none yet. */
+const placeArt = id => sceneFor(doors.rules.scenes?.[id] ?? places.places?.find?.(p => p.id === id || p.anchor === id)?.plate ?? null);
+function painted(sceneId, label, more = '') {
+  const id = sceneFor(sceneId), art = id ? assetUrl(data, id) : '';
+  return art ? pictureHtml(id, `<img class="scene-image" src="${esc(art)}" alt="${esc(label)}">${more}`) : '';
+}
+const paintedPlace = id => painted(placeArt(id), place(id)) || genericScene(id);
+/** A film instead of a painting: a door's own loop, or the view from the tram. Still for whoever asked for less motion. */
+function movingPicture(src, poster, label, ratio) {
+  return pictureHtml('', reducedMotion && poster ? `<img class="scene-image" src="${esc(poster)}" alt="${esc(label)}">`
+    : `<video class="scene-image" src="${esc(src)}" ${poster ? `poster="${esc(poster)}"` : ''} ${reducedMotion ? 'preload="metadata"' : 'autoplay loop'} muted playsinline disablepictureinpicture aria-label="${esc(label)}"></video>`, { ratio });
+}
+const sceneCard = (picture, film = '') => `<section class="scene-card"${film ? ` data-film="${esc(film)}"` : ''}><div class="scene-viewport">${picture}</div></section>`;
+// The people you are about to deal with, moving, in the 3D place itself.
+function scenePicture(encounter, label, more = '') {
+  const moving = doorPictures[encounter.door];
+  return moving ? movingPicture(moving.loop, moving.poster, label, 960 / 576) : painted(encounter.scene_asset_id, label, more) || genericScene(encounter.site_id);
 }
 
-// The people you are about to deal with, moving, in the 3D place itself. Still for whoever asked for less motion.
-function scenePicture(encounter, label) {
-  const moving = doorPictures[encounter.door];
-  if (moving) return reducedMotion ? `<img class="scene-image" src="${esc(moving.poster)}" alt="${esc(label)}">`
-    : `<video class="scene-image" src="${esc(moving.loop)}" poster="${esc(moving.poster)}" autoplay muted loop playsinline disablepictureinpicture aria-label="${esc(label)}"></video>`;
-  const art = encounter.scene_asset_id ? assetUrl(data, encounter.scene_asset_id) : '';
-  return art ? `<img class="scene-image" src="${esc(art)}" alt="${esc(label)}">` : genericScene(encounter.site_id);
-}
+// Who is talking. A name where the story gives one; the people without a name are what they are.
+const NAMES = { 'seller-esa': 'Esa', 'buyer-leena': 'Leena', 'teller-anne': 'Anne', 'bank-clerk': 'The clerk', 'sean-mccormick': 'Sean McCormick', 'mccormick-brothers': 'The McCormicks', 'mei-lan': 'Mei Lan', kello: 'Kello', jaska: 'Jaska', toko: 'Toko', 'dog-owner': 'The dog owner' };
+const nameOf = id => NAMES[id] ?? '';
 
 function renderEncounter() {
   if (state.endingId) return renderCampaignEnd();
@@ -978,44 +1059,32 @@ function renderEncounter() {
   const choice = encounter.choices.find(item => item.id === resolved);
   const pendingBattle = state.battle?.status === 'active';
   if (state.mode === 'encounter' && !pendingBattle && !presentAtLead()) return renderAwayFromLead(slot);
+  const who = (encounter.participants ?? []).map(nameOf).find(Boolean) ?? '';
+  const standing = isToko ? TOKO_CANVAS : isJaska ? '<i class="jaska-contact" aria-hidden="true"></i><div class="scene-speaker jaska-standing" data-speaker="jaska" data-asset="cast3d-jaska-v01" aria-label="Jaska"></div>' : '';
   return `
-    <div class="encounter-layout">
-      <section class="paper-panel scene-card">
-        <div class="scene-viewport ${isToko ? 'speaker-stage' : ''}">
-          ${scenePicture(encounter, site?.label ?? anchor?.label)}
-          ${isToko ? TOKO_CANVAS : ''}
-          ${isJaska ? '<i class="jaska-contact" aria-hidden="true"></i><div class="scene-speaker jaska-standing" data-speaker="jaska" data-asset="cast3d-jaska-v01" aria-label="Jaska"></div>' : ''}
-          ${ambientLayers(encounter)}
-          <i class="scene-vignette"></i>
-        </div>
-      </section>
-      <section class="paper-panel encounter-copy">
-        <p class="section-label">${formatBlock(state, data.content)} · ${esc(anchor?.label)}${encounter.source_status === 'fiction' ? '' : ' · MIXED SOURCE'}</p>
-        <h2 class="section-title">${esc(encounterTitle(encounter))}</h2>
-        <p class="encounter-opening">${esc(encounter.opening)}</p>
-        ${encounterTags(encounter)}
-        ${resolved ? renderEncounterOutcome(choice, pendingBattle) : renderChoices(encounter)}
-        ${state.mode === 'visit' && !resolved ? '<button class="paper-button" data-action="leave-visit">LEAVE WITHOUT CHOOSING</button>' : ''}
-        ${lookAround(encounter)}
-      </section>
+    <div class="picture-screen encounter-layout">
+      ${sceneCard(scenePicture(encounter, site?.label ?? anchor?.label, standing))}
+      ${sign(anchor?.label, { under: encounterTitle(encounter) })}
+      ${sheet('encounter-copy', `
+        ${encounter.source_status === 'fiction' || !encounter.source_status ? '' : '<p class="section-label">Mixed source</p>'}
+        ${resolved ? renderEncounterOutcome(choice, pendingBattle) : `
+        <div class="paper">${who ? `<b class="who">${esc(who)}</b>` : ''}<p class="encounter-opening">${esc(encounter.opening)}</p></div>
+        ${renderChoices(encounter)}
+        ${state.mode === 'visit' ? '<button class="option quiet" data-action="leave-visit"><strong>Leave without choosing</strong></button>' : ''}
+        ${lookAround(encounter)}`}`)}
     </div>`;
 }
 
 // The UI diet (design/UI_DIET.md; owner, 2026-10-26: "These aren't needed, so we need to optimize"). The meeting keeps
 // the decision on the first screen: the place is named once (the label line), a door's step list and stakes sentence
-// become two short tags drawn from its data, and the things to look at fold into one LOOK AROUND below the choices.
+// moved to the jobs on the map, and the things to look at fold into one line below the choices.
 // A source label shows only when the scene cites real events (GDD: "source status if it references real events").
-function encounterTags(encounter) {
-  const t = encounter.door ? templateOf(doors, encounter.door) : null;
-  const tags = [t?.fight && 'CAN TURN INTO A FIGHT', ].filter(Boolean);
-  return tags.length ? `<p class="encounter-tags">${tags.map(tag => `<span>${esc(tag)}</span>`).join('')}</p>` : '';
-}
 function lookAround(encounter) {
   if (!encounter.inspectables?.length) return '';
   return `<details class="look-around"${observation ? ' open' : ''}>
-    <summary class="paper-button inspect-button">LOOK AROUND</summary>
+    <summary class="inspect-button">Look around</summary>
     <div class="inspectables" aria-label="Inspect scene">
-      ${encounter.inspectables.map((item, index) => `<button class="paper-button inspect-button" data-action="inspect" data-index="${index}" type="button">${esc(item)}</button>`).join('')}
+      ${encounter.inspectables.map((item, index) => `<button class="chip inspect-button" data-action="inspect" data-index="${index}" type="button">${esc(item)}</button>`).join('')}
     </div>
     <p class="observation" aria-live="polite">${esc(observation)}</p>
   </details>`;
@@ -1024,37 +1093,40 @@ function lookAround(encounter) {
 function encounterTitle(encounter) {
   if (encounter.title) return encounter.title;
   const titles = {
-    'enc-first-purchase': 'THE FIRST BAG',
-    'enc-jaska-receipt': 'DEAD MONEY',
-    'enc-first-sale': 'THE QUEUE',
-    'enc-runner-at-tram-stop': 'A TIMETABLE AND A PROMISE',
-    'enc-bank-counter': 'THE FIXED RATE',
-    'enc-toko-quiet-voice': 'THREE VANS',
-    'enc-karhupuisto-watch': 'THE MAN WHO NEVER ARRIVES',
-    'enc-mccormick-yard': 'AFTER THE PUBLIC ROOM',
-    'enc-bear-path': 'THE WRONG SIDE OF THE BEAR',
-    'enc-first-firearm': 'THE OBJECT UNDER THE COAT',
-    'enc-jade-window': 'THE LUNCH QUEUE',
-    'enc-courtyard-last-call': 'THE PORTTIKONGI',
-    'enc-pasila-ledger': 'A CLEAN ADDRESS',
-    'enc-jaska-last-light': 'THE BLANK SHAPE',
-    'enc-kello-reckoning': 'THE MAN WHO STAYED',
-    'enc-family-calls': 'THE FAMILIES KEEP BOOKS',
-    'enc-shipment-night': 'THE SHIPMENT',
+    'enc-first-purchase': 'The first bag',
+    'enc-jaska-receipt': 'Dead money',
+    'enc-first-sale': 'The queue',
+    'enc-runner-at-tram-stop': 'A timetable and a promise',
+    'enc-bank-counter': 'The fixed rate',
+    'enc-toko-quiet-voice': 'Three vans',
+    'enc-karhupuisto-watch': 'The man who never arrives',
+    'enc-mccormick-yard': 'After the public room',
+    'enc-bear-path': 'The wrong side of the bear',
+    'enc-first-firearm': 'The object under the coat',
+    'enc-jade-window': 'The lunch queue',
+    'enc-courtyard-last-call': 'The porttikongi',
+    'enc-pasila-ledger': 'A clean address',
+    'enc-jaska-last-light': 'The blank shape',
+    'enc-kello-reckoning': 'The man who stayed',
+    'enc-family-calls': 'The families keep books',
+    'enc-shipment-night': 'The shipment',
   };
-  return titles[encounter.id] ?? cap(encounter.id.replace('enc-', ''));
+  const plain = encounter.id.replace('enc-', '').replaceAll('-', ' ');
+  return titles[encounter.id] ?? plain[0].toUpperCase() + plain.slice(1);
 }
 
+/** The money a choice moves, read off its own effects and set where prices stand. */
+function choiceMoney(choice) {
+  const cash = (choice.effects ?? []).map(fx => /^cash:([+-]\d+)$/.exec(fx)?.[1]).filter(Boolean).reduce((n, v) => n + Number(v), 0);
+  return cash ? `${cash > 0 ? '+' : '−'}${money(Math.abs(cash))}` : '';
+}
 function renderChoices(encounter) {
   return `<div class="choice-list">${encounter.choices.map(choice => {
-    const status = choiceStatus(choice, state, data);
+    const status = choiceStatus(choice, state, data), cash = choiceMoney(choice), bad = choice.escalates || (choice.effects ?? []).some(fx => /^(battle|crew-outcome):/.test(fx));
     // The UI diet: a choice you cannot take yet is one line, its label and why, so it does not push the open ones off the screen.
-    return `<button class="choice-card${status.ok ? '' : ' locked'}" type="button" data-action="choose" data-choice="${esc(choice.id)}" ${status.ok ? '' : 'disabled'}>
-      <strong>${esc(choice.label)}</strong>
-      ${status.ok ? `<span>${esc(choice.forecast)}</span>` : ''}
-      ${choice.escalates ? `<small class="road-time">${esc(goesBad(encounter, choice))}</small>` : ''}
-      ${status.ok ? '' : `<em>${esc(status.reasons.map(readableReason).join(' · '))}</em>`}
-    </button>`;
+    return option({ action: 'choose', attrs: `data-choice="${esc(choice.id)}"`, cls: `choice-card${status.ok ? '' : ' locked'}${bad ? ' risk' : cash ? ' money' : ''}`,
+      title: esc(cash ? choice.label.replace(/\s+[—–-]\s+€\d+$/, '') : choice.label), right: cash, sub: status.ok ? esc(choice.forecast) : '',
+      more: choice.escalates ? `<small class="road-time">${esc(goesBad(encounter, choice))}</small>` : '', off: !status.ok, why: status.ok ? '' : esc(status.reasons.map(readableReason).join(' · ')) });
   }).join('')}</div>`;
 }
 
@@ -1063,10 +1135,10 @@ function renderChoices(encounter) {
  *  stand there it costs the door's losing stakes instead of being a fight. */
 function goesBad(encounter, choice) {
   const fight = templateOf(doors, encounter.door)?.fight;
-  if (!fight || fightsToday(state, data.content) >= (doors.rules.fights_per_day_max ?? 2)) return 'CANNOT GO BAD · NO MORE FIGHTS TODAY';
-  const odds = `CAN GO BAD · ${Math.round(choice.escalates * 100)}%`;
+  if (!fight || fightsToday(state, data.content) >= (doors.rules.fights_per_day_max ?? 2)) return 'It cannot go bad: no more fights today';
+  const odds = `${Math.round(choice.escalates * 100)}% it goes bad`;
   const need = data.battles.get(fight.battle)?.player_deployed ?? 2;
-  return fighters(state, data).length >= need ? odds : `${odds} · TOO FEW TO FIGHT: ${effectWords(fight.lose)}`;
+  return fighters(state, data).length >= need ? odds : `${odds}, and you are too few to fight: ${effectWords(fight.lose)}`;
 }
 
 function readableReason(reason) {
@@ -1084,37 +1156,38 @@ function readableReason(reason) {
  *  you come back with it unfinished: the block does not pass until it is. */
 function renderOuting() {
   const outing = openOuting(state);
-  return `<section class="paper-panel inspect-panel outing-panel" data-outing="${esc(outing.id)}" data-kit="${esc(outing.kit)}">
-    <p class="section-label">${esc(formatBlock(state, data.content))} · THE FIGHT IS STILL ON</p>
-    <h2>${esc(outing.place ?? 'The fight')}</h2>
-    <div class="node-actions">
-      <a class="paper-button primary" href="${esc(outingUrl(outing))}">BACK TO THE FIGHT</a>
-      <button class="paper-button" type="button" data-action="outing-board">NO 3D HERE · FIGHT ON THE BOARD</button>
-    </div>
-  </section>`;
+  const at = state.selectedAnchor;
+  return `<div class="picture-screen">
+    ${sceneCard(paintedPlace(at))}
+    ${sign(outing.place ?? place(at), { under: 'The fight is still on' })}
+    ${sheet('outing-panel', `
+      <p class="say">Nothing else happens until it is over.</p>
+      <a class="option primary" href="${esc(outingUrl(outing))}"><strong>Back to the fight</strong></a>
+      <button class="option" type="button" data-action="outing-board"><strong>No 3D here</strong><span>Fight it on the flat board instead</span></button>`,
+    `data-outing="${esc(outing.id)}" data-kit="${esc(outing.kit)}"`)}
+  </div>`;
 }
 
 function renderAwayFromLead(slot) {
   const lead = data.anchors.get(slot.anchor_id), here = data.anchors.get(state.selectedAnchor);
-  return `<section class="paper-panel inspect-panel away-panel" data-present="${esc(here?.id ?? '')}" data-lead="${esc(lead?.id ?? '')}" data-inspected="${esc(inspectedAnchorId())}">
-    <p class="section-label">${esc(formatBlock(state, data.content))} · STORY LEAD</p>
-    <h2>${esc(lead?.label)}</h2>
-    <p class="presence-line"><span>AATAMI · <b>${esc(here?.label)}</b></span><span>STORY LEAD · <b>${esc(lead?.label)}</b></span></p>
-    <p>The next encounter happens at ${esc(lead?.label)}. It cannot be played from ${esc(here?.label)}.</p>
-    <div class="node-actions">
-      <button class="paper-button primary" data-action="go-lead">MAP · SHOW LEAD</button>
-    </div>
-  </section>`;
+  return `<div class="picture-screen">
+    ${sceneCard(paintedPlace(here?.id))}
+    ${sign(here?.label ?? '')}
+    ${sheet('inspect-panel away-panel', `
+      <p class="say">What is next happens at ${esc(place(lead?.id))}. You are at ${esc(place(here?.id))}.</p>
+      ${option({ action: 'go-lead', cls: 'primary', title: `Show ${esc(place(lead?.id))} on the map` })}`,
+    `data-present="${esc(here?.id ?? '')}" data-lead="${esc(lead?.id ?? '')}" data-inspected="${esc(inspectedAnchorId())}"`)}
+  </div>`;
 }
 
 function renderEncounterOutcome(choice, pendingBattle) {
-  if (state.mode === 'visit') return `<div class="outcome-card"><h3>${esc(choice?.label)}</h3><p>${esc(choice?.forecast)}</p><button class="paper-button primary" data-action="leave-visit">${tr('back')}</button></div>`;
-  const messages = state.lastOutcome?.length ? state.lastOutcome : ['The choice is now part of the city’s memory.'];
+  const visit = state.mode === 'visit', messages = visit ? [choice?.forecast] : state.lastOutcome?.length ? state.lastOutcome : [choice?.forecast ?? 'Kallio will remember it.'];
+  const does = visit ? 'leave-visit' : pendingBattle ? 'show-battle' : 'advance';
   return `<div class="outcome-card">
-    <h3>${esc(choice?.label ?? 'CHOICE RECORDED')}</h3>
-    ${messages.map(item => `<p>${esc(item)}</p>`).join('')}
-    <div class="consequence-strip">${esc(choice?.forecast ?? '')}</div>
-    <button class="paper-button primary" data-action="${pendingBattle ? 'show-battle' : 'advance'}">${pendingBattle ? tr('battle') : tr('continue')}</button>
+    <h3>${esc(choice?.label ?? 'It is done')}</h3>
+    <div class="paper">${messages.map(item => `<p>${esc(item)}</p>`).join('')}</div>
+    ${option({ action: does, cls: 'primary', title: visit ? tr('back') : pendingBattle ? tr('battle') : tr('continue') })}
+    ${visit || pendingBattle ? '' : option({ action: 'open-place', title: 'Stay a while', sub: `${esc(place(state.selectedAnchor))}, before the hour turns` })}
   </div>`;
 }
 
@@ -1145,8 +1218,8 @@ function renderChapter() {
       missed: 'The boat left without Aatami on it. No stake, and no upgrade.',
     };
     return `<section class="paper-panel">
-      <p class="section-label">CHAPTER ${state.chapter}${def.label ? ` / ${esc(def.label.toUpperCase())}` : ''}</p>
-      <h2 class="section-title">${esc((ending.label ?? 'THE OPERATION').toUpperCase())} — ${esc(state.lastEndingOutcome.toUpperCase())}</h2>
+      <p class="section-label">Chapter ${state.chapter}${def.label ? ` · ${esc(def.label)}` : ''}</p>
+      <h2 class="section-title">${esc(ending.label ?? 'The operation')}: ${esc(state.lastEndingOutcome)}</h2>
       <p>${esc(outcomeCopy[state.lastEndingOutcome] ?? '')}</p>
       ${renderChapterTurn()}
     </section>`;
@@ -1157,12 +1230,13 @@ function renderChapter() {
   // The threshold buys the right to run it there; missing it, the boat
   // still sails and the chapter still closes.
   return `<section class="paper-panel">
-    <p class="section-label">CHAPTER ${state.chapter}${def.label ? ` / ${esc(def.label.toUpperCase())}` : ''}</p>
-    <h2 class="section-title">${esc(cap(state.chapterGoal))} · ${fmt(progress)} / ${fmt(state.chapterThreshold)}</h2>
+    <p class="section-label">Chapter ${state.chapter}${def.label ? ` · ${esc(def.label)}` : ''}</p>
+    <h2 class="section-title">${esc(words(state.chapterGoal))}: ${fmt(progress)} of ${fmt(state.chapterThreshold)}</h2>
+    <div class="goal" aria-hidden="true"><i style="width:${Math.min(100, Math.round(progress / Math.max(1, state.chapterThreshold) * 100))}%"></i></div>
     <p>${esc(ending.brief ?? '')}</p>
     <p class="consequence-strip">${goalMet
       ? `Earned. ${esc((ending.label ?? 'The operation'))} runs on day ${def.days ?? 10}'s night at ${esc(anchor?.label ?? 'the harbour')}, for ${money(ending.stake_eur ?? 0)}.`
-      : `Only selling counts: packs from the paper book or down a route, and loot at the fence on Piritori. Money from scenes, jobs, doors and the road does not. Short of it on day ${def.days ?? 10}, the boat sails without you.`}</p>
+      : `Only selling counts: packs, on the street or down a route, and what you took, to the street seller. Money from scenes, jobs, doors and the road does not. Short of it on day ${def.days ?? 10}, the boat sails without you.`}</p>
   </section>`;
 }
 
@@ -1180,14 +1254,14 @@ function shipmentWords() {
  *  in canon (`chapter_turn`). Shown, never applied here: the turn itself
  *  waits for chapter 2 to be authored (`chapter.js`). */
 function renderChapterTurn() {
-  const plan = turnPlan(state, data.content);
+  const plan = turnPlan(state, data.content).filter(row => row.now || row.next);
   if (!plan.length) return '';
-  const word = { carry: 'carries', reset: 'resets', stake: 'standard stake' };
+  const word = { carry: 'comes with you', reset: 'is gone', stake: 'what you start with' };
   const val = row => v => row.money ? money(v) : String(v);
   const rows = plan.map(row => `<li class="turn-row turn-${row.rule}"><span>${esc(row.label)}</span>
     <span>${esc(val(row)(row.now))} → ${esc(val(row)(row.next))}</span><em>${esc(word[row.rule] ?? row.rule)}</em></li>`).join('');
   const later = nextChapter(state, data.content) ? '' : '<p class="consequence-strip">Chapter 2 opens in a later build. This is what it will open with.</p>';
-  return `<p class="section-label">INTO CHAPTER ${state.chapter + 1}</p><ul class="turn-list">${rows}</ul>${later}`;
+  return `<p class="section-label">Into chapter ${state.chapter + 1}</p><ul class="turn-list">${rows}</ul>${later}`;
 }
 
 function renderBoard() {
@@ -1207,15 +1281,13 @@ function renderBoard() {
     .map(o => `<br><span class="dim">you ${o.side} at ${esc(quoteText(o))}</span>`).join('');
 
   return `<section class="paper-panel">
-    <p class="section-label">THE BOARD · DAY ${clock.day} · ${clock.block.toUpperCase()}</p>
-    <h2 class="section-title">WHAT YOU KNOW</h2>
-    <p class="consequence-strip">What a pack goes for on the street. You do not trade at these: your own
-      prices are the ones in the paper book. A price is exact in the block you see it and the next, a range until the fourth,
+    <h2 class="section-title">What a pack goes for</h2>
+    <p class="consequence-strip">Street prices, not yours. A price is exact in the block you see it and the next, a range until the fourth,
       and a rumour after that. Standing somewhere is how you learn it.</p>
     <table class="offer-table board-table">
-      <thead><tr><th>PLACE</th><th>STREET · BUY / SELL</th><th>WHY</th><th>KNOWN</th></tr></thead>
+      <thead><tr><th>Place</th><th>Buy / sell</th><th>Why</th><th>Seen</th></tr></thead>
       <tbody>${rows.map(row => `<tr class="${row.here ? 'board-here' : ''}${row.shown.level === INFO.NONE ? ' board-dark' : ''}">
-        <td><b>${esc(row.label)}</b>${row.here ? ' <span class="board-tag">HERE</span>' : ''}${yours(row.id)}</td>
+        <td><b>${esc(row.label)}</b>${row.here ? ' <span class="board-tag">here</span>' : ''}${yours(row.id)}</td>
         <td class="quote">${priceCell(row)}</td>
         <td><span class="dim">${esc(row.shown.level === INFO.NONE ? '—' : (row.shown.causeText ?? row.shown.cause ?? 'ordinary'))}</span></td>
         <td><span class="dim">${row.visited ? `${row.age} block${row.age === 1 ? '' : 's'} ago` : '—'}</span></td>
@@ -1232,75 +1304,94 @@ function quoteText(offer) {
   return offer.quote.kind === 'exact' ? money(offer.quote.eur) : `${money(offer.quote.min_eur)}–${money(offer.quote.max_eur)}`;
 }
 
+/** The book: everything that is not where you are or what you do next. One tall
+ *  sheet with four pages, so nothing in it has to be scrolled past to be found. */
+let bookPage = 'money';
+const BOOK = [['money', 'Money'], ['people', 'People'], ['gear', 'Gear'], ['jobs', 'Jobs']];
 function renderLedger() {
+  const pages = { money: renderMoney, people: renderPeople, gear: renderGear, jobs: renderJobs };
+  return `<div class="book-screen">
+    ${sheet('book', BOOK.map(([id]) => `<div class="book-page" data-page="${id}" ${id === bookPage ? '' : 'hidden'}>${pages[id]()}</div>`).join(''), 'aria-label="Ledger"').replace('<div class="sheet-in">', `<header class="book-head">
+      <div class="book-tabs" role="tablist">${BOOK.map(([id, name]) => `<button type="button" role="tab" data-action="book-page" data-page="${id}" aria-selected="${id === bookPage}">${name}</button>`).join('')}</div>
+      <button class="round close" type="button" data-action="to-map" aria-label="Close the book">${icon('close')}</button>
+    </header><div class="sheet-in">`)}
+  </div>`;
+}
+
+function renderMoney() {
   const visibleOffers = data.content.market_offers.filter(offer => state.revealedOffers.includes(offer.id));
   const critical = Object.values(state.crewStatus).filter(item => item.critical).length;
   return `
-    <div class="ledger-layout">
-      <div class="ledger-main">
-        <section class="paper-panel">
-          <p class="section-label">MARKET / INVENTORY</p>
-          <h2 class="section-title">THE PAPER BOOK</h2>
-          <div class="ledger-summary">
-            <div><span class="dim">CASH</span><b>${money(state.cash)}</b></div>
-            <div><span class="dim">OLD CASH</span><b>${Math.round(state.markka)} mk</b></div>
-            <div><span class="dim">PIRI</span><b>${state.stock.piri}/${state.capacity}</b></div>
-            <div><span class="dim">EXIT FUND</span><b>${money(state.exitFund)}</b></div>
-          </div>
-          <table class="offer-table">
-            <thead><tr><th>PLACE</th><th>SIDE / CAUSE</th><th>QUOTE</th><th></th></tr></thead>
-            <tbody>${visibleOffers.map(offer => {
-              const anchor = data.anchors.get(offer.anchor_id);
-              const exact = quoteText(offer);
-              return `<tr>
-                <td><b>${esc(anchor?.label)}</b></td>
-                <td>${esc(offer.side.toUpperCase())}<br><span class="dim">${esc(offer.dominant_cause)}</span></td>
-                <td class="quote">${exact}<br><small>${esc(offer.confidence.toUpperCase())}</small></td>
-                <td>${offer.anchor_id === state.selectedAnchor
-                  ? `<button class="paper-button" data-action="trade" data-offer="${esc(offer.id)}">${offer.side === 'buy' ? 'BUY 1' : 'SELL 1'} · ${money(offerPrice(offer))}</button>`
-                  : `<span class="dim">AT ${esc(anchor?.label)}</span>`}</td>
-              </tr>`;
-            }).join('')}</tbody>
-          </table>
-          <p class="consequence-strip">The slice trades one abstract good. No dosage, preparation, concealment or consumption detail is simulated.</p>
-        </section>
-        ${renderChapter()}
-        ${renderChapterPeople(state, data.content)}
-        ${renderMissions()}
-        ${renderBoard()}
-        <section class="paper-panel">
-          <p class="section-label">CREW / A FIGHT TAKES AATAMI AND THE FIRST ONE OR TWO</p>
-          <div class="crew-grid">${[...data.content.crew.filter(onOffer), ...Object.values(state.hiredCrew)].map(renderCrewCard).join('')}</div>
-        </section>
-        ${renderHiringPool()}
-      </div>
-      <aside class="ledger-side">
-        <section class="paper-panel">
-          <p class="section-label">EQUIPMENT</p>
-          <h2 class="section-title">WHAT CAN BE HELD</h2>
-          <div class="equipment-list">${state.equipment.map((item, index) => renderEquipment(item, index)).join('')}</div>
-          ${canFenceHere(state)
-            ? '<p class="consequence-strip">Fencing pays best on the best condition, worst on broken. Loot converts down into money — never the other way.</p>'
-            : '<p class="consequence-strip">Nothing fences from here. The street seller on Piritori buys.</p>'}
-        </section>
-        <section class="paper-panel">
-          <p class="section-label">SHOP / MARKET GEAR</p>
-          <h2 class="section-title">WHAT CAN BE BOUGHT</h2>
-          ${renderShop()}
-        </section>
-        <section class="paper-panel">
-          <p class="section-label">OBLIGATIONS</p>
-          <p>Debt <strong class="orange">${money(state.debt)}</strong></p>
-          <p>The debt grows by ${money(data.content.campaign.settlement.nightly_interest_eur)} every night. Crew wages are paid after each night, and what you cannot pay goes on the debt.</p>
-          <div class="route-steps">
-            ${Object.entries(state.obligations).map(([id, amount]) => `<span class="tag warning">${esc(cap(id))} · ${amount}</span>`).join('') || '<span class="tag">NO PERSONAL FAVOURS OWED</span>'}
-            ${critical ? `<span class="tag warning">${critical} CRITICAL WOUND${critical === 1 ? '' : 'S'}</span>` : ''}
-          </div>
-        </section>
-        ${renderCaseBoard()}
-        ${renderFamilies()}
-      </aside>
-    </div>`;
+    <div class="ledger-summary">
+      <div><span class="dim">Cash</span><b>${money(state.cash)}</b></div>
+      <div><span class="dim">Debt</span><b class="orange">${money(state.debt)}</b></div>
+      <div><span class="dim">Packs on you</span><b>${state.stock.piri} of ${state.capacity}</b></div>
+      <div><span class="dim">Old money</span><b>${Math.round(state.markka)} mk</b></div>
+      <div><span class="dim">Exit fund</span><b>${money(state.exitFund)}</b></div>
+      <div><span class="dim">What you know</span><b>${state.intel}</b></div>
+    </div>
+    <p>The debt grows by ${money(data.content.campaign.settlement.nightly_interest_eur)} every night. Crew wages are paid after each night, and what you cannot pay goes on the debt.</p>
+    ${Object.keys(state.obligations).length || critical ? `<div class="route-steps">
+      ${Object.entries(state.obligations).map(([id, amount]) => `<span class="tag warning">You owe ${esc(cap(id))} · ${amount}</span>`).join('')}
+      ${critical ? `<span class="tag warning">${critical} critical wound${critical === 1 ? '' : 's'}</span>` : ''}
+    </div>` : ''}
+    ${progressionCard(currentSchedule(state, data.content) ?? {})}
+    <section class="paper-panel">
+      <h2 class="section-title">Your prices</h2>
+      <ul class="facts offers">${visibleOffers.map(offer => fact({ mark: icon(offer.anchor_id), title: esc(place(offer.anchor_id)), right: quoteText(offer),
+        sub: `${offer.side === 'buy' ? 'Sells to you' : 'Buys from you'} · ${esc(offer.dominant_cause)}${offer.anchor_id === state.selectedAnchor ? ' · you are here' : ''}` })).join('') || '<li class="fact"><strong>Nobody yet</strong><span>People you meet name a price and a place.</span></li>'}</ul>
+      <p class="consequence-strip">You trade where you stand: go there and the seller or the buyer is in the place.</p>
+    </section>
+    ${renderBoard()}
+    ${renderSharedRoute()}`;
+}
+function renderSharedRoute() {
+  const r = state.route;
+  return `<section class="paper-panel shared-route">
+    <h2 class="section-title">A shared route</h2>
+    ${r ? `<p>${esc(place(r.path[0]))} to ${esc(place(r.path.at(-1)))}</p>
+    <div class="route-capacity" aria-label="${r.ordinary} ordinary and ${r.hidden} hidden loads of ${r.capacity}">
+      ${Array.from({ length: r.capacity }, (_, index) => `<i class="${index < r.ordinary ? 'ordinary' : index < r.ordinary + r.hidden ? 'hidden' : ''}"></i>`).join('')}
+    </div>
+    <p class="dim">${r.ordinary} ordinary journeys · ${r.hidden} hidden · ${r.capacity} in all</p>
+    ${option({ action: 'send-route', cls: 'primary', title: tr('send') })}` : '<p class="dim">Pin a way across the city. Ordinary people use it first; what you hide among them never gets a lane of its own.</p>'}
+    ${option({ action: 'plan-route', title: tr('planning') })}
+  </section>`;
+}
+function renderPeople() {
+  return `
+    <section class="paper-panel">
+      <h2 class="section-title">With you</h2>
+      <p class="dim">A fight takes Aatami and the first one or two of them.</p>
+      <div class="crew-grid">${[...data.content.crew.filter(onOffer), ...Object.values(state.hiredCrew)].map(renderCrewCard).join('')}</div>
+    </section>
+    ${renderHiringPool()}
+    ${renderChapterPeople(state, data.content)}
+    ${renderFamilies()}`;
+}
+function renderGear() {
+  return `
+    <section class="paper-panel">
+      <h2 class="section-title">What you have</h2>
+      <div class="equipment-list">${state.equipment.map((item, index) => renderEquipment(item, index)).join('') || '<p class="dim">Nothing. Toko and the street seller both sell something to hold.</p>'}</div>
+      ${canFenceHere(state)
+        ? '<p class="consequence-strip">He pays best for the best condition and worst for broken. Loot turns into money, never the other way.</p>'
+        : '<p class="consequence-strip">Nobody buys it here. The street seller on Piritori does.</p>'}
+    </section>
+    <section class="paper-panel">
+      <h2 class="section-title">What can be bought</h2>
+      ${renderShop()}
+    </section>`;
+}
+function renderJobs() {
+  return `
+    ${renderChapter()}
+    ${renderMissions()}
+    ${renderCaseBoard()}
+    <section class="paper-panel">
+      <h2 class="section-title">What has happened</h2>
+      <ul class="log-list">${state.logs.slice(0, 5).map(item => `<li>${esc(item.replace(/^enc-[a-z0-9-]+:\s*/, ''))}</li>`).join('')}</ul>
+    </section>`;
 }
 
 function skillLabel(skillId) {
@@ -1354,26 +1445,24 @@ function renderCrewCard(member) {
   // (`people/hiring.mjs`) has no such field and leans on its first
   // rolled trait instead — both read as one line of flavour under the role.
   const flavor = member.strength ?? (member.traits?.[0]?.text ? `They say: ${member.traits[0].text}` : '');
+  const left = hired && careerIsVisible(state, data, member.id) ? careerLeft(state, data, member.id) : null;
   return `<article class="crew-card ${hired ? '' : 'not-hired'}">
-    <div class="crew-portrait" aria-hidden="true">
-      <img class="legs" src="${assetUrl(data, member.legs_asset_id)}" alt="">
-      <img class="torso" src="${assetUrl(data, member.torso_asset_id)}" alt="">
-      <img class="head" src="${assetUrl(data, member.portrait_asset_id)}" alt="">
-    </div>
+    ${face(member)}
     <div>
-      <h3>${esc(member.name)}${member.nick ? ` <span class="dim">"${esc(member.nick)}"</span>` : ''}</h3>
-      <p>${esc(cap(member.role))} · ${hired ? esc(String(status.status ?? 'available').toUpperCase()) + (forOneJob(state, member.id) ? ' · FOR ONE JOB' : '')
-        : state.arrestedCrew.includes(member.id) ? 'ARRESTED'
-        : state.retiredCrew.includes(member.id) ? 'RETIRED'
-        : 'NOT RECRUITED'}</p>
-      <p>${esc(flavor)}</p>
-      <div class="status-dots" aria-label="${status.condition} condition">${Array.from({ length: Math.min(8, status.maxCondition || 0) }, (_, index) => `<i class="${index < status.condition ? 'on' : ''}"></i>`).join('')}</div>
-      ${hired && careerIsVisible(state, data, member.id)
-        ? `<span class="tag warning">${careerLeft(state, data, member.id)} FIGHT${careerLeft(state, data, member.id) === 1 ? '' : 'S'} LEFT</span>` : ''}
+      <h3>${esc(member.name)}${member.nick ? ` <span class="dim">“${esc(member.nick)}”</span>` : ''}</h3>
+      <p>${esc(words(member.role))} · ${hired ? esc(words(status.status ?? 'available')) + (forOneJob(state, member.id) ? ' · for one job' : '')
+        : state.arrestedCrew.includes(member.id) ? 'Arrested'
+        : state.retiredCrew.includes(member.id) ? 'Retired'
+        : 'Not with you'}</p>
+      ${flavor ? `<p>${esc(words(flavor))}.</p>` : ''}
+      ${hired ? `<div class="status-dots" aria-label="${status.condition} condition">${Array.from({ length: Math.min(8, status.maxCondition || 0) }, (_, index) => `<i class="${index < status.condition ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+      ${left === null ? '' : `<span class="tag warning">${left} fight${left === 1 ? '' : 's'} left</span>`}
       ${renderGrowth(member)}
     </div>
   </article>`;
 }
+/** A face in a ring. The coat and the legs of the old paper dolls stay in the drawer. */
+const face = member => `<div class="crew-portrait" aria-hidden="true"><img class="head" src="${assetUrl(data, member.portrait_asset_id)}" alt=""></div>`;
 
 /** Somebody who is or was with you, or whom a scene can bring: the content
  *  holds three more people nobody can hire yet, and they are not listed. */
@@ -1389,7 +1478,7 @@ function renderHiringPool() {
   const pool = hiringPoolFor(state, data);
   if (pool.length === 0) return '';
   return `<section class="paper-panel">
-    <p class="section-label">HIRE / TODAY'S CANDIDATES</p>
+    <h2 class="section-title">Looking for work today</h2>
     <p class="consequence-strip">Signing somebody costs one night's wage. The nightly wage is on top of that, from tonight.</p>
     <div class="crew-grid">${pool.map(renderHireCandidate).join('')}</div>
   </section>`;
@@ -1398,19 +1487,14 @@ function renderHiringPool() {
 function renderHireCandidate(candidate) {
   const affordable = state.cash >= candidate.wage_eur;
   const flavor = candidate.traits?.[0]?.text ? `They say: ${candidate.traits[0].text}` : '';
-  return `<article class="crew-card not-hired">
-    <div class="crew-portrait" aria-hidden="true">
-      <img class="legs" src="${assetUrl(data, candidate.legs_asset_id)}" alt="">
-      <img class="torso" src="${assetUrl(data, candidate.torso_asset_id)}" alt="">
-      <img class="head" src="${assetUrl(data, candidate.portrait_asset_id)}" alt="">
-    </div>
+  return `<article class="crew-card">
+    ${face(candidate)}
     <div>
-      <h3>${esc(candidate.name)}${candidate.nick ? ` <span class="dim">"${esc(candidate.nick)}"</span>` : ''}</h3>
-      <p>${esc(cap(candidate.role))} · AGE ${candidate.age}</p>
-      <p>${esc(flavor)}</p>
-      <p><span class="dim">SIGNING FEE</span> <b>${money(candidate.wage_eur)}</b> · <span class="dim">THEN</span> ${money(candidate.wage_eur)}/night</p>
-      <button class="paper-button" data-action="hire-from-pool" data-candidate="${esc(candidate.id)}" ${affordable ? '' : 'disabled'}>${affordable ? 'HIRE' : 'CANNOT AFFORD'}</button>
+      <h3>${esc(candidate.name)}${candidate.nick ? ` <span class="dim">“${esc(candidate.nick)}”</span>` : ''}</h3>
+      <p>${esc(words(candidate.role))}, ${candidate.age}</p>
+      ${flavor ? `<p>${esc(flavor)}.</p>` : ''}
     </div>
+    ${option({ action: 'hire-from-pool', attrs: `data-candidate="${esc(candidate.id)}"`, cls: 'person', title: 'Hire', sub: affordable ? 'And the same every night' : 'Not enough money', right: money(candidate.wage_eur), off: !affordable })}
   </article>`;
 }
 
@@ -1437,46 +1521,25 @@ const TOKO_LINES = [
 
 function renderRamen() {
   if (state.selectedAnchor !== TOKO_ANCHOR) { state.mode = 'route'; return renderRoute(); }
-  const art = assetUrl(data, 'scene-toko-noodles-empty-v01');
   const line = TOKO_LINES[state.scheduleIndex % TOKO_LINES.length];
   const blocked = bowlBlocker(state);
   // What he said over this block's bowl (toko.js `tokoSaid`): the save's, per block.
   const said = tokoSaid(state);
   const told = said.anchorId ? data.anchors.get(said.anchorId) : null;
   const offer = told ? data.content.market_offers.find(o => o.side === 'sell' && o.anchor_id === told.id) : null;
-  return `<div class="encounter-layout ramen-layout">
-    <section class="paper-panel scene-card">
-      <div class="scene-viewport speaker-stage">
-        ${art ? `<img class="scene-image" src="${esc(art)}" alt="Tokon Ramen, the counter">` : genericScene('toko_slomo_noodles')}
-        ${TOKO_CANVAS}
-        <i class="scene-vignette"></i>
-        <div class="scene-caption">
-          <h2>TOKON RAMEN</h2>
-          <p>VAASANKATU · TOKO SLOMO · ${esc(formatBlock(state, data.content))}</p>
-        </div>
-      </div>
-    </section>
-    <section class="paper-panel encounter-copy ramen-copy">
-      <p class="section-label">TOKO, BEHIND THE COUNTER</p>
-      <blockquote class="toko-line">“${esc(line)}”</blockquote>
+  return `<div class="picture-screen ramen-layout">
+    ${sceneCard(painted('scene-toko-noodles-empty-v01', 'Tokon Ramen, the counter', TOKO_CANVAS) || genericScene('toko_slomo_noodles'))}
+    ${sign('Tokon Ramen', { under: 'Toko Slomo' })}
+    ${sheet('encounter-copy ramen-copy', `
+      <div class="paper"><b class="who">Toko</b><blockquote class="toko-line">“${esc(line)}”</blockquote>
       ${offer
-        ? `<blockquote class="toko-line toko-told">“${esc(told.label)}. Somebody there is paying ${esc(quoteText(offer))} for a pack. That is all I heard.”</blockquote>`
-        : told === null && said.bowl ? '<blockquote class="toko-line toko-told">“Nothing new tonight. Eat.”</blockquote>' : ''}
-      <p class="section-label">A BOWL AND WHAT HE HEARD · ${money(BOWL_EUR)}</p>
-      <p>${tokoTip(state, data) ? 'He names a buyer you do not know yet, and what they pay for a pack. From then on you can sell there.' : 'You know every buyer he does. A bowl is only a bowl now.'} One bowl a block: he has other customers.</p>
-      <button class="paper-button" data-action="buy-bowl" ${blocked ? 'disabled' : ''}>${blocked === 'already-this-block' ? 'YOU HAVE EATEN THIS BLOCK' : blocked === 'cash' ? `A BOWL IS ${money(BOWL_EUR)}` : `BUY A BOWL · ${money(BOWL_EUR)}`}</button>
-      <p class="section-label">UNDER THE COUNTER · EARLY WEAPONS</p>
-      <div class="equipment-list">${tokoWeapons(data).map(id => {
-        const equipment = data.equipment.get(id); const price = buyOf(data, id);
-        return `<div class="equipment-chip">
-          ${equipment?.asset_id ? `<img src="${assetUrl(data, equipment.asset_id)}" alt="">` : '<span aria-hidden="true">◇</span>'}
-          <span>${esc(cap(id))}<br><span class="dim">${esc(equipment?.hold ?? '')}</span></span>
-          <button class="paper-button" data-action="buy-toko-weapon" data-equipment="${esc(id)}" ${state.cash >= price ? '' : 'disabled'}>BUY · ${money(price)}</button>
-        </div>`;
-      }).join('')}</div>
-      <p class="consequence-strip">Toko sells a friend's weapons, nothing that goes bang. The first handgun, the fence and the rest of the gear are the street seller's, on Piritori.</p>
-      <button class="paper-button primary" data-action="leave-shop">BACK TO THE STREET</button>
-    </section>
+        ? `<blockquote class="toko-line toko-told">“${esc(place(told.id))}. Somebody there is paying ${esc(quoteText(offer))} for a pack. That is all I heard.”</blockquote>`
+        : told === null && said.bowl ? '<blockquote class="toko-line toko-told">“Nothing new tonight. Eat.”</blockquote>' : ''}</div>
+      ${option({ action: 'buy-bowl', cls: 'primary', mark: icon('vaasankatu'), title: blocked === 'already-this-block' ? 'You have eaten' : 'A bowl, and what he heard', right: money(BOWL_EUR), off: Boolean(blocked),
+        sub: blocked === 'already-this-block' ? 'One bowl at a time. He has other customers.' : tokoTip(state, data) ? 'He names a buyer you do not know, and what they pay.' : 'You know every buyer he does. It is only a bowl now.' })}
+      <p class="section-label">Under the counter</p>
+      <div class="equipment-list">${tokoWeapons(data).map(id => wares(id, 'buy-toko-weapon')).join('')}</div>
+      <button class="option quiet" data-action="leave-shop"><strong>Back to the street</strong></button>`)}
   </div>`;
 }
 
@@ -1484,26 +1547,14 @@ function renderRamen() {
  *  first weapon gate): the gear shop and the fence, with a face now. */
 function renderStreet() {
   if (!canShopHere(state)) { state.mode = 'route'; return renderRoute(); }
-  const art = assetUrl(data, 'scene-piritori-square-v01');
-  return `<div class="encounter-layout ramen-layout street-layout">
-    <section class="paper-panel scene-card">
-      <div class="scene-viewport">
-        ${art ? `<img class="scene-image" src="${esc(art)}" alt="Piritori square at night">` : genericScene('piritori_first_buy')}
-        <i class="scene-vignette"></i>
-        <div class="scene-caption">
-          <h2>THE STREET SELLER</h2>
-          <p>PIRITORI · VAASANPUISTIKKO · ${esc(formatBlock(state, data.content))}</p>
-        </div>
-      </div>
-    </section>
-    <section class="paper-panel encounter-copy ramen-copy">
-      <p class="section-label">UNDER THE COAT · GEAR</p>
+  return `<div class="picture-screen ramen-layout street-layout">
+    ${sceneCard(paintedPlace('piritori'))}
+    ${sign('The street seller', { under: 'Under his coat' })}
+    ${sheet('encounter-copy ramen-copy', `
       ${renderShop()}
-      <p class="section-label">WHAT YOU CARRY · HE BUYS</p>
-      <div class="equipment-list">${state.equipment.map((item, index) => renderEquipment(item, index)).join('')}</div>
-      <p class="consequence-strip">He pays best for the best condition and worst for broken. Loot turns into money here, never the other way.</p>
-      <button class="paper-button primary" data-action="leave-shop">BACK TO THE STREET</button>
-    </section>
+      <p class="section-label">He buys what you took</p>
+      <div class="equipment-list">${state.equipment.map((item, index) => renderEquipment(item, index)).join('') || '<p class="dim">You have nothing to sell him.</p>'}</div>
+      <button class="option quiet" data-action="leave-shop"><strong>Back to the street</strong></button>`)}
   </div>`;
 }
 
@@ -1539,10 +1590,9 @@ function renderMissions() {
     const told = state.revealedMissions.includes(id) || m?.signal_encounter_id === nextEnc || Boolean(state.choices[m?.signal_encounter_id]);
     return told ? 'open' : 'not yet';
   };
-  const statusWord = { complete: 'DONE', partial: 'PARTLY', fail: 'LOST', open: 'OPEN', 'not yet': 'NOT YET' };
+  const statusWord = { complete: 'Done', partial: 'Partly', fail: 'Lost', open: 'Open', 'not yet': 'Not yet' };
   return `<section class="paper-panel missions-panel">
-    <p class="section-label">MISSIONS · ${esc(story.thread?.title?.toUpperCase() ?? 'ACT I')}</p>
-    <h2 class="section-title">WHAT IS ASKED OF YOU</h2>
+    <h2 class="section-title">What is asked of you</h2>
     <div class="mission-list">${data.content.missions.map(m => {
       const b = briefing(data, story, m.id); if (!b) return '';
       const st = status(m.id); const open = st !== 'not yet';
@@ -1552,9 +1602,9 @@ function renderMissions() {
         ${open ? `<p>${esc(b.premise)}</p>
         <ol class="mission-steps">${b.steps.map(step => `<li><b>${esc(step.verb)}</b> <span class="dim">${esc(data.anchors.get(step.anchor)?.label ?? step.anchor)}</span></li>`).join('')}</ol>
         ${b.battleId && st === 'open' ? `<dl class="mission-stakes" aria-label="If it becomes a fight">
-          <div><dt>WIN THE FIGHT</dt><dd>${esc(effectWords(b.success))}</dd></div>
-          <div><dt>PULL OUT</dt><dd>${esc(effectWords(b.partial))}</dd></div>
-          <div><dt>LOSE IT</dt><dd>${esc(effectWords(b.failure))}</dd></div>
+          <div><dt>Win the fight</dt><dd>${esc(effectWords(b.success))}</dd></div>
+          <div><dt>Pull out</dt><dd>${esc(effectWords(b.partial))}</dd></div>
+          <div><dt>Lose it</dt><dd>${esc(effectWords(b.failure))}</dd></div>
         </dl>` : ''}
         ${b.plants ? `<p class="mission-plant">${esc(b.plants)}</p>` : ''}`
         : '<p class="dim">Someone has not told you about this yet.</p>'}
@@ -1569,10 +1619,10 @@ function renderFamilies() {
   if (!data.families) return '';
   const ground = ids => ids.map(id => data.anchors.get(id)?.label ?? id).join(', ');
   return `<section class="paper-panel family-board" aria-label="The families">
-    <p class="section-label">THE FAMILIES · STANDING</p>
+    <h2 class="section-title">The families</h2>
     <div class="family-cards">${standings(state, data.families).map(s => `
       <article class="family-card" data-family="${esc(s.family.id)}" data-rung="${esc(s.rung.id)}">
-        <header><h3>${esc(s.family.name)}</h3><span class="tag rung-${esc(s.rung.id)}">${esc(s.rung.label.toUpperCase())} · ${s.value > 0 ? '+' : ''}${s.value}</span></header>
+        <header><h3>${esc(s.family.name)}</h3><span class="tag rung-${esc(s.rung.id)}">${esc(s.rung.label)} · ${s.value > 0 ? '+' : ''}${s.value}</span></header>
         <p>${esc(s.rung.effect)}</p>
         <p class="dim">Their ground: ${esc(ground(s.family.ground))}</p>
         ${s.warned ? `<p class="consequence-strip">${esc(s.family.warning)}</p>` : ''}
@@ -1589,11 +1639,10 @@ function renderCaseBoard() {
   const resolved = state.choices[story.case.id];
   const choice = resolved ? story.case.choices.find(c => c.id === resolved) : null;
   return `<section class="paper-panel case-board">
-    <p class="section-label">CASE BOARD · ${found}/${board.length}</p>
-    <h2 class="section-title">${esc(story.thread.title.toUpperCase())}</h2>
+    <h2 class="section-title">${esc(story.thread.title)} · ${found} of ${board.length}</h2>
     <p class="dim">${esc(story.thread.premise)}</p>
     <ul class="clue-list">${board.map(c => `<li class="clue ${c.isFound ? 'found' : 'missing'}${c.key ? ' key' : ''}">
-      <b>${c.isFound ? esc(c.title) : '?'}</b>${c.key ? ' <span class="clue-key">KEY</span>' : ''}<br>
+      <b>${c.isFound ? esc(c.title) : '?'}</b>${c.key ? ' <span class="clue-key">key</span>' : ''}<br>
       <span>${esc(c.isFound ? c.found : c.hint)}</span></li>`).join('')}</ul>
     <p class="consequence-strip">${resolved
       ? `Settled: ${esc(choice?.label ?? resolved)}.`
@@ -1608,28 +1657,17 @@ function renderCase() {
   if (!c) { state.mode = 'route'; return renderRoute(); }
   const resolved = state.choices[c.id];
   if (!resolved && caseBlocker(state, story)) { state.mode = 'route'; return renderRoute(); }
-  const art = assetUrl(data, c.scene_asset_id);
   const choice = resolved ? c.choices.find(ch => ch.id === resolved) : null;
-  return `<div class="encounter-layout case-layout">
-    <section class="paper-panel scene-card">
-      <div class="scene-viewport">
-        ${art ? `<img class="scene-image" src="${esc(art)}" alt="Piritori on a Thursday night">` : genericScene('piritori_first_buy')}
-        <i class="scene-vignette"></i>
-        <div class="scene-caption"><h2>${esc(c.title.toUpperCase())}</h2><p>CAR 41 → PIRITORI · ${esc(formatBlock(state, data.content))}</p></div>
-      </div>
-    </section>
-    <section class="paper-panel encounter-copy">
-      <p class="section-label">CASE · ${esc(story.thread.title.toUpperCase())}</p>
-      <h2 class="section-title">${esc(c.title)}</h2>
-      <p class="encounter-opening">${esc(c.opening)}</p>
-      ${choice
-        ? `<div class="outcome-card"><h3>${esc(choice.label)}</h3><p>${esc(choice.detail)}</p>
-            <div class="consequence-strip">${esc(effectWords(choice.effects))}</div>
-            <button class="paper-button primary" data-action="leave-case">BACK TO THE STREET</button></div>`
-        : `<div class="choice-list">${c.choices.map(ch => `<button class="choice-card" type="button" data-action="case-choose" data-choice="${esc(ch.id)}">
-            <strong>${esc(ch.label)}</strong><span>${esc(ch.detail)}</span><small class="road-time">${esc(effectWords(ch.effects))}</small></button>`).join('')}</div>
-          <button class="paper-button" data-action="leave-case">NOT YET · BACK TO THE STREET</button>`}
-    </section>
+  return `<div class="picture-screen case-layout">
+    ${sceneCard(painted(c.scene_asset_id, 'Piritori on a Thursday night') || genericScene('piritori_first_buy'))}
+    ${sign(place(c.anchor_id), { under: c.title })}
+    ${sheet('encounter-copy', choice
+      ? `<div class="outcome-card"><h3>${esc(choice.label)}</h3><div class="paper"><p>${esc(choice.detail)}</p></div>
+          <div class="consequence-strip">${esc(effectWords(choice.effects))}</div>
+          <button class="option primary" data-action="leave-case"><strong>Back to the street</strong></button></div>`
+      : `<div class="paper"><p class="encounter-opening">${esc(c.opening)}</p></div>
+        <div class="choice-list">${c.choices.map(ch => option({ action: 'case-choose', attrs: `data-choice="${esc(ch.id)}"`, cls: 'choice-card', title: esc(ch.label), sub: esc(ch.detail), more: `<small class="road-time">${esc(effectWords(ch.effects))}</small>` })).join('')}</div>
+        <button class="option quiet" data-action="leave-case"><strong>Not yet</strong></button>`)}
   </div>`;
 }
 
@@ -1652,6 +1690,17 @@ function advanceAndSettle() {
   }
 }
 
+/** One thing for sale, on Toko's counter and under the seller's coat. */
+function wares(id, action) {
+  const equipment = data.equipment.get(id), price = buyOf(data, id);
+  return option({ action, attrs: `data-equipment="${esc(id)}"`, cls: 'ware', mark: equipment?.asset_id ? `<img src="${assetUrl(data, equipment.asset_id)}" alt="">` : icon('bag'),
+    title: esc(words(id)), sub: esc(holdWord(equipment)), right: money(price), off: state.cash < price });
+}
+const HOLDS = { 'blunt-one': 'One hand, blunt', 'bat-two': 'Two hands, blunt', 'blade-one': 'One hand, a blade', 'firearm-one': 'One hand, and everybody hears it', 'utility-one': 'Not a weapon' };
+const holdWord = item => HOLDS[item?.hold] ?? words(item?.hold ?? item?.kind ?? '');
+/** An id as words: crowbar, folding knife. */
+const words = id => { const w = String(id ?? '').replaceAll('-', ' ').replaceAll('_', ' '); return w.slice(0, 1).toUpperCase() + w.slice(1); };
+
 function renderShop() {
   if (!canShopHere(state)) {
     return '<p class="consequence-strip">Not here. Gear is bought from the street seller on Piritori.</p>';
@@ -1660,17 +1709,7 @@ function renderShop() {
   if (market.length === 0) {
     return '<p class="consequence-strip">Nothing on offer right now.</p>';
   }
-  return `<div class="equipment-list">${market.map(equipment => {
-    const price = buyOf(data, equipment.id);
-    const affordable = state.cash >= price;
-    const artId = equipment.asset_id;
-    return `<div class="equipment-chip">
-      ${artId ? `<img src="${assetUrl(data, artId)}" alt="">` : '<span aria-hidden="true">◇</span>'}
-      <span>${esc(cap(equipment.id))}<br><span class="dim">${esc(equipment.hold ?? equipment.kind ?? '')}</span></span>
-      <button class="paper-button" data-action="buy-equipment" data-equipment="${esc(equipment.id)}" ${affordable ? '' : 'disabled'}>BUY · ${money(price)}</button>
-    </div>`;
-  }).join('')}</div>
-  <p class="consequence-strip">Taken-only gear never appears here. Money buys volume; loot buys capability.</p>`;
+  return `<div class="equipment-list">${market.map(equipment => wares(equipment.id, 'buy-equipment')).join('')}</div>`;
 }
 
 function renderEquipment(item, index) {
@@ -1678,14 +1717,8 @@ function renderEquipment(item, index) {
   const artId = equipment?.asset_id;
   const canFence = canFenceHere(state);
   const takenOnly = Boolean(equipment) && !isPurchasable(data, item.id);
-  return `<div class="equipment-chip">
-    ${artId ? `<img src="${assetUrl(data, artId)}" alt="">` : '<span aria-hidden="true">◇</span>'}
-    <span>${esc(cap(item.id))}<br><span class="dim">${esc(conditionWord(item.cond))}${equipment?.hold ? ` · ${esc(equipment.hold)}` : ''}${takenOnly ? ' · taken only' : ''}</span></span>
-    ${canFence
-      ? `<button class="paper-button" data-action="sell-loot" data-equipment="${esc(item.id)}" data-index="${index}">FENCE · ${money(resaleAt(state, data, index))}</button>`
-      : ''}
-    ${canFence && takenOnly ? '<p class="dim fence-unbuyable">You will not be able to buy another one. Not at any price.</p>' : ''}
-  </div>`;
+  const about = { mark: artId ? `<img src="${assetUrl(data, artId)}" alt="">` : icon('bag'), title: esc(words(item.id)), sub: `${esc(conditionWord(item.cond))}${equipment?.hold ? ` · ${esc(holdWord(equipment))}` : ''}${takenOnly ? ' · nobody sells these' : ''}` };
+  return canFence ? option({ ...about, action: 'sell-loot', attrs: `data-equipment="${esc(item.id)}" data-index="${index}"`, cls: 'ware', right: `+${money(resaleAt(state, data, index))}` }) : `<div class="fact ware">${about.mark}<strong>${about.title}</strong><span>${about.sub}</span></div>`;
 }
 
 /**
@@ -1948,31 +1981,33 @@ function renderNews() {
   const bulletin = data.content.news[0];
   const hasAired = state.newsSeen.includes(bulletin.id) || slot?.news_before === bulletin.id || state.scheduleIndex >= 4;
   if (!hasAired) {
-    return `<section class="paper-panel empty-state"><p class="section-label">TV / PHONE / ONLINE</p><h2 class="section-title">NO BULLETIN YET</h2><p>The television still matters. Scheduled news will interrupt the route before the staffed-bank encounter.</p><button class="paper-button" data-action="go-route">${tr('route')}</button></section>`;
+    return `<div class="picture-screen news-layout">${sheet('news-copy', `<p class="say">Nothing on yet. The news is read when there is something to read.</p>${option({ action: 'go-route', cls: 'primary', title: 'Switch it off' })}`)}</div>`;
   }
   const fresh = !state.newsSeen.includes(bulletin.id);
   return `
-    <div class="news-layout">
+    <div class="picture-screen news-layout">
       <section class="tv-shell" aria-label="Television bulletin presented by fictional newscaster Arvo Linde">
         <div class="tv-screen">
           <div class="studio"></div>
           <div class="scene-speaker arvo-speaker" data-speaker="arvo" data-asset="presenter-arvo-linde-v05" aria-label="Arvo Linde"></div><div class="arvo arvo-fallback" aria-hidden="true"><i class="body"></i><i class="shirt"></i><i class="tie"></i><i class="head"></i><i class="hair"></i><i class="face-line"></i></div>
-          <div class="news-lower-third">ARVO LINDE · HELSINKI · DOCUMENTED FACT / FICTIONAL SERVICE</div>
+          <div class="news-lower-third">Arvo Linde <span>The evening news</span></div>
         </div>
         <div class="tv-knobs" aria-hidden="true"><i></i><i></i></div>
       </section>
-      <section class="paper-panel news-copy">
-        <p class="section-label">SCHEDULED TV · ${esc(bulletin.day)} / 2003</p>
-        <h2 class="section-title">THE MARKKA AFTERLIFE</h2>
-        <blockquote>“${esc(bulletin.arvo_copy)}”</blockquote>
-        <div class="source-card"><h3>DOCUMENTED FACT</h3><p>${esc(bulletin.documented)}</p></div>
-        <div class="source-card"><h3>CHARACTER INFERENCE</h3><p>${esc(bulletin.inference)}</p></div>
-        <div class="source-card"><h3>FICTIONAL COMPOSITE</h3><p>${esc(bulletin.fiction)}</p></div>
-        <ul class="source-links">${bulletin.sources.map((source, index) => `<li><a href="${esc(source)}" target="_blank" rel="noreferrer">Source ${index + 1}</a></li>`).join('')}</ul>
-        ${fresh ? `<button class="paper-button primary" data-action="ack-news">ACKNOWLEDGE BULLETIN</button>` : `<button class="paper-button" data-action="go-route">${tr('route')}</button>`}
-      </section>
+      ${sheet('news-copy', `
+        <div class="paper"><b class="who">Arvo Linde</b><blockquote>“${esc(bulletin.arvo_copy)}”</blockquote></div>
+        ${option({ action: fresh ? 'ack-news' : 'go-route', cls: 'primary', title: 'Switch it off' })}
+        <details class="look-around"><summary>What is true in this</summary>
+          <div class="source-card"><h3>On the record</h3><p>${esc(bulletin.documented)}</p></div>
+          <div class="source-card"><h3>What Arvo makes of it</h3><p>${esc(bulletin.inference)}</p></div>
+          <div class="source-card"><h3>Made up for this story</h3><p>${esc(bulletin.fiction)}</p></div>
+          <ul class="source-links">${bulletin.sources.map((source, index) => `<li><a href="${esc(source)}" target="_blank" rel="noreferrer">Source ${index + 1}</a></li>`).join('')}</ul>
+        </details>`)}
     </div>`;
 }
+
+/** The last screen of ten days: the quay the boat left from. */
+const endScreen = (cls, where, title, inner) => `<div class="picture-screen end-screen">${sceneCard(paintedPlace('sornainen_harbour'))}${sign(where, { under: title })}${sheet(cls, inner)}</div>`;
 
 /** H1/H8: chapter 1 ends on the chapter turn, not on Pasila. The four
  *  endings are the era's result; until chapter 4 exists this screen shows
@@ -1982,38 +2017,30 @@ function renderChapterClose() {
   const outcome = state.lastEndingOutcome || (state.chapterCleared ? '' : 'missed');
   const words = { clean: 'The shipment got away clean.', ...shipmentWords(), missed: 'The boat left without Aatami on it.' };
   const forecast = forecastEnding(state, data);
-  return `<section class="paper-panel chapter-close">
-    <p class="section-label">CHAPTER ${state.chapter} CLOSES${def?.label ? ` / ${esc(def.label.toUpperCase())}` : ''}</p>
-    <h2 class="section-title">TO BE CONTINUED</h2>
-    <p>${esc(words[outcome] ?? '')}</p>
+  return endScreen('chapter-close', `Chapter ${state.chapter}`, def?.label ?? '', `
+    <div class="paper"><p>${esc(words[outcome] ?? '')}</p></div>
     ${renderChapterTurn()}
-    ${forecast ? `<div class="pasila-forecast"><p class="section-label">WHERE THIS ROAD POINTS · ERA I</p><h3>${esc(forecast.label)}</h3><p>${esc(forecast.summary)}</p></div>` : ''}
+    ${forecast ? `<div class="pasila-forecast"><p class="section-label">Where this road points</p><h3>${esc(forecast.label)}</h3><p>${esc(forecast.summary)}</p></div>` : ''}
     <div class="ledger-summary">
-      <div><span class="dim">EXIT FUND</span><b>${money(state.exitFund)}</b></div>
-      <div><span class="dim">DEBT</span><b>${money(state.debt)}</b></div>
-      <div><span class="dim">CREW</span><b>${state.recruited.length}</b></div>
-      <div><span class="dim">JASKA</span><b>${state.relationships.jaska ?? 0}</b></div>
+      <div><span class="dim">Exit fund</span><b>${money(state.exitFund)}</b></div>
+      <div><span class="dim">Debt</span><b>${money(state.debt)}</b></div>
+      <div><span class="dim">With you</span><b>${state.recruited.length}</b></div>
     </div>
-    <button class="paper-button" data-action="reset-campaign">START A NEW TEN DAYS</button>
-  </section>`;
+    ${option({ action: 'reset-campaign', cls: 'primary', title: 'Start a new ten days' })}`);
 }
 
 function renderCampaignEnd() {
   const ending = data.content.endings.find(item => item.id === state.endingId);
   if (!ending) return renderChapterClose();
-  return `<section class="paper-panel empty-state">
-    <p class="section-label">ERA I OUTCOME · NOT A MORALITY SCORE</p>
-    <h2 class="section-title">${esc(ending.label)}</h2>
-    <p>${esc(ending.summary)}</p>
+  return endScreen('', 'Kallio, 2003', ending.label, `
+    <div class="paper"><p>${esc(ending.summary)}</p></div>
     <div class="ledger-summary">
-      <div><span class="dim">EXIT FUND</span><b>${money(state.exitFund)}</b></div>
-      <div><span class="dim">DEBT</span><b>${money(state.debt)}</b></div>
-      <div><span class="dim">CREW</span><b>${state.recruited.length}</b></div>
-      <div><span class="dim">JASKA</span><b>${state.relationships.jaska ?? 0}</b></div>
+      <div><span class="dim">Exit fund</span><b>${money(state.exitFund)}</b></div>
+      <div><span class="dim">Debt</span><b>${money(state.debt)}</b></div>
+      <div><span class="dim">With you</span><b>${state.recruited.length}</b></div>
     </div>
-    <p class="consequence-strip">Pasila is a possibility, not a victory screen. The route map remains part of what the family inherits.</p>
-    <button class="paper-button" data-action="reset-campaign">START A NEW TEN DAYS</button>
-  </section>`;
+    <p class="consequence-strip">Pasila is a possibility, not a victory. The map of routes is part of what the family inherits.</p>
+    ${option({ action: 'reset-campaign', cls: 'primary', title: 'Start a new ten days' })}`);
 }
 
 function openEncounter() {
@@ -2141,8 +2168,8 @@ function settleReturnedOuting() {
 function renderFightStrip() {
   const f = state.lastFight;
   if (!f) return '';
-  return `<section class="paper-panel fight-strip" data-fight="${esc(f.id)}" data-won="${f.won}">
-    <p class="section-label">AFTER THE FIGHT · ${esc((f.place ?? '').toUpperCase())}</p>
+  return `<section class="fight-strip" data-fight="${esc(f.id)}" data-won="${f.won}">
+    <p class="section-label">After the fight${f.place ? ` · ${esc(f.place)}` : ''}</p>
     ${f.lines.map((line, i) => (i ? `<p>${esc(line)}</p>` : `<h2>${esc(line)}</h2>`)).join('')}
     ${f.stakes ? `<p class="consequence-strip">${esc(f.stakes)}</p>` : ''}
   </section>`;
@@ -2214,6 +2241,14 @@ function recordBattleConsequences() {
   state.mode = 'route';
 }
 
+/** Back to the map, looking at nothing but where he is. */
+function toMap({ keep = false } = {}) { inPlace = false; journeyDraft = null; inspectAnchor(state.selectedAnchor); if (!keep) { leaveVisit(state); state.mode = 'route'; } }
+/** A place, large, with the way to it already worked out. */
+function lookAt(id) {
+  if (!data.anchors.has(id)) return; inspectAnchor(id);
+  if (id !== state.selectedAnchor && canTravelTo(data.anchors.get(id))) journeyDraft = { owner: state, preview: previewJourney(state, data, id) };
+}
+
 function handleRootClick(event) {
   // A tap while he is on his way is the end of the way; if something was waiting there, that is all it is.
   if (travelling()) { const waiting = onTheWay; finishTrip(); if (waiting) return; }
@@ -2229,8 +2264,11 @@ function handleRootClick(event) {
     const id = target.dataset.anchor;
     if (!data.anchors.has(id)) return;
     // Looking only: no presence, no price, no save (M1). A journey (M2) is the
-    // one deliberate move.
+    // one deliberate move. Where he stands is a place to step into; anywhere
+    // else shows itself large, with the way there already worked out.
+    if (id === state.selectedAnchor && !routePlanning) { inspectAnchor(id); inPlace = true; render(); return; }
     inspectAnchor(id);
+    if (!routePlanning && canTravelTo(data.anchors.get(id))) journeyDraft = { owner: state, preview: previewJourney(state, data, id) };
     if (routePlanning) {
       const anchor = data.anchors.get(id);
       if (['locked', 'teaser'].includes(anchor?.sliceState)) {
@@ -2240,26 +2278,22 @@ function handleRootClick(event) {
     }
     render();
   } else if (action === 'map-wide') {
-    const all = toggleWide(); target.setAttribute('aria-pressed', all); target.textContent = all ? 'CLOSER' : 'ALL KALLIO';
-  } else if (action === 'plan-journey') {
-    const id = target.dataset.anchor;
-    inspectAnchor(id);
-    journeyDraft = { owner: state, preview: previewJourney(state, data, id) };
-    render();
+    const all = toggleWide(); target.setAttribute('aria-pressed', all); target.setAttribute('aria-label', all ? 'Closer' : 'All of Kallio'); target.innerHTML = icon(all ? 'near' : 'all');
+  } else if (action === 'open-place') {
+    if (['encounter', 'visit'].includes(state.mode)) { leaveVisit(state); state.mode = 'route'; persist(); }
+    inspectAnchor(state.selectedAnchor); inPlace = true; render();
+  } else if (action === 'to-map') {
+    toMap(); persist(); render();
+  } else if (action === 'look-door') {
+    openDoor = openDoor === target.dataset.door ? null : target.dataset.door; render();
+  } else if (action === 'book-page') {
+    bookPage = target.dataset.page; render();
   } else if (action === 'cancel-journey') {
-    journeyDraft = null;
-    render();
-  } else if (action === 'commit-journey') {
-    commitPlannedJourney();
+    journeyDraft = null; inspectAnchor(state.selectedAnchor); render();
   } else if (action === 'go-lead') {
-    const lead = storyLeadId();
-    state.mode = 'route';
-    if (lead) inspectAnchor(lead);
-    persist(); render();
+    toMap(); lookAt(storyLeadId()); persist(); render();
   } else if (action === 'show-lead') {
-    const lead = storyLeadId();
-    if (lead) inspectAnchor(lead);
-    render();
+    toMap(); lookAt(storyLeadId()); render();
   } else if (action === 'next-step') {
     // The pinned bar only ROUTES to the ordinary actions; it never has rules
     // of its own. A stale step (the state moved under it) does nothing.
@@ -2267,14 +2301,10 @@ function handleRootClick(event) {
     const next = nextStep(slot);
     if (!next || next.step !== target.dataset.step) { render(); return; }
     if (next.step === 'enter') openEncounter();
-    else if (next.step === 'doors') {
-      state.mode = 'route'; render();
-      document.querySelector('.door-board')?.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' });
-    }
+    else if (next.step === 'doors') { toMap(); render(); }
+    else if (next.step === 'end') { advanceAndSettle(); toMap(); persist(); render(); }
     else if (next.step === 'plan' || next.step === 'go') {
-      const to = next.to ?? slot.anchor_id; inspectAnchor(to);
-      journeyDraft = { owner: state, preview: previewJourney(state, data, to) };
-      render();
+      toMap(); lookAt(next.to ?? slot.anchor_id); render();
     } else if (next.step === 'commit') {
       commitPlannedJourney();
     }
@@ -2283,7 +2313,7 @@ function handleRootClick(event) {
     if (!startBattle('battle-hermanni-training')) { render(); return; }
     persist(); render();
   } else if (action === 'plan-route') {
-    routePlanning = !routePlanning;
+    toMap(); routePlanning = !routePlanning;
     routeDraft = routePlanning ? [state.selectedAnchor] : [];
     render();
   } else if (action === 'cancel-route') {
@@ -2337,8 +2367,7 @@ function handleRootClick(event) {
   } else if (action === 'take-door') {
     const result = takeDoor(state, data, doors, target.dataset.door, roadEvents);
     if (!result.ok) { logToast(result.reason === 'closed' ? 'That door closed at 22:00.' : result.reason); render(); return; }
-    inspectAnchor(result.offer.anchor);
-    logToast(result.offer.anchor === state.selectedAnchor ? `${result.encounter.title}: it is here.` : `${result.encounter.title}: travel to ${data.anchors.get(result.offer.anchor)?.label} to do it.`);
+    openDoor = null; lookAt(result.offer.anchor); inPlace = result.offer.anchor === state.selectedAnchor;
     persist(); render();
   } else if (action === 'road-choose') {
     const result = resolveRoad(state, data, roadEvents, target.dataset.choice);
@@ -2351,7 +2380,7 @@ function handleRootClick(event) {
     if (state.road) state.road.last = null;
     persist(); render();
   } else if (action === 'advance') {
-    advanceAndSettle(); persist(); render();
+    advanceAndSettle(); toMap({ keep: true }); persist(); render();
   } else if (action === 'show-battle') {
     state.mode = 'battle'; persist(); render();
   } else if (action === 'outing-board') {
@@ -2551,15 +2580,18 @@ async function boot() {
       if (settleReturnedOuting()) persist();
       render();
     });
+    // Behind the title: the square he is about to step out on.
+    const title = $('splashPicture'), layTitle = () => fitPicture(title);
+    title.innerHTML = painted('scene-piritori-square-v01', ''); layTitle(); globalThis.addEventListener('resize', layTitle);
     // What you were in the middle of comes first, and says where you are.
     const day = save => dayOf(save, data.content.schedule), shelved = onShelf(localStorage), mid = hasSave && started(state);
     $('resumeButton').hidden = !hasSave;
     if (mid) {
-      $('resumeButton').textContent = `RESUME ${day(state)}`; $('beginButton').textContent = 'START OVER';
+      $('resumeButton').textContent = `Go on: ${day(state)}`; $('beginButton').textContent = 'Start over';
       $('beginButton').before($('resumeButton')); $('resumeButton').classList.add('primary'); $('beginButton').classList.remove('primary');
     }
     $('restoreButton').hidden = !shelved;
-    if (shelved) $('restoreButton').textContent = `BRING BACK ${day(shelved)}`;
+    if (shelved) $('restoreButton').textContent = `Bring back ${day(shelved)}`;
     $('restoreButton').addEventListener('click', () => { try { bringBack(localStorage); } catch { /* private mode: nothing was kept */ } location.replace(location.pathname); });
     $('beginButton').addEventListener('click', () => {
       wakeSound();
@@ -2588,6 +2620,7 @@ async function boot() {
       playlog?.add('act', { action: `nav:${button.dataset.modeTarget}`, screen: state.mode, block: state.scheduleIndex });
       const moved = enterScreen(state, button.dataset.modeTarget);
       if (!moved.ok) { logToast(moved.reason); render(); return; }
+      if (state.mode === 'route') toMap();
       observation = '';
       persist(); render();
     });
