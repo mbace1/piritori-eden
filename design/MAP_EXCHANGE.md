@@ -1,9 +1,9 @@
 # Two maps of Kallio: Piritori and Toko Move
 
-24 December 2026. The owner asked the two projects to share their latest map
+25 December 2026. The owner asked the two projects to share their latest map
 work. This is what each has, so neither builds it twice. Piritori's side was
 written from its own code; Toko Move's was read from `mbace1/Suds-Jack` `main`
-(v4.0), not told by that project, so correct it where it is wrong.
+(v4.0) and the live v4.1, not told by that project, so correct it where it is wrong.
 
 ## They already line up
 
@@ -30,7 +30,19 @@ replaces the map screen in the game is the owner's decision.
   the route, the names and the marker.
 - `map/tools/`: the import scripts for streets, water, rail and districts.
 
-## What Toko Move has (v4.0, live)
+## What Toko Move has (v4.1, live)
+
+- **New in v4.1, and the piece worth the most to Piritori: the map has a camera**
+  (`HopBoard.camera`, `prepare` and `hold` in `js/hopboard.js`). The map opens out
+  of the small corner map and goes back into it, follows the courier on a walk,
+  pushes in on the stop, and the stop's picture comes up through it. The ground is
+  drawn once for a whole move, over everywhere the camera will look, and slid
+  under it.
+- Also v4.1: a stop is a painting cut into layers that move (`js/street.js`,
+  `tools/cut_street.py`), and the text panel never covers it. It answers the
+  owner's notes on their v4.0 film: *"Beginning has too much text and not as good
+  UI. Text area sometimes blocks images. We need more animations. Smooth
+  movements from art to map and in map movement."*
 
 - The map you play on is `js/hopboard.js` with `ground.js`, `sea.js`,
   `landmarks.js` and `vignettes.js`. `camera.js`, `walkpath.js` and `trails.js`
@@ -52,6 +64,8 @@ the small map (v3.22).
 
 ## What Piritori would take, in this order
 
+0. One movement from the map into the place and back, as in v4.1. In Piritori the
+   place is a still set where you talk and do business.
 1. Something happening half way. A walk in Piritori has no events on the big map
    yet, and its road events are waiting for a place.
 2. Slowing at each place passed, and naming the next. Today the walk goes at one
