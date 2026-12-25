@@ -207,6 +207,8 @@ jobs:
           node web/test/shelf.mjs
           node web/test/v3-state.mjs
           node web/test/trade.mjs
+          node web/test/street.mjs
+          node web/test/one-copy.mjs
           CHECK=1 SEEDS=60 node web/tools/chapter-bot.mjs
           node web/test/machines.mjs
           node web/test/playlog.mjs
@@ -250,6 +252,10 @@ jobs:
         env:
           NODE_PATH: /tmp/piritori-test/node_modules
         run: node web/test/shelf-browser.cjs
+      - name: buying and selling, and what is going on in the street (v4.117), pressed at four screen sizes
+        env:
+          NODE_PATH: /tmp/piritori-test/node_modules
+        run: node web/test/trade-browser.cjs
       - name: M1 inspection is not presence (map, encounter tab, routes, sale, visit, touch)
         env:
           NODE_PATH: /tmp/piritori-test/node_modules

@@ -2,6 +2,15 @@
 
 > **Plan of record, 2026-10-25: [ROADMAP.md](ROADMAP.md).** Owner: *"Check all documentation to see if we are going with the plans, adjust pipeline roadmap and plan accordingly. Act as a super producer focused on gameplay."* The rulings below stand; the roadmap orders the work and names the decisions still open (its §8).
 
+## Owner direction, 2026-12-25 (evening) — the screen, the trade, and where to look for fights
+
+- **The screen.** *"3d city and places can be used in a way where they can highlight a mood, but layered UI with a animated art should be the view. Map should be big with large info screens of locations. Characters only show up when you enter a location."* *"Paper cut images were original drafts for UI style."* *"But Toko Moved Night mode is currently the clarity example."* Built in v4.116.
+- **Empty squares.** *"No need to show the empty squares concept art.. those were mainly meant as backgrounds if the 2d style would have worked"*. Read as: the ten paintings of places from above are not shown in the city. They stay in `art/v3/` as sources, and the flat fight board, which is 2D, may still stand on one. The films that replace them are on trial like the other 3D pictures.
+- **The 3D map.** *"When you make a 3d map, it needs to be based on actual data, elevation, buildings, parks, so on"*. A rule for the 3D city from now on. Today's has the right streets and invented houses.
+- **The trade.** *"There should be a small stock market type game where you know how much things are costing … as you enter a spot you get tip of someone flooding the area with cheap drug. Sometimes they are laced, etc, but that's the roguelike aspect. There are many roguelike random aspects"*, after Drug Wars (1984) and Dope Wars. Read as: three goods (pilvi, piri, koka) trade in every place, which lifts DESIGN_LOCKS §9.1 (piri only) for the web. A bad pack is only ever *"not what he says it is"*; what is in it is never said. BRIEF's rule stands: no random punishment without a warning you can read. Built in v4.117; the words and the numbers are proposed.
+- **Fights.** *"Those games are just excel sheet type games, stock trading.. you need to look at other games for battle options"*. [design/BATTLE_OPTIONS.md](design/BATTLE_OPTIONS.md) is that look, and a proposal.
+- **The story.** *"Plan the narrative arcs, chapters, roguelike approach. Even cinematic story telling moments."* [design/STORY_PLAN.md](design/STORY_PLAN.md) is the proposal, with three questions.
+
 ## Owner direction, 2026-12-25 — the Toko Move map, added pictures, a deal gone wrong
 
 Three answers to three questions after the pitch film "One city":

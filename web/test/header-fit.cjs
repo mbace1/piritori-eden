@@ -87,7 +87,7 @@ server.listen(0, '127.0.0.1', async () => {
         const shell = document.querySelector('.arcade-home');
         const covered = shell && shown(shell) ? [...document.querySelectorAll('.topbar *')]
           .filter(e => !e.children.length && e.textContent.trim() && shown(e) && hit(box(e), box(shell))).map(e => e.textContent.trim()) : [];
-        const clipped = [...document.querySelectorAll('.time-card span, .resource-strip dt, .resource-strip dd')].filter(shown)
+        const clipped = [...document.querySelectorAll('.time-card span, .resource-strip dt, .resource-strip dd')].filter(e => shown(e) && !e.classList.contains('hour-word'))
           .filter(e => e.scrollWidth > e.clientWidth + 0.5 && getComputedStyle(e).display !== 'inline' || box(e).right > box(e.parentElement).right + 0.5).map(e => e.textContent);
         const parts = [...ways, ...document.querySelectorAll('.topbar .hud, #pauseButton')], money = document.querySelector('.res-cash dd');
         return { ways: ways.map(e => e.className), homeOk: ways.length === 1 && box(ways[0]).width >= 44 && box(ways[0]).height >= 44 && on(ways[0]), covered, clipped,

@@ -26,16 +26,24 @@ The roadmaps, plans, briefs, queues and decisions in this repository and the 23 
 - [ ] **3d. The Toko Move map is Piritori's map** (web, v4.111). Toko Move's own board, at night, with Piritori's places on it. You tap a place, watch the trip by tram, metro or on foot, and arrive; trouble meets you half way. The map opens into the place and back as one movement (v4.113). *Left:* the Godot map. *Yes (25 December), L*
 - [ ] **3e. Tram and walk views from the 3D city,** short and skippable, tried as extra pictures on a trip. The tram by day and by night and the metro are in (web, v4.112), and a street on foot at night (v4.114), all on trial. *Left:* you say whether they stay. *To test: Yes (25 December), M*
 
+- [ ] **3f. One picture** (web, v4.116). The map and every place fill the screen, with one sheet over them; the places are filmed in their own 3D sets and the empty squares are gone. *Left:* you look at it on your phone. *Yes (25 December), L*
+
+## Next: the money and the fights (owner, 25 December)
+
+- [ ] **11a. The trade is a game** (web, v4.117), after Drug Wars and Dope Wars: every place has its own prices, the map shows them, floods, tips, bad packs and finds. It also settles 6 below. *Left:* Godot; four more goods; the debt and the evening line of 11. *Yes (25 December), L*
+- [ ] **8a. More to do in a fight:** shove, throw what is lying about, what the place itself does, hold somebody, tell him to go, throw the bag. [design/BATTLE_OPTIONS.md](design/BATTLE_OPTIONS.md) *Asked for (25 December); one question in it, L*
+- [ ] **8b. The first film:** Aatami arrives, from the story plan. [design/STORY_PLAN.md](design/STORY_PLAN.md) *Asked for (25 December); three questions in it, M*
+
 ## Next: chapter 1 is fair, clear and winnable (web, in this order)
 
 - [ ] **4. Shipment night: pick who goes and which way, and see the odds before you pay.** Built on `g2/shipment-night`, never released. *Yes (9 November), M*
 - [ ] **5. Nobody loses a game.** Begin again and the campaign you had is kept; the title screen brings it back (web, v4.115). *Left:* the old "Night Shift C.19" card on the hub, which can mark your crew missing in the same save. *M*
-- [ ] **6. The first trade counts.** Following only the lit button earns €0 of the €400. *M*
+- [x] **6. The first trade counts.** The first sale puts €23 on the €400, and the trade does the rest (web, v4.117). Following only the lit button still ends there: the money is the trade's. *M*
 - [ ] **7. You choose who goes, and hurt people heal.** Today the first three you hired always go, no wound ever heals, and a hurt person fights as well as a fresh one. *M*
 - [ ] **8. What you buy and learn matters in a fight.** The biggest thing the plans had missed. A knife, a bat or a gun you buy or take can only be sold again. The skills you pick when somebody levels up do nothing in a real fight, nor do three of the five perks. *NEW, L*
 - [ ] **9. Careful fighting pays.** Thinking wins about 5 points more than rushing in. One page with measured options; you pick. *?, M*
 - [ ] **10. A fight on offer every day.** Today jobs come only on days 8, 9 and 10. *Yes (29 September), L*
-- [ ] **11. Money you can feel.** Prices move where you trade (today the moving price table is only a picture and every place pays one fixed sum). A missed debt payment has a consequence. One line each evening says what tomorrow costs. Later, a better fence you earn. *Prices NEW, M*
+- [ ] **11. Money you can feel.** Prices move where you trade (done, 11a). A missed debt payment has a consequence. One line each evening says what tomorrow costs. Later, a better fence you earn. *Prices NEW, M*
 - [ ] **12. Your choices answer back.** 69 of the 89 things the game remembers are never read again: the family you side with on day 9 changes nothing on day 10. The chapter ends on three facts and a question. *M*
 - [ ] **13. People play it.** You after 7, five strangers after 12. No finished playthrough by anybody is on record. *Needs you, S*
 
@@ -122,7 +130,6 @@ These hold something up. One word each is enough.
 | **F** | Which Arvo: A navy, B tweed, C sombre or D shirtsleeves? And is the hooded lady's standing pose all right? | 30, 33 |
 | **G** | Trips: a surprise, as you said on 27 September, or marks on the map that hint at one? | 43 |
 | **H** | How much better should careful fighting do? 15 points is proposed. | 9 |
-| **I** | On 17 October you picked cut paper, "A, restrained", for everything outside the fights. Does it still hold? | 41, and PRs #103 and #104 |
 | **J** | May I close the 16 old pull requests that are done or overtaken? I copy out what only they hold first. | 50 |
 
 These can wait. Until you say otherwise the game stays as it is:

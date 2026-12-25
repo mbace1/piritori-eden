@@ -1579,7 +1579,7 @@ func _test_standing_events_play() -> void:
 	check("alone, Aatami cannot stand against a retaliation", not GameState.meets_requirement("fighters>=2"))
 	eq("a won retaliation: they think better of you",
 		PiritoriRoad.fight_effects("road-retaliation-mccormick", "win"), ["relationship:mccormick_family:+1", "flag:won-a-retaliation"])
-	eq("a lost one: your stock, and debt", PiritoriRoad.fight_effects("road-retaliation-jade", "lose"), ["stock:piri:-2", "debt:+60"])
+	eq("a lost one: your stock, and debt", PiritoriRoad.fight_effects("road-retaliation-jade", "lose"), ["stock:any:-2", "debt:+60"])
 	eq("an ordinary road fight has no stakes of its own", PiritoriRoad.fight_effects("road-underpass", "lose"), [])
 
 

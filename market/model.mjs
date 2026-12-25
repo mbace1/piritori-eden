@@ -48,7 +48,8 @@ export function rand01(...parts) {
 }
 
 // ── goods ───────────────────────────────────────────────────────────────────
-// The slice trades PIRI ONLY (DESIGN_LOCKS §9.1). The rest exist so the model
+// The slice traded PIRI ONLY (DESIGN_LOCKS §9.1) until v4.117; pilvi and koka
+// trade too since then (DESIGN_AUTHORITY, 2026-12-25). The rest exist so the model
 // is shaped for the full Era I roster rather than retrofitted later, and are
 // marked inactive. `base` is euros per abstract pack — a game unit, not a
 // quantity of anything.
