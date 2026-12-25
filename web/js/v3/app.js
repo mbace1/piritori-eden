@@ -4,7 +4,7 @@ import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
 import { renderChapterPeople } from './chapter-narrative.js?v=2';
 import { loadGameData, shortestPath, assetUrl } from './content.js?v=3';
 import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=1';
-import { mountCityBoard, travel, finish as finishTrip, travelling, toggleWide, isWide, waysOf, cityBoard } from './city-board.js?v=1';
+import { mountCityBoard, travel, finish as finishTrip, travelling, toggleWide, isWide, waysOf, cityBoard } from './city-board.js?v=2';
 import {
   SAVE_KEY, createState, throwDice, loadState, saveState, currentSchedule, currentEncounter,
   formatBlock, choiceStatus, chooseEncounter, advanceSchedule, deployedCrew,

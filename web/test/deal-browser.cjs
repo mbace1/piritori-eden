@@ -41,7 +41,8 @@ async function one(browser, base, run) {
     s.doors = { offers: { 15: [{ template: door, anchor }] }, taken: {} }; window.__ptv3.debug.setState(s);
   }, { door, anchor, choice, odds });
   await tap(`[data-action="take-door"][data-door="${door}"]`); await tap('[data-action="next-step"][data-step="enter"]');
-  // The picture on the choice.
+  // The picture on the choice, once it has grown out of the map (js/v3/passage.js).
+  await page.waitForFunction(() => !window.__ptv3.passage && !document.querySelector('.passage, .passing'));
   const picture = page.locator('.scene-viewport .scene-image'), tag = await picture.evaluate(e => e.tagName);
   assert.equal(tag, still ? 'IMG' : 'VIDEO', `${name}: moving, unless less motion was asked for`);
   const shown = await picture.evaluate(async e => { const src = e.currentSrc || e.src, poster = e.poster || e.src, i = new Image(); i.src = poster; await i.decode(); const r = e.getBoundingClientRect(); return { poster: [i.naturalWidth, i.naturalHeight], loop: e.tagName === 'VIDEO' ? (await fetch(src)).status : 200, muted: e.muted ?? true, inline: e.playsInline ?? true, loops: e.loop ?? true, box: [r.width, r.height], label: e.getAttribute('alt') || e.getAttribute('aria-label') }; });

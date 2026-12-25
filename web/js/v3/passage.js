@@ -7,7 +7,7 @@
 // the change: the new screen is already there and can be tapped, nothing waits
 // for this, and a screen redrawn half way simply ends it. None of it for whoever
 // asked for less motion.
-import { comeOut, spotsAhead } from './city-board.js?v=1';
+import { comeOut, spotsAhead } from './city-board.js?v=2';
 
 export const PLACES = new Set(['encounter', 'visit', 'shop', 'ramen', 'case', 'road']);
 const INTO = 520, BACK = 560, TOKEN = 24, SMALL = .34, EASE = 'cubic-bezier(.45, .05, .15, 1)';
