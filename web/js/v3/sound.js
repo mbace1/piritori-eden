@@ -126,6 +126,16 @@ export function arrival() {
   setTimeout(() => bell(1), 2300);
 }
 
+/** A syllable of somebody talking: no words, only how low the voice is. */
+export function murmur(hz, vowel = 'a') {
+  if (!ctx || !on || !hz) return;
+  const t = ctx.currentTime + 0.005, o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(), mouth = { a: 760, e: 560, i: 420, o: 500, u: 360, y: 400 }[vowel] ?? 520;
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(hz * (0.96 + Math.random() * 0.1), t); o.frequency.linearRampToValueAtTime(hz * 0.92, t + 0.075);
+  f.type = 'bandpass'; f.Q.value = 2.2; f.frequency.value = mouth;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.085, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+  o.connect(f).connect(g).connect(master); o.start(t); o.stop(t + 0.09);
+}
+
 export function soundOn() { return on; }
 
 export function setSound(next) {

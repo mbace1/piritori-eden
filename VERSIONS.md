@@ -1,3 +1,21 @@
+## v4.119 — 2026-12-26
+
+**A meeting is a conversation** (owner, 2026-12-25: *"Still looking for a conversation scene where 2d faces are talking like a jrpg (this was in the design)"*). After the November meetings (`feat/meetings-scene-view`), on today's screens. The faces are **on trial**.
+
+- **You see the place, then the person in it, and then they talk.** One line at a time on cream paper, with the mouth moving, a blink now and then, and a low murmur for a voice. Press NEXT or the picture; press while somebody is speaking and the line is finished at once. SKIP goes to the choices.
+- **You answer, and they answer you.** Aatami says your choice in his own words, they say something back, and only then does the game tell you what it came to. All 17 meetings of the chapter and both of the visits that matter have their own lines, 188 in all.
+- **On a phone whoever speaks has the picture.** On a wide screen the two stand on either side, and the one who listens steps back into the dark. The map is one small button and the words take a quarter of the screen.
+- **Eleven faces, all from the drawings the owner already has** (`art-src/concepts/`), cut so that mouth and eyes move: Esa, Leena, Kello, Jaska, Aatami, the dog's owner, the young one at the stop, the woman in the car, the one by the door, the McCormicks' buyer, and Sean. Toko stays in paper at his counter, and nobody stands in front of him on a phone.
+- **Who has no drawing has a name and no face:** Anne, the clerk at the bank, Mei Lan. Sean wears another man's drawing until the painted barman is redrawn in the house ink (owner: *"that needs to be fixed at some point for a unified style"*; [art-src/talk/README.md](art-src/talk/README.md)).
+
+**Fixed:** a choice you cannot take now says why in words. It used to say things like "only if thursday cut". Three choices still said they cost time, and they do not.
+
+### Port
+
+- **RULES:** nothing. The choice is the same button with the same price; the talk is only how it is shown and is never saved.
+- **DATA:** `content/talks-v1.json` is new: who is in the talks (`people`) and, for each meeting, its steps and the answer to every choice. A step may have `needs`, in the same words as a choice's `requirements`. Three `forecast` texts changed in `content/era1-slice-v1.json`.
+- **PRESENTATION, not in Godot yet:** `web/js/v3/talk.js` (faces) and `web/js/v3/locks.js` (why a choice is closed). `art/v3/talk/talk.json` gives every piece's place on its figure in parts of 0 to 1, so a Godot scene can put the same faces together.
+
 ## v4.118 — 2026-12-26
 
 **A clock, and no price in time** (owner, 2026-12-25: *"There can be a clock but choices shouldn't usually have time impact like Move"*, *"minutes on the options look weird"*).

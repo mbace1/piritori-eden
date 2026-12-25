@@ -11,6 +11,11 @@
 - **Read as, faces:** a conversation gets its own scene, with drawn faces that talk, over the place they stand in. The November work on meetings ("Go, all 16", one person on the screen, the one who speaks) is the start of it.
 - **Read as, people and places:** a pass over the fight's people first, then the places.
 
+Later the same night, about pictures and plans: *"3d cam be used foramy things but sometimes 2day be needed or 2d needs to be reference for 3d you make. Regardless, these are all concepts, some approved final for testing. Read all designs and plans, make your best informed judgement to move forward"*, and *"When you see things like the barman looking very did, that needs to be fixed at some point for a unified style"*.
+
+- **Read as, 2D and 3D:** each where it is best. People talk as drawings, fight as 3D figures, and the figure is made after the drawing. A drawing in the repo may be used for a test without asking; it stays "on trial" until the owner says it is final.
+- **Read as, one style:** the house ink (`art-src/concepts/phenotypes/chosen/`) is the measure for people who talk. A picture in another style is not put beside it. What has to be drawn again is listed in [art-src/talk/README.md](art-src/talk/README.md). Built in v4.119.
+
 ## Owner direction, 2026-12-25 (evening) — the screen, the trade, and where to look for fights
 
 - **The screen.** *"3d city and places can be used in a way where they can highlight a mood, but layered UI with a animated art should be the view. Map should be big with large info screens of locations. Characters only show up when you enter a location."* *"Paper cut images were original drafts for UI style."* *"But Toko Moved Night mode is currently the clarity example."* Built in v4.116.

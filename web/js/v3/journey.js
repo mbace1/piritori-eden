@@ -16,7 +16,7 @@
 //     block either: the day turns on the story, a job or nightfall.
 //
 // Pure: no DOM, no clock. The browser and bare node share this file.
-import { shortestPath } from './content.js?v=4';
+import { shortestPath } from './content.js?v=5';
 import { markSeen } from './board.js?v=7';
 
 export const JOURNEY_EXTRA_BLOCKS = 0;

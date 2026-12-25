@@ -30,12 +30,12 @@ import { readFile } from 'node:fs/promises';
 const root = new URL('../../', import.meta.url);
 const json = async p => JSON.parse(await readFile(new URL(p, root), 'utf8'));
 const S = await import('../js/v3/state.js?v=21');
-const J = await import('../js/v3/journey.js?v=9');
+const J = await import('../js/v3/journey.js?v=10');
 const T = await import('../js/v3/trade.js?v=3');
 const { nodeProfile } = await import('../../market/model.mjs?v=2');
 const D = await import('../js/v3/doors.js?v=15');
 const R = await import('../js/v3/road.js?v=17');
-const { shortestPath } = await import('../js/v3/content.js?v=4');
+const { shortestPath } = await import('../js/v3/content.js?v=5');
 const { settleCut } = await import('../js/v3/story.js?v=15');
 const { settleStanding } = await import('../js/v3/standing.js?v=2');
 

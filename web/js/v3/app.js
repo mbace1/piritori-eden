@@ -2,14 +2,14 @@ import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from
 import { settleScreen, enterScreen } from './screens.js?v=6';
 import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
 import { renderChapterPeople } from './chapter-narrative.js?v=2';
-import { loadGameData, loadMarketNews, loadStreet, shortestPath, assetUrl } from './content.js?v=4';
+import { loadGameData, loadMarketNews, loadStreet, loadTalks, loadFaces, shortestPath, assetUrl } from './content.js?v=5';
 import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=3';
 import { pictureHtml, fitPicture, sceneClock, SQUARES } from './scenery.js?v=2';
 import { icon, markOf, hasMark } from './icons.js?v=1';
 import { mountCityBoard, travel, finish as finishTrip, travelling, toggleWide, isWide, waysOf, cityBoard, linesAt, rideFilm, drawChip } from './city-board.js?v=4';
 import {
   SAVE_KEY, createState, throwDice, loadState, saveState, currentSchedule, currentEncounter,
-  formatBlock, choiceStatus, chooseEncounter, advanceSchedule, deployedCrew,
+  formatBlock, requirementStatus, choiceStatus, chooseEncounter, advanceSchedule, deployedCrew,
   applyEffects, commitRoute, costOf,
   crewRecord, hiringPoolFor, hireFromPool,
   isNamed, careerLeft, careerIsVisible, ageCrew,
@@ -24,10 +24,12 @@ import { wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } fro
 import { createPauseMenu } from './pause.js?v=7';
 import { createPlaylog, summarise, report as playReport } from './playlog.js?v=4';
 import { TESTS } from './testlist.js?v=4';
-import { wake as wakeSound, bell, till, steps, sting, arrival, soundOn, setSound, soundState } from './sound.js?v=2';
+import { wake as wakeSound, bell, till, steps, sting, arrival, murmur, soundOn, setSound, soundState } from './sound.js?v=3';
+import { createFaces, beatsOf, onPicture } from './talk.js?v=1';
+import { whyLocked } from './locks.js?v=1';
 import { board, known, markSeen, INFO } from './board.js?v=7';
 import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=3';
-import { previewJourney, commitJourney } from './journey.js?v=9';
+import { previewJourney, commitJourney } from './journey.js?v=10';
 import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=16';
 import { loadTokoStage } from './toko-stage.js?v=1';
 import { loadCutin, CUTINS, W as CUTIN_W, H as CUTIN_H } from './cutin-stage.js?v=5';
@@ -48,7 +50,7 @@ import {
 import { LANES, ROWS, totalRows, depthOf, parseSlotKey, slotKey, describeSlot } from './grid.js?v=2';
 import { boot as bootChrome } from './chrome.js?v=2';
 import { STANCE, STANCES } from './stance.js?v=2';
-import { mountBattleStage3D, disposeBattleStage3D, setBattleLights } from './render3d.js?v=14';
+import { mountBattleStage3D, disposeBattleStage3D, setBattleLights } from './render3d.js?v=15';
 import { positionBattleDOM } from './stage-camera.js?v=5';
 
 const $ = id => document.getElementById(id);
@@ -137,7 +139,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.118';
+const APP_VERSION = 'v4.119';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Toko in cut card behind his counter (owner, 2026-10-21: "Approved, put it in the game"; placed in the empty bar in
@@ -229,56 +231,76 @@ async function openCutin(who) {
   }
 }
 
-// The conversation, for real (owner, 2026-10-23: "the player character profile can be shown when he talks"). An
-// encounter whose speaker has a cut-in opens as that cut-in over the scene, once, until answered or set aside:
-// the opening in the speaker's bubble, the choices as talk options. A choice goes through the very same handler as
-// the choice cards (applied, saved, rendered); Aatami's profile says it; the speaker reacts with the outcome, and
-// CONTINUE does what the outcome card's button does. LOOK AROUND sets it aside for the ordinary screen.
-let talk = null;
-const talkSetAside = new Set();
-function talkSpeaker(encounter) { return encounter?.participants?.find(p => p !== 'aatami' && CUTINS[p]) ?? null; }
-function closeTalk() { talk?.shell?.close(); talk = null; }
-function mountTalk() {
-  if (!['encounter', 'visit'].includes(state.mode)) { closeTalk(); return; }
-  if (!$('splash').hidden) return;                       // the title screen first: RESUME re-renders and the talk opens then
-  const encounter = state.mode === 'visit' ? activeVisit(state, data) : currentEncounter(state, data), who = talkSpeaker(encounter);
-  if (talk) { if (talk.id !== encounter?.id) closeTalk(); else { disposeSceneSpeaker(); return; } }
-  if (!who || state.choices[encounter.id] || talkSetAside.has(encounter.id)) return;
-  if (state.battle?.status === 'active' || (state.mode === 'encounter' && !presentAtLead())) return;
-  openTalk(encounter, who);
-}
 /** What a close view has behind it: the painting, or a frame of the place that stands in for it. */
 const behind = id => (SQUARES[id] ? { plateUrl: placeFilms[SQUARES[id]]?.poster } : { plateId: id });
-async function openTalk(encounter, who) {
-  const mine = talk = { id: encounter.id };
-  const [speaker, aatami] = await Promise.all([loadCutin(data, who, { reducedMotion, ...behind(encounter.scene_asset_id) }), loadCutin(data, 'aatami', { reducedMotion, ...behind(encounter.scene_asset_id) })]);
-  if (talk !== mine) return;
-  if (!speaker || !aatami) { talk = null; return; }    // the ordinary screen stays, as before cut-ins
-  disposeSceneSpeaker();                                 // the 3D figure under the overlay would only cost frames
-  const dispatch = (action, choice) => { const b = document.createElement('button'); b.dataset.action = action; if (choice) b.dataset.choice = choice; handleRootClick({ target: b }); };
-  const shell = talk.shell = cutinShell(speaker.cast.name, () => setAside());
-  shell.el.dataset.talk = encounter.id;
-  function setAside() { talkSetAside.add(encounter.id); closeTalk(); render(); }
-  function ask() {
-    shell.show(speaker, { text: encounter.opening, clip: 'talk' }, [
-      ...encounter.choices.map(choice => { const status = choiceStatus(choice, state, data);
-        return [choice.label, () => answer(choice), { disabled: !status.ok, note: status.ok ? '' : status.reasons.map(readableReason).join(' · ') }]; }),
-      ['Look around', setAside]]);
-  }
-  function answer(choice) {
-    dispatch('choose', choice.id);                       // applied, persisted and rendered exactly as a choice card
-    if (!state.choices[encounter.id]) return;            // refused: the reason is already a toast; still asking
-    const outcome = state.lastOutcome?.length ? state.lastOutcome.join(' ') : choice.forecast;
-    const pendingBattle = state.battle?.status === 'active', visit = state.mode === 'visit';
-    const reaction = choice.effects?.some(x => x.startsWith(`relationship:${who}:-`)) ? 'shake' : 'nod';
-    shell.show(aatami, { text: choice.label, clip: 'talk' }, []);
-    setTimeout(() => { if (talk?.shell !== shell) return;
-      shell.show(speaker, { text: outcome, clip: reaction }, [[pendingBattle ? 'Fight' : 'Continue', () => {
-        closeTalk(); if (pendingBattle) dispatch('show-battle'); else if (visit) dispatch('leave-visit'); else dispatch('advance'); }]]);
-    }, reducedMotion ? 600 : 1900);
-  }
-  ask();
+
+// ── talking (talk.js, content/talks-v1.json) ──────────────────────────────────────
+// A meeting with written lines is a talk over the place it happens in: line by line, then what he can answer, then
+// his answer and theirs, and only then what it came to. The choice itself is the very same button as ever, so it is
+// paid, saved and refused the way it was. `?skip` (the phone debug door) goes straight to the choices; add `talk=on`
+// to hear it anyway.
+let talks = { people: {}, talks: {} }, faces = null, talk = null, line = null;
+const quickTalk = (query => query.has('skip') && query.get('talk') !== 'on')(new URLSearchParams(location.search));
+const WIDE = '(min-width: 560px) and (min-aspect-ratio: 1/1)';   // room for the two of them side by side
+const talkOf = encounter => (encounter && !quickTalk && talks.talks[encounter.id]) || null;
+const sayer = id => talks.people[id] ?? { name: nameOf(id) };
+/** Where the talk stands. It is a way of looking, never saved: a talk come back to opens at its end. */
+function talkNow(encounter) {
+  const words = talkOf(encounter), taken = state.choices[encounter.id];
+  if (!words || (taken && !words.answers[taken])) { talk = null; return null; }
+  if (talk?.id !== encounter.id) talk = { id: encounter.id, phase: taken ? 'reply' : 'lines', i: 0, told: '' };
+  const beats = beatsOf(words, need => requirementStatus(need, state, data).ok), answer = words.answers[taken];
+  if (taken && ['lines', 'ask'].includes(talk.phase)) talk.phase = answer.say ? 'answer' : 'reply';
+  if (!taken && talk.phase === 'lines' && talk.i >= beats.length) talk.phase = 'ask';
+  const step = talk.phase === 'answer' ? { who: 'aatami', say: answer.say }
+    : talk.phase === 'reply' ? (answer.reply ? { who: answer.who, say: answer.reply } : { tell: answer.tell })
+      : beats[Math.min(talk.i, beats.length - 1)];
+  return { words, step, key: `${talk.phase}:${talk.phase === 'lines' ? talk.i : ''}` };
 }
+function talkSheet(encounter, now, choice, pendingBattle) {
+  const { step } = now, who = step.who ? sayer(step.who).name : '', visit = state.mode === 'visit';
+  const words = `<div class="paper talk-paper"${who ? '' : ' data-tells'}>${who ? `<b class="who">${esc(who)}</b>` : ''}<p class="talk-line">${esc(step.say ?? step.tell)}</p></div>`;
+  const on = title => option({ action: 'talk-on', cls: 'primary', title });
+  if (talk.phase === 'lines') return `${words}<div class="talk-row">${on('Next')}${option({ action: 'talk-skip', cls: 'quiet', title: 'Skip' })}</div>`;
+  if (talk.phase === 'answer') return `${words}<div class="talk-row">${on('Next')}</div>`;
+  if (talk.phase === 'ask') return `${words}${renderChoices(encounter)}
+    ${visit ? '<button class="option quiet" data-action="leave-visit"><strong>Leave without choosing</strong></button>' : ''}${lookAround(encounter)}`;
+  return `${words}<div class="outcome-card">${visit ? '' : `<div class="talk-came">${(state.lastOutcome?.length ? state.lastOutcome : [choice?.forecast ?? '']).map(item => `<p>${esc(item)}</p>`).join('')}</div>`}
+    ${wayOn(visit, pendingBattle)}</div>`;
+}
+/** One step on, or the rest of a line that is still being said. */
+function talkOn(skip = false) {
+  if (!talk) return;
+  if (line && !line.over && !skip) { line.finish(); return; }
+  if (talk.phase === 'lines') { talk.i += 1; if (skip) talk.i = Infinity; } else if (talk.phase === 'answer') talk.phase = 'reply'; else return;
+  const inner = document.querySelector('.encounter-copy .sheet-in'), encounter = state.mode === 'visit' ? activeVisit(state, data) : currentEncounter(state, data);
+  if (!inner || !encounter) { render(); return; }
+  const held = inner.contains(document.activeElement);
+  inner.innerHTML = talkSheet(encounter, talkNow(encounter), encounter.choices.find(c => c.id === state.choices[encounter.id]), state.battle?.status === 'active');
+  inner.scrollTop = 0; layPicture($('modeRoot')); mountTalk();
+  if (held) inner.querySelector('button:not([disabled])')?.focus({ preventScroll: true });
+}
+function closeTalk() { faces?.clear(); talk = line = null; delete $('game').dataset.talk; }
+/** Put the people on the picture and let the one whose turn it is speak. */
+function mountTalk() {
+  const root = $('modeRoot'), screen = root.querySelector('.encounter-layout'), encounter = screen && (state.mode === 'visit' ? activeVisit(state, data) : currentEncounter(state, data));
+  const now = screen && $('splash').hidden && root.querySelector('.talk-paper') ? talkNow(encounter) : null;
+  if (!now) { closeTalk(); return; }
+  const { step, key, words } = now, face = id => talks.people[id]?.face, wide = matchMedia(WIDE).matches, first = talk.phase === 'lines' && talk.i === 0;
+  const other = onPicture(talks, words, step.who === 'aatami' ? null : step), speaks = step.who ?? null, here = [];
+  $('game').dataset.talk = first && !speaks ? 'place' : talk.phase;
+  // The place first, then who is in it. After that: on a phone whoever speaks, or whoever is spoken to; on a wide screen both.
+  if (step.who !== 'aatami' || wide) if (other && !(first && !speaks)) here.push([face(other), 'left']);
+  // Toko is on his own stage in the middle: only a large screen has room for anybody else in front of his counter.
+  const room = !words.beats.some(b => b.who === 'toko') || (wide && innerHeight >= 560);
+  if (room && (speaks === 'aatami' || (wide && !first))) here.push([face('aatami'), 'right']);
+  faces?.mount(screen); faces?.show(here.filter(([f]) => faces.has(f)), talk.phase === 'ask' ? null : face(speaks) ?? null);
+  tokoActs(speaks === 'toko' && talk.phase !== 'reply' ? 'lean' : 'idle', { then: speaks === 'toko' ? 'lean' : 'idle' });
+  const p = root.querySelector('.talk-line');
+  if (talk.phase === 'ask' || talk.told === key || !faces) { faces?.hush(); line = null; return; }
+  talk.told = key; line = faces.say(p, sayer(step.who).voice ?? 0, () => { line = null; });
+}
+
 // ── The playtest links (ROADMAP.md G0) ────────────────────────────────────────────
 // A playtest plays a fresh campaign, and it has to save: a Night Shift fight hands over through the save. So the
 // campaign you had is put on the shelf first (shelf.js), and the title screen brings it back.
@@ -600,7 +622,7 @@ function layPicture(root) {
   pictureWatch?.disconnect(); pictureWatch = null;
   const views = [...root.querySelectorAll('.scene-viewport')], map = root.querySelector('.map-stage'), says = $('toast'), c = covered(root);
   says.style.setProperty('--foot', `${c.bottom}px`); says.style.setProperty('--side', `${c.right}px`); if (!views.length && !map) return;
-  const lay = () => { const c = covered(root); for (const el of [root, $('toast')]) { el.style.setProperty('--foot', `${c.bottom}px`); el.style.setProperty('--side', `${c.right}px`); } for (const view of views) { const c = view.closest('.sheet') ? {} : covered(root); fitPicture(view, { right: c.right, bottom: Math.max(0, (c.bottom ?? 0) - 18) }); } };
+  const lay = () => { faces?.lay(); const c = covered(root); for (const el of [root, $('toast')]) { el.style.setProperty('--foot', `${c.bottom}px`); el.style.setProperty('--side', `${c.right}px`); } for (const view of views) { const c = view.closest('.sheet') ? {} : covered(root); fitPicture(view, { right: c.right, bottom: Math.max(0, (c.bottom ?? 0) - 18) }); } };
   lay(); pictureWatch = new ResizeObserver(lay);
   for (const el of [...views, ...root.querySelectorAll('.sheet')]) pictureWatch.observe(el);
 }
@@ -1155,14 +1177,14 @@ function renderEncounter() {
   const pendingBattle = state.battle?.status === 'active';
   if (state.mode === 'encounter' && !pendingBattle && !presentAtLead()) return renderAwayFromLead(slot);
   const who = (encounter.participants ?? []).map(nameOf).find(Boolean) ?? '';
-  const standing = isToko ? TOKO_CANVAS : isJaska ? '<i class="jaska-contact" aria-hidden="true"></i><div class="scene-speaker jaska-standing" data-speaker="jaska" data-asset="cast3d-jaska-v01" aria-label="Jaska"></div>' : '';
+  const now = talkNow(encounter), standing = isToko ? TOKO_CANVAS : isJaska && !now ? '<i class="jaska-contact" aria-hidden="true"></i><div class="scene-speaker jaska-standing" data-speaker="jaska" data-asset="cast3d-jaska-v01" aria-label="Jaska"></div>' : '';
   return `
     <div class="picture-screen encounter-layout">
       ${sceneCard(scenePicture(encounter, site?.label ?? anchor?.label, standing))}
       ${sign(anchor?.label, { under: encounterTitle(encounter) })}
       ${sheet('encounter-copy', `
         ${encounter.source_status === 'fiction' || !encounter.source_status ? '' : '<p class="section-label">Mixed source</p>'}
-        ${resolved ? renderEncounterOutcome(choice, pendingBattle) : `
+        ${now ? talkSheet(encounter, now, choice, pendingBattle) : resolved ? renderEncounterOutcome(choice, pendingBattle) : `
         <div class="paper">${who ? `<b class="who">${esc(who)}</b>` : ''}<p class="encounter-opening">${esc(encounter.opening)}</p></div>
         ${renderChoices(encounter)}
         ${state.mode === 'visit' ? '<button class="option quiet" data-action="leave-visit"><strong>Leave without choosing</strong></button>' : ''}
@@ -1236,16 +1258,7 @@ function goesBad(encounter, choice) {
   return fighters(state, data).length >= need ? odds : `${odds}, and you are too few to fight: ${effectWords(fight.lose)}`;
 }
 
-function readableReason(reason) {
-  return reason
-    .replace(/^deployed-crew >= (\d+)$/, 'needs $1 crew with you')
-    .replace(/^fighters >= (\d+)$/, 'needs $1 who can fight')
-    .replace(/^fights-today < (\d+)$/, 'already $1 fights today')
-    .replace(/^stock piri >= (\d+)$/, 'needs $1 pack on you')
-    .replace(/^requires (.+)$/, 'only if $1')
-    .replace(/^cash >= (\d+)$/, 'needs €$1')
-    .replace(/^relationship (\S+) >= (\d+)$/, (_, who, n) => `needs ${cap(who)} +${n}`);
-}
+const readableReason = reason => whyLocked(reason, id => DOOR_FROM[id] ?? place(id) ?? id);
 
 /** v4.75: a fight goes straight to Night Shift. This card only shows when
  *  you come back with it unfinished: the block does not pass until it is. */
@@ -1277,13 +1290,16 @@ function renderAwayFromLead(slot) {
 
 function renderEncounterOutcome(choice, pendingBattle) {
   const visit = state.mode === 'visit', messages = visit ? [choice?.forecast] : state.lastOutcome?.length ? state.lastOutcome : [choice?.forecast ?? 'Kallio will remember it.'];
-  const does = visit ? 'leave-visit' : pendingBattle ? 'show-battle' : 'advance';
   return `<div class="outcome-card">
     <h3>${esc(choice?.label ?? 'It is done')}</h3>
     <div class="paper">${messages.map(item => `<p>${esc(item)}</p>`).join('')}</div>
-    ${option({ action: does, cls: 'primary', title: visit ? tr('back') : pendingBattle ? tr('battle') : tr('continue') })}
-    ${visit || pendingBattle ? '' : option({ action: 'open-place', title: 'Stay a while', sub: esc(place(state.selectedAnchor)) })}
+    ${wayOn(visit, pendingBattle)}
   </div>`;
+}
+/** What there is to do once it is settled. */
+function wayOn(visit, pendingBattle) {
+  return `${option({ action: visit ? 'leave-visit' : pendingBattle ? 'show-battle' : 'advance', cls: 'primary', title: visit ? tr('back') : pendingBattle ? tr('battle') : tr('continue') })}
+    ${visit || pendingBattle ? '' : option({ action: 'open-place', title: 'Stay a while', sub: esc(place(state.selectedAnchor)) })}`;
 }
 
 /**
@@ -2338,8 +2354,10 @@ function handleRootClick(event) {
   // A tap while he is on his way is the end of the way; if something was waiting there, that is all it is.
   if (travelling()) { const waiting = onTheWay; finishTrip(); if (waiting) return; }
   const target = event.target.closest('[data-action]');
+  if (!target && talk && ['lines', 'answer'].includes(talk.phase) && event.target.closest('.encounter-layout')) { talkOn(); return; }
   if (!target || target.disabled) return;
   const action = target.dataset.action;
+  if (action === 'talk-on' || action === 'talk-skip') { talkOn(action === 'talk-skip'); return; }
   playlog?.add('act', { action, screen: state.mode, block: state.scheduleIndex });
   if (action === 'open-visit') {
     if (openVisit(state, data, target.dataset.visit)) { observation = ''; persist(); render(); }
@@ -2652,6 +2670,8 @@ async function boot() {
     data.families = await loadFamilies().catch(() => null);
     data.marketNews = await loadMarketNews().catch(() => null);
     data.street = await loadStreet().catch(() => null);
+    talks = await loadTalks().catch(() => talks);
+    faces = await loadFaces().then(({ index, url }) => createFaces({ index, url, reducedMotion, murmur })).catch(() => null);
     const hasSave = Boolean(localStorage.getItem(SAVE_KEY));
     state = loadState(data.content);
     settleRoad(state, roadEvents); // a waiting road event the content no longer has (v4.102)

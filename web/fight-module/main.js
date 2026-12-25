@@ -22,7 +22,7 @@ import {routes,threats,forecast} from './tactics.js?v=12';
 import {createFrameClock,createPresentationClock} from './frame-clock.js?v=2';
 import {newPeople,castFight,heldKind} from './people.js?v=4';
 import {createQuality} from './quality.js?v=1';
-import {createFightSound} from './fight-sound.js?v=1';
+import {createFightSound} from './fight-sound.js?v=2';
 import {SOUNDS} from './fight-sounds.js?v=1';
 import {blowView,soloView,clearTurn} from './blow-camera.js?v=2';
 

@@ -1,8 +1,9 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path');
-// Toko is the cut-card stage over the empty bar (owner, 2026-10-21). Jaska is the waist-up cut-in over the scene, his
-// conversation in its bubble and talk options (owner, 2026-10-23; cutin-stage.js). Arvo is still the 3D speaker.
-const ready=p=>p==='toko'?'[data-toko-stage][data-status="ready"]':p==='jaska'?'.cutin[data-talk] canvas[data-status="ready"]':`[data-speaker="${p}"][data-status="ready"]`;
-const drawn=p=>p==='toko'?'canvas.toko-stage':p==='jaska'?'.cutin-canvas':'.scene-speaker canvas';
+// Toko is the cut-card stage over the empty bar (owner, 2026-10-21). Jaska is the drawing of him, talking (v4.119,
+// talk.js; before that the waist-up cut-in). Arvo is still the 3D speaker.
+const ready=p=>p==='toko'?'[data-toko-stage][data-status="ready"]':p==='jaska'?'.talk-figure[data-face="jaska"].here':`[data-speaker="${p}"][data-status="ready"]`;
+const drawn=p=>p==='toko'?'canvas.toko-stage':p==='jaska'?'.talk-figure[data-face="jaska"]':'.scene-speaker canvas';
+const skip=async page=>{if(await page.locator('[data-action="talk-skip"]').count())await page.locator('[data-action="talk-skip"]').tap();};
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:process.platform==='win32'?{executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'}:{}),args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  try{for(const width of [412,1180]){
@@ -13,6 +14,7 @@ const drawn=p=>p==='toko'?'canvas.toko-stage':p==='jaska'?'.cutin-canvas':'.scen
  await page.evaluate(async({index,mode})=>{const {createState,SAVE_KEY}=await import('./js/v3/state.js');const c=await(await fetch('../content/era1-slice-v1.json')).json();const s=createState(c);s.scheduleIndex=index;s.mode=mode;s.selectedAnchor=c.schedule[index].anchor_id;localStorage.setItem(SAVE_KEY,JSON.stringify(s));},{index,mode});
  await page.reload();
  await page.getByRole('button',{name:/^Go on/}).click();
+ if(mode==='encounter'){await page.locator('.talk-paper').waitFor();await skip(page);}
  await page.locator(ready(person)).waitFor({timeout:30000});
  await page.waitForTimeout(700);
  // v4.116: a choice is cream ink on a dark card (it was the other way round). Both halves are held, or a card that lost its face would pass.
@@ -28,19 +30,16 @@ const drawn=p=>p==='toko'?'canvas.toko-stage':p==='jaska'?'.cutin-canvas':'.scen
  // v4.116: who is here is asked in the place itself, one tap in from the map.
  await page.locator('[data-action="open-place"]').tap();
  await page.locator('[data-action="open-visit"]').tap();
- await page.locator(ready(person)).waitFor();
+ await skip(page);await page.locator(ready(person)).waitFor();
  await page.reload();await page.getByRole('button',{name:/^Go on/}).click();
- if(person==='jaska'){ // the cut-in carries the choice: answer, Aatami says it, Jaska reacts, CONTINUE leads out
-  await page.locator('.cutin-options button:not([disabled])').first().tap();
-  await page.locator('.cutin-options button',{hasText:/continue/i}).tap({timeout:8000});
- } else {
-  await page.locator('[data-action="choose"]').first().tap();
-  await page.locator('[data-action="leave-visit"]',{hasText:'Go on'}).tap();
- }
+ // His lines again, the choice, what Aatami says, and what comes back: then the way out.
+ await skip(page);await page.locator('[data-action="choose"]:not([disabled])').first().tap();
+ for(let i=0;i<4&&await page.locator('[data-action="talk-on"]').count();i++)await page.locator('[data-action="talk-on"]').tap();
+ await page.locator('[data-action="leave-visit"]',{hasText:'Go on'}).tap();
  // The way out is the map after a reload. Look in the place again: only there can the visit still be offered.
  await page.locator('[data-action="open-place"]').tap();await page.locator('.place-layout').waitFor();
  assert.equal(await page.locator('[data-action="open-visit"]').count(),0,'The visit is over');
- assert.equal(await page.locator(drawn(person)).count(),0,'Speaker disposed on leaving');
+ assert.equal(await page.locator(drawn(person)).count(),0,'Speaker disposed on leaving');assert.equal(await page.locator('.talk-layer').count(),0,'and nobody is left talking');
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('piritori-to-eden:v3')));
  assert.equal(saved.scheduleIndex,6);assert.equal(saved.cash,160);assert.equal(saved.intel,0);
  console.log('VISIT + RELOAD + LEAVE',person,width);

@@ -5,7 +5,7 @@ import {
   advanceSchedule, requirementStatus,
   canShopHere, buyOf, buyEquipment, isPurchasable, countOf,
 } from '../js/v3/state.js?v=21';
-import { previewJourney, commitJourney, JOURNEY_EXTRA_BLOCKS } from '../js/v3/journey.js?v=9';
+import { previewJourney, commitJourney, JOURNEY_EXTRA_BLOCKS } from '../js/v3/journey.js?v=10';
 import { buyPack, sellPack, sendPack, priceAt } from '../js/v3/trade.js?v=3';
 
 const content = JSON.parse(await readFile(new URL('../../content/era1-slice-v1.json', import.meta.url)));

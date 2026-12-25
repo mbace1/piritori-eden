@@ -1161,7 +1161,7 @@
           "id": "ask-control",
           "label": "Ask who keeps watching",
           "requirements": [],
-          "forecast": "Keep cash, gain a faction lead, spend the block. The seller names the man who stays after two trams: Kello.",
+          "forecast": "Keep your cash, and learn one thing worth knowing: the man who stays after two trams is called Kello.",
           "effects": [
             "intel:+1",
             "flag:asked-before-buying",
@@ -3204,7 +3204,7 @@
         {
           "id": "jaska-listen",
           "label": "Sit and ask about the work",
-          "forecast": "Remember that you stayed to listen. No money or time-block cost.",
+          "forecast": "You stayed to listen. It costs nothing, and Aatami will remember it.",
           "requirements": [],
           "effects": [
             "memory:jaska-listen"
@@ -3213,7 +3213,7 @@
         {
           "id": "jaska-give-space",
           "label": "Give him room to work",
-          "forecast": "Remember that you respected his space. No money or time-block cost.",
+          "forecast": "You gave him room. It costs nothing, and Aatami will remember it.",
           "requirements": [],
           "effects": [
             "memory:jaska-give-space"

@@ -4,6 +4,8 @@ const CONTENT_URL = '../../../content/era1-slice-v1.json';
 const MAP_URL = '../../../map/kallio-era1-2003-v1.json';
 const NEWS_URL = '../../../content/market-news-v1.json';
 const STREET_URL = '../../../content/street-events-v1.json';
+const TALKS_URL = '../../../content/talks-v1.json';
+const FACES_URL = '../../../art/v3/talk/talk.json';
 const ART_URL = '../../../art/v3/manifest.json';
 // Asset URLs are resolved by the BROWSER against the page, not against this
 // module, so they need one more step out of `web/` than the fetches above.
@@ -84,6 +86,13 @@ export async function loadGameData() {
 export const loadMarketNews = () => readJson(NEWS_URL);
 /** What is going on at a place when he walks in (street.js). Without the file, nothing is. */
 export const loadStreet = () => readJson(STREET_URL);
+/** What is said in the meetings (talk.js). Without it a meeting is its opening and its choices. */
+export const loadTalks = () => readJson(TALKS_URL);
+/** The drawn faces that say it, and where a piece of one is. */
+export async function loadFaces() {
+  const index = await readJson(FACES_URL), base = new URL(FACES_URL, import.meta.url);
+  return { index, url: piece => new URL(`${piece}?v=${index.version}`, base).href };
+}
 
 export function shortestPath(map, from, to) {
   if (from === to) return [from];

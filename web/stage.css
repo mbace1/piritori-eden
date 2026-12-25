@@ -358,3 +358,53 @@
 #game .fact.prices { grid-template-columns: 26px minmax(0, 1fr); } #game .price-line { grid-column: 2; display: grid; gap: 3px; margin: 6px 0 0; padding: 0; list-style: none; }
 #game .price-line li { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: center; color: var(--cream); font: 600 15px/1.3 var(--body); } #game .price-line .icon { width: 16px; height: 16px; } #game .price-line i { font-style: normal; } #game .price-line b { font-variant-numeric: tabular-nums; }
 @media (max-width: 359px) { #game .topbar { gap: 5px; } #game .hud { gap: 7px; padding: 0 10px; } #game .hud .time-card, #game .res-cash dt, #game .res-cash dd { font-size: 14px; } #game .good { grid-template-columns: 22px minmax(0, 1fr) 72px 72px; } #game .bag .chip b { display: none; } }
+
+/* ── talking: the person who speaks, over the place (talk.js) ───────────────── */
+#game .talk-layer { position: absolute; z-index: 9; inset: 0 0 calc(var(--foot, 0px) - 16px); overflow: hidden; pointer-events: none; }
+#game .talk-figure { position: absolute; opacity: 0; transform: translateX(-26px); transition: opacity .22s ease, transform .3s cubic-bezier(.2, .7, .2, 1), top .32s cubic-bezier(.2, .7, .2, 1); will-change: transform; }
+#game .talk-figure[data-side="right"] { transform: translateX(26px); }
+#game .talk-figure.here { opacity: 1; transform: none; }
+#game .talk-figure.gone { opacity: 0; transform: translateX(-26px); } #game .talk-figure.gone[data-side="right"] { transform: translateX(26px); }
+#game .talk-turn { position: absolute; inset: 0; transform-origin: 50% 100%; animation: talk-breath 4.2s ease-in-out infinite; }
+#game .talk-turn.flip { scale: -1 1; }
+#game .talk-turn img { position: absolute; display: block; max-width: none; transition: filter .3s ease; }
+#game .talk-head { position: absolute; inset: 0; transform: rotate(var(--tilt, 0deg)); transition: transform .19s ease-out; }
+#game .talk-head :is(.mouth1, .mouth2, .mouth3, .lid0, .lid1) { visibility: hidden; }
+#game .talk-figure[data-mouth="1"] .mouth1, #game .talk-figure[data-mouth="2"] .mouth2, #game .talk-figure[data-mouth="3"] .mouth3, #game .talk-figure.blink :is(.lid0, .lid1) { visibility: visible; }
+/* Who listens on a wide screen steps back into the dark. */
+#game .talk-layer.wide .talk-figure.listens.here:not(.gone) { transform: scale(.94); transform-origin: 50% 100%; } #game .talk-layer.wide .talk-figure.listens img { filter: brightness(.55) saturate(.75); }
+/* While somebody talks the picture is theirs: the map is one small button, and the sign goes once it has been read. */
+#game[data-talk] .map-chip { width: 44px; height: 44px; border-radius: 50%; } #game[data-talk] .map-chip span { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); } #game[data-talk] .mode-nav [data-mode-target="ledger"] { display: none; }
+#game .sign { transition: opacity .25s ease; } #game[data-talk]:not([data-talk="place"], [data-talk="lines"]) .sign { opacity: 0; }
+@keyframes talk-breath { 50% { transform: scaleY(1.006); } }
+#game .talk-paper { min-height: 104px; box-sizing: border-box; }
+#game .paper.talk-paper .who { font-size: 16px; } #game .paper.talk-paper .talk-line { font-size: 18px; line-height: 1.4; text-wrap: pretty; } #game .talk-paper[data-tells] .talk-line { color: #4b3b28; font-style: italic; }
+#game .talk-line .unsaid { opacity: 0; }
+#game .talk-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } #game .talk-row > .option:only-child { grid-column: 1 / -1; } #game .talk-row > .quiet { width: auto; min-height: 50px; }
+#game .talk-came { display: grid; gap: 4px; padding: 2px 4px 4px; } #game .talk-came p { color: var(--cream); font: 500 15px/1.4 var(--body); }
+#game[data-talk="ask"] .talk-paper { min-height: 0; padding: 9px 14px 10px; } #game[data-talk="ask"] .paper.talk-paper .talk-line { font-size: 16px; line-height: 1.35; } #game[data-talk="ask"] .talk-paper .who { display: inline; } #game[data-talk="ask"] .talk-paper .who::after { content: " "; }
+@media (prefers-reduced-motion: reduce) { #game .talk-turn { animation: none; } #game .talk-figure, #game .talk-head { transition: none; } }
+@media (max-width: 559px) and (max-height: 720px) {
+  #game[data-talk="ask"] .sheet-in { padding: 10px 12px; gap: 7px; } #game[data-talk="ask"] .choice-list { gap: 6px; } #game[data-talk="ask"] .choice-card { padding: 7px 12px; } #game[data-talk="ask"] .choice-card span { font-size: 13.5px; line-height: 1.3; }
+  #game[data-talk="ask"] .talk-paper { padding: 6px 12px 7px; } #game[data-talk="ask"] .talk-paper .who, #game[data-talk="ask"] .paper.talk-paper .talk-line { display: inline; }
+}
+/* On a wide screen the words lie along the bottom, with the two of them on either side of the picture. */
+@media (min-width: 761px), (min-width: 560px) and (max-height: 560px) {
+  #game[data-talk] .sheet { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 56%; border: 0; border-top: 1px solid rgba(210, 225, 250, .2); box-shadow: 0 -14px 40px rgba(4, 8, 14, .5); }
+  #game[data-talk] .sheet-in { justify-content: flex-start; padding: 16px max(20px, calc(50% - 480px)) 18px; }
+  #game[data-talk] :is(.topbar, .mode-nav) { right: 12px; }
+  #game[data-talk] .choice-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #game[data-talk]:not([data-talk="place"]) .sign { opacity: 0; }
+  #game[data-talk] .sign { top: calc(var(--bar) + 54px); bottom: auto; left: 14px; }
+}
+/* A phone on its side: the words and the button share a row, so the faces keep the picture. */
+@media (min-width: 560px) and (max-height: 560px) {
+  #game[data-talk] .sheet-in { padding: 9px 14px 10px; gap: 7px; }
+  #game[data-talk]:not([data-talk="ask"]) .sheet-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 30%); align-items: start; }
+  #game[data-talk] .talk-paper { min-height: 92px; padding: 9px 14px; } #game[data-talk] .paper.talk-paper .talk-line { font-size: 17px; }
+  #game[data-talk] .talk-row { grid-template-columns: 1fr; gap: 6px; } #game[data-talk] .talk-row > .option { min-height: 44px; }
+  #game[data-talk="ask"] .choice-list { grid-template-columns: repeat(3, 1fr); gap: 6px; } #game[data-talk="ask"] .talk-paper { min-height: 0; padding: 5px 12px 6px; } #game[data-talk="ask"] .paper.talk-paper .talk-line { font-size: 15px; }
+  #game[data-talk="ask"] .talk-paper .who, #game[data-talk="ask"] .paper.talk-paper .talk-line { display: inline; }
+  #game[data-talk="ask"] .choice-card { padding: 7px 10px; } #game[data-talk="ask"] .choice-card span { font-size: 13.5px; line-height: 1.3; }
+  #game[data-talk="reply"] .outcome-card { display: grid; gap: 6px; } #game[data-talk="reply"] .talk-came p { font-size: 14px; line-height: 1.3; } #game[data-talk="reply"] .outcome-card .option { min-height: 44px; }
+}

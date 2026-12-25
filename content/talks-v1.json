@@ -1,0 +1,269 @@
+{
+  "schema_version": 1,
+  "id": "talks-v1",
+  "authority": "Owner, 2026-12-25: \"Still looking for a conversation scene where 2d faces are talking like a jrpg (this was in the design)\"; one speaker on a phone, both at opposite sides on a wide screen (owner, 2026-10-24 and 2026-11-09). Faces are the repository's own drawings, on trial; Sean's is a stand-in until the barman is redrawn in the house style (owner, 2026-12-25: \"that needs to be fixed at some point for a unified style\").",
+  "rule": "What is said in a meeting of era1-slice-v1.json. The lines carry the facts of that meeting's opening and promise nothing its choice does not do; the outcome is still what the choice's own forecast says. `tell` is narration, `say` a spoken line. `needs` uses the campaign's requirement words. A meeting without an entry here is shown as it was: opening, then choices.",
+  "people": {
+    "aatami": { "name": "Aatami", "face": "aatami", "voice": 118 },
+    "seller-esa": { "name": "Esa", "face": "esa", "voice": 132 },
+    "jaska": { "name": "Jaska", "face": "jaska", "voice": 104 },
+    "buyer-leena": { "name": "Leena", "face": "leena", "voice": 196 },
+    "crew-slot-runner": { "name": "At the stop", "face": "runner", "voice": 158 },
+    "teller-anne": { "name": "Anne", "voice": 208 },
+    "bank-clerk": { "name": "The clerk", "voice": 148 },
+    "toko": { "name": "Toko", "stage": "toko", "voice": 92 },
+    "crew-slot-watcher": { "name": "On the bench", "face": "watcher", "voice": 126 },
+    "dog-owner": { "name": "The dog owner", "face": "dogowner", "voice": 188 },
+    "sean-mccormick": { "name": "Sean McCormick", "face": "sean", "voice": 112 },
+    "crew-slot-muscle": { "name": "By the door", "face": "muscle", "voice": 78 },
+    "mccormick-buyer": { "name": "A McCormick buyer", "face": "buyer", "voice": 98 },
+    "mei-lan": { "name": "Mei Lan", "voice": 184 },
+    "across-the-yard": { "name": "Across the yard", "voice": 96 },
+    "kello": { "name": "Kello", "face": "kello", "voice": 86 }
+  },
+  "talks": {
+    "enc-first-purchase": {
+      "beats": [
+        { "tell": "The tram unloads twice. One man stays, with a hand in his pocket." },
+        { "who": "seller-esa", "say": "You have been counting trams. People who wait for a tram get on it." },
+        { "who": "aatami", "say": "What is in the pocket?" },
+        { "who": "seller-esa", "say": "A small bag. Forty-five. Somebody at Siltasaari gives more for it tonight." }
+      ],
+      "answers": {
+        "buy": { "say": "One, then.", "who": "seller-esa", "reply": "Siltasaari, tonight. She stands outside the queue, not in it." },
+        "ask-control": { "say": "Who is the one that stays after two trams?", "who": "seller-esa", "reply": "Kello. He is not waiting. He is counting. And now he has counted you." },
+        "walk": { "say": "Not today.", "who": "seller-esa", "reply": "I am here every day. The price is not." }
+      }
+    },
+    "enc-jaska-receipt": {
+      "beats": [
+        { "tell": "Jaska cuts old receipts into a city that refuses to line up. A sealed envelope props up one corner." },
+        { "who": "jaska", "say": "Careful. That corner is holding up everything east of the bridge." },
+        { "who": "aatami", "say": "What is in the envelope?" },
+        { "who": "jaska", "say": "Three hundred marks. The bank still takes them. Nobody else does." }
+      ],
+      "answers": {
+        "ask-envelope": { "say": "Can I have it?", "who": "jaska", "reply": "You asked. That is new. Take it, and find me something the same height." },
+        "take-envelope": { "say": "Call it family money.", "who": "jaska", "reply": "You call it that. I called it a corner." },
+        "leave-it": { "say": "Leave it. It is holding up the city.", "who": "jaska", "reply": "You are the first one who noticed." }
+      }
+    },
+    "enc-first-sale": {
+      "beats": [
+        { "tell": "She waits beside the bank queue, never in it." },
+        { "who": "buyer-leena", "say": "You are early. I had not thought of a reason to be here yet." },
+        { "who": "aatami", "say": "The queue is a reason." },
+        { "who": "buyer-leena", "say": "The queue is for people who want a receipt. Have you got it?" }
+      ],
+      "answers": {
+        "complete": { "say": "Sixty-eight.", "who": "buyer-leena", "reply": "Sixty-eight. You may write me down. In pencil." },
+        "ask-introduction": { "say": "Fifty-five, and you tell me who is worth knowing.", "who": "buyer-leena", "reply": "There is somebody at the tram stop who reads people faster than timetables. That is your thirteen euros." },
+        "abort": { "say": "Wrong queue. Sorry.", "who": "buyer-leena", "reply": "There is no right one. Go on, then." }
+      }
+    },
+    "enc-runner-at-tram-stop": {
+      "beats": [
+        { "tell": "Somebody at the stop has already read the timetable, and now reads Aatami." },
+        { "who": "crew-slot-runner", "say": "That says four minutes. You look like you say things too. Which one of you is more reliable?" },
+        { "who": "aatami", "say": "The timetable does not pay." },
+        { "who": "crew-slot-runner", "say": "Then say what you pay. And do not leave me waiting without a reason." }
+      ],
+      "answers": {
+        "hire-fair": { "say": "Eighteen a night. No waiting games.", "who": "crew-slot-runner", "reply": "Eighteen. And when it goes wrong, you say so. Then I am in." },
+        "hire-cheap": { "say": "Ten now. More work later.", "who": "crew-slot-runner", "reply": "Ten is one bad evening. After that I am a stranger at a tram stop." },
+        "ask-route": { "say": "Eight, only for what you see from here.", "who": "crew-slot-runner", "reply": "People in a hurry never look up. The one who looks up is not in a hurry. That was eight." }
+      }
+    },
+    "enc-bank-counter": {
+      "beats": [
+        { "tell": "A paper clock marks the queue. Its hands are drawn on." },
+        { "who": "teller-anne", "say": "Old marks. One hundred of them is sixteen euros and eighty-one cents. It was yesterday, too." },
+        { "who": "aatami", "say": "They used to be worth more." },
+        { "who": "teller-anne", "say": "So did everything. Nostalgia has no exchange rate bonus." }
+      ],
+      "answers": {
+        "convert-all": { "say": "All of it.", "who": "teller-anne", "reply": "All of it. Count it where I can see you." },
+        "convert-part": { "say": "A hundred and twenty. I keep the rest.", "who": "teller-anne", "reply": "Twenty euros, eighteen cents. The rest stays old. I will not call your number twice." },
+        "leave-queue": { "say": "I will keep them.", "who": "teller-anne", "reply": "Then that was your number. It does not come round again." }
+      }
+    },
+    "enc-toko-quiet-voice": {
+      "beats": [
+        { "tell": "Toko dries a bowl that is already dry, and lowers his voice." },
+        { "who": "toko", "say": "Three delivery vans. Thursday. One of them is empty." },
+        { "who": "aatami", "say": "Which one?" },
+        { "who": "toko", "say": "That is the part that costs." }
+      ],
+      "answers": {
+        "buy-info": { "say": "A hundred and twenty. Which one?", "who": "toko", "reply": "The one that sits too high on its wheels. And there is a buyer at Harju." },
+        "risk-sabotage": { "say": "Three hundred says one of them never arrives.", "who": "toko", "reply": "Three hundred says you tried. Nobody promises you the rest." },
+        "eat-and-listen": { "say": "I will have the soup. And I will owe you.", "who": "toko", "reply": "Eat. You get one thing for nothing. I do remember the nothing." },
+        "leave": { "say": "Not tonight.", "who": "toko", "reply": "Then you never heard about any vans." }
+      }
+    },
+    "enc-karhupuisto-watch": {
+      "beats": [
+        { "tell": "Wind turns the lime leaves. Somebody on a bench watches one man, and pretends to watch the trees." },
+        { "who": "crew-slot-watcher", "say": "Him. Third time across the park. He never arrives anywhere." },
+        { "who": "dog-owner", "say": "He has not even got a dog." },
+        { "who": "crew-slot-watcher", "say": "I notice who comes back. Somebody should be paying for that." }
+      ],
+      "answers": {
+        "hire-watcher": { "say": "Twenty-four a night. Go on noticing.", "who": "crew-slot-watcher", "reply": "Twenty-four. And nobody who lives here gets threatened. I also know who buys in this park." },
+        "pay-observation": { "say": "Ten, for the man who never arrives.", "who": "crew-slot-watcher", "reply": "He looks at hands, not faces. Now look who is looking at yours." },
+        "ignore-pattern": { "say": "What is the dog called?", "who": "dog-owner", "reply": "Rekku. He likes you. He has never been a good judge of people." }
+      }
+    },
+    "enc-mccormick-yard": {
+      "beats": [
+        { "tell": "The public room closes. In the yard, three relatives disagree about the same invoice at full volume." },
+        { "who": "sean-mccormick", "say": "Do not mind them. It is one invoice. They have been at it for weeks." },
+        { "who": "aatami", "say": "I need people. Or something to hold." },
+        { "who": "sean-mccormick", "say": "The quiet one by the door wants work. The bat has been mended. Or take what you need, and owe us." }
+      ],
+      "answers": {
+        "hire-rauno": { "say": "Twenty-eight a night, for the quiet one.", "who": "crew-slot-muscle", "reply": "Twenty-eight. The knee does not run. The rest of me does not have to." },
+        "buy-bat": { "say": "Thirty-five for the bat.", "who": "sean-mccormick", "reply": "It only broke the once. It was not the bat's fault." },
+        "accept-favour": { "say": "I will take it, and owe you.", "who": "sean-mccormick", "reply": "A bat and a pipe. And a line in the book. We do read the book." },
+        "leave-public": { "say": "I only came in for a drink.", "who": "sean-mccormick", "reply": "Then you had a drink. Mind the step." }
+      }
+    },
+    "enc-bear-path": {
+      "beats": [
+        { "tell": "Two McCormick buyers wait on the wrong side of the granite bear. One keeps looking up the road." },
+        { "who": "mccormick-buyer", "say": "We paid for a Thursday load. Have you seen a van?" },
+        { "who": "aatami", "say": "I see two people waiting." },
+        { "who": "mccormick-buyer", "say": "Then somebody is having a bad night. It could still be you." }
+      ],
+      "answers": {
+        "name-empty-van": { "say": "Your van is empty. It was empty when they sold it to you.", "who": "mccormick-buyer", "reply": "Air. We paid for air. Go home. This is not about you any more." },
+        "send-fixer": { "say": "Somebody here talks better than I do.", "who": "mccormick-buyer", "reply": "Let us hear it, then." },
+        "hold-path": { "say": "We are staying here.", "who": "mccormick-buyer", "reply": "So are we." },
+        "withdraw": { "say": "It is your bear.", "who": "mccormick-buyer", "reply": "It was always our bear." }
+      }
+    },
+    "enc-first-firearm": {
+      "beats": [
+        { "tell": "Esa has remembered the questions. This time there is something else under the coat." },
+        { "who": "seller-esa", "say": "Do not look down. You know what it is." },
+        { "who": "aatami", "say": "I did not ask for that." },
+        { "who": "seller-esa", "say": "No. But the whole square answers differently when you have one. A hundred and eighty." }
+      ],
+      "answers": {
+        "buy-handgun": { "say": "Give it to me.", "who": "seller-esa", "reply": "Look round. They have all stopped looking at you. That is how you know they saw." },
+        "trade-favour": { "say": "Put it on the McCormicks' page.", "who": "seller-esa", "reply": "Their page. Your name." },
+        "refuse": { "say": "No.", "who": "seller-esa", "reply": "Cheapest thing you have said all week." }
+      }
+    },
+    "enc-jade-window": {
+      "beats": [
+        { "tell": "Mei Lan serves the whole lunch queue before she looks up." },
+        { "who": "mei-lan", "say": "If you are eating, the queue is there. If you are not, you are standing in it." },
+        { "who": "aatami", "say": "I came to ask about some paper." },
+        { "who": "mei-lan", "say": "This is a restaurant. The paper here is for wiping your hands." }
+      ],
+      "answers": {
+        "ask-invoice": { "say": "One invoice, sent twice. Did you know?", "who": "mei-lan", "reply": "Lower. There is a courtyard where such paper ends up. And somebody at Hakaniemi who buys." },
+        "buy-lunch": { "say": "The lunch, then. I can wait.", "who": "mei-lan", "reply": "Twelve. People who can wait hear more." },
+        "push-door": { "say": "I need the back room.", "who": "mei-lan", "reply": "You need manners. Go and look in the courtyard, if you must. Not through my kitchen." },
+        "leave": { "say": "Another time.", "who": "mei-lan", "reply": "Next, please." }
+      }
+    },
+    "enc-courtyard-last-call": {
+      "beats": [
+        { "tell": "The envelope of receipts lies inside the gateway, in Kello's handwriting. Warm windows go dark, one by one." },
+        { "who": "across-the-yard", "say": "One of us takes that home." },
+        { "who": "aatami", "say": "People are trying to sleep here." },
+        { "who": "across-the-yard", "say": "Then let us be quick." }
+      ],
+      "answers": {
+        "trade-favour": { "say": "You know Mei Lan. So do I.", "who": "across-the-yard", "reply": "Then we are sorry about this. It still happens." },
+        "take-positions": { "say": "Everybody find a wall.", "who": "across-the-yard", "reply": "Good. I was getting cold." },
+        "leave-receipts": { "say": "It is only paper.", "who": "across-the-yard", "reply": "Then go home. So will they, up there." }
+      }
+    },
+    "enc-pasila-ledger": {
+      "beats": [
+        { "tell": "A brochure shows a clean flat in Pasila. The ledger beside it shows everything else." },
+        { "who": "bank-clerk", "say": "The flat is real. So is the other number. Which one are you here about?" }
+      ],
+      "answers": {
+        "pay-debt": { "say": "The debt first.", "who": "bank-clerk", "reply": "One hundred and fifty off. It still grows five a night." },
+        "fund-exit": { "say": "The flat.", "who": "bank-clerk", "reply": "One hundred and twenty, set aside. The debt does not set anything aside." },
+        "treat-crew": { "say": "Neither. Somebody I know needs a doctor.", "who": "bank-clerk", "reply": "That is not a number I have here. Go." },
+        "ask-jaska": { "say": "I should ask my brother what it costs.", "who": "bank-clerk", "reply": "There is no line for that on the form." }
+      }
+    },
+    "enc-jaska-last-light": {
+      "beats": [
+        { "tell": "Every receipt is in the cardboard city now. Pasila is a blank shape, cut from the edge." },
+        { "who": "jaska", "say": "I could not make that one. There is nothing to paste on it yet." },
+        { "who": "aatami", "say": "There will be." },
+        { "who": "jaska", "say": "What are you going to call it?" }
+      ],
+      "answers": {
+        "call-it-eden": { "say": "Eden.", "who": "jaska", "reply": "Two people lived there. It did not go well." },
+        "name-the-cost": { "say": "What it cost. Everybody on those receipts.", "who": "jaska", "reply": "That is a lot to write on a door. But it is true." },
+        "take-the-map": { "say": "Can I take the map?", "who": "jaska", "reply": "Carry it flat. It was never finished, so you cannot ruin it." },
+        "leave-map": { "say": "Leave it like that.", "who": "jaska", "reply": "It stays here, then. So do I." }
+      }
+    },
+    "enc-kello-reckoning": {
+      "beats": [
+        { "tell": "The square has had a week to decide what it thinks of Aatami. The bench is where it always was." },
+        { "who": "kello", "say": "You are late. Or this watch is fast. It is always one of the two.", "needs": ["no-flag:kello-sold"] },
+        { "tell": "Nobody is sitting on it.", "needs": ["flag:kello-sold"] }
+      ],
+      "answers": {
+        "ask-kello": { "say": "What does one more Thursday cost?", "who": "kello", "reply": "Ask who buys car 41 next week. It is not one of the families." },
+        "empty-bench": { "tell": "The wood is cold. Somebody has cut small lines into it, five and five and five." },
+        "ride-41": { "say": "I ride it now.", "tell": "The pram gets on where it always gets on. This time it stops next to Aatami." },
+        "ask-toko": { "say": "What did you do with Thursday?", "who": "toko", "reply": "Sold it. To nobody. The soup is fresh today." },
+        "let-it-pass": { "tell": "The trams go by. The man who counts them writes something down." }
+      }
+    },
+    "enc-family-calls": {
+      "beats": [
+        { "tell": "The yard. The kettle is still empty, and somebody has opened the book." },
+        { "who": "sean-mccormick", "say": "Page nine. That is you. Shall I read it, or do you know it by heart?" },
+        { "who": "aatami", "say": "Read it." },
+        { "who": "sean-mccormick", "say": "It says a boat comes tomorrow, and that you have not said whose side you are on." }
+      ],
+      "answers": {
+        "stand-with-mccormicks": { "say": "Yours.", "who": "sean-mccormick", "reply": "Thirty, now, and you owe us one. Nobody of ours will be on the quay." },
+        "take-jade-warehouse": { "say": "Mei Lan has a warehouse.", "who": "sean-mccormick", "reply": "Then you are on her page. She presses harder with the pen." },
+        "pay-it-off": { "say": "Sixty. Close the book.", "who": "sean-mccormick", "reply": "Closed. A pity. It was getting good." },
+        "stall": { "say": "After the boat.", "who": "sean-mccormick", "reply": "Everybody says after. We write that down as no." }
+      }
+    },
+    "enc-shipment-night": {
+      "beats": [
+        { "tell": "A container comes off a ship at Sörnäinen. The lights on the quay go out one row at a time." },
+        { "who": "aatami", "say": "Pay for it. Move it. Be somewhere else by morning." }
+      ],
+      "answers": {
+        "sell-the-slot": { "say": "It is yours. A hundred and twenty.", "tell": "Somebody counts it out without taking off the gloves." }
+      }
+    },
+    "visit-jaska-room-to-work": {
+      "beats": [
+        { "tell": "Jaska turns a scrap of cardboard over, looking for a side with nothing on it." },
+        { "who": "jaska", "say": "You can sit for a minute. Just leave that pile where it is." }
+      ],
+      "answers": {
+        "jaska-listen": { "say": "What is it going to be?", "who": "jaska", "reply": "Smaller than I said it would be. They always are." },
+        "jaska-give-space": { "say": "I will not be in the way.", "who": "jaska", "reply": "You are in the light. But it was a nice thing to say." }
+      }
+    },
+    "visit-toko-after-service": {
+      "beats": [
+        { "tell": "Toko sets a dry bowl beside the others. The radio crackles, then finds its station." },
+        { "who": "toko", "say": "Not every visit has to be business." }
+      ],
+      "answers": {
+        "toko-ordinary-evening": { "say": "How was the evening?", "who": "toko", "reply": "Forty bowls. One thank you. A good evening." },
+        "toko-quiet-company": { "tell": "Nobody says anything. For a moment the tram outside is the loudest thing in the room." }
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 import {SOUNDS} from './fight-sounds.js?v=1';
 import {render,RATE} from './synth.js?v=1';
-import {output,wake,soundOn,setSound} from '../js/v3/sound.js?v=2';
+import {output,wake,soundOn,setSound} from '../js/v3/sound.js?v=3';
 
 // The fight's voice. It plays through the city's own output, so one switch
 // (remembered, the same one as in Act I) silences both, and the rain and the far

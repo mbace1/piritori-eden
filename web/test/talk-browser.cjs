@@ -1,0 +1,84 @@
+// A meeting is a talk (js/v3/talk.js; owner, 25 December: "a conversation scene where 2d faces are talking like a
+// jrpg"). Played with the real buttons on a phone, a phone on its side and a wide screen; then every other one is opened.
+const { chromium } = require('playwright'), assert = require('node:assert/strict'), path = require('node:path');
+const BASE = process.env.PIRITORI_TEST_URL || 'http://127.0.0.1:8781/web/', KEY = 'piritori-to-eden:v3';
+const on = '[data-action="talk-on"]', here = '.talk-figure.here:not(.gone)';
+
+(async () => {
+  const browser = await chromium.launch({ headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const errors = [];
+  const open = async (options, reduced = false) => {
+    const page = await (await browser.newContext({ ...options, reducedMotion: reduced ? 'reduce' : 'no-preference' })).newPage();
+    page.on('pageerror', e => errors.push(e.message)); await page.goto(BASE); return page;
+  };
+  const to = async (page, id) => {
+    await page.evaluate(async ({ id, KEY }) => {
+      const { createState } = await import('./js/v3/state.js'); const c = await (await fetch('../content/era1-slice-v1.json')).json(), s = createState(c);
+      s.scheduleIndex = c.schedule.findIndex(x => x.encounter_id === id); s.mode = 'encounter'; s.selectedAnchor = c.schedule[s.scheduleIndex].anchor_id; s.cash = 900; s.stock.piri = 3; s.intel = 3;
+      localStorage.setItem(KEY, JSON.stringify(s));
+    }, { id, KEY });
+    await page.reload(); await page.getByRole('button', { name: /^Go on/ }).click(); await page.locator('.talk-paper').waitFor();
+  };
+  const faces = page => page.locator(here).evaluateAll(list => list.map(f => f.dataset.face).sort());
+  const settled = page => page.waitForFunction(() => !document.querySelector('.unsaid')?.textContent);
+  /** The whole face over the words, on the screen, and the words no taller than half of it and a bit. */
+  const seen = page => page.evaluate(here => {
+    const sheet = document.querySelector('.encounter-copy').getBoundingClientRect();
+    return { sheet: sheet.height / innerHeight, wide: document.documentElement.scrollWidth <= innerWidth + 1, faces: [...document.querySelectorAll(here)].map(f => {
+      const mouth = f.querySelector('.mouth1').getBoundingClientRect(), head = f.querySelector('.talk-head > :first-child').getBoundingClientRect();
+      return { who: f.dataset.face, mouth: mouth.bottom < sheet.top, left: head.left, right: head.right, on: head.left > -1 && head.right < innerWidth + 1 && head.top > -1 };
+    }) };
+  }, here);
+  const read = async page => { for (let i = 0; i < 24 && await page.locator('[data-action="talk-skip"]').count(); i++) await page.locator(on).click(); };
+
+  for (const [name, viewport, pair] of [['phone', { width: 390, height: 844 }, false], ['small phone', { width: 360, height: 640 }, false], ['sideways', { width: 844, height: 390 }, true], ['wide', { width: 1280, height: 760 }, true], ['tablet', { width: 768, height: 1024 }, false]]) {
+    const page = await open({ viewport }); await to(page, 'enc-first-purchase');
+    assert.deepEqual(await faces(page), [], `${name}: the place first, and nobody in it`); assert(await page.locator('.sign').isVisible(), `${name}: with its name`);
+    await settled(page); await page.locator(on).click();
+    assert.equal(await page.locator('.who').textContent(), 'Esa');
+    const talking = await page.evaluate(async () => { const f = document.querySelector('.talk-figure[data-face="esa"]'), set = new Set(), t = performance.now(); while (performance.now() - t < 700) { set.add(f.dataset.mouth ?? '0'); await new Promise(requestAnimationFrame); } return [...set]; });
+    assert(talking.length >= 3, `${name}: his mouth moves with the words (${talking})`);
+    await settled(page); await page.waitForTimeout(500);
+    assert.deepEqual(await faces(page), pair ? ['aatami', 'esa'] : ['esa'], `${name}: ${pair ? 'the two of them' : 'whoever speaks'}`);
+    let look = await seen(page); assert(look.wide, `${name}: nothing hangs over the side`);
+    for (const f of look.faces) assert(f.mouth && f.on, `${name}: ${f.who}'s whole face is on the picture ${JSON.stringify(f)}`);
+    if (pair) assert(look.faces[0].left > look.faces[1].right || look.faces[1].left > look.faces[0].right, `${name}: side by side, not one in front of the other`);
+    assert(look.sheet < .42, `${name}: the picture has the screen (${look.sheet.toFixed(2)})`);
+    await page.screenshot({ path: path.resolve(process.env.PIRITORI_CAPTURE_DIR || '.', `talk-${name.replace(' ', '-')}.png`) });
+
+    // A quick press says the rest of the line; the next one goes on.
+    await page.locator(on).click(); const line = await page.locator('.talk-line').textContent(); await page.locator(on).click();
+    assert.equal(await page.locator('.unsaid').count(), 0, `${name}: a press finishes the line`); assert.equal(await page.locator('.talk-line').textContent(), line, `${name}: and stays on it`);
+    await read(page); await page.locator('.choice-card').first().waitFor(); assert.equal(await page.locator('.choice-card').count(), 3);
+    await page.waitForTimeout(500); look = await seen(page); for (const f of look.faces) assert(f.mouth && f.on, `${name}: still there while he thinks ${JSON.stringify(f)}`); assert(look.sheet < .6, `${name}: ${look.sheet.toFixed(2)} of the screen for the choices`);
+    await page.locator('[data-choice]:not([disabled])').first().click(); assert.equal(await page.locator('.who').textContent(), 'Aatami', `${name}: he says it himself`);
+    assert.equal(await page.evaluate(KEY => JSON.parse(localStorage.getItem(KEY)).cash, KEY), 855, `${name}: paid once, at the choice`);
+    await settled(page); await page.locator(on).click(); assert.equal(await page.locator('.who').textContent(), 'Esa', `${name}: and is answered`);
+    assert(await page.locator('.talk-came').textContent(), `${name}: then what it came to`);
+    if (name === 'phone') { // Gone and come back: the talk is where it ended, and nothing is paid twice.
+      await page.reload(); await page.getByRole('button', { name: /^Go on/ }).click(); await page.locator('.outcome-card').waitFor();
+      assert.equal(await page.evaluate(KEY => JSON.parse(localStorage.getItem(KEY)).cash, KEY), 855); assert.equal(await page.locator(on).count(), 0);
+    }
+    await page.locator('.outcome-card [data-action="advance"]').click(); await page.waitForFunction(() => !document.querySelector('.talk-layer') && !document.querySelector('#game').dataset.talk);
+    console.log('ok', name); await page.context().close();
+  }
+
+  // With motion turned down the line is simply there, and a tap on the picture is as good as the button.
+  const page = await open({ viewport: { width: 390, height: 844 } }, true); await to(page, 'enc-jaska-receipt');
+  assert.equal(await page.locator('.unsaid').count(), 0, 'nothing is typed out'); const first = await page.locator('.talk-line').textContent();
+  await page.mouse.click(195, 380); assert.notEqual(await page.locator('.talk-line').textContent(), first, 'the picture itself goes on');
+  await page.keyboard.press('Tab'); await page.locator('[data-action="talk-skip"]').focus(); await page.keyboard.press('Enter'); await page.locator('.choice-card').first().waitFor();
+  assert(await page.evaluate(() => document.activeElement?.closest('.sheet-in') != null), 'keys stay in the talk');
+
+  // Toko's counter is Toko's: on a phone nobody stands in front of him, whoever is speaking.
+  await to(page, 'enc-toko-quiet-voice');
+  while (await page.locator('[data-action="talk-skip"]').count()) { assert.deepEqual(await faces(page), [], 'only Toko at his counter'); await page.locator(on).click(); }
+
+  // Every meeting of the chapter opens as a talk and comes to all its choices.
+  const all = await page.evaluate(async () => { const c = await (await fetch('../content/era1-slice-v1.json')).json(); return c.schedule.filter(x => x.encounter_id).map(x => [x.encounter_id, c.encounters.find(e => e.id === x.encounter_id).choices.length]); });
+  for (const [id, choices] of all) {
+    await to(page, id); await page.locator('[data-action="talk-skip"]').click(); await page.locator('.choice-card').first().waitFor();
+    assert.equal(await page.locator('.choice-card').count(), choices, `${id}: every choice`); const look = await seen(page); assert(look.wide, id); for (const f of look.faces) assert(f.on && f.mouth, `${id}: ${JSON.stringify(f)}`);
+  }
+  assert.deepEqual(errors, []); await browser.close(); console.log(`TALK OK: five screens, ${all.length} meetings`);
+})().catch(e => { console.error(e); process.exit(1); });

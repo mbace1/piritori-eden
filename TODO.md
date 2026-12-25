@@ -32,7 +32,7 @@ The roadmaps, plans, briefs, queues and decisions in this repository and the 23 
 
 - [ ] **11a. The trade is a game** (web, v4.117), after Drug Wars and Dope Wars: every place has its own prices, the map shows them, floods, tips, bad packs and finds. It also settles 6 below. *Left:* Godot; four more goods; the debt and the evening line of 11. *Yes (25 December), L*
 - [ ] **8a. More to do in a fight.** The shove is in (web, v4.118). *Left:* throw what is lying about, what the place itself does, hold somebody, tell him to go, throw the bag. [design/BATTLE_OPTIONS.md](design/BATTLE_OPTIONS.md) *Asked for (25 December); one question in it, L*
-- [ ] **8c. A conversation is a scene:** drawn faces that talk, over the place they stand in, from the November meetings. *Yes (25 December), L*
+- [ ] **8c. A conversation is a scene** (web, v4.119): drawn faces that talk, line by line, over the place they stand in. It settles 42 and most of 36. *Left:* drawings of Anne, the clerk and Mei Lan, Sean redrawn in the house ink ([art-src/talk/README.md](art-src/talk/README.md)); moods (glad, angry); the same talk in Godot (*M*). *Yes (25 December), L*
 - [ ] **8d. The fight's people, a second pass,** then the places. *Yes (25 December), L*
 - [ ] **8b. The first film:** Aatami arrives, from the story plan. [design/STORY_PLAN.md](design/STORY_PLAN.md) *Asked for (25 December); three questions in it, M*
 
@@ -84,7 +84,7 @@ City and story:
 
 Look and sound:
 
-- [ ] **36. Faces and lines of their own.** Only Jaska, Aatami and Toko have faces, and they speak the narrator's words. *L*
+- [ ] **36. Faces and lines of their own.** In the meetings, yes (8c). *Left:* the people you hire, Arvo, and whoever stops you on the road. *M*
 - [ ] **37. Toko's own sounds.** Built on PR #106, never put in. *Yes (22 October), S*
 - [ ] **38. City sounds:** a message, a shop closing, the news starting. *S*
 - [ ] **39. Weather, day and night.** The dog, the tree and the grass in the park already have movement nobody uses. *M*
@@ -93,7 +93,7 @@ Look and sound:
 Screens:
 
 - [ ] **41. Fewer words on the talk, the map and the header.** Meetings and fights are done. *Yes (26 October), M*
-- [ ] **42. A meeting fills the screen.** All 16 are built on `feat/meetings-scene-view`; three have no picture yet, and it needs repairs. *?, L*
+- [x] **42. A meeting fills the screen.** Done another way (8c), on today's screens. `feat/meetings-scene-view` stays as the record.
 - [ ] **43. The map shows your goal, a dealer you know, and "?" for a chance.** Each place opens on its people, goods and jobs. *?, M*
 - [ ] **44. It works sideways, and with a controller in the city too.** *?, M*
 - [ ] **45. Finnish.** The buttons are; the story and the web's fights are English only. Somebody whose language it is has to read all of it. *Yes, L*
@@ -128,7 +128,6 @@ These hold something up. One word each is enough.
 | **B** | Fight sound: does anything sound wrong? Say which. | 1 |
 | **C** | Does the Godot fight open on your Pixel, and is it fun? | 22, 47 |
 | **D** | Chapter 2: the man in the camel coat who buys Kallio's debts. Yes or no? With it, the four suggested answers in [design/C19_SHOT_CALLER.md](design/C19_SHOT_CALLER.md). | 51, 52 |
-| **E** | May the full-screen meetings replace the old ones? In them Arvo is a name badge, not a face. Does that tall frame also hold the map and the fights? | 42, 44 |
 | **F** | Which Arvo: A navy, B tweed, C sombre or D shirtsleeves? And is the hooded lady's standing pose all right? | 30, 33 |
 | **G** | Trips: a surprise, as you said on 27 September, or marks on the map that hint at one? | 43 |
 | **H** | How much better should careful fighting do? 15 points is proposed. | 9 |
