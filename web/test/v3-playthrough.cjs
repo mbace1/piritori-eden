@@ -132,7 +132,7 @@ server.listen(0, '127.0.0.1', async () => {
     // M2: the story moves the lead, not Aatami — he travels there himself.
     ok('Aatami is still at Piritori until he travels',
       await page.evaluate(() => window.__ptv3.state.selectedAnchor === 'piritori'));
-    await page.locator('[data-anchor-group="siltasaari"] .map-anchor-hit').click({ force: true });
+    await page.waitForFunction(() => window.__ptv3.map.atRest); await page.locator('[data-anchor-group="siltasaari"] .map-anchor-hit').click({ force: true });
     await page.locator('[data-action="plan-journey"]').click();
     await page.locator('[data-action="commit-journey"]').click();
     ok('travelling there makes the Siltasaari lead enterable',

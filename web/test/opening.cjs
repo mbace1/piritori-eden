@@ -99,7 +99,7 @@ server.listen(0, '127.0.0.1', async () => {
       ok(`${name}: the street seller sells gear`, await page.locator('.street-layout [data-action="buy-equipment"]').count() > 0);
       await page.locator('[data-action="leave-shop"]').click();
       // Tokon Ramen, Vaasankatu (answer 16): travel there, open on day one.
-      await page.locator('[data-anchor-group="vaasankatu"] .map-anchor-hit').click({ force: true });
+      await page.waitForFunction(() => window.__ptv3.map.atRest); await page.locator('[data-anchor-group="vaasankatu"] .map-anchor-hit').click({ force: true });
       await page.locator('[data-action="plan-journey"]').click();
       await page.locator('[data-action="commit-journey"]').click();
       const ramenBtn = page.locator('[data-action="open-ramen"]');

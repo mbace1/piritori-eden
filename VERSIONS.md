@@ -1,3 +1,16 @@
+## v4.113 — 2026-12-25
+
+**From the map into the place, as one movement** (owner, 2026-12-24: *"Smooth movements from art to map and in map movement."*).
+
+- **Going in,** the camera pushes in on Aatami and the place comes up out of him: round at first, then the picture at the top of the screen, and the words after it.
+- **Coming out,** the picture goes back into him while the map pulls out to its usual view.
+- **It holds nobody up.** Half a second, and the choices under it can be tapped from the first moment. The ledger, the news and the battle tab are not places, so they simply open. With less motion asked for, there is none of it.
+
+### Port
+
+- **RULES, DATA:** nothing.
+- **PRESENTATION, not in Godot yet:** `web/js/v3/passage.js`.
+
 ## v4.112 — 2026-12-25
 
 **What he sees from his seat** (owner, 2026-12-25, on 3D views of a tram ride: *"These can be tested as added visuals, since we don't have reliable 2d"*). **On trial.**

@@ -74,23 +74,17 @@ The owner on 25 December 2026: *"We still need the Toko Move map absolutely."* S
 the web build's map IS Toko Move's board now, v4.3, copied whole and unchanged
 into `web/vendor/toko-move/` (its README says how to take a newer one). It is at
 night, with Piritori's fifteen places on it and the four lines that ran in 2003.
-From the list below: 1 (trouble meets you half way), 4 (church, shoreline,
-district names), and the street names from PR #139's `streets.js`. PR #139's own
+With it came trouble that meets you half way, the church, the shoreline and the
+district names, and the street names from PR #139's `streets.js`. Since v4.113 the
+map opens into the place and back as one movement. PR #139's own
 screen is not used by this and stays a draft.
 
 ## What Piritori would take, in this order
 
-0. One movement from the map into the place and back, as in v4.1. In Piritori the
-   place is a still set where you talk and do business.
-1. Something happening half way. A walk in Piritori has no events on the big map
-   yet, and its road events are waiting for a place.
-2. Slowing at each place passed, and naming the next. Today the walk goes at one
+1. Slowing at each place passed, and naming the next. Today the walk goes at one
    speed.
-3. Pinching round the fingers, not round the middle (`camera.js`).
-4. The church, the shoreline and district names, so it reads as Kallio. The
-   church and the other landmarks are symbols Toko Move placed by hand, right to
-   about a block, not surveyed.
-5. The day as one line, for the end of a day.
+2. Pinching round the fingers, not round the middle (`camera.js`).
+3. The day as one line, for the end of a day.
 
 ## What Toko Move could take
 

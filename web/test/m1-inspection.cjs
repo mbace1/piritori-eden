@@ -76,6 +76,7 @@ async function travel(page, id) {
   await page.locator('[data-action="commit-journey"]').click();
 }
 async function tapAnchor(page, id, how = 'click') {
+  await page.waitForFunction(() => window.__ptv3.map.atRest); // the map may still be pulling out of the place he left
   const hit = page.locator(`[data-anchor-group="${id}"] .map-anchor-hit`);
   if (how === 'key') { await hit.focus(); await page.keyboard.press('Enter'); }
   else if (how === 'tap') await hit.tap({ force: true });

@@ -257,6 +257,10 @@ jobs:
         env:
           NODE_PATH: /tmp/piritori-test/node_modules
         run: node web/test/city-board-browser.cjs
+      - name: from the map into the place and back, as one movement
+        env:
+          NODE_PATH: /tmp/piritori-test/node_modules
+        run: node web/test/passage-browser.cjs
       - name: the city header fits from 320px to desktop, with the arcade shell over it
         env:
           NODE_PATH: /tmp/piritori-test/node_modules

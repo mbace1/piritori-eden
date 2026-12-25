@@ -73,7 +73,7 @@ server.listen(0, '127.0.0.1', async () => {
 
     // A little play: a pause, a journey, the ledger.
     await page.waitForTimeout(1200);
-    await page.locator('[data-anchor-group="siltasaari"] .map-anchor-hit').click({ force: true });
+    await page.waitForFunction(() => window.__ptv3.map.atRest); await page.locator('[data-anchor-group="siltasaari"] .map-anchor-hit').click({ force: true });
     await page.locator('[data-action="plan-journey"]').click();
     await page.locator('[data-action="commit-journey"]').click();
     await page.locator('#modeNav [data-mode-target="ledger"]').click();

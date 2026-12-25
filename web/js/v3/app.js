@@ -3,6 +3,7 @@ import { settleScreen, enterScreen } from './screens.js?v=6';
 import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
 import { renderChapterPeople } from './chapter-narrative.js?v=2';
 import { loadGameData, shortestPath, assetUrl } from './content.js?v=3';
+import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=1';
 import { mountCityBoard, travel, finish as finishTrip, travelling, toggleWide, isWide, waysOf, cityBoard } from './city-board.js?v=1';
 import {
   SAVE_KEY, createState, throwDice, loadState, saveState, currentSchedule, currentEncounter,
@@ -22,7 +23,7 @@ import { createPlaylog, summarise, report as playReport } from './playlog.js?v=3
 import { TESTS } from './testlist.js?v=4';
 import { wake as wakeSound, bell, till, steps, sting, arrival, soundOn, setSound, soundState } from './sound.js?v=2';
 import { board, markSeen, addFootprint, INFO } from './board.js?v=4';
-import { previewJourney, commitJourney } from './journey.js?v=7';
+import { previewJourney, commitJourney } from './journey.js?v=8';
 import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=14';
 import { loadTokoStage } from './toko-stage.js?v=1';
 import { loadCutin, CUTINS, W as CUTIN_W, H as CUTIN_H } from './cutin-stage.js?v=4';
@@ -132,7 +133,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.112';
+const APP_VERSION = 'v4.113';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Toko in cut card behind his counter (owner, 2026-10-21: "Approved, put it in the game"; placed in the empty bar in
@@ -505,6 +506,7 @@ function renderNav() {
   $('game').dataset.mode = state.mode;
 }
 
+let onScreen = null; // the screen that is drawn now; state.mode may be ahead of it
 function render() {
   renderHud();
   renderNav();
@@ -528,6 +530,7 @@ function render() {
   disposeSceneSpeaker();
   // Something waits half way: the map shows him getting that far first.
   const mode = onTheWay ? 'route' : state.mode;
+  leaveScreen(root, onScreen, mode, reducedMotion); onScreen = mode;
   root.innerHTML = (views[mode] ?? renderRoute)();
   playlog?.seen({ screen: state.mode, block: state.scheduleIndex, label: formatBlock(state, data.content),
     actions: [...root.querySelectorAll('[data-action]:not([disabled])')].map(el => el.dataset.action) });
@@ -561,6 +564,7 @@ function render() {
   } else {
     disposeBattleStage3D();
   }
+  arriveAt(root);
 }
 
 /** Which places the map keeps in the picture, and why. */
@@ -2811,6 +2815,7 @@ async function boot() {
       get state() { return state; },
       get road() { return roadEvents; },
       get map() { return cityBoard(); },
+      get passage() { return passage(); },
       get story() { return story; },
       get sound() { return soundState(); },
       get playlog() { return playlog; },

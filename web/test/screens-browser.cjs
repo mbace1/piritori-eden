@@ -49,7 +49,7 @@ const S = page => page.evaluate(() => structuredClone(window.__ptv3.state));
 const fixture = (page, body) => page.evaluate(b => { const s = structuredClone(window.__ptv3.state); new Function('s', b)(s); window.__ptv3.debug.setState(s); }, body);
 const nav = (page, mode) => page.locator(`#modeNav [data-mode-target="${mode}"]`).click();
 async function travel(page, id) {
-  await page.locator(`[data-anchor-group="${id}"] .map-anchor-hit`).click({ force: true });
+  await page.waitForFunction(() => window.__ptv3.map.atRest); await page.locator(`[data-anchor-group="${id}"] .map-anchor-hit`).click({ force: true });
   await page.locator('[data-action="plan-journey"]').click();
   await page.locator('[data-action="commit-journey"]').click();
 }

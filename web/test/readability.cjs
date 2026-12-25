@@ -87,6 +87,7 @@ const sample = async ({ png, boxes }) => {
 async function judge(page, label) {
   const rows = await page.evaluate(collect);
   await page.addStyleTag({ content: '*{color:transparent!important;text-shadow:none!important;-webkit-text-stroke:0!important;caret-color:transparent!important}', }).then(h => h.evaluate(n => n.setAttribute('data-readability', '')));
+  await page.waitForFunction(() => !window.__ptv3?.passage); // never half way from the map into a place
   await page.waitForTimeout(80);
   const png = (await page.screenshot()).toString('base64');
   await page.evaluate(() => document.querySelectorAll('style[data-readability]').forEach(n => n.remove()));
@@ -128,7 +129,7 @@ server.listen(0, '127.0.0.1', async () => {
       await judge(page, `${name} splash`);
       await page.locator('#beginButton').click(); await page.waitForSelector('.city-map'); await settle();
       await judge(page, `${name} map`);
-      await page.locator('[data-anchor-group="siltasaari"] .map-anchor-hit').click({ force: true });
+      await page.waitForFunction(() => window.__ptv3.map.atRest); await page.locator('[data-anchor-group="siltasaari"] .map-anchor-hit').click({ force: true });
       await page.locator('[data-action="plan-journey"]').click();
       await page.locator('.journey-preview').scrollIntoViewIfNeeded(); await settle();
       await judge(page, `${name} journey preview`);
@@ -144,7 +145,7 @@ server.listen(0, '127.0.0.1', async () => {
       await judge(page, `${name} ledger`);
       // The Piritori street seller, through its own button.
       await page.locator('[data-mode-target="route"]').click(); await settle();
-      await page.locator('[data-anchor-group="piritori"] .map-anchor-hit').click({ force: true }).catch(() => {});
+      await page.waitForFunction(() => window.__ptv3.map.atRest); await page.locator('[data-anchor-group="piritori"] .map-anchor-hit').click({ force: true }).catch(() => {});
       await page.locator('[data-action="open-shop"]').click(); await settle();
       await judge(page, `${name} street seller`);
       await page.locator('[data-action="leave-shop"]').click(); await settle();

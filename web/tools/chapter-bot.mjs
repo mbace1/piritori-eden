@@ -29,7 +29,7 @@ import { readFile } from 'node:fs/promises';
 const root = new URL('../../', import.meta.url);
 const json = async p => JSON.parse(await readFile(new URL(p, root), 'utf8'));
 const S = await import('../js/v3/state.js?v=18');
-const J = await import('../js/v3/journey.js?v=7');
+const J = await import('../js/v3/journey.js?v=8');
 const D = await import('../js/v3/doors.js?v=13');
 const R = await import('../js/v3/road.js?v=15');
 const { shortestPath } = await import('../js/v3/content.js?v=3');

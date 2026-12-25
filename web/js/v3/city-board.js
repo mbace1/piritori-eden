@@ -22,7 +22,7 @@ const KX = Math.cos(60.18 * Math.PI / 180); // the board's own (hopboard.js)
 const ease = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const NS = 'http://www.w3.org/2000/svg';
 
-let data = null, loading = null, board = null, stage = null, svg = null, canvas = null, model = null, cam = null, move = null, trip = null, raf = 0, wide = false, sizes = '', watcher = null;
+let data = null, loading = null, board = null, stage = null, svg = null, canvas = null, model = null, cam = null, move = null, trip = null, raf = 0, wide = false, sizes = '', watcher = null, out = false;
 
 /** The ground and the lines, fetched once for the life of the page. Without
  *  them the places still stand where they should, on a dark ground. */
@@ -131,9 +131,12 @@ function frame(now) {
 }
 const wake = () => { raf ||= requestAnimationFrame(frame); };
 function settle({ glide = true } = {}) {
-  const to = rest();
+  const to = rest(); let ms = 520;
+  // Coming out of a place: from close on him, out to the map.
+  if (out && !model.still) { const [lat, lon] = spotNow(); cam = { cx: lon * KX, cy: lat, sc: Math.max(to.sc * 1.6, NEAR * dpr() * 1.5), up: 0 }; glide = true; ms = 700; }
+  out = false;
   if (!cam || !glide || model.still || Math.abs(to.sc / cam.sc - 1) + Math.hypot(to.cx - cam.cx, to.cy - cam.cy) * cam.sc / 400 < .01) { cam = to; move = null; if (board) board.hold = false; return; }
-  move = { a: cam, b: to, from: performance.now(), ms: 520 }; board?.prepare([{ cam }, { cam: to }], {}); wake();
+  move = { a: cam, b: to, from: performance.now(), ms }; board?.prepare([{ cam }, { cam: to }], {}); wake();
 }
 
 // ── the view from the seat ─────────────────────────────────────────────────
@@ -235,8 +238,17 @@ export function mountCityBoard(root, view) {
   place(!trip && !move); paint(); if (trip || move) wake(); say();
   watcher?.disconnect(); watcher = new ResizeObserver(() => { const next = `${box().w}x${box().h}@${dpr()}`; if (next === sizes || !stage.isConnected) return; sizes = next; board?.resize(); if (!trip) { cam = rest(); move = null; } place(!trip); paint(); }); watcher.observe(root);
 }
+/** The next time the map is shown, it opens out from where he stands (passage.js). */
+export const comeOut = () => { out = true; };
+/** Where he will be on the screen, so many milliseconds into the camera's move. */
+export function spotsAhead(times) {
+  if (!stage?.isConnected || !model || !cam) return null;
+  const r = stage.getBoundingClientRect(), now = cam;
+  const spots = times.map(ms => { cam = move ? lerpCam(move.a, move.b, ease(Math.min(1, ms / move.ms))) : now; const [x, y] = px(...spotNow()); return { x: r.left + x, y: r.top + y }; });
+  cam = now; return spots;
+}
 /** The button in the corner: every place there is, or the ones that matter. */
 export function toggleWide() { wide = !wide; if (stage?.isConnected && !trip) { settle(); if (!move) { place(true); paint(); } } return wide; }
 export const isWide = () => wide;
 /** For the gates and the console. */
-export const cityBoard = () => ({ cam, wide, travelling: Boolean(trip), view: stage?.querySelector('.map-view.up video')?.src.split('/').pop() ?? null, leg: trip?.legs[trip.leg] ?? null, t: trip?.t ?? null, drawn: Boolean(board), at: stage && cam ? px(...spotNow()) : null });
+export const cityBoard = () => ({ cam, wide, travelling: Boolean(trip), atRest: !trip && !move, view: stage?.querySelector('.map-view.up video')?.src.split('/').pop() ?? null, leg: trip?.legs[trip.leg] ?? null, t: trip?.t ?? null, drawn: Boolean(board), at: stage && cam ? px(...spotNow()) : null });
