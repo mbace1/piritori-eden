@@ -18,6 +18,7 @@ import {
   battleCrew, chapterProgress, chapterGoalMet, chapterEndingAvailable, attemptChapterEnding, settleMission,
   forecastEnding, recordFight, fightsToday, fighters, stepBackIfReady, forOneJob, offerPrice,
 } from './state.js?v=18';
+import { wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } from './shelf.js?v=1';
 import { createPauseMenu } from './pause.js?v=6';
 import { createPlaylog, summarise, report as playReport } from './playlog.js?v=3';
 import { TESTS } from './testlist.js?v=4';
@@ -133,7 +134,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.114';
+const APP_VERSION = 'v4.115';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Toko in cut card behind his counter (owner, 2026-10-21: "Approved, put it in the game"; placed in the empty bar in
@@ -275,26 +276,7 @@ async function openTalk(encounter, who) {
 }
 // ── The playtest links (ROADMAP.md G0) ────────────────────────────────────────────
 // A playtest plays a fresh campaign, and it has to save: a Night Shift fight hands over through the save. So the
-// campaign you had is kept aside first, and the title screen's RESTORE YOUR CAMPAIGN puts it back. A playtest's own
-// campaign is marked, so a second playtest never sets it aside in place of yours.
-const SET_ASIDE_KEY = `${SAVE_KEY}:set-aside`, PLAY_CARD_KEY = `${SAVE_KEY}:play-card`;
-function setCampaignAside() {
-  try {
-    const saved = localStorage.getItem(SAVE_KEY), yours = saved && !localStorage.getItem(PLAY_CARD_KEY);
-    if (yours) localStorage.setItem(SET_ASIDE_KEY, saved);
-    localStorage.setItem(PLAY_CARD_KEY, '1');
-    return Boolean(yours);
-  } catch { return false; }
-}
-function restoreCampaign() {
-  try {
-    const kept = localStorage.getItem(SET_ASIDE_KEY);
-    if (kept) localStorage.setItem(SAVE_KEY, kept);
-    localStorage.removeItem(SET_ASIDE_KEY);
-    localStorage.removeItem(PLAY_CARD_KEY);
-  } catch { /* private mode: nothing was kept */ }
-  location.replace(location.pathname);
-}
+// campaign you had is put on the shelf first (shelf.js), and the title screen brings it back.
 // The crew a jump's fight needs, fielded the way ?battle= fields them. Only the newly recruited are made available,
 // so a jump from the pause menu never heals somebody in a real campaign.
 function fieldCrew(n) {
@@ -2514,11 +2496,22 @@ function castDice() {
   throwDice(state, fixed ? 0 : 1 + Math.floor(Math.random() * 0xfffffffe));
 }
 
-function resetCampaign() {
-  if (!confirm('Start over? This campaign\'s save is removed.')) return;
-  localStorage.removeItem(SAVE_KEY);
+/** A new campaign, and the one you had goes on the shelf. False if you would
+ *  rather not: the shelf holds one, so a third would push one off it. */
+function newCampaign() {
+  try {
+    const { keeps, loses } = wouldLose(localStorage), day = save => dayOf(save, data.content.schedule);
+    if (loses && !confirm(`Start over? One earlier campaign can be kept, and that is ${day(keeps)}. ${day(loses)} will be gone.`)) return false;
+    makeRoom(localStorage);
+  } catch { /* private mode: there is nothing to keep */ }
   state = createState(data.content);
   castDice();
+  return true;
+}
+
+function resetCampaign() {
+  if (!wouldLose(localStorage).loses && !confirm('Start over? This campaign is kept, and the title screen can bring it back.')) return;
+  if (!newCampaign()) return;
   routePlanning = false;
   routeDraft = [];
   observation = '';
@@ -2558,14 +2551,19 @@ async function boot() {
       if (settleReturnedOuting()) persist();
       render();
     });
+    // What you were in the middle of comes first, and says where you are.
+    const day = save => dayOf(save, data.content.schedule), shelved = onShelf(localStorage), mid = hasSave && started(state);
     $('resumeButton').hidden = !hasSave;
-    $('restoreButton').hidden = !localStorage.getItem(SET_ASIDE_KEY);
-    $('restoreButton').addEventListener('click', restoreCampaign);
+    if (mid) {
+      $('resumeButton').textContent = `RESUME ${day(state)}`; $('beginButton').textContent = 'START OVER';
+      $('beginButton').before($('resumeButton')); $('resumeButton').classList.add('primary'); $('beginButton').classList.remove('primary');
+    }
+    $('restoreButton').hidden = !shelved;
+    if (shelved) $('restoreButton').textContent = `BRING BACK ${day(shelved)}`;
+    $('restoreButton').addEventListener('click', () => { try { bringBack(localStorage); } catch { /* private mode: nothing was kept */ } location.replace(location.pathname); });
     $('beginButton').addEventListener('click', () => {
       wakeSound();
-      if (hasSave) state = createState(data.content);
-      castDice();
-      try { localStorage.removeItem(PLAY_CARD_KEY); } catch { /* private mode */ }
+      if (!newCampaign()) return;
       resetInspection();
       persist();
       $('splash').hidden = true;
@@ -2793,13 +2791,13 @@ async function boot() {
       }
     }
     // ?play=<id> — the playtest links (ROADMAP.md G0): a THINGS TO TEST item opened from a cold start, as a fresh
-    // campaign. It saves (Night Shift needs it), so the campaign you had is set aside first; see setCampaignAside().
+    // campaign. It saves (Night Shift needs it), so the campaign you had is set aside first (shelf.js).
     const wantPlay = new URLSearchParams(location.search).get('play');
     if (wantPlay) {
       const item = TESTS.find(test => test.id === wantPlay && test.jump);
       if (!item) logToast(`unknown playtest '${wantPlay}'`);
       else {
-        const keptYours = setCampaignAside();
+        let keptYours = false; try { keptYours = setAside(localStorage); } catch { /* private mode */ }
         state = createState(data.content);
         $('splash').hidden = true;
         jumpTo(item.jump);

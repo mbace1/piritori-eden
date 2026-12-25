@@ -204,6 +204,7 @@ jobs:
         run: |
           node web/test/v3-contract.mjs
           node web/test/city-board.mjs
+          node web/test/shelf.mjs
           node web/test/v3-state.mjs
           node web/test/machines.mjs
           node web/test/playlog.mjs
@@ -243,6 +244,10 @@ jobs:
         env:
           NODE_PATH: /tmp/piritori-test/node_modules
         run: node web/test/play-card.cjs
+      - name: the campaign you had is kept when you begin again (v4.115)
+        env:
+          NODE_PATH: /tmp/piritori-test/node_modules
+        run: node web/test/shelf-browser.cjs
       - name: M1 inspection is not presence (map, encounter tab, routes, sale, visit, touch)
         env:
           NODE_PATH: /tmp/piritori-test/node_modules

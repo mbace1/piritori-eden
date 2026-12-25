@@ -1,3 +1,17 @@
+## v4.115 — 2026-12-25
+
+**Nobody loses a game** (TODO 5). BEGIN and Start over used to throw away the campaign you had, up to ten days of it, without a word.
+
+- **It is kept.** Begin again, and the title screen says BRING BACK DAY 9 · NIGHT. Bring it back, and the one you were playing takes its place on the shelf.
+- **The shelf holds one.** If a third campaign would push one off, the game says which day stays and which goes, and NO changes nothing.
+- **What you were doing comes first.** With a campaign under way the lit button is RESUME DAY 7 · DAY, not BEGIN.
+- **The playtest links** use the same shelf and can no longer push your own campaign off it.
+
+### Port
+
+- **RULES, DATA:** nothing.
+- **PRESENTATION, not in Godot yet:** `web/js/v3/shelf.js` and the title's buttons. Godot has no save to lose until TODO 14.
+
 ## v4.114 — 2026-12-25
 
 **What he sees on foot** (owner, 2026-12-25, on 3D views of the ride and the walk: *"These can be tested as added visuals, since we don't have reliable 2d"*). **On trial.**

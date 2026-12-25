@@ -29,7 +29,7 @@ The roadmaps, plans, briefs, queues and decisions in this repository and the 23 
 ## Next: chapter 1 is fair, clear and winnable (web, in this order)
 
 - [ ] **4. Shipment night: pick who goes and which way, and see the odds before you pay.** Built on `g2/shipment-night`, never released. *Yes (9 November), M*
-- [ ] **5. Nobody loses a game.** BEGIN erases ten days without asking. The old "Night Shift C.19" card on the hub writes into the same save and can mark your crew missing. *M*
+- [ ] **5. Nobody loses a game.** Begin again and the campaign you had is kept; the title screen brings it back (web, v4.115). *Left:* the old "Night Shift C.19" card on the hub, which can mark your crew missing in the same save. *M*
 - [ ] **6. The first trade counts.** Following only the lit button earns €0 of the €400. *M*
 - [ ] **7. You choose who goes, and hurt people heal.** Today the first three you hired always go, no wound ever heals, and a hurt person fights as well as a fresh one. *M*
 - [ ] **8. What you buy and learn matters in a fight.** The biggest thing the plans had missed. A knife, a bat or a gun you buy or take can only be sold again. The skills you pick when somebody levels up do nothing in a real fight, nor do three of the five perks. *NEW, L*
