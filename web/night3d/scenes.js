@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {shotFrom} from '../fight-module/blow-camera.js?v=2';
+import {round} from './round.js?v=1';
 // The moments round a night fight that are not blows: how it opens, how a side
 // that has had enough leaves, and what the police look like coming in. Like
 // blow.js, nothing here decides anything; the rules are done before it starts.
@@ -106,9 +107,12 @@ export function createScenes(at){
     // The others come out from where they would run to.
     const SWAP=1.02,TURN=bag?1.5:2.0,trips=[];
     const trip=(a,points,after,pace,back=false)=>{const legs=points.slice(1).map((p,k)=>p.distanceTo(points[k])),total=legs.reduce((n,v)=>n+v,0);trips.push({a,points,legs,total,start:TURN+after,pace,back,end:TURN+after+total/pace});};
-    others.forEach((a,i)=>{const points=arrive(a,i,ours.z<theirs.z,view,side),total=points.slice(1).reduce((n,p,j)=>n+p.distanceTo(points[j]),0);hide(a);a.group.position.copy(points[0]);trip(a,points,i*.25,Math.max(1.7,Math.min(3.4,total/2.1)));});
-    crew.filter(a=>a!==lead).forEach((a,i)=>{const far=a.group.position.distanceTo(home(a).p);if(far>.2)trip(a,[a.group.position.clone(),home(a).p.clone()],.15+i*.15,far>2?RUN:1.6,far<=2);});
-    for(const a of pair){const far=a.group.position.distanceTo(home(a).p);trip(a,[a.group.position.clone(),home(a).p.clone()],a===lead?.30:.55,far>2?RUN:1.6,far<=2);}
+    // Round what is standing there. His own square may have low cover on it, and is his.
+    const probe=new T.Vector3(),free=a=>(x,z)=>Math.abs(x-home(a).p.x)<.72&&Math.abs(z-home(a).p.z)<.72||at.open(probe.set(x,0,z)),far=points=>points.length>2||points[0].distanceTo(points[1])>2;
+    const past=(a,points)=>{const keep=points.filter((p,i)=>!i||i===points.length-1||free(a)(p.x,p.z)),way=[keep[0].clone()];for(let i=1;i<keep.length;i++)for(const p of round(keep[i-1],keep[i],free(a)).slice(1))way.push(new T.Vector3(p.x,0,p.z));return way;},walk=a=>past(a,[a.group.position.clone(),home(a).p.clone()]);
+    others.forEach((a,i)=>{const points=past(a,arrive(a,i,ours.z<theirs.z,view,side)),total=points.slice(1).reduce((n,p,j)=>n+p.distanceTo(points[j]),0);hide(a);a.group.position.copy(points[0]);trip(a,points,i*.25,Math.max(1.7,Math.min(3.4,total/2.1)));});
+    crew.filter(a=>a!==lead).forEach((a,i)=>{if(a.group.position.distanceTo(home(a).p)>.2){const way=walk(a);trip(a,way,.15+i*.15,far(way)?RUN:1.6,!far(way));}});
+    for(const a of pair){const way=walk(a);trip(a,way,a===lead?.30:.55,far(way)?RUN:1.6,!far(way));}
     const END=Math.max(...trips.map(r=>r.end))+.3;
     // Then everybody at once, wherever they have got to, from the side the fight is seen from.
     const back=ours.clone().sub(theirs).setY(0).normalize();if(back.z<.5)back.set(.3,0,1).normalize();back.multiplyScalar(8.5).setY(3.9);

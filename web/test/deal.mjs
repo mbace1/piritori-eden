@@ -12,6 +12,7 @@ const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url)))
 const content = read('../../content/era1-slice-v1.json'), doors = read('../../content/doors-v1.json');
 const { createState, loadState, throwDice, deterministicRoll, SAVE_KEY } = await import('../js/v3/state.js?v=18');
 const { doorOuting } = await import('../js/v3/outing.js?v=12');
+const { round } = await import('../night3d/round.js?v=1');
 const { castFight } = await import('../fight-module/people.js?v=2');
 
 // ── the dice ──────────────────────────────────────────────────────────────
@@ -23,6 +24,14 @@ for (const { door, choice } of risky) for (const index of blocks) {
   let bad = 0; const N = 6000;
   for (let i = 0; i < N; i += 1) if (deterministicRoll({ contentId: content.id, scheduleIndex: index, dice: chance() }, `escalate:${door.id}:${choice.id}`) < choice.escalates) bad += 1;
   assert.ok(Math.abs(bad / N - choice.escalates) < .03, `${door.id}/${choice.id} on block ${index}: says ${choice.escalates}, goes bad ${(bad / N).toFixed(3)} of the time`);
+}
+// ── the way round what is standing there ────────────────────────────────────
+for (let n = 0; n < 60; n += 1) {
+  const boxes = Array.from({ length: 6 }, () => [chance() % 7 - 3, chance() % 9 - 4]), open = (x, z) => boxes.every(([a, b]) => Math.abs(x - a) >= .6 || Math.abs(z - b) >= .6), spot = () => { for (;;) { const p = { x: chance() % 700 / 100 - 3.5, z: chance() % 900 / 100 - 4.5 }; if (open(p.x, p.z)) return p; } };
+  const from = spot(), to = spot(), way = round(from, to, open), straight = Math.hypot(to.x - from.x, to.z - from.z); let long = 0;
+  assert.deepEqual([way[0], way.at(-1)], [from, to]);
+  for (let i = 1; i < way.length; i += 1) { const [a, b] = [way[i - 1], way[i]], d = Math.hypot(b.x - a.x, b.z - a.z); long += d; for (let k = 0; k <= d; k += .05) assert.ok(open(a.x + (b.x - a.x) * k / (d || 1), a.z + (b.z - a.z) * k / (d || 1)), `way ${n} goes through a box`); }
+  assert.ok(long < straight + 6, `way ${n} is ${long.toFixed(1)} for ${straight.toFixed(1)}`);
 }
 const state = createState(content);
 assert.equal(state.dice, null, 'a new campaign has not thrown its dice yet');

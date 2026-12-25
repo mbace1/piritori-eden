@@ -3,7 +3,7 @@
 // others step out, and the fight starts with everybody where the rules have
 // them, whether you watch it or tap through it.
 //
-//   NODE_PATH=$(npm root -g) node web/test/deal-browser.cjs [sale-park-bench|pickup-yard-van|still]
+//   NODE_PATH=$(npm root -g) node web/test/deal-browser.cjs [a door|still]
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const ROOT = path.resolve(__dirname, '..', '..'), out = process.env.DEAL_OUTPUT || ''; if (out) fs.mkdirSync(out, { recursive: true });
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
@@ -16,6 +16,13 @@ const server = http.createServer((req, res) => {
 const RUNS = [
   { name: 'sale-park-bench', door: 'sale-park-bench', anchor: 'karhupuisto', choice: 'sell', odds: .25, kind: 'sale', size: { width: 412, height: 915 }, touch: true },
   { name: 'pickup-yard-van', door: 'pickup-yard-van', anchor: 'linjat_yard', choice: 'look', odds: .35, kind: 'pickup', size: { width: 1280, height: 800 }, hurry: true },
+  { name: 'favour-mccormick-name', door: 'favour-mccormick-name', anchor: 'linjat_yard', choice: 'wrong-name', odds: .3, kind: 'favour', size: { width: 412, height: 915 }, touch: true },
+  { name: 'pickup-boiler-hall', door: 'pickup-boiler-hall', anchor: 'suvilahti', choice: 'slip-in', odds: .35, kind: 'pickup', size: { width: 412, height: 915 }, touch: true },
+  { name: 'sale-quay-shift', door: 'sale-quay-shift', anchor: 'sornainen_harbour', choice: 'sell-two', odds: .4, kind: 'sale', size: { width: 412, height: 915 }, touch: true },
+  { name: 'pickup-fish-stall', door: 'pickup-fish-stall', anchor: 'hakaniemi', choice: 'skim', odds: .5, kind: 'pickup', size: { width: 412, height: 915 }, touch: true },
+  { name: 'watch-back-door', door: 'watch-back-door', anchor: 'hakaniemi', choice: 'watch-for-sale', odds: .3, kind: 'watch', size: { width: 412, height: 915 }, touch: true },
+  { name: 'hit-bear-debt', door: 'hit-bear-debt', anchor: 'karhupuisto', choice: 'talk', odds: .2, kind: 'hit', size: { width: 412, height: 915 }, touch: true },
+  { name: 'hit-courtyard-ledger', door: 'hit-courtyard-ledger', anchor: 'torkkelinmaki', choice: 'buy-in', odds: .25, kind: 'hit', size: { width: 412, height: 915 }, touch: true },
   { name: 'still', door: 'sale-quay-shift', anchor: 'sornainen_harbour', choice: 'sell-two', odds: .4, kind: 'sale', size: { width: 412, height: 915 }, touch: true, still: true },
 ];
 async function one(browser, base, run) {
@@ -54,7 +61,7 @@ async function one(browser, base, run) {
     // Only the two who are dealing have come together; that is not where they fight.
     assert.ok((await places()).filter(u => u.off > 12).length >= 1, `${name}: somebody is at the deal, not on their square`);
     if (hurry) { const box = await page.locator('#arena').boundingBox(); await page.mouse.click(box.x + box.width / 2, box.y + box.height * .55); }
-    let steps = 0; while (await busy()) { steps += 1; assert.ok(steps < 260, `${name}: the opening ends`); await go(50); }
+    let steps = 0; while (await busy()) { steps += 1; assert.ok(steps < 260, `${name}: the opening ends`); await go(50); const through = await page.evaluate(() => fightModule.view().points.filter(p => p.within).map(p => p.id)); assert.deepEqual(through, [], `${name}: they walk round what is in the way (${steps * 50} ms)`); }
     if (hurry) assert.ok(steps < 70, `${name}: a tap hurries it (${steps} steps)`); else assert.ok(steps > 40, `${name}: and it is long enough to see (${steps} steps)`);
   }
   await go(50, 12); const home = await places(); assert.ok(home.length >= 4 && home.every(u => u.off !== null && u.off < 6), `${name}: everybody is on their own square ${JSON.stringify(home)}`);

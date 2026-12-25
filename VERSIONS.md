@@ -3,7 +3,7 @@
 **A deal gone wrong** (owner, 2026-12-25: *"More like drug deal gone wrong. Card table is fun but not usual in the rain"*).
 
 - **The deals really can go bad now.** Nine choices say they might. Six of them never did, for anybody: every campaign threw the same dice. Now each campaign has its own, and all nine go bad as often as they say.
-- **It goes bad where you made it.** You hand over the pack, he counts the notes, and his friends step out from behind the bear. Everybody falls back and the fight starts, with no cut in between. A pickup opens on the bag, a debt on two people talking. Tap to hurry it.
+- **It goes bad where you made it.** You hand over the pack, he counts the notes, and his friends step out from behind the bear. Everybody falls back, round the crates and the benches, and the fight starts, with no cut in between. A pickup opens on the bag, a debt on two people talking. Tap to hurry it.
 - **You see who you are dealing with before you choose.** Nine meetings have a moving picture of the people in the place itself, in place of the painted plate. It is the same person you fight if it turns. On trial, and still whenever less motion is asked for.
 - **No more card game in the rain.** The players in the Torkkelinmäki courtyard stand up like everybody else.
 
