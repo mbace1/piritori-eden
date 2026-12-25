@@ -24,7 +24,7 @@ The roadmaps, plans, briefs, queues and decisions in this repository and the 23 
 ## Next: the map
 
 - [ ] **3d. The Toko Move map is Piritori's map** (web, v4.111). Toko Move's own board, at night, with Piritori's places on it. You tap a place, watch the trip by tram, metro or on foot, and arrive; trouble meets you half way. The map opens into the place and back as one movement (v4.113). *Left:* the Godot map. *Yes (25 December), L*
-- [ ] **3e. Tram and walk views from the 3D city,** short and skippable, tried as extra pictures on a trip. The tram by day and by night and the metro are in (web, v4.112, on trial). *Left:* you say whether they stay; a view for walks. *To test: Yes (25 December), M*
+- [ ] **3e. Tram and walk views from the 3D city,** short and skippable, tried as extra pictures on a trip. The tram by day and by night and the metro are in (web, v4.112), and a street on foot at night (v4.114), all on trial. *Left:* you say whether they stay. *To test: Yes (25 December), M*
 
 ## Next: chapter 1 is fair, clear and winnable (web, in this order)
 

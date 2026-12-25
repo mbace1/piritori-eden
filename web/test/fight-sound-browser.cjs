@@ -18,8 +18,9 @@ async function fight(browser,query){
   assert.equal(contacts.length,landed.length,`one sound a blow: ${contacts.map(c=>c.name)} / ${landed.map(l=>l.kind)}`);
   landed.forEach((l,i)=>{const c=contacts[i];assert.ok(Math.abs(c.at-l.at)<120,`${c.name} ${(c.at-l.at).toFixed(0)} ms from its word`);
     assert.match(c.name,{body:/^hit-/,guard:/^guard$/,cover:/^wall$/,miss:/^miss/}[l.kind]);
-    // What came before it: a swing through the air, or the gun.
-    const before=heard.filter(h=>h.at<=c.at&&c.at-h.at<4000&&/^(swing-|shot)/.test(h.name)).at(-1);assert.ok(before,`${c.name} came out of nowhere`);
+    // What came before it, since the last blow: a swing through the air, or the
+    // gun. By order and not by the clock, because a slow machine draws it slowly.
+    const before=heard.slice(i?heard.indexOf(contacts[i-1])+1:0,heard.indexOf(c)).filter(h=>/^(swing-|shot)/.test(h.name)).at(-1);assert.ok(before,`${c.name} came out of nowhere`);
     assert.equal(/gun|wall/.test(c.name)||before.name==='shot',before.name==='shot');});
   assert.ok(heard.some(h=>h.name==='step'),'feet are heard');assert.ok(heard.every(h=>Math.abs(h.across)<=1&&Number.isFinite(h.across)));
   return {ctx,p,errors,heard,landed};

@@ -14,7 +14,7 @@ async function run(browser, base, name) {
   const c = await browser.newContext(RUNS[name]), page = await c.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message));
   const map = () => page.evaluate(() => window.__ptv3.map), state = () => page.evaluate(() => structuredClone(window.__ptv3.state));
   const press = sel => page.locator(sel).first()[RUNS[name].hasTouch ? 'tap' : 'click']();
-  const stand = async (at, road) => { await page.evaluate(([at, road]) => { const s = structuredClone(window.__ptv3.state); s.selectedAnchor = at; s.mode = 'route'; s.scheduleIndex = 2; s.road = { journeys: 3, since: road ? 3 : 0, seen: [], pending: null, minutes: 0, minutesBlock: -1, last: null }; window.__ptv3.debug.setState(s); }, [at, road]); await page.waitForTimeout(700); };
+  const stand = async (at, road, block = 2) => { await page.evaluate(([at, road, block]) => { const s = structuredClone(window.__ptv3.state); s.selectedAnchor = at; s.mode = 'route'; s.scheduleIndex = block; s.road = { journeys: 3, since: road ? 3 : 0, seen: [], pending: null, minutes: 0, minutesBlock: -1, last: null }; window.__ptv3.debug.setState(s); }, [at, road, block]); await page.waitForTimeout(700); };
   const go = async to => { await press(`[data-anchor-group="${to}"] .map-anchor-hit`); await press('[data-action="next-step"][data-step="go"], [data-action="next-step"][data-step="plan"]'); await press('[data-action="next-step"][data-step="commit"]'); };
   await page.goto(`${base}/web/?skip`); await page.waitForFunction(() => Boolean(window.__ptv3?.data && window.__ptv3.road?.events?.length)); await press('#beginButton');
   await page.waitForFunction(() => window.__ptv3.map.drawn);
@@ -49,6 +49,12 @@ async function run(browser, base, name) {
     const over = await page.evaluate(() => { const v = document.querySelector('.map-view').getBoundingClientRect(), a = document.querySelector('.map-aatami circle').getBoundingClientRect(); return a.bottom > v.top + 8 && a.right > v.left && a.left < v.right; });
     ok(`${name}: and it does not cover him`, !over); await press('.map-stage .map-anchor-hit[data-anchor="harju"]').catch(() => {});
     ok(`${name}: a tap goes straight to the end`, !(await map()).travelling && !(await map()).view && (await state()).selectedAnchor === 'harju');
+  }
+  // On foot: a street at night, the first time and on a long way; by day, and on a short way after that, only the map.
+  if (name !== 'still') {
+    const walk = async (from, to, block) => { await stand(from, false, block); await go(to); const views = []; for (const end = Date.now() + 15000; Date.now() < end;) { const m = await map(); if (!m.travelling) break; views.push(m.view); await page.waitForTimeout(50); } return [...new Set(views.filter(Boolean))].join(); };
+    const day = await walk('vaasankatu', 'piritori', 2), first = await walk('hakaniemi', 'karhupuisto', 3), short = await walk('vaasankatu', 'piritori', 3), far = await walk('piritori', 'suvilahti', 3);
+    ok(`${name}: on foot at night he sees a street, not by day and not on every short way`, first === 'walk-night.mp4' && far === 'walk-night.mp4' && !day && !short, JSON.stringify({ day, first, short, far }));
   }
   // Something on the way: the map shows him getting that far, then it speaks.
   await stand('siltasaari', true); await go('piritori'); if (name !== 'still') ok(`${name}: trouble on the way waits until he is on the way`, await page.locator('.road-card').count() === 0 && await page.locator('.map-stage').count() === 1);

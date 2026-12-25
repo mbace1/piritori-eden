@@ -3,8 +3,8 @@ import { settleScreen, enterScreen } from './screens.js?v=6';
 import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
 import { renderChapterPeople } from './chapter-narrative.js?v=2';
 import { loadGameData, shortestPath, assetUrl } from './content.js?v=3';
-import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=1';
-import { mountCityBoard, travel, finish as finishTrip, travelling, toggleWide, isWide, waysOf, cityBoard } from './city-board.js?v=2';
+import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=2';
+import { mountCityBoard, travel, finish as finishTrip, travelling, toggleWide, isWide, waysOf, cityBoard } from './city-board.js?v=3';
 import {
   SAVE_KEY, createState, throwDice, loadState, saveState, currentSchedule, currentEncounter,
   formatBlock, choiceStatus, chooseEncounter, advanceSchedule, deployedCrew,
@@ -133,7 +133,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.113';
+const APP_VERSION = 'v4.114';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Toko in cut card behind his counter (owner, 2026-10-21: "Approved, put it in the game"; placed in the empty bar in

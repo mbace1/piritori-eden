@@ -146,17 +146,18 @@ function settle({ glide = true } = {}) {
 // is in it, because the only 3D Aatami there is is a stand-in and his painted
 // face is on the map beside it. Loops made by art-src/ride/. If the loop is not
 // there yet when the tram leaves, there is no view and no empty box.
-const LOOPS = { metro: new URL('../../../art/v3/rides/metro.mp4', import.meta.url), day: new URL('../../../art/v3/rides/tram-day.mp4', import.meta.url), night: new URL('../../../art/v3/rides/tram-night.mp4', import.meta.url) };
+const LOOPS = { metro: new URL('../../../art/v3/rides/metro.mp4', import.meta.url), day: new URL('../../../art/v3/rides/tram-day.mp4', import.meta.url), night: new URL('../../../art/v3/rides/tram-night.mp4', import.meta.url), walk: new URL('../../../art/v3/rides/walk-night.mp4', import.meta.url) };
 const loops = new Map(), ridden = new Set();
-const loopOf = leg => (leg?.kind !== 'ride' ? null : leg.by === 'M' ? 'metro' : model.hour === 'day' ? 'day' : 'night');
+// On foot there is a street to see at night only; by day the map is enough.
+const loopOf = leg => (!leg ? null : leg.kind !== 'ride' ? (model.hour === 'day' ? null : 'walk') : leg.by === 'M' ? 'metro' : model.hour === 'day' ? 'day' : 'night');
 function fetchLoop(kind) {
   if (!kind || model.still || globalThis.navigator?.connection?.saveData) return null;
   if (!loops.has(kind)) { const v = document.createElement('video'); Object.assign(v, { muted: true, loop: true, playsInline: true, preload: 'auto', src: LOOPS[kind].href }); v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); loops.set(kind, v); }
   return loops.get(kind);
 }
-/** The loop for this leg over the map, or none. True while it is up. */
-function seat(leg) {
-  const slot = stage.querySelector('.map-view'), kind = loopOf(leg), v = kind && fetchLoop(kind), up = Boolean(v && v.readyState >= 2);
+/** This loop over the map, or none. True while it is up. */
+function seat(kind) {
+  const slot = stage.querySelector('.map-view'), v = kind && fetchLoop(kind), up = Boolean(v && v.readyState >= 2);
   if (!slot) return false;
   if (up && slot.firstChild !== v) { slot.replaceChildren(v); v.currentTime = 0; }
   if (up && v.paused) v.play().catch(() => {});
@@ -180,12 +181,15 @@ function begin() {
   // Slower than the distance says at first and never dull: 0.9 to 1.9 seconds a leg.
   trip.ms = trip.legs.map((leg, i) => Math.max(900, Math.min(1900, (leg.kind === 'ride' ? 700 : 800) + trip.lengths[i] * (leg.kind === 'ride' ? .9 : 1.5))));
   // A ride is long enough to look out of the window: the first on each line
-  // nearly three seconds, after that under two.
-  for (let i = 0; i < trip.legs.length; i++) {
-    if (trip.legs[i].kind !== 'ride' || trip.legs[i - 1]?.by === trip.legs[i].by) continue;
-    let j = i; while (trip.legs[j + 1]?.by === trip.legs[i].by) j++;
-    const sum = trip.ms.slice(i, j + 1).reduce((n, v) => n + v, 0), least = ridden.has(trip.legs[i].by) ? 1800 : 2800; ridden.add(trip.legs[i].by);
-    if (sum < least) for (let k = i; k <= j; k++) trip.ms[k] *= least / sum;
+  // nearly three seconds, after that under two. On foot the first time is long
+  // enough to look about; after that a short way is only the map.
+  const on = leg => (leg.kind === 'ride' ? leg.by : 'foot'); trip.sees = trip.legs.map(() => null);
+  for (let i = 0, j; i < trip.legs.length; i = j) {
+    const by = on(trip.legs[i]), loop = loopOf(trip.legs[i]), before = ridden.has(by), foot = by === 'foot'; j = i + 1; while (trip.legs[j] && on(trip.legs[j]) === by) j++;
+    const sum = trip.ms.slice(i, j).reduce((n, v) => n + v, 0);
+    if (!loop || (foot && (before ? sum < 1500 : !(fetchLoop(loop)?.readyState >= 2)))) continue;
+    const least = foot ? (before ? 0 : 2400) : before ? 1800 : 2800; ridden.add(by); trip.sees.fill(loop, i, j);
+    if (sum < least) for (let k = i; k < j; k++) trip.ms[k] *= least / sum;
   }
   const whole = trip.ms.reduce((n, v) => n + v, 0); trip.go = whole * trip.until; trip.start = performance.now(); trip.a = cam; trip.b = rest();
   const all = trip.lines.flat(); trip.close = Math.max(look(all).sc * 1.25, trip.b.sc) ; trip.close = Math.min(trip.close, NEAR * dpr());
@@ -198,7 +202,7 @@ function step(now) {
   while (leg < trip.ms.length - 1 && left >= trip.ms[leg]) left -= trip.ms[leg++];
   if (leg !== trip.leg) { trip.leg = leg; }
   trip.t = ease(Math.min(1, left / trip.ms[leg])); say();
-  const riding = run < IN * .5 + trip.go + 60 && seat(trip.legs[trip.leg]), dt = Math.min(100, now - (trip.last ?? now)); trip.last = now;
+  const riding = run < IN * .5 + trip.go + 60 && seat(trip.sees[trip.leg]), dt = Math.min(100, now - (trip.last ?? now)); trip.last = now;
   // Across a phone the view covers the foot of the map, so he is kept above it.
   const slot = stage.querySelector('.map-view'), cover = riding && slot.offsetWidth > stage.clientWidth * .8 ? slot.offsetHeight / 2 : 0; trip.lift += (cover - trip.lift) * (1 - Math.exp(-dt / 140));
   if (run >= IN * .5 + trip.go + 60) seat(null);

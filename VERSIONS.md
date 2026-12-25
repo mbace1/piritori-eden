@@ -1,3 +1,16 @@
+## v4.114 — 2026-12-25
+
+**What he sees on foot** (owner, 2026-12-25, on 3D views of the ride and the walk: *"These can be tested as added visuals, since we don't have reliable 2d"*). **On trial.**
+
+- **On foot at night** the lower part of the map shows the street he is on: lit windows, signs, wet stone, at his own eye height and walking pace. It is the fight's own tram street with the bins taken away, filmed by the game itself.
+- **Not every time.** The first walk of a visit is long enough to look about. After that a short way is only the map, and by day it is always only the map.
+- **The view from the tram and the metro** is as it was.
+
+### Port
+
+- **RULES, DATA:** nothing.
+- **PRESENTATION, not in Godot yet:** which trips have a view (`trip.sees` in `web/js/v3/city-board.js`) and `art/v3/rides/walk-night.mp4`.
+
 ## v4.113 — 2026-12-25
 
 **From the map into the place, as one movement** (owner, 2026-12-24: *"Smooth movements from art to map and in map movement."*).

@@ -7,6 +7,7 @@
 //
 //   NODE_PATH=$(npm root -g) node web/tools/build-door-pictures.cjs              every door
 //   NODE_PATH=$(npm root -g) node web/tools/build-door-pictures.cjs sale-park-bench
+//   NODE_PATH=$(npm root -g) node web/tools/build-door-pictures.cjs --walk      what he sees on foot at night (art/v3/rides/walk-night.mp4)
 //   STILL=/tmp/try FRAME='{"aside":1}' ... only one frame, to try a framing (scenes.js `meet`)
 //
 // Needs Playwright's Chromium and ffmpeg. About a minute a door on a machine
@@ -28,10 +29,18 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' }); fs.createReadStream(file).pipe(res);
 });
 
-async function shoot(browser, base, door) {
+// On foot, past the bar on the tram street: his own eyes, at a walking pace,
+// nobody in it, and none of the bins a fight has to have.
+const STREET = 'watch-back-door', PACE = 1.3, RIDES = path.join(ROOT, 'art/v3/rides');
+const step = s => { const k = Math.sin(s * Math.PI * 1.85), x = -8 + s * PACE; return { eye: [x, 1.64 + Math.abs(k) * .028, -3.1 + k * .014], look: [x + 6, 1.75 + Math.abs(k) * .010, -6.1 + .25 * Math.sin(s * .8)] }; };
+const EMPTY = [['locations.js', 'for(const [cell,v]of cover){', 'for(const [cell,v]of []){'], ['scenes.js', 'function meet(world,kind,frame={}){', `function meet(world,kind,frame={}){
+    for(const u of at.units())hide(at.actor(u.id));const {width,height}=at.view(),h=12*Math.tan(Math.PI/9),view=f=>{const c=new T.PerspectiveCamera();c.position.set(...f.eye);c.lookAt(...f.look);return {position:c.position,quaternion:c.quaternion,left:-h*width/height/2,right:h*width/height/2,top:h/2,bottom:-h/2,depth:6};},token=at.focus.open({kind:'scene',shot:view(frame),strength:1});return f=>at.focus.shot(view(f),token);`]];
+
+async function shoot(browser, base, door, walk = false) {
   const choice = door.choices.find(c => c.escalates), dir = fs.mkdtempSync(path.join(os.tmpdir(), `door-${door.id}-`));
   const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 }), page = await context.newPage();
   page.on('console', m => { if (m.type() === 'error') console.error(door.id, m.text()); }); page.on('pageerror', e => console.error(door.id, e.stack));
+  if (walk) for (const [file, from, to] of EMPTY) await page.route(url => url.pathname.endsWith(`/${file}`), async route => { const body = await (await route.fetch()).text(); if (body.split(from).length !== 2) throw Error(`${file} has changed; look at EMPTY`); await route.fulfill({ contentType: 'text/javascript', body: body.replace(from, () => to) }); });
   // Everybody and the rain move by our clock, so every frame is a 24th of a second.
   await page.addInitScript(() => { if (!/crew-run/.test(location.pathname)) return; let now = 0, waiting = []; window.__go = ms => { now += ms; const due = waiting; waiting = []; for (const f of due) try { f(now); } catch (e) { console.error(e); } }; performance.now = () => now; window.requestAnimationFrame = f => waiting.push(f); window.cancelAnimationFrame = () => {}; });
   await page.goto(`${base}/web/?skip`); await page.evaluate(() => { localStorage.setItem('piritori-people', 'new'); localStorage.setItem('piritori-fight-sharpness', '4'); });
@@ -54,16 +63,17 @@ async function shoot(browser, base, door) {
   await page.addStyleTag({ content: 'body>*:not(#arena):not(:has(#arena)),#arena>*:not(canvas),.scene-line,#labels{visibility:hidden!important}canvas{visibility:visible!important}' });
   // The place also stands still behind an open window.
   await page.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); });
-  await page.evaluate(([kind, frame]) => { fightModule.meeting(kind, frame); }, [door.kind, JSON.parse(process.env.FRAME || '{}')]); await go(1000 / FPS, 14);
+  await page.evaluate(([kind, frame]) => { window.__look = fightModule.meeting(kind, frame); }, [door.kind, walk ? step(0) : JSON.parse(process.env.FRAME || '{}')]); await go(1000 / FPS, 14);
   if (process.env.STILL) { await page.screenshot({ path: `${process.env.STILL}-${door.id}.png` }); await context.close(); return; }
-  for (let i = 0; i < FRAMES; i++) { await go(1000 / FPS); await page.screenshot({ path: path.join(dir, `${String(i).padStart(3, '0')}.png`) }); }
+  for (let i = 0; i < FRAMES; i++) { if (walk) await page.evaluate(f => window.__look(f), step(i / FPS)); await go(1000 / FPS); await page.screenshot({ path: path.join(dir, `${String(i).padStart(3, '0')}.png`) }); }
   await context.close();
   const moved = new Set(fs.readdirSync(dir).map(f => sha(path.join(dir, f)))).size;
   if (moved < FRAMES * .8) throw Error(`${door.id}: only ${moved} of ${FRAMES} frames differ; nothing is moving`);
   // The end melts into the beginning, so the loop has no seam.
-  const loop = path.join(OUT, `${door.id}.mp4`), poster = path.join(OUT, `${door.id}.jpg`), run = args => { const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...args]); if (r.status) throw Error(String(r.stderr)); };
+  const loop = walk ? path.join(RIDES, 'walk-night.mp4') : path.join(OUT, `${door.id}.mp4`), poster = path.join(OUT, `${door.id}.jpg`), run = args => { const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...args]); if (r.status) throw Error(String(r.stderr)); };
   const input = ['-framerate', String(FPS), '-i', path.join(dir, '%03d.png')];
-  run([...input, '-filter_complex', `[0]split[a][b];[a]trim=start=${BLEND}:end=${SECONDS + BLEND},setpts=PTS-STARTPTS[main];[b]trim=end=${BLEND},setpts=PTS-STARTPTS[head];[main][head]xfade=transition=fade:duration=${BLEND}:offset=${SECONDS - BLEND},format=yuv420p[v]`, '-map', '[v]', '-c:v', 'libx264', '-preset', 'veryslow', '-crf', '27', '-movflags', '+faststart', '-an', loop]);
+  run([...input, '-filter_complex', `[0]${walk ? 'scale=800:480:flags=lanczos,' : ''}split[a][b];[a]trim=start=${BLEND}:end=${SECONDS + BLEND},setpts=PTS-STARTPTS[main];[b]trim=end=${BLEND},setpts=PTS-STARTPTS[head];[main][head]xfade=transition=fade:duration=${BLEND}:offset=${SECONDS - BLEND},format=yuv420p[v]`, '-map', '[v]', '-c:v', 'libx264', '-preset', 'veryslow', '-crf', '27', '-movflags', '+faststart', '-an', loop]);
+  if (walk) { fs.rmSync(dir, { recursive: true, force: true }); console.log(`walk-night  ${(fs.statSync(loop).size / 1024).toFixed(0)} KB  moves ${moves(loop)}`); return; }
   run(['-ss', '0', '-i', loop, '-frames:v', '1', '-q:v', '4', poster]);
   fs.rmSync(dir, { recursive: true, force: true }); console.log(`${door.id}  ${(fs.statSync(loop).size / 1024).toFixed(0)} KB  poster ${(fs.statSync(poster).size / 1024).toFixed(0)} KB`);
 }
@@ -83,10 +93,10 @@ function register() {
   fs.writeFileSync(path.join(OUT, 'doors.json'), `${JSON.stringify({ schema_version: 1, status: 'on-trial', source: 'web/tools/build-door-pictures.cjs, from the game\'s own 3D places', note: 'Owner, 2026-12-25: tested as added visuals. Not approved final art. Aatami is played by a stand-in body.', width: W, height: H, seconds: SECONDS, pictures }, null, 2)}\n`);
 }
 (async () => {
-  const wanted = process.argv.slice(2), only = wanted.filter(a => a !== '--register'); fs.mkdirSync(OUT, { recursive: true });
+  const wanted = process.argv.slice(2), only = wanted.filter(a => a !== '--register'), walk = wanted.includes('--walk'); fs.mkdirSync(OUT, { recursive: true });
   if (!wanted.includes('--register')) {
     await new Promise(r => server.listen(0, '127.0.0.1', r)); const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-    try { for (const door of doors) if (!only.length || only.includes(door.id)) await shoot(browser, `http://127.0.0.1:${server.address().port}`, door); } finally { await browser.close(); server.close(); }
+    try { for (const door of doors) if (walk ? door.id === STREET : !only.length || only.includes(door.id)) await shoot(browser, `http://127.0.0.1:${server.address().port}`, door, walk); } finally { await browser.close(); server.close(); }
   }
-  if (!process.env.STILL) register();
+  if (!process.env.STILL && !walk) register();
 })().catch(e => { console.error(e); process.exit(1); });
