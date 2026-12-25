@@ -29,5 +29,6 @@ for (const e of map.edges) {
   way.path.forEach((p, i) => i && assert.ok(metres(p, way.path[i - 1]) < 420, `${e.from} > ${e.to} jumps`));
 }
 const nameless = Object.values(board.ways).filter(w => w.path && !w.signs.length).length; assert.ok(nameless <= 1, `${nameless} walks without one street name`);
+for (const loop of ['tram-day', 'tram-night', 'metro']) assert.ok(readFileSync(at(`art/v3/rides/${loop}.mp4`)).length < 320 * 1024, `${loop} is too much for a phone`);
 const kb = readFileSync(at('web/data/city-board-v1.json')).length / 1024; assert.ok(kb < 700, `${kb.toFixed(0)} KB is too much for a phone`);
 console.log(`PASS: ${map.edges.length} ways, ${Object.values(board.ways).filter(w => w.line).length} of them by tram or metro; ${Object.keys(source.files).length} files are ${source.version}'s own; ${kb.toFixed(0)} KB`);

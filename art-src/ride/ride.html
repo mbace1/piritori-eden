@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#05070d;overflow:hidden}canvas{position:fixed;inset:0;width:100vw;height:100vh}</style>
+<script type="importmap">{"imports":{"three":"../../web/vendor/three.module.min.js"}}</script><body><script type="module">
+import * as T from 'three';import {buildCity} from './city.js';import {buildInside,mix} from './inside.js';
+const r=new T.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});r.setPixelRatio(devicePixelRatio);r.setSize(innerWidth,innerHeight);r.toneMappingExposure=1;document.body.append(r.domElement);
+const MODE=new URLSearchParams(location.search).get('m')||'night',c=await buildCity(r),I=await buildInside(r,{metro:MODE==='metro'}),W=r.domElement.width,H=r.domElement.height;const out=new T.WebGLRenderTarget(W,H,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
+I.personLight.view.value.set(W,H);I.personLight.line.value=1.6*H/960;const cam=new T.PerspectiveCamera(58,W/H,.05,60),far=new T.PerspectiveCamera(58,W/H,1.2,4000),L=c.path(c.C.lines['3'],1);c.rain.material.uniforms.amt.value=.2;
+const cars=[];for(let i=0;i<26;i++){const k=c.makeCar(i,i%4==0);cars.push(k);}
+window.T=T;window.city=c;window.I=I;window.L=L;
+const ease=t=>t<0?0:t>1?1:t*t*(3-2*t);
+// t seconds; v how the camera sits
+window.ride=(t,{d0=0,speed=8.5,eye=[1.95,1.42,.95],at=[.62,1.12,-1.2],fov=58,pose=null}={})=>{
+  const d=d0+t*speed,q=L.at(d,1.5),h=L.at(d+4,1.5),k=L.at(d-4,1.5),a=Math.atan2(h.z-k.z,h.x-k.x),sway=Math.sin(t*2.1)*.006+Math.sin(t*5.3)*.0025,jolt=Math.sin(t*9.7)*.003+Math.sin(t*17.)*.0012;
+  cars.forEach((k,i)=>{const back=i%2===0,D=d0-120+i*34;k.at(L,back?D+260-t*9:D+t*4,back?-4.9:4.9,back);});
+  I.me.show(pose||mix(I.POSE.sit,I.POSE.out,ease((t-.4)/1.3)));I.straps.forEach((s,i)=>s.rotation.set(sway*9+Math.sin(t*2.4+i)*.05,0,Math.sin(t*1.9+i*.7)*.07));
+  // each street lamp we pass lays its light across the seat
+  let l=0;for(const[x,z]of c.C.lamps){const e=Math.hypot(x-q.x,z-q.z);if(e<26)l+=Math.exp(-e*e/60);}I.pass.intensity=60*l;
+  cam.fov=far.fov=fov;cam.updateProjectionMatrix();far.updateProjectionMatrix();cam.position.set(eye[0],I.F+eye[1]+jolt,eye[2]);cam.lookAt(at[0],I.F+at[1],at[2]);cam.rotateZ(sway);cam.updateMatrixWorld();
+  const M=new T.Matrix4().makeRotationY(-a).setPosition(q.x,.05,q.z).multiply(cam.matrixWorld);M.decompose(far.position,far.quaternion,far.scale);c.draw(far,W,H,t+3,out);
+  I.glass.material.uniforms.outside.value=out.texture;I.glass.material.uniforms.time.value=t+20;c.grade.focus.set(.2,.15,9,9);c.grade.draw(I.scene,cam,W,H);};
+{let m=1e9;window.kd=0;const K=c.C.places.karhupuisto;for(let d=0;d<L.total;d+=3){const q=L.at(d),e=Math.hypot(q.x-K[0],q.z-K[1]);if(e<m){m=e;kd=d;}}}
+const lerp=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
+window.seat=t=>{const k=ease(t/5.2);ride(t,{d0:(window.D0??kd-74),speed:12.5,eye:lerp([2.45,1.46,1.02],[1.62,1.32,.62],k),at:lerp([.55,1.18,-1.2],[.80,1.10,-1.2],k),fov:60-8*k,pose:mix(I.POSE.down,I.POSE.out,ease((t-1.0)/1.4))});};
+I.me.group.visible=false;
+if(MODE==='day'){const G=c.G,S=(k,...v)=>G[k].value.set(...v);G.day.value=1;S('sun',.3,.8,.5);G.sun.value.normalize();S('sunC',.55,.55,.56);S('amb',.62,.68,.76);S('airA',.60,.65,.70);S('airB',.50,.57,.66);G.airR.value.set(160,1100);c.rain.material.uniforms.amt.value=.05;
+  I.scene.traverse(o=>{if(o.isPointLight)o.intensity*=.35;if(o.isHemisphereLight){o.intensity=1.5;o.color.set(0xdfe8f2);o.groundColor.set(0x6a655c);}});const d=new T.DirectionalLight(0xe6eef8,2.2);d.position.set(.5,3,-4);I.scene.add(d);I.scene.background=new T.Color(.16,.17,.175);}
+// under the ground: a wall close by, cables on it, a lamp every fourteen metres
+const under=new T.Scene();{const wall=new T.Mesh(new T.PlaneGeometry(400,7),new T.ShaderMaterial({uniforms:{d:{value:0}},vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 p;uniform float d;float h(float n){return fract(sin(n)*43758.5);}
+float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h(i),h(i+1.),f);}
+void main(){float x=p.x+d,y=p.y,lx=(fract(x/14.)-.5)*14.,l=exp(-(lx*lx*.22+(y-1.1)*(y-1.1)*.5));float stain=.55+.45*n1(x*.35)*n1(x*1.3+7.)+.15*n1(y*9.+x*.2);vec3 rock=vec3(.0085,.0092,.0105)*stain;float cable=0.;for(int i=0;i<4;i++)cable+=smoothstep(.05,.015,abs(y-(-.55+float(i)*.16+.05*sin(x*.45+float(i)))));
+float rib=smoothstep(.16,.08,abs((fract(x/3.5)-.5)*3.5));vec3 c=rock*(1.+vec3(1.,.82,.55)*26.*l)*(1.-.55*min(cable,1.))*(1.-.55*rib);c+=vec3(5.,3.9,2.4)*smoothstep(.55,.45,abs(lx))*smoothstep(.09,.05,abs(y-1.1));gl_FragColor=vec4(c,1.);}`}));wall.position.set(0,1.6,-3.1);under.add(wall);window.wall=wall;}
+window.metro=(t,{eye,at,fov=56,speed=15}={})=>{const j=Math.sin(t*11.)*.004+Math.sin(t*23.)*.002,sway=Math.sin(t*1.7)*.005;I.straps.forEach((s,i)=>s.rotation.set(sway*9+Math.sin(t*3.1+i)*.05,0,Math.sin(t*2.6+i*.7)*.09));I.pass.intensity=26*Math.pow(.5+.5*Math.cos(2*Math.PI*(t*speed/14.)),14.);I.pass.color.set(0xffe2b0);
+  cam.fov=far.fov=fov;cam.updateProjectionMatrix();far.near=.1;far.updateProjectionMatrix();cam.position.set(eye[0],I.F+eye[1]+j,eye[2]);cam.lookAt(at[0],I.F+at[1],at[2]);cam.rotateZ(sway);cam.updateMatrixWorld();cam.matrixWorld.decompose(far.position,far.quaternion,far.scale);wall.material.uniforms.d.value=t*speed;
+  r.setRenderTarget(out);r.clear();r.render(under,far);r.setRenderTarget(null);const u=I.glass.material.uniforms;u.outside.value=out.texture;u.wet.value=.0;u.time.value=t+20;c.grade.focus.set(.2,.15,9,9);c.grade.draw(I.scene,cam,W,H);};
+const SEAT={eye:[-.35,1.28,-.62],at:[1.6,1.12,-1.9],fov:56};window.view=(t,o={})=>MODE==='metro'?metro(t,{...SEAT,...o}):ride(t,{d0:kd-60,speed:9,...SEAT,...o});
+window.ready=true;
+</script>

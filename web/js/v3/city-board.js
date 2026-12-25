@@ -136,6 +136,31 @@ function settle({ glide = true } = {}) {
   move = { a: cam, b: to, from: performance.now(), ms: 520 }; board?.prepare([{ cam }, { cam: to }], {}); wake();
 }
 
+// ── the view from the seat ─────────────────────────────────────────────────
+// On trial (owner, 25 December 2026: 3D "can be tested as added visuals, since
+// we don't have reliable 2d"). While he rides, what he sees from his seat lies
+// over the foot of the map: the city by day or by night, or the tunnel. Nobody
+// is in it, because the only 3D Aatami there is is a stand-in and his painted
+// face is on the map beside it. Loops made by art-src/ride/. If the loop is not
+// there yet when the tram leaves, there is no view and no empty box.
+const LOOPS = { metro: new URL('../../../art/v3/rides/metro.mp4', import.meta.url), day: new URL('../../../art/v3/rides/tram-day.mp4', import.meta.url), night: new URL('../../../art/v3/rides/tram-night.mp4', import.meta.url) };
+const loops = new Map(), ridden = new Set();
+const loopOf = leg => (leg?.kind !== 'ride' ? null : leg.by === 'M' ? 'metro' : model.hour === 'day' ? 'day' : 'night');
+function fetchLoop(kind) {
+  if (!kind || model.still || globalThis.navigator?.connection?.saveData) return null;
+  if (!loops.has(kind)) { const v = document.createElement('video'); Object.assign(v, { muted: true, loop: true, playsInline: true, preload: 'auto', src: LOOPS[kind].href }); v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); loops.set(kind, v); }
+  return loops.get(kind);
+}
+/** The loop for this leg over the map, or none. True while it is up. */
+function seat(leg) {
+  const slot = stage.querySelector('.map-view'), kind = loopOf(leg), v = kind && fetchLoop(kind), up = Boolean(v && v.readyState >= 2);
+  if (!slot) return false;
+  if (up && slot.firstChild !== v) { slot.replaceChildren(v); v.currentTime = 0; }
+  if (up && v.paused) v.play().catch(() => {});
+  if (!up) for (const other of loops.values()) if (!other.paused) other.pause();
+  slot.classList.toggle('up', up); return up;
+}
+
 // ── a trip ─────────────────────────────────────────────────────────────────
 // The rules have already moved him (journey.js commits once); this only shows it.
 const IN = 420, OUT = 620;
@@ -145,12 +170,20 @@ function where() { const pts = trip.lines[trip.leg], total = trip.lengths[trip.l
 /** Show him going along `ids`. `until` (0–1) stops short: something is waiting on the way. */
 export function travel(ids, { until = 1, done = () => {} } = {}) {
   finish(); const legs = ids.slice(1).map((id, i) => legOf(ids[i], id));
-  trip = { ids, legs, done, until, wait: true, leg: 0, t: 0 };
+  trip = { ids, legs, done, until, wait: true, leg: 0, t: 0, lift: 0 };
 }
 function begin() {
   trip.wait = false; trip.lines = trip.legs.map(lineOf); trip.lengths = trip.lines.map(long);
   // Slower than the distance says at first and never dull: 0.9 to 1.9 seconds a leg.
   trip.ms = trip.legs.map((leg, i) => Math.max(900, Math.min(1900, (leg.kind === 'ride' ? 700 : 800) + trip.lengths[i] * (leg.kind === 'ride' ? .9 : 1.5))));
+  // A ride is long enough to look out of the window: the first on each line
+  // nearly three seconds, after that under two.
+  for (let i = 0; i < trip.legs.length; i++) {
+    if (trip.legs[i].kind !== 'ride' || trip.legs[i - 1]?.by === trip.legs[i].by) continue;
+    let j = i; while (trip.legs[j + 1]?.by === trip.legs[i].by) j++;
+    const sum = trip.ms.slice(i, j + 1).reduce((n, v) => n + v, 0), least = ridden.has(trip.legs[i].by) ? 1800 : 2800; ridden.add(trip.legs[i].by);
+    if (sum < least) for (let k = i; k <= j; k++) trip.ms[k] *= least / sum;
+  }
   const whole = trip.ms.reduce((n, v) => n + v, 0); trip.go = whole * trip.until; trip.start = performance.now(); trip.a = cam; trip.b = rest();
   const all = trip.lines.flat(); trip.close = Math.max(look(all).sc * 1.25, trip.b.sc) ; trip.close = Math.min(trip.close, NEAR * dpr());
   const spots = all.filter((_, i) => i % 6 === 0).map(([lat, lon]) => ({ cam: { cx: lon * KX, cy: lat, sc: trip.close, up: 0 } }));
@@ -162,7 +195,11 @@ function step(now) {
   while (leg < trip.ms.length - 1 && left >= trip.ms[leg]) left -= trip.ms[leg++];
   if (leg !== trip.leg) { trip.leg = leg; }
   trip.t = ease(Math.min(1, left / trip.ms[leg])); say();
-  const [lat, lon] = where(), beside = { cx: lon * KX, cy: lat, sc: trip.close, up: 0 }, close = lerpCam(trip.a, beside, ease(run / IN)), end = IN * .5 + trip.go;
+  const riding = run < IN * .5 + trip.go + 60 && seat(trip.legs[trip.leg]), dt = Math.min(100, now - (trip.last ?? now)); trip.last = now;
+  // Across a phone the view covers the foot of the map, so he is kept above it.
+  const slot = stage.querySelector('.map-view'), cover = riding && slot.offsetWidth > stage.clientWidth * .8 ? slot.offsetHeight / 2 : 0; trip.lift += (cover - trip.lift) * (1 - Math.exp(-dt / 140));
+  if (run >= IN * .5 + trip.go + 60) seat(null);
+  const [lat, lon] = where(), beside = { cx: lon * KX, cy: lat - trip.lift * dpr() / trip.close, sc: trip.close, up: 0 }, close = lerpCam(trip.a, beside, ease(run / IN)), end = IN * .5 + trip.go;
   cam = trip.until < 1 || run < end ? close : lerpCam(beside, trip.b, ease((run - end) / OUT));
   if (run > end + (trip.until < 1 ? 260 : OUT)) finish();
 }
@@ -173,12 +210,13 @@ function say() {
   if (el.textContent !== text) el.textContent = text; el.hidden = !text;
 }
 /** Straight to the end of the trip: a tap, a new trip, or it is over. */
-export function finish() { if (!trip) return; const { done, until } = trip; trip = null; if (until >= 1 && model && stage?.isConnected) { cam = rest(); place(true); say(); } if (board) board.hold = false; done(); }
+export function finish() { if (!trip) return; const { done, until } = trip; trip = null; if (stage?.isConnected) seat(null); if (until >= 1 && model && stage?.isConnected) { cam = rest(); place(true); say(); } if (board) board.hold = false; done(); }
 export const travelling = () => Boolean(trip);
 
 // ── into the screen ────────────────────────────────────────────────────────
 /** Put the map into the screen that was just written. `view` is what app.js
- *  knows: { places: [{id, label, lat, lon, open, here, selected, lead, door}], still }. */
+ *  knows: { places: [{id, label, lat, lon, open, here, selected, lead, door}],
+ *  plan: a planned journey's places or null, hour: 'day' | 'night', still }. */
 export function mountCityBoard(root, view) {
   stage = root; svg = root.querySelector('.city-map');
   const nodes = new Map(view.places.map(p => [p.id, { id: p.id, name: p.label, lat: p.lat, lon: p.lon }]));
@@ -187,6 +225,7 @@ export function mountCityBoard(root, view) {
   model.numbers = numbers();
   const slot = root.querySelector('.city-ground');
   if (!canvas) { canvas = slot; } else if (slot !== canvas) slot.replaceWith(canvas);
+  for (const id of model.plan?.slice(1).map((id, i) => loopOf(legOf(model.plan[i], id))) ?? []) fetchLoop(id); // he may be about to ride
   if (view.still && trip) finish();
   const size = `${box().w}x${box().h}@${dpr()}`, resized = size !== sizes; sizes = size;
   if (!board && data) { board = new CityBoard(canvas, { pack: data.pack, ground: new Ground(data.ground), skin: NIGHT_SKIN, net: model.net }); board.resize(); }
@@ -200,4 +239,4 @@ export function mountCityBoard(root, view) {
 export function toggleWide() { wide = !wide; if (stage?.isConnected && !trip) { settle(); if (!move) { place(true); paint(); } } return wide; }
 export const isWide = () => wide;
 /** For the gates and the console. */
-export const cityBoard = () => ({ cam, wide, travelling: Boolean(trip), leg: trip?.legs[trip.leg] ?? null, t: trip?.t ?? null, drawn: Boolean(board), at: stage && cam ? px(...spotNow()) : null });
+export const cityBoard = () => ({ cam, wide, travelling: Boolean(trip), view: stage?.querySelector('.map-view.up video')?.src.split('/').pop() ?? null, leg: trip?.legs[trip.leg] ?? null, t: trip?.t ?? null, drawn: Boolean(board), at: stage && cam ? px(...spotNow()) : null });

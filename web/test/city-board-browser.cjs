@@ -37,14 +37,18 @@ async function run(browser, base, name) {
   // A trip: decided at once, then shown, and it ends.
   await stand('siltasaari'); const before = await state(); await go('piritori');
   const moved = await state(); ok(`${name}: he is there the moment TRAVEL is pressed`, moved.selectedAnchor === 'piritori' && before.selectedAnchor === 'siltasaari');
-  if (name === 'still') { ok('still: with less motion there is no ride to watch', !(await map()).travelling); }
+  if (name === 'still') { ok('still: with less motion there is no ride to watch', !(await map()).travelling && !(await map()).view); }
   else {
-    const spots = []; for (const end = Date.now() + 15000; Date.now() < end;) { const m = await map(); if (!m.travelling) break; spots.push([m.leg?.by ?? 'foot', ...m.at]); await page.waitForTimeout(60); }
+    const spots = []; for (const end = Date.now() + 15000; Date.now() < end;) { const m = await map(); if (!m.travelling) break; spots.push([m.leg?.by ?? 'foot', ...m.at, m.view]); await page.waitForTimeout(60); }
     ok(`${name}: the trip is seen, by metro, and it ends`, spots.length > 3 && spots.some(s => s[0] === 'M') && !(await map()).travelling, JSON.stringify(spots.at(-1)));
+    ok(`${name}: on the metro he looks out into the tunnel, and only then`, spots.some(s => s[3] === 'metro.mp4') && spots.every(s => !s[3] || s[3] === 'metro.mp4') && !(await map()).view, JSON.stringify(spots.map(s => s[3])));
     ok(`${name}: watching changed nothing`, JSON.stringify({ ...await state(), log: 0 }) === JSON.stringify({ ...moved, log: 0 }));
     // A tap ends it.
-    await stand('siltasaari'); await go('harju'); await page.waitForFunction(() => window.__ptv3.map.t > 0); await press('.map-stage .map-anchor-hit[data-anchor="harju"]').catch(() => {});
-    ok(`${name}: a tap goes straight to the end`, !(await map()).travelling && (await state()).selectedAnchor === 'harju');
+    await stand('siltasaari'); await go('harju'); await page.waitForFunction(() => window.__ptv3.map.view, null, { timeout: 8000 }).catch(() => {}); const seat = await map(), hour = await page.evaluate(() => window.__ptv3.data.content.schedule[window.__ptv3.state.scheduleIndex].block);
+    ok(`${name}: from the tram he sees the city, by ${hour}`, seat.view === `tram-${hour === 'day' ? 'day' : 'night'}.mp4`, seat.view);
+    const over = await page.evaluate(() => { const v = document.querySelector('.map-view').getBoundingClientRect(), a = document.querySelector('.map-aatami circle').getBoundingClientRect(); return a.bottom > v.top + 8 && a.right > v.left && a.left < v.right; });
+    ok(`${name}: and it does not cover him`, !over); await press('.map-stage .map-anchor-hit[data-anchor="harju"]').catch(() => {});
+    ok(`${name}: a tap goes straight to the end`, !(await map()).travelling && !(await map()).view && (await state()).selectedAnchor === 'harju');
   }
   // Something on the way: the map shows him getting that far, then it speaks.
   await stand('siltasaari', true); await go('piritori'); if (name !== 'still') ok(`${name}: trouble on the way waits until he is on the way`, await page.locator('.road-card').count() === 0 && await page.locator('.map-stage').count() === 1);

@@ -1,3 +1,19 @@
+## v4.112 — 2026-12-25
+
+**What he sees from his seat** (owner, 2026-12-25, on 3D views of a tram ride: *"These can be tested as added visuals, since we don't have reliable 2d"*). **On trial.**
+
+- **While he rides, the view from the window lies under the map:** wet streets and lit windows by night, a grey city by day, a tunnel with its lamps on the metro. The map goes on above it.
+- **It never holds you up.** The first ride on each line takes nearly three seconds so there is something to see, after that under two. A tap ends it.
+- **Nobody is in the picture.** The only 3D Aatami there is, is a stand-in, and his painted face is on the map beside it.
+- **Kept small:** three loops, 570 KB together, fetched only when a trip that needs one is planned; none when the phone saves data or less motion is asked for. If one is late, there is simply no view.
+
+**Not in it:** a walk has no view of its own yet. The houses outside are the right size on the right streets, and otherwise invented.
+
+### Port
+
+- **RULES, DATA:** nothing.
+- **PRESENTATION, not in Godot yet:** the loops (`art/v3/rides/`, made by `web/tools/build-ride-pictures.cjs` from `art-src/ride/`).
+
 ## v4.111 — 2026-12-25
 
 **The map is Toko Move's map** (owner, 2026-12-25: *"We still need the Toko Move map absolutely"*). Its night board, with real streets, water and rails, and Piritori's fifteen places on it.

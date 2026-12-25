@@ -331,6 +331,10 @@ html body .arcade-home { display: none; }
 .city-ground, .city-map { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .city-ground { pointer-events: none; }
 .city-map { touch-action: manipulation; z-index: 1; user-select: none; -webkit-user-select: none; }
+.map-view { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; aspect-ratio: 5 / 3; max-height: 48%; overflow: hidden; pointer-events: none; opacity: 0; transform: translateY(16%); transition: opacity .28s ease, transform .34s cubic-bezier(.2, .7, .2, 1); box-shadow: 0 -10px 30px rgba(8, 11, 14, .6); }
+.map-view.up { opacity: 1; transform: none; }
+.map-view video { display: block; width: 100%; height: 100%; object-fit: cover; }
+@media (min-width: 761px) { .map-view { left: auto; right: 12px; bottom: 12px; width: min(44%, 440px); max-height: none; border-radius: 8px; } }
 .map-way { position: absolute; z-index: 2; left: 50%; bottom: 14px; transform: translateX(-50%); margin: 0; padding: 7px 14px; max-width: calc(100% - 28px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; color: #f6efe2; background: rgba(13, 17, 21, .86); border-radius: 999px; font: 700 15px/1.2 var(--mono); letter-spacing: .04em; }
 .map-wide { position: absolute; z-index: 2; right: 8px; top: 8px; min-height: 44px; padding: 0 14px; color: #f6efe2; background: rgba(13, 17, 21, .82); border: 1px solid rgba(246, 239, 226, .28); border-radius: 999px; font: 700 13px/1 var(--mono); letter-spacing: .06em; cursor: pointer; }
 .map-credit { margin: 6px 12px 8px; font: 12px/1.4 var(--mono); color: #a9b3b8; }

@@ -132,7 +132,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.111';
+const APP_VERSION = 'v4.112';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Toko in cut card behind his counter (owner, 2026-10-21: "Approved, put it in the game"; placed in the empty bar in
@@ -572,7 +572,8 @@ function mapPlaces() {
 }
 function mountMap() {
   const stage = document.querySelector('.map-stage');
-  if (stage) mountCityBoard(stage, { places: mapPlaces(), still: reducedMotion });
+  if (stage) mountCityBoard(stage, { places: mapPlaces(), still: reducedMotion, plan: currentJourney()?.path ?? null,
+    hour: currentSchedule(state, data.content)?.block === 'day' ? 'day' : 'night' });
 }
 
 /** One place: a button with a name. Written round 0,0; city-board.js puts it
@@ -802,6 +803,7 @@ function renderRoute() {
           ${data.map.anchors.map(anchor => anchorSvg(anchor, anchor.id === slot.anchor_id, anchor.id === selected.id, anchor.id === present.id)).join('')}
           <g class="map-aatami" aria-hidden="true"><circle r="16"/><clipPath id="faceClip"><circle r="14"/></clipPath><image href="${esc(assetUrl(data, 'cutin-aatami-front-v01-head'))}" x="-15" y="-21" width="31" height="41" clip-path="url(#faceClip)"/></g>
         </svg>
+        <div class="map-view" aria-hidden="true"></div>
         <p class="map-way" aria-hidden="true" hidden></p>
         <button class="map-wide" type="button" data-action="map-wide" aria-pressed="${isWide()}">${isWide() ? 'CLOSER' : 'ALL KALLIO'}</button>
         </div>
