@@ -85,9 +85,11 @@ const sample = async ({ png, boxes }) => {
 };
 
 async function judge(page, label) {
+  // Where the text is and what is behind it are read from the same picture:
+  // never half way from the map into a place, or while something still moves.
+  await page.waitForFunction(() => !window.__ptv3?.passage && !document.querySelector('.passage, .passing') && document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity));
   const rows = await page.evaluate(collect);
-  await page.addStyleTag({ content: '*{color:transparent!important;text-shadow:none!important;-webkit-text-stroke:0!important;caret-color:transparent!important}', }).then(h => h.evaluate(n => n.setAttribute('data-readability', '')));
-  await page.waitForFunction(() => !window.__ptv3?.passage); // never half way from the map into a place
+  await page.addStyleTag({ content: '*{transition:none!important;color:transparent!important;text-shadow:none!important;-webkit-text-stroke:0!important;caret-color:transparent!important}', }).then(h => h.evaluate(n => n.setAttribute('data-readability', '')));
   await page.waitForTimeout(80);
   const png = (await page.screenshot()).toString('base64');
   await page.evaluate(() => document.querySelectorAll('style[data-readability]').forEach(n => n.remove()));
