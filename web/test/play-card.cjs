@@ -28,6 +28,8 @@ const CARDS=[
    ok(st.recruited===expect.crew,`${id}: ${expect.crew} crew recruited (got ${st.recruited})`);
    ok(st.cash!==4321,`${id}: a fresh campaign, not yours`);
    ok(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)||'null')?.cash,ASIDE)===4321,`${id}: your campaign is set aside, and only yours`);
+   // A meeting is a talk first (v4.119): past the lines, straight to what can be chosen.
+   const skip=page.locator('[data-action="talk-skip"]');if(await skip.count())await skip.tap();
    // The UI diet's rule, as a gate: the decision is on the first screen (the first choice you can take ends inside it).
    const fold=await page.evaluate(()=>{const c=[...document.querySelectorAll('.choice-card')].find(x=>!x.disabled);return c?Math.round(c.getBoundingClientRect().bottom)-innerHeight:null;});
    ok(fold!==null&&fold<=0,`${id}: the first open choice is on the first screen (${fold} px past it)`);
