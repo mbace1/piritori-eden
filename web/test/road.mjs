@@ -6,8 +6,8 @@
 // time, low-end hustle first. This holds the rules in road.js's header.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createState, restoreState, advanceSchedule, requirementStatus } from '../js/v3/state.js?v=20';
-import { rollRoad, resolveRoad, pendingRoad, minutesThisBlock, clockLabel, choiceOpen, settleRoad } from '../js/v3/road.js?v=16';
+import { createState, restoreState, advanceSchedule, requirementStatus } from '../js/v3/state.js?v=21';
+import { rollRoad, resolveRoad, pendingRoad, choiceOpen, settleRoad } from '../js/v3/road.js?v=17';
 
 const content = JSON.parse(await readFile(new URL('../../content/era1-slice-v1.json', import.meta.url)));
 const roadEvents = JSON.parse(await readFile(new URL('../../content/road-events-v1.json', import.meta.url)));
@@ -29,7 +29,7 @@ for (const e of roadEvents.events) {
   ok(e.choices.length >= 2, `${e.id} offers a choice`);
   ok(e.choices.some(c => !(c.requires ?? []).length), `${e.id} always has an open way out`);
   for (const c of e.choices) {
-    ok(Number.isInteger(c.minutes) && c.minutes >= 0 && c.minutes <= 60, `${e.id}/${c.id} costs a bit of time`);
+    ok(c.minutes === undefined, `${e.id}/${c.id} costs no minutes`);
     for (const fx of c.effects) ok(known.test(fx), `${e.id}/${c.id} effect ${fx}`);
     for (const req of [...(e.requires ?? []), ...(c.requires ?? [])]) {
       ok(requirementStatus(req, createState(content), data).reason !== req, `${e.id} requirement ${req} is understood`);
@@ -44,11 +44,12 @@ ok(roadEvents.events.filter(e => e.tier === 0).length >= 4, 'enough low-end hust
 ok(roadEvents.events.filter(e => e.tier === 0).every(e => !e.choices.some(c => c.effects.some(fx => fx.startsWith('start-battle')))),
   'the first events are hustle, not fights');
 
-// Walk a long road: journeys at a fixed story block, resolving each event with
-// its last (quietest) open choice.
+// Walk a long road: journeys at a fixed point of the story, each in a half-day of
+// its own, resolving each event with its last (quietest) open choice.
 function walk(state, journeys) {
   const fired = [];
   for (let i = 0; i < journeys; i += 1) {
+    if (state.road) state.road.firedAt = -1;
     const e = rollRoad(state, data, roadEvents, { path: ['piritori', 'siltasaari'], destination: 'siltasaari' });
     if (e) {
       fired.push({ at: state.road.journeys, id: e.id });
@@ -102,10 +103,18 @@ function walk(state, journeys) {
   ok(!seen.includes('road-torn-pocket'), 'a torn pocket needs a pack to lose');
 }
 
-// Resolution: effects, minutes on this block's clock, gone next block, save round-trip.
+// The road happens once in a half-day, however far he walks in it.
+{
+  const s = createState(content); s.scheduleIndex = 2; let fired = 0;
+  const go = n => { for (let i = 0; i < n; i += 1) if (rollRoad(s, data, roadEvents, {})) { fired += 1; resolveRoad(s, data, roadEvents, [...pendingRoad(s, roadEvents).choices].reverse().find(c => choiceOpen(c, s, data).ok).id); } };
+  go(20); ok(fired === 1, `one in this half-day, not ${fired}`);
+  s.scheduleIndex = 3; go(4); ok(fired === 2, 'and one more in the next');
+}
+
+// Resolution: effects, and a save round-trip. No minutes anywhere.
 {
   const s = createState(content); s.scheduleIndex = 2;
-  s.road = { journeys: 3, since: 3, seen: [], pending: { id: 'road-first-gig', phase: 'transit', from: 'piritori', to: 'siltasaari' }, minutes: 0, minutesBlock: -1, last: null };
+  s.road = { journeys: 3, since: 3, seen: [], pending: { id: 'road-first-gig', phase: 'transit', from: 'piritori', to: 'siltasaari' }, firedAt: 2, last: null };
   const saved = restoreState(JSON.parse(JSON.stringify(s)), content);
   ok(pendingRoad(saved, roadEvents)?.id === 'road-first-gig', 'a pending event survives a reload');
   ok(rollRoad(saved, data, roadEvents, {}) === null, 'nothing stacks on a pending event');
@@ -114,13 +123,9 @@ function walk(state, journeys) {
   ok(resolveRoad(saved, data, roadEvents, 'carry').ok, 'carry the bag');
   ok(saved.cash === cash + 15, 'fifteen euros');
   ok(saved.flags.includes('road-first-gig'), 'the gig is remembered');
-  ok(minutesThisBlock(saved) === 40, '40 minutes spent');
-  ok(clockLabel(saved, { block: 'night' }, roadEvents) === '20:40', 'night clock reads 20:40');
-  ok(clockLabel(saved, { block: 'day' }, roadEvents) === '10:40', 'day clock reads 10:40');
   ok(resolveRoad(saved, data, roadEvents, 'carry').reason === 'no-event', 'resolving twice does nothing');
-  ok(saved.scheduleIndex === 2, 'minutes never turn the block (D002)');
+  ok(saved.scheduleIndex === 2, 'the road never turns the hour');
   advanceSchedule(saved, { content, encounters: new Map(), offers: new Map() });
-  ok(minutesThisBlock(saved) === 0 && clockLabel(saved, { block: 'day' }, roadEvents) === '', 'a new block starts on the hour');
 }
 
 // A fight: refused without a crew, shown anyway; with a crew it names the battle.

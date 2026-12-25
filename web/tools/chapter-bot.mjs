@@ -4,11 +4,11 @@
 //   POLICY=trader TRACE=1 node web/tools/chapter-bot.mjs
 //   SEEDS=200 node web/tools/chapter-bot.mjs   # the shipment's outcome over 200 seeds
 //   CHECK=1 SEEDS=60 node …                    # the same, and fail if the money goal is broken (CI)
-//   NOTIME=1 node web/tools/chapter-bot.mjs    # the same chapter before D002 (v4.98)
+//   PATIENCE=60 node web/tools/chapter-bot.mjs # how long he goes on in one half-day (8)
 //
 // A measuring tool, like fight-balance.mjs, not a gate. It walks every block
-// the way the app does (web/js/v3/app.js): journeys are real journeys, so D002
-// (v4.98) charges their time and the road rolls its events; a free block takes
+// the way the app does (web/js/v3/app.js): journeys are real journeys, so
+// the road rolls its events, and nothing costs time (v4.118); a free block takes
 // a door; the scene is played where it stands; a choice is followed by the
 // block turning, and a night by Kello's cut and the families' books. What it
 // cannot do is fight: every policy prefers a choice that starts no fight, and
@@ -20,7 +20,7 @@
 //   forward  the first open quiet choice: buy, complete, hire, take the deal
 //   decline  the last open quiet choice: walk away from everything
 //   cash     whatever pays most in cash now
-//   trader   forward's choices, and every spare trip and seller visit spent
+//   trader   forward's choices, and it goes on
 //            buying at Piritori and selling at the best buyer it knows
 //   lean     the trader, but it hires nobody and pays for nothing it can
 //            refuse: the cheapest way to hold the €400 stake
@@ -29,14 +29,14 @@ import { readFile } from 'node:fs/promises';
 
 const root = new URL('../../', import.meta.url);
 const json = async p => JSON.parse(await readFile(new URL(p, root), 'utf8'));
-const S = await import('../js/v3/state.js?v=20');
-const J = await import('../js/v3/journey.js?v=8');
-const T = await import('../js/v3/trade.js?v=2');
+const S = await import('../js/v3/state.js?v=21');
+const J = await import('../js/v3/journey.js?v=9');
+const T = await import('../js/v3/trade.js?v=3');
 const { nodeProfile } = await import('../../market/model.mjs?v=2');
-const D = await import('../js/v3/doors.js?v=14');
-const R = await import('../js/v3/road.js?v=16');
+const D = await import('../js/v3/doors.js?v=15');
+const R = await import('../js/v3/road.js?v=17');
 const { shortestPath } = await import('../js/v3/content.js?v=4');
-const { settleCut } = await import('../js/v3/story.js?v=14');
+const { settleCut } = await import('../js/v3/story.js?v=15');
 const { settleStanding } = await import('../js/v3/standing.js?v=2');
 
 const content = await json('content/era1-slice-v1.json');
@@ -59,8 +59,7 @@ const data = {
   crew: new Map(content.crew.map(c => [c.id, c])),
 };
 const FIGHT_RESULT = process.env.FIGHTS === 'lose' ? 'lose' : 'win';
-// NOTIME=1 plays the chapter as it was before D002: trips and visits free.
-if (process.env.NOTIME) Object.assign(S.TIME, { trip: 0, visit: 0 });
+const PATIENCE = Number(process.env.PATIENCE ?? 8);
 const TRACE = Boolean(process.env.TRACE);
 const fights = fx => (fx ?? []).some(f => /^(start-battle|start-negotiation|battle-on-failure):/.test(f));
 // Which mission a mission battle reports to: battle.js's BATTLE_MISSION, which
@@ -73,7 +72,7 @@ const cashOf = fx => (fx ?? []).filter(f => f.startsWith('cash:')).reduce((n, f)
 function play(policy, seed) {
   const s = S.createState(content);
   if (seed) { s.seed = seed; S.throwDice(s, seed); }
-  const log = [], tally = { journeys: 0, roadEvents: 0, refusedTrades: 0, trades: 0, goods: {}, room: 2, street: {}, bad: 0, trouble: 0, unavoidableFights: 0, scenes: 0, doors: 0, outOfTime: 0, routed: 0, goalDay: '', unplayable: [] };
+  const log = [], tally = { journeys: 0, roadEvents: 0, refusedTrades: 0, trades: 0, goods: {}, room: 2, street: {}, bad: 0, trouble: 0, unavoidableFights: 0, scenes: 0, doors: 0, routed: 0, goalDay: '', unplayable: [] };
   const say = line => { if (TRACE) log.push(`[${S.formatBlock(s, content)}] ${line}`); };
 
   // The road: resolve whatever is pending with the first open choice that
@@ -120,21 +119,21 @@ function play(policy, seed) {
   const brings = (id, good, n) => { const p = thinks(id, good).pays, k = nodeProfile(data.anchors.get(id)).liquidity * 4.5; let sum = 0; for (let i = 0; i < n; i += 1) sum += Math.max(p * .55, p * Math.exp(-i / k)); return sum; };
   function trade() {
     const last = S.currentSchedule(s, content).day >= content.campaign.days;
-    for (let step = 0; step < 8; step += 1) {
+    // Nothing in the rules stops him: a person has had enough of it after a while.
+    for (let step = 0; step < PATIENCE; step += 1) {
       T.hear(s, data);
       const on = T.streetAt(s, data, s.selectedAnchor); if (on) tally.street[on.kind] = (tally.street[on.kind] ?? 0) + 1;
       if (on?.kind === 'find' && T.room(s)) { T.takeFind(s, data); continue; }
       if (on?.kind === 'bulk' && T.sellBulk(s, data).ok) { tally.trades += on.n; continue; }
       if (on?.kind === 'carry' && s.cash > T.nextCarry(s).eur && T.buyCarry(s, data).ok) { tally.room = s.capacity; continue; }
-      // Too cheap, and the line says why: he asks when he has the time, or leaves it.
-      if (on?.kind === 'flood' && !on.asked && on.doubt > .3 && S.actionsLeft(s) > 1) T.askAround(s, data);
+      // Too cheap, and the line says why: he asks when he has money for a coffee, or leaves it.
+      if (on?.kind === 'flood' && !on.asked && on.doubt > .3 && s.cash > 40) T.askAround(s, data);
       for (const g of T.goodsOf(s)) if (T.knowsBad(s, g)) { tally.bad += T.badOf(s, g); T.throwAway(s, g); }
       const goods = T.goodsOf(s).filter(g => T.held(s, g));
       if (goods.length) {
         const worth = id => goods.reduce((n, g) => n + brings(id, g, T.held(s, g)) - S.costOf(s, g) * T.held(s, g), 0);
         const best = anchors.filter(a => knows(a.id)).map(a => ({ id: a.id, eur: worth(a.id) - (a.id === s.selectedAnchor ? 0 : 6) })).sort((x, y) => y.eur - x.eur)[0];
         if (!best || best.eur <= 0 && !last) return;
-        if (S.actionsLeft(s) < (best.id === s.selectedAnchor ? 1 : 2) && !(best.id === s.selectedAnchor && !S.tradeBlocker(s, best.id))) { tally.outOfTime += 1; return; }
         walk(best.id); if (s.selectedAnchor !== best.id || s.road?.pending) return;
         for (const g of goods) for (let sold; (sold = T.sellPack(s, data, g)).ok;) { tally.trades += 1; if (sold.trouble) { tally.trouble += 1; s.cash = Math.max(0, s.cash - 30); } }
         continue;
@@ -152,7 +151,6 @@ function play(policy, seed) {
       }
       const plan = plans.sort((x, y) => y.eur - x.eur)[0];
       if (!plan || plan.eur * 9 < 8) return;
-      if (S.actionsLeft(s) < (plan.from === s.selectedAnchor ? 1 : 2)) { tally.outOfTime += 1; return; }
       walk(plan.from); if (s.selectedAnchor !== plan.from || s.road?.pending) return;
       let bought = 0; while (bought < plan.n && T.buyPack(s, data, plan.g).ok) { bought += 1; tally.trades += 1; }
       if (!bought) return;
@@ -192,7 +190,7 @@ function play(policy, seed) {
       const offers = D.offerDoors(s, data, doors);
       const pick = offers.find(o => !D.templateOf?.(doors, o.template)?.fight) ?? offers[0];
       if (!pick) { tally.unplayable.push(s.scheduleIndex); S.advanceSchedule(s, data); continue; }
-      const taken = D.takeDoor(s, data, doors, pick.template, roadEvents);
+      const taken = D.takeDoor(s, data, doors, pick.template);
       if (!taken.ok) { tally.unplayable.push(s.scheduleIndex); S.advanceSchedule(s, data); continue; }
       tally.doors += 1;
     }
@@ -253,7 +251,7 @@ if (SEEDS) {
 for (const policy of policies) {
   const r = play(policy);
   console.log(`${policy.padEnd(7)} earned €${r.earned}/${r.goal}${r.goalMet ? ` ✓ (${r.goalDay})` : ''} · cash €${Math.round(r.cash)} · debt €${Math.round(r.debt)} · shipment: ${r.outcome}`
-    + ` · ${r.scenes} scenes, ${r.doors} doors, ${r.journeys} journeys, ${r.roadEvents} road events, ${r.trades} trades and ${r.routed} sent down a route (${r.outOfTime} blocks out of time), ${r.unavoidableFights} fights settled as ${FIGHT_RESULT}`
+    + ` · ${r.scenes} scenes, ${r.doors} doors, ${r.journeys} journeys, ${r.roadEvents} road events, ${r.trades} trades and ${r.routed} sent down a route, ${r.unavoidableFights} fights settled as ${FIGHT_RESULT}`
     + (r.unplayable.length ? ` · UNPLAYABLE blocks ${r.unplayable.join(',')}` : ''));
   if (TRACE) for (const line of r.log) console.log('   ', line);
 }

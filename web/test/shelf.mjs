@@ -3,8 +3,8 @@
 //   node web/test/shelf.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SAVE_KEY } from '../js/v3/state.js?v=20';
-import { KEPT_KEY, ASIDE_KEY, PLAY_KEY, wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } from '../js/v3/shelf.js?v=1';
+import { SAVE_KEY } from '../js/v3/state.js?v=21';
+import { KEPT_KEY, ASIDE_KEY, PLAY_KEY, wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } from '../js/v3/shelf.js?v=2';
 
 const { schedule } = JSON.parse(readFileSync(new URL('../../content/era1-slice-v1.json', import.meta.url), 'utf8'));
 const shop = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), m }; };

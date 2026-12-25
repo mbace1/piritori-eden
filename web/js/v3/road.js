@@ -3,7 +3,8 @@
 // Owner, 2026-09-27 (DESIGN_AUTHORITY answers 2, 4, 6, 9, 10): travel should
 // feel natural; random events can happen in transit and on arriving; about
 // every third or fourth journey; a surprise, with no forecast on the journey
-// preview; each costs "a bit of time"; the first ones are Aatami meeting
+// preview; a choice costs money, people or heat and never minutes (owner,
+// 25 December, over the September "a bit of time"); the first ones are Aatami meeting
 // dealers and doing low-end gigs, and bigger people and money come later.
 //
 // The rules, one per line:
@@ -15,16 +16,15 @@
 //     count): a reload replays the same road, so it cannot be farmed.
 //   - An event is seen once per campaign. Tier 1 opens when Aatami has
 //     recruited anyone or the story is at `schedule_index>=6`.
-//   - TIME: a choice costs minutes on the block's clock, on top of D002's
-//     30%-a-trip (state.js `TIME`, v4.98): minutes never turn a block or use
-//     up a trip; the clock just reads later. Minutes belong to the block they
-//     were spent in and read as zero in the next.
+//   - TIME: none. A choice costs money, people or heat, never minutes (owner,
+//     2026-12-25: "minutes on the options look weird"). Since walking is free,
+//     the road happens at most once in a half-day.
 //   - A choice with `requires` is shown and refused, never hidden.
 //   - A fight is the ordinary battle with no mission behind it, and it does
 //     not turn the block (the app marks it `road`).
 //
 // Pure: no DOM, no clock. The browser and bare node share this file.
-import { applyEffects, requirementStatus, deterministicRoll } from './state.js?v=20';
+import { applyEffects, requirementStatus, deterministicRoll } from './state.js?v=21';
 
 const ROAD_URL = '../../../content/road-events-v1.json';
 
@@ -35,7 +35,7 @@ export async function loadRoadEvents() {
 }
 
 function road(state) {
-  state.road ??= { journeys: 0, since: 0, seen: [], pending: null, minutes: 0, minutesBlock: -1, last: null };
+  state.road ??= { journeys: 0, since: 0, seen: [], pending: null, firedAt: -1, last: null };
   return state.road;
 }
 
@@ -45,21 +45,6 @@ function tierOf(state, rules) {
   const index = /schedule_index>=(\d+)/.exec(rules.tier_1_when ?? '');
   const open = (clause && recruited >= Number(clause[1])) || (index && state.scheduleIndex >= Number(index[1]));
   return open ? 1 : 0;
-}
-
-/** Minutes spent in the CURRENT block (0 once the block has turned). */
-export function minutesThisBlock(state) {
-  const r = state.road;
-  return r && r.minutesBlock === state.scheduleIndex ? r.minutes : 0;
-}
-
-/** The block's clock, "HH:MM", or '' when no time has been spent in it. */
-export function clockLabel(state, slot, roadEvents) {
-  const spent = minutesThisBlock(state);
-  if (!spent || !slot) return '';
-  const start = roadEvents?.rules?.block_start_minutes?.[slot.block] ?? 0;
-  const t = (start + spent) % (24 * 60);
-  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
 }
 
 export function pendingRoad(state, roadEvents) {
@@ -87,7 +72,7 @@ export function rollRoad(state, data, roadEvents, journey) {
   if (r.pending) return null; // one at a time; nothing stacks
   const rules = roadEvents.rules;
   r.journeys += 1;
-  if (state.scheduleIndex < rules.first_story_block) return null;
+  if (state.scheduleIndex < rules.first_story_block || r.firedAt === state.scheduleIndex) return null;
   r.since += 1;
   if (r.since < rules.earliest_journey_gap) return null;
   const fires = r.since >= rules.guaranteed_by_gap
@@ -103,7 +88,7 @@ export function rollRoad(state, data, roadEvents, journey) {
   const top = Math.max(...pool.map(e => e.tier));
   const tierPool = pool.filter(e => e.tier === top);
   const pick = tierPool[Math.floor(deterministicRoll(state, `road:${r.journeys}:pick`) * tierPool.length)];
-  r.since = 0;
+  r.since = 0; r.firedAt = state.scheduleIndex;
   r.pending = { id: pick.id, phase: pick.phase === 'any' ? phase : pick.phase,
     from: journey?.path?.[0] ?? null, to: journey?.destination ?? state.selectedAnchor };
   return pick;
@@ -124,10 +109,8 @@ export function resolveRoad(state, data, roadEvents, choiceId) {
   const open = choiceOpen(choice, state, data);
   if (!open.ok) return { ok: false, reason: open.reasons.join(', ') };
   const outcome = applyEffects(state, choice.effects, data, `road:${event.id}:${choice.id}`);
-  if (r.minutesBlock !== state.scheduleIndex) { r.minutes = 0; r.minutesBlock = state.scheduleIndex; }
-  r.minutes += choice.minutes ?? 0;
   r.seen.push(event.id);
-  r.last = { id: event.id, choice: choice.id, minutes: choice.minutes ?? 0, startBattle: outcome.startBattle ?? null,
+  r.last = { id: event.id, choice: choice.id, startBattle: outcome.startBattle ?? null,
     phase: r.pending.phase, from: r.pending.from ?? null, to: r.pending.to ?? null };
   r.pending = null;
   state.logs = Array.isArray(state.logs) ? state.logs : [];

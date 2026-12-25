@@ -129,12 +129,12 @@ func _test_content() -> void:
 		String(ContentRegistry.site("toko_slomo_noodles").get("anchorId", "")) == PiritoriToko.ANCHOR)
 	check("the Jade Lantern front is at Hakaniemi (v4.62, G1)",
 		String(ContentRegistry.site(String(ContentRegistry.encounter("enc-jade-window").get("site_id", ""))).get("anchorId", "")) == "hakaniemi")
-	var every_minutes := true
+	var no_minutes := true
 	for e in ContentRegistry.road_events():
 		for ch in e.get("choices", []):
-			if not (ch as Dictionary).has("minutes"):
-				every_minutes = false
-	check("every road choice states its minutes", every_minutes)
+			if (ch as Dictionary).has("minutes"):
+				no_minutes = false
+	check("no road choice costs minutes (owner, 25 December)", no_minutes)
 
 
 # ── the requirement grammar (web `requirementStatus`) ─────────────────────
@@ -189,10 +189,8 @@ func _test_the_road_is_the_webs() -> void:
 	var mismatches: Array = []
 	for want in _ref.get("road", []):
 		# Setup only: the block the web walked at, and the recruit it made.
-		if i == 2:
-			GameState.block_index = 2
+		GameState.block_index = int(want["block"])
 		if i == 18:
-			GameState.block_index = 7
 			GameState.day = 4
 			GameState.roster.append("crew-slot-runner")
 		var ev := PiritoriRoad.roll(journey)
@@ -206,8 +204,7 @@ func _test_the_road_is_the_webs() -> void:
 					pick = String(c["id"])
 					break
 			var res := PiritoriRoad.resolve(pick)
-			got.merge({"choice": pick, "minutes": int(GameState.road["minutes"]),
-				"clock": PiritoriRoad.clock_label(), "cash": GameState.cash_eur})
+			got.merge({"choice": pick, "cash": GameState.cash_eur})
 			if not bool(res.get("ok", false)):
 				mismatches.append("journey %d: resolve refused" % i)
 		for k in got:
@@ -262,18 +259,19 @@ func _test_road_rules() -> void:
 		not bool(st["ok"]) and String(st["failed"][0]["kind"]) == "fighters"
 		and int(st["failed"][0]["have"]) == 1)
 	eq("a refused choice is refused by the model too", PiritoriRoad.resolve("stand").get("reason", ""), "refused")
-	var clock_before := PiritoriRoad.clock_label()
 	var res := PiritoriRoad.resolve("pay")
 	check("paying them off answers it", bool(res["ok"]) and PiritoriRoad.pending_event().is_empty())
 	eq("  for €20", GameState.cash_eur, cash - 20)
-	eq("  ten minutes on this block's clock", PiritoriRoad.minutes_this_block(), 10)
-	check("  and the clock reads later (DAY · 10:10)", clock_before == "" and PiritoriRoad.clock_label() == "10:10",
-		PiritoriRoad.clock_label())
 	eq("  it never turns the block", GameState.block_index, block)
 	check("  seen once: it will not come back", (GameState.road["seen"] as Array).has("road-underpass"))
+	for n in 12:
+		PiritoriRoad.roll(journey)
+	check("the road happens once in a half-day, however far he walks", PiritoriRoad.pending_event().is_empty())
 	GameState.advance_block()
-	check("minutes belong to their block: the next one starts on the hour",
-		PiritoriRoad.minutes_this_block() == 0 and PiritoriRoad.clock_label() == "")
+	for n in 4:
+		PiritoriRoad.roll(journey)
+	check("  and again in the next", not PiritoriRoad.pending_event().is_empty())
+	GameState.road["pending"] = null
 
 	# A road fight: the ordinary battle, no block advance.
 	GameState.apply_effect("recruit:crew-slot-runner")
@@ -891,16 +889,13 @@ func _test_door_rules() -> void:
 	eq("every door block offers a fight door while fights are left (%d boards)" % n, fight_every, n)
 	eq("a late door never opens in the day", late_by_day, 0)
 
-	# A late door closes at 22:00 on the block clock.
+	# Walking about does not close a door: nothing here has minutes.
 	_at_block(first)
 	GameState.doors["offers"][str(first)] = [{"template": "watch-back-door", "anchor": "hakaniemi"},
 		{"template": "gig-rauno-cart", "anchor": "harju"}]
-	var late: Dictionary = GameState.doors["offers"][str(first)][0]
-	eq("open at 20:00", PiritoriDoors.door_blocker(late), "")
-	GameState.road = {"journeys": 0, "since": 0, "seen": [], "pending": null, "minutes": 125, "minutesBlock": first, "last": null}
-	eq("closed at 22:05", PiritoriDoors.door_blocker(late), "closed")
-	eq("an ordinary door stays open", PiritoriDoors.door_blocker(GameState.doors["offers"][str(first)][1]), "")
-	eq("a closed door cannot be taken", String(PiritoriDoors.take_door("watch-back-door").get("reason", "")), "closed")
+	GameState.road = PiritoriRoad.normalised({"journeys": 9, "since": 0, "seen": [], "pending": null, "minutes": 125, "minutesBlock": first, "last": null})   # a save from before v4.118
+	for offer in GameState.doors["offers"][str(first)]:
+		eq("%s is still open" % offer["template"], PiritoriDoors.door_blocker(offer), "")
 
 	# Taking a door: it becomes the block's encounter, where it is.
 	_at_block(first)
@@ -1100,10 +1095,10 @@ func _test_the_lineup_is_the_webs() -> void:
 	check("every lineup, gate and beat matches (%d)" % rows.size(), bad.is_empty(), str(bad))
 
 
-## D002, web v4.98: a trip or a seller visit is 30% of a block. The same day,
-## walked step by step on both sides: what happened, what was left, the money.
+## Time is not a price (owner, 2026-12-25; web v4.118). The same long day,
+## walked step by step on both sides: what happened, and the money.
 func _test_time_is_the_webs() -> void:
-	print("\na trip or a trade takes 30% of a block (D002)")
+	print("\na trip or a trade costs no time (web v4.118)")
 	var rows: Array = _ref.get("time", [])
 	check("the web recorded a day of trips and trades", rows.size() >= 20, str(rows.size()))
 	_fresh()
@@ -1119,19 +1114,12 @@ func _test_time_is_the_webs() -> void:
 			"fence": ok = GameState.sell_loot(arg) > 0
 			"shop": ok = GameState.buy_equipment(arg)
 			"turn": GameState.block_index += 1
-		var got := {"ok": ok, "spent": GameState.time_spent(), "left": GameState.actions_left(),
-			"late": GameState.too_late_to_trade(), "cash": GameState.cash_eur,
+		var got := {"ok": ok, "cash": GameState.cash_eur,
 			"stock": int(GameState.stock.get("piri", 0)), "earned": GameState.chapter_earned}
 		for k in got:
 			if str(got[k]) != str(int(w[k]) if w[k] is float else w[k]):
 				bad.append("%d %s %s: %s %s, web %s" % [i, w["act"], arg, k, got[k], w[k]])
 	check("every step matches (%d)" % rows.size(), bad.is_empty(), "\n    ".join(bad.slice(0, 8)))
-	var saved: Variant = JSON.parse_string(JSON.stringify(GameState.to_dict()))
-	var spent := GameState.time_spent()
-	GameState.new_campaign()
-	check("a new campaign has the whole block", GameState.actions_left() == 3)
-	GameState.from_dict(saved)
-	check("a save remembers what the block has cost", GameState.time_spent() == spent and spent > 0)
 
 
 ## web/test/doors.mjs's escalation block, and the resolution that carries it.
@@ -1573,7 +1561,7 @@ func _test_standing_events_play() -> void:
 	eq("  and waits for an answer", String(PiritoriRoad.pending_event().get("id", "")), "road-restitution-mccormick")
 	_fresh()
 	GameState.road = {"journeys": 0, "since": 0, "seen": ["road-cut-found-out"], "pending": null,
-		"minutes": 0, "minutesBlock": -1, "last": null}
+		"firedAt": -1, "last": null}
 	check("an ordinary triggered event is still seen once", not PiritoriRoad.force("road-cut-found-out", "piritori"))
 	_fresh()
 	check("alone, Aatami cannot stand against a retaliation", not GameState.meets_requirement("fighters>=2"))

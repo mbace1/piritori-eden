@@ -823,8 +823,8 @@ func _test_market_through_ui() -> void:
 		if travel_here == null:
 			return
 		await _press(travel_here)
-		check("the plan names the path and its cost",
-			"PIRITORI" in _labels_text().to_upper() and (tr("ui.journey_cost") % GameState.actions_left()) in _labels_text(),
+		check("the plan names the path, and no price in time",
+			"PIRITORI" in _labels_text().to_upper() and not ("trips or trades" in _labels_text()),
 			_labels_text().substr(0, 240))
 		check("  and the map draws it", maps[0].journey_path.size() >= 2)
 		check("  planning changed nothing", JSON.stringify(GameState.to_dict()) == snapshot)
@@ -918,7 +918,7 @@ func _fresh_city(anchor: String = "") -> void:
 
 
 ## web v4.58: a journey can stop on the road; the road shows where it happened,
-## each choice's minutes and any refusal; it never turns the block.
+## the choices and any refusal; it never turns the block.
 func _test_road_through_ui() -> void:
 	print("\nthe road (web v4.58), through the interface")
 	await _fresh_city()
@@ -927,7 +927,7 @@ func _test_road_through_ui() -> void:
 	# Setup: the story is at block 2 and this is the fourth journey since the
 	# last event, so the next journey is on the road.
 	GameState.road = {"journeys": 3, "since": 3, "seen": [], "pending": null,
-		"minutes": 0, "minutesBlock": -1, "last": null}
+		"firedAt": -1, "last": null}
 	_shell._show_city()
 	await get_tree().process_frame
 	var block := GameState.block_index
@@ -947,9 +947,7 @@ func _test_road_through_ui() -> void:
 		GameState.block_index == block and GameState.cash_eur == cash)
 	var choices := _all_nodes(_shell._rail).filter(func(n): return n is Button and n.has_meta("road_choice"))
 	eq_("  every choice is on the rail", choices.size(), (ev.get("choices", []) as Array).size())
-	var mins := _all_nodes(_shell._rail).filter(func(n): return n is Label and n.has_meta("minutes"))
-	check("  and each states its minutes", mins.size() == choices.size()
-		and mins.all(func(l): return l.text.contains("MIN") or l.text.contains("NO TIME")))
+	check("  and none of them costs minutes (owner, 25 December)", not (" MIN" in _rail_text()) and not ("NO TIME" in _rail_text()))
 	check("  nothing on the rail is lit while the road waits", _rail_lit().is_empty())
 	var card := _world_has("road_stage.gd")
 	check("  the card says where it happened", String(card.get_meta("phase", "")) != ""
@@ -971,16 +969,13 @@ func _test_road_through_ui() -> void:
 			first = b
 			break
 	var picked := String(first.get_meta("road_choice"))
-	var minutes := 0
+	var came := ""
 	for c in ev["choices"]:
 		if String(c["id"]) == picked:
-			minutes = int(c.get("minutes", 0))
+			came = String(c["detail"])
 	await _press(first)
-	check("answering it shows what came of it", _rail_text().contains("MIN") or _rail_text().contains("NO TIME"))
+	check("answering it shows what came of it", came in _rail_text(), came)
 	eq_("  the block does not turn", GameState.block_index, block)
-	if minutes > 0:
-		check("  the header's clock reads later", _labels_text().contains(PiritoriRoad.clock_label())
-			and PiritoriRoad.clock_label() != "", PiritoriRoad.clock_label())
 	var cont := _rail_lit()
 	check("  one lit CONTINUE", cont.size() == 1 and "CONTINUE" in (cont[0] as Button).text.to_upper())
 	if cont.size() == 1:

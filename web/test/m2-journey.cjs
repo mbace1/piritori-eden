@@ -166,10 +166,8 @@ server.listen(0, '127.0.0.1', async () => {
     ok('A inspecting Siltasaari offers to go there', await page.locator(GO).isVisible() && /Go to Siltasaari/.test(await page.locator(GO).innerText()));
     ok('A the preview names a connected path from Piritori to Siltasaari',
       await J(page).getAttribute('data-journey') === 'piritori>siltasaari' && await page.locator('.map-journey').count() === 1);
-    // v4.58: the road can cost minutes, so the copy promises only what holds.
-    // v4.116: it says what the trip does take of the block, and how much is left.
-    ok('A the preview says what it costs: no money, and one of the three trips of the block',
-      /costs no money/i.test(await J(page).innerText()) && /one of the three trips or trades you have time for: 3 left now/i.test(await J(page).innerText()), await J(page).innerText());
+    // v4.118: a walk costs nothing, so the card says only the way (owner, 25 December: no time costs).
+    ok('A the preview says the way and no price in time', /Siltasaari/.test(await J(page).innerText()) && !/time|trip|minute/i.test(await J(page).innerText()), await J(page).innerText());
     ok('A the preview is drawn apart from the delivery route', await page.locator('.map-route').count() === 0);
     after = await snap(page);
     ok('A previewing changes neither campaign nor save', after.state === before.state && after.save === before.save);

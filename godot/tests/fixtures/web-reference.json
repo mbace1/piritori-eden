@@ -160,28 +160,26 @@
    "event": "road-ticket-check",
    "phase": "transit",
    "choice": "stay-seated",
-   "minutes": 20,
-   "clock": "10:20",
    "cash": 160
   },
   {
    "block": 2,
    "journeys": 7,
-   "since": 1,
+   "since": 0,
    "event": "",
    "phase": ""
   },
   {
    "block": 2,
    "journeys": 8,
-   "since": 2,
+   "since": 0,
    "event": "",
    "phase": ""
   },
   {
    "block": 2,
    "journeys": 9,
-   "since": 3,
+   "since": 0,
    "event": "",
    "phase": ""
   },
@@ -189,220 +187,257 @@
    "block": 2,
    "journeys": 10,
    "since": 0,
-   "event": "road-bottle-cart",
-   "phase": "arrival",
-   "choice": "load",
-   "minutes": 50,
-   "clock": "10:50",
-   "cash": 164
+   "event": "",
+   "phase": ""
   },
   {
    "block": 2,
    "journeys": 11,
-   "since": 1,
+   "since": 0,
    "event": "",
    "phase": ""
   },
   {
-   "block": 2,
+   "block": 3,
    "journeys": 12,
-   "since": 2,
+   "since": 1,
    "event": "",
    "phase": ""
   },
   {
-   "block": 2,
+   "block": 3,
    "journeys": 13,
-   "since": 0,
-   "event": "road-first-gig",
-   "phase": "transit",
-   "choice": "carry",
-   "minutes": 90,
-   "clock": "11:30",
-   "cash": 179
+   "since": 2,
+   "event": "",
+   "phase": ""
   },
   {
-   "block": 2,
+   "block": 3,
    "journeys": 14,
-   "since": 1,
-   "event": "",
-   "phase": ""
-  },
-  {
-   "block": 2,
-   "journeys": 15,
-   "since": 2,
-   "event": "",
-   "phase": ""
-  },
-  {
-   "block": 2,
-   "journeys": 16,
    "since": 0,
-   "event": "road-scratch-card",
+   "event": "road-pram-radios",
    "phase": "arrival",
-   "choice": "scratch",
-   "minutes": 95,
-   "clock": "11:35",
-   "cash": 177
+   "choice": "tune",
+   "cash": 155
   },
   {
-   "block": 2,
+   "block": 4,
+   "journeys": 15,
+   "since": 1,
+   "event": "",
+   "phase": ""
+  },
+  {
+   "block": 4,
+   "journeys": 16,
+   "since": 2,
+   "event": "",
+   "phase": ""
+  },
+  {
+   "block": 4,
    "journeys": 17,
-   "since": 1,
-   "event": "",
-   "phase": ""
-  },
-  {
-   "block": 2,
-   "journeys": 18,
-   "since": 2,
-   "event": "",
-   "phase": ""
-  },
-  {
-   "block": 7,
-   "journeys": 19,
-   "since": 0,
-   "event": "road-empty-van",
-   "phase": "transit",
-   "choice": "plate",
-   "minutes": 10,
-   "clock": "20:10",
-   "cash": 177
-  },
-  {
-   "block": 7,
-   "journeys": 20,
-   "since": 1,
-   "event": "",
-   "phase": ""
-  },
-  {
-   "block": 7,
-   "journeys": 21,
-   "since": 2,
-   "event": "",
-   "phase": ""
-  },
-  {
-   "block": 7,
-   "journeys": 22,
    "since": 3,
    "event": "",
    "phase": ""
   },
   {
-   "block": 7,
-   "journeys": 23,
+   "block": 5,
+   "journeys": 18,
    "since": 0,
-   "event": "road-someone-asking",
-   "phase": "arrival",
+   "event": "road-fur-hat",
+   "phase": "transit",
    "choice": "ask",
-   "minutes": 40,
-   "clock": "20:40",
-   "cash": 177
+   "cash": 155
   },
   {
    "block": 7,
+   "journeys": 19,
+   "since": 1,
+   "event": "",
+   "phase": ""
+  },
+  {
+   "block": 7,
+   "journeys": 20,
+   "since": 2,
+   "event": "",
+   "phase": ""
+  },
+  {
+   "block": 8,
+   "journeys": 21,
+   "since": 3,
+   "event": "",
+   "phase": ""
+  },
+  {
+   "block": 8,
+   "journeys": 22,
+   "since": 0,
+   "event": "road-accordion",
+   "phase": "arrival",
+   "choice": "pay",
+   "cash": 150
+  },
+  {
+   "block": 8,
+   "journeys": 23,
+   "since": 0,
+   "event": "",
+   "phase": ""
+  },
+  {
+   "block": 9,
    "journeys": 24,
    "since": 1,
    "event": "",
    "phase": ""
   },
   {
-   "block": 7,
+   "block": 9,
    "journeys": 25,
    "since": 2,
    "event": "",
    "phase": ""
   },
   {
-   "block": 7,
+   "block": 9,
    "journeys": 26,
    "since": 0,
-   "event": "road-night-bus",
-   "phase": "transit",
-   "choice": "help",
-   "minutes": 60,
-   "clock": "21:00",
-   "cash": 177
+   "event": "road-old-classmate",
+   "phase": "arrival",
+   "choice": "catch-up",
+   "cash": 146
   },
   {
-   "block": 7,
+   "block": 10,
    "journeys": 27,
    "since": 1,
    "event": "",
    "phase": ""
   },
   {
-   "block": 7,
+   "block": 10,
    "journeys": 28,
    "since": 2,
    "event": "",
    "phase": ""
   },
   {
-   "block": 7,
+   "block": 10,
    "journeys": 29,
-   "since": 0,
-   "event": "road-deposit",
-   "phase": "arrival",
-   "choice": "take",
-   "minutes": 80,
-   "clock": "21:20",
-   "cash": 207
+   "since": 3,
+   "event": "",
+   "phase": ""
   },
   {
-   "block": 7,
+   "block": 11,
    "journeys": 30,
-   "since": 1,
-   "event": "",
-   "phase": ""
+   "since": 0,
+   "event": "road-empty-van",
+   "phase": "transit",
+   "choice": "plate",
+   "cash": 146
   },
   {
-   "block": 7,
+   "block": 11,
    "journeys": 31,
-   "since": 2,
+   "since": 0,
    "event": "",
    "phase": ""
   },
   {
-   "block": 7,
+   "block": 11,
    "journeys": 32,
    "since": 0,
-   "event": "road-bigger-gig",
-   "phase": "arrival",
-   "choice": "take-it",
-   "minutes": 140,
-   "clock": "22:20",
-   "cash": 247
+   "event": "",
+   "phase": ""
   },
   {
-   "block": 7,
+   "block": 12,
    "journeys": 33,
    "since": 1,
    "event": "",
    "phase": ""
   },
   {
-   "block": 7,
+   "block": 12,
    "journeys": 34,
    "since": 2,
+   "event": "",
+   "phase": ""
+  },
+  {
+   "block": 12,
+   "journeys": 35,
+   "since": 3,
+   "event": "",
+   "phase": ""
+  },
+  {
+   "block": 13,
+   "journeys": 36,
+   "since": 0,
+   "event": "road-someone-asking",
+   "phase": "arrival",
+   "choice": "ask",
+   "cash": 146
+  },
+  {
+   "block": 13,
+   "journeys": 37,
+   "since": 0,
+   "event": "",
+   "phase": ""
+  },
+  {
+   "block": 13,
+   "journeys": 38,
+   "since": 0,
+   "event": "",
+   "phase": ""
+  },
+  {
+   "block": 14,
+   "journeys": 39,
+   "since": 1,
+   "event": "",
+   "phase": ""
+  },
+  {
+   "block": 14,
+   "journeys": 40,
+   "since": 2,
+   "event": "",
+   "phase": ""
+  },
+  {
+   "block": 14,
+   "journeys": 41,
+   "since": 0,
+   "event": "road-underpass",
+   "phase": "transit",
+   "choice": "pay",
+   "cash": 126
+  },
+  {
+   "block": 15,
+   "journeys": 42,
+   "since": 1,
    "event": "",
    "phase": ""
   }
  ],
  "road_seen": [
   "road-ticket-check",
-  "road-bottle-cart",
-  "road-first-gig",
-  "road-scratch-card",
+  "road-pram-radios",
+  "road-fur-hat",
+  "road-accordion",
+  "road-old-classmate",
   "road-empty-van",
   "road-someone-asking",
-  "road-night-bus",
-  "road-deposit",
-  "road-bigger-gig"
+  "road-underpass"
  ],
  "board": [
   {
@@ -17347,9 +17382,6 @@
    "act": "buy",
    "arg": "offer-piritori-buy",
    "ok": true,
-   "spent": 3,
-   "left": 2,
-   "late": false,
    "cash": 115,
    "stock": 1,
    "earned": 0
@@ -17358,9 +17390,6 @@
    "act": "buy",
    "arg": "offer-piritori-buy",
    "ok": true,
-   "spent": 3,
-   "left": 2,
-   "late": false,
    "cash": 70,
    "stock": 2,
    "earned": 0
@@ -17369,9 +17398,6 @@
    "act": "go",
    "arg": "siltasaari",
    "ok": true,
-   "spent": 6,
-   "left": 1,
-   "late": false,
    "cash": 70,
    "stock": 2,
    "earned": 0
@@ -17380,9 +17406,6 @@
    "act": "sell",
    "arg": "offer-siltasaari-sell",
    "ok": true,
-   "spent": 9,
-   "left": 0,
-   "late": false,
    "cash": 138,
    "stock": 1,
    "earned": 68
@@ -17391,9 +17414,6 @@
    "act": "sell",
    "arg": "offer-siltasaari-sell",
    "ok": true,
-   "spent": 9,
-   "left": 0,
-   "late": false,
    "cash": 206,
    "stock": 0,
    "earned": 136
@@ -17402,9 +17422,6 @@
    "act": "go",
    "arg": "piritori",
    "ok": true,
-   "spent": 12,
-   "left": 0,
-   "late": true,
    "cash": 206,
    "stock": 0,
    "earned": 136
@@ -17412,98 +17429,23 @@
   {
    "act": "buy",
    "arg": "offer-piritori-buy",
-   "ok": false,
-   "spent": 12,
-   "left": 0,
-   "late": true,
-   "cash": 206,
-   "stock": 0,
+   "ok": true,
+   "cash": 161,
+   "stock": 1,
    "earned": 136
   },
   {
    "act": "find",
    "arg": "pipe",
    "ok": true,
-   "spent": 12,
-   "left": 0,
-   "late": true,
-   "cash": 206,
-   "stock": 0,
-   "earned": 136
-  },
-  {
-   "act": "fence",
-   "arg": "pipe",
-   "ok": false,
-   "spent": 12,
-   "left": 0,
-   "late": true,
-   "cash": 206,
-   "stock": 0,
-   "earned": 136
-  },
-  {
-   "act": "shop",
-   "arg": "folding-knife",
-   "ok": false,
-   "spent": 12,
-   "left": 0,
-   "late": true,
-   "cash": 206,
-   "stock": 0,
-   "earned": 136
-  },
-  {
-   "act": "go",
-   "arg": "karhupuisto",
-   "ok": true,
-   "spent": 15,
-   "left": 0,
-   "late": true,
-   "cash": 206,
-   "stock": 0,
-   "earned": 136
-  },
-  {
-   "act": "turn",
-   "arg": "",
-   "ok": true,
-   "spent": 0,
-   "left": 3,
-   "late": false,
-   "cash": 206,
-   "stock": 0,
-   "earned": 136
-  },
-  {
-   "act": "go",
-   "arg": "piritori",
-   "ok": true,
-   "spent": 3,
-   "left": 2,
-   "late": false,
-   "cash": 206,
-   "stock": 0,
+   "cash": 161,
+   "stock": 1,
    "earned": 136
   },
   {
    "act": "fence",
    "arg": "pipe",
    "ok": true,
-   "spent": 6,
-   "left": 1,
-   "late": false,
-   "cash": 216,
-   "stock": 0,
-   "earned": 146
-  },
-  {
-   "act": "buy",
-   "arg": "offer-piritori-buy",
-   "ok": true,
-   "spent": 6,
-   "left": 1,
-   "late": false,
    "cash": 171,
    "stock": 1,
    "earned": 146
@@ -17512,31 +17454,14 @@
    "act": "shop",
    "arg": "folding-knife",
    "ok": true,
-   "spent": 6,
-   "left": 1,
-   "late": false,
    "cash": 139,
    "stock": 1,
    "earned": 146
   },
   {
    "act": "go",
-   "arg": "siltasaari",
+   "arg": "karhupuisto",
    "ok": true,
-   "spent": 9,
-   "left": 0,
-   "late": true,
-   "cash": 139,
-   "stock": 1,
-   "earned": 146
-  },
-  {
-   "act": "sell",
-   "arg": "offer-siltasaari-sell",
-   "ok": false,
-   "spent": 9,
-   "left": 0,
-   "late": true,
    "cash": 139,
    "stock": 1,
    "earned": 146
@@ -17545,56 +17470,97 @@
    "act": "turn",
    "arg": "",
    "ok": true,
-   "spent": 0,
-   "left": 3,
-   "late": false,
    "cash": 139,
    "stock": 1,
+   "earned": 146
+  },
+  {
+   "act": "go",
+   "arg": "piritori",
+   "ok": true,
+   "cash": 139,
+   "stock": 1,
+   "earned": 146
+  },
+  {
+   "act": "fence",
+   "arg": "pipe",
+   "ok": false,
+   "cash": 139,
+   "stock": 1,
+   "earned": 146
+  },
+  {
+   "act": "buy",
+   "arg": "offer-piritori-buy",
+   "ok": true,
+   "cash": 94,
+   "stock": 2,
+   "earned": 146
+  },
+  {
+   "act": "shop",
+   "arg": "folding-knife",
+   "ok": true,
+   "cash": 62,
+   "stock": 2,
+   "earned": 146
+  },
+  {
+   "act": "go",
+   "arg": "siltasaari",
+   "ok": true,
+   "cash": 62,
+   "stock": 2,
    "earned": 146
   },
   {
    "act": "sell",
    "arg": "offer-siltasaari-sell",
    "ok": true,
-   "spent": 3,
-   "left": 2,
-   "late": false,
-   "cash": 207,
-   "stock": 0,
+   "cash": 130,
+   "stock": 1,
    "earned": 214
+  },
+  {
+   "act": "turn",
+   "arg": "",
+   "ok": true,
+   "cash": 130,
+   "stock": 1,
+   "earned": 214
+  },
+  {
+   "act": "sell",
+   "arg": "offer-siltasaari-sell",
+   "ok": true,
+   "cash": 198,
+   "stock": 0,
+   "earned": 282
   },
   {
    "act": "go",
    "arg": "piritori",
    "ok": true,
-   "spent": 6,
-   "left": 1,
-   "late": false,
-   "cash": 207,
+   "cash": 198,
    "stock": 0,
-   "earned": 214
+   "earned": 282
   },
   {
    "act": "buy",
    "arg": "offer-piritori-buy",
    "ok": true,
-   "spent": 9,
-   "left": 0,
-   "late": false,
-   "cash": 162,
+   "cash": 153,
    "stock": 1,
-   "earned": 214
+   "earned": 282
   },
   {
    "act": "buy",
    "arg": "offer-piritori-buy",
    "ok": true,
-   "spent": 9,
-   "left": 0,
-   "late": false,
-   "cash": 117,
+   "cash": 108,
    "stock": 2,
-   "earned": 214
+   "earned": 282
   }
  ],
  "standing_nights": [

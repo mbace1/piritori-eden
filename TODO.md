@@ -14,7 +14,7 @@ The roadmaps, plans, briefs, queues and decisions in this repository and the 23 
 - [x] **1. Fights have sound** (web, v4.106). Live on the hub since 23 December. Nobody has listened to it on a phone yet (question B). *Yes, S*
 - [x] **2. Godot: the same sound, and the new 3D people on trial** (`?people=new`). Published on its own page since 23 December. Stand-ins stay the default in both builds until question A is answered. *Yes, S*
 - [x] **3. The game says only true things** (v4.107, web and Godot). Live on the hub since 23 December. About fifty choices, the job cards, Toko's tips and the fight's help page now say what happens, and 296 checks keep it so. *Mostly NEW, S*
-  - Left over, small: the minutes a meeting on the road names cost nothing; tram 3 is drawn through Piritori, where it does not run; LOOK AROUND says the same stock sentences in many places.
+  - Left over, small: tram 3 is drawn through Piritori, where it does not run; LOOK AROUND says the same stock sentences in many places.
 
 - [x] **3b. The new fight** (web, v4.108): C.19 replaced by real 3D, in all five places, for everybody. *Yes (24 December), L*
   - Left over: how fast it is on a phone; a body of Aatami's own; bringing it to Godot (*L*).
@@ -31,7 +31,9 @@ The roadmaps, plans, briefs, queues and decisions in this repository and the 23 
 ## Next: the money and the fights (owner, 25 December)
 
 - [ ] **11a. The trade is a game** (web, v4.117), after Drug Wars and Dope Wars: every place has its own prices, the map shows them, floods, tips, bad packs and finds. It also settles 6 below. *Left:* Godot; four more goods; the debt and the evening line of 11. *Yes (25 December), L*
-- [ ] **8a. More to do in a fight:** shove, throw what is lying about, what the place itself does, hold somebody, tell him to go, throw the bag. [design/BATTLE_OPTIONS.md](design/BATTLE_OPTIONS.md) *Asked for (25 December); one question in it, L*
+- [ ] **8a. More to do in a fight.** The shove is in (web, v4.118). *Left:* throw what is lying about, what the place itself does, hold somebody, tell him to go, throw the bag. [design/BATTLE_OPTIONS.md](design/BATTLE_OPTIONS.md) *Asked for (25 December); one question in it, L*
+- [ ] **8c. A conversation is a scene:** drawn faces that talk, over the place they stand in, from the November meetings. *Yes (25 December), L*
+- [ ] **8d. The fight's people, a second pass,** then the places. *Yes (25 December), L*
 - [ ] **8b. The first film:** Aatami arrives, from the story plan. [design/STORY_PLAN.md](design/STORY_PLAN.md) *Asked for (25 December); three questions in it, M*
 
 ## Next: chapter 1 is fair, clear and winnable (web, in this order)
@@ -134,7 +136,7 @@ These hold something up. One word each is enough.
 
 These can wait. Until you say otherwise the game stays as it is:
 
-- **Rules:** a trip costs 30% of a block, three to a block (built that way). No haggling. The police cannot be fought. Failure moves the story on and never ends the game. Gear never wears out. A hire costs one night's wage. Aatami steps back once three others can fight.
+- **Rules:** choices do not cost time; the story turns the day (25 December, v4.118). No haggling. The police cannot be fought. Failure moves the story on and never ends the game. Gear never wears out. A hire costs one night's wage. Aatami steps back once three others can fight.
 - **Story:** what "Eden" finally means. What "chapter 1 is finished" means. Whether traits change and nicknames matter.
 - **Pictures:** most paintings of places were never approved, nor Aatami's two talking pictures. I can put them on one sheet for a single answer.
 - **House:** whether the Toko Move contract covers a game called "Toko Move: Piritori". Whether files nothing uses may be deleted. Whether the hub keeps two cards.

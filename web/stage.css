@@ -39,8 +39,8 @@
 #game .home { margin-right: auto; }
 /* The one way home: v3.css hides the arcade's own floating button here. */
 #game .hud { display: flex; align-items: center; gap: 12px; height: 44px; box-sizing: border-box; padding: 0 16px; color: var(--cream); background: rgba(12, 18, 28, .88); border: 1px solid var(--edge); border-radius: 22px; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); white-space: nowrap; }
-#game .time-card { display: block; min-width: 0; padding: 0; background: none; border: 0; box-shadow: none; transform: none; color: inherit; font: 700 15px/1 var(--body); letter-spacing: 0; text-align: left; }
-#game .time-card span { font: inherit; letter-spacing: 0; color: inherit; }
+#game .time-card { display: block; min-width: 0; white-space: nowrap; flex: none; padding: 0; background: none; border: 0; box-shadow: none; transform: none; color: inherit; font: 700 15px/1 var(--body); letter-spacing: 0; text-align: left; }
+#game .time-card span { font: inherit; letter-spacing: 0; color: inherit; white-space: nowrap; } #game #blockLabel { display: inline-flex; align-items: center; gap: 5px; }
 #game .resource-strip { display: flex; align-items: center; align-self: center; gap: 12px; height: auto; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; }
 #game .resource-strip > div { display: flex; flex-direction: row; align-items: baseline; gap: 4px; min-width: 0; padding: 0; background: none; border: 0; }
 #game .resource-strip dt { font: 600 12px/1 var(--body); color: var(--mute); letter-spacing: 0; }

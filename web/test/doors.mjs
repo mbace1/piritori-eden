@@ -11,8 +11,8 @@ import { readFile } from 'node:fs/promises';
 import {
   createState, restoreState, currentSchedule, currentEncounter, chooseEncounter, choiceStatus,
   advanceSchedule, requirementStatus, recordFight, fightsToday, forecastEnding,
-} from '../js/v3/state.js?v=20';
-import { offerDoors, takeDoor, doorBlocker, registerTaken, templateOf, canFight, doorFightEffects, isDoorBlock, escalation } from '../js/v3/doors.js?v=14';
+} from '../js/v3/state.js?v=21';
+import { offerDoors, takeDoor, doorBlocker, registerTaken, templateOf, canFight, doorFightEffects, isDoorBlock, escalation } from '../js/v3/doors.js?v=15';
 
 const read = async p => JSON.parse(await readFile(new URL(p, import.meta.url)));
 const content = await read('../../content/era1-slice-v1.json');
@@ -117,16 +117,13 @@ function atDoor(index = 15, mutate) {
   ok(lateByDay === 0, 'a late door never opens in the day');
 }
 
-// A late door closes at 22:00.
+// Walking about does not close a door: nothing here has minutes.
 {
   const data = makeData();
   const s = atDoor(15);
   s.doors.offers[15] = [{ template: 'watch-back-door', anchor: 'hakaniemi' }, { template: 'gig-rauno-cart', anchor: 'harju' }];
-  ok(doorBlocker(s, data, doors, s.doors.offers[15][0], roadEvents) === '', 'open at 20:00');
-  s.road = { journeys: 0, since: 0, seen: [], pending: null, minutes: 125, minutesBlock: 15, last: null };
-  ok(doorBlocker(s, data, doors, s.doors.offers[15][0], roadEvents) === 'closed', 'closed at 22:05');
-  ok(doorBlocker(s, data, doors, s.doors.offers[15][1], roadEvents) === '', 'an ordinary door stays open');
-  ok(takeDoor(s, data, doors, 'watch-back-door', roadEvents).reason === 'closed', 'a closed door cannot be taken');
+  s.road = { journeys: 9, since: 0, seen: [], pending: null, minutes: 125, minutesBlock: 15, last: null };   // a save from before v4.118
+  for (const offer of s.doors.offers[15]) ok(doorBlocker(s, data, doors, offer) === '', `${offer.template} is still open`);
 }
 
 // Taking a door: it becomes the block's encounter, where it is.
@@ -135,13 +132,13 @@ function atDoor(index = 15, mutate) {
   const s = atDoor(15);
   s.doors.offers[15] = [{ template: 'gig-rauno-cart', anchor: 'harju' }, { template: 'hit-bear-debt', anchor: 'karhupuisto' }];
   ok(!currentSchedule(s, content).encounter_id && currentEncounter(s, data) === null, 'no lead before a door is taken');
-  ok(takeDoor(s, data, doors, 'nope', roadEvents).reason === 'not-offered', 'only an offered door');
-  const r = takeDoor(s, data, doors, 'gig-rauno-cart', roadEvents);
+  ok(takeDoor(s, data, doors, 'nope').reason === 'not-offered', 'only an offered door');
+  const r = takeDoor(s, data, doors, 'gig-rauno-cart');
   ok(r.ok, 'the door is taken');
   ok(currentSchedule(s, content).anchor_id === 'harju', 'the lead is the door');
   const enc = currentEncounter(s, data);
   ok(enc?.door === 'gig-rauno-cart' && enc.scene_asset_id === doors.rules.scenes.harju, 'the door is the encounter, with its scene');
-  ok(takeDoor(s, data, doors, 'hit-bear-debt', roadEvents).reason === 'already-taken', 'one door a block');
+  ok(takeDoor(s, data, doors, 'hit-bear-debt').reason === 'already-taken', 'one door a block');
   const saved = restoreState(JSON.parse(JSON.stringify(s)), content);
   const fresh = makeData(); registerTaken(saved, fresh, doors);
   ok(currentEncounter(saved, fresh)?.id === enc.id, 'a taken door survives a reload');
@@ -223,7 +220,7 @@ function atDoor(index = 15, mutate) {
   for (let guard = 0; guard < 40 && currentSchedule(s, content); guard += 1) {
     if (isDoorBlock(s, content) && !s.doors.taken[s.scheduleIndex]) {
       const offers = offerDoors(s, data, doors);
-      ok(takeDoor(s, data, doors, offers[0].template, roadEvents).ok, `a door is taken at block ${s.scheduleIndex}`);
+      ok(takeDoor(s, data, doors, offers[0].template).ok, `a door is taken at block ${s.scheduleIndex}`);
     }
     const enc = currentEncounter(s, data);
     s.selectedAnchor = currentSchedule(s, content).anchor_id;
@@ -267,7 +264,7 @@ function atDoor(index = 15, mutate) {
 
   const missing = setUp(15, 0, s => { s.crewStatus[crew[1]].status = 'missing'; s.doors = { offers: { 15: [{ template: 'favour-find-them', anchor: 'torkkelinmaki' }] }, taken: {} }; });
   ok(requirementStatus('missing-crew>=1', missing, data).ok && !requirementStatus('arrested-crew>=1', missing, data).ok, 'missing and arrested are counted apart');
-  ok(takeDoor(missing, data, doors, 'favour-find-them', roadEvents).ok, 'the way home is a door like any other');
+  ok(takeDoor(missing, data, doors, 'favour-find-them').ok, 'the way home is a door like any other');
   const find = currentEncounter(missing, data);
   ok(chooseEncounter(missing, find, find.choices.find(c => c.id === 'go'), data).ok, 'go and get them');
   ok(missing.crewStatus[crew[1]].status === 'wounded' && missing.recruited.includes(crew[1]) && missing.flags.includes(`memory:found:${crew[1]}`), 'they come home hurt, and it is remembered');
@@ -277,7 +274,7 @@ function atDoor(index = 15, mutate) {
   ok(offerDoors(missing, data, doors).some(o => o.template === 'favour-find-them'), 'the next one lost gets the door again: it can be taken more than once');
 
   const jailed = setUp(15, 0, s => { s.arrestedCrew.push(crew[2]); s.recruited = s.recruited.filter(x => x !== crew[2]); s.cash = 200; s.doors = { offers: { 15: [{ template: 'favour-bail', anchor: 'piritori' }] }, taken: {} }; });
-  ok(takeDoor(jailed, data, doors, 'favour-bail', roadEvents).ok, 'bail is a door');
+  ok(takeDoor(jailed, data, doors, 'favour-bail').ok, 'bail is a door');
   const bail = currentEncounter(jailed, data), pay = bail.choices.find(c => c.id === 'pay');
   ok(chooseEncounter(jailed, bail, pay, data).ok && jailed.cash === 80, 'bail costs €120');
   ok(jailed.recruited.includes(crew[2]) && !jailed.arrestedCrew.includes(crew[2]) && jailed.crewStatus[crew[2]].status === 'available', 'and they are back on the roster');

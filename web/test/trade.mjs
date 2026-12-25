@@ -2,9 +2,9 @@
 // it may never do. Bare node: trade.js has no page and no clock.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createState, restoreState, advanceSchedule, applyEffects, requirementStatus, chapterProgress, commitRoute, actionsLeft, tradeBlocker, costOf, saveState, loadState } from '../js/v3/state.js?v=20';
-import * as T from '../js/v3/trade.js?v=1';
-import { known, board, markSeen, INFO } from '../js/v3/board.js?v=6';
+import { createState, restoreState, advanceSchedule, applyEffects, requirementStatus, chapterProgress, commitRoute, costOf, saveState, loadState } from '../js/v3/state.js?v=21';
+import * as T from '../js/v3/trade.js?v=3';
+import { known, board, markSeen, INFO } from '../js/v3/board.js?v=7';
 import { GOODS } from '../../market/model.mjs?v=2';
 
 const read = async p => JSON.parse(await readFile(new URL(p, import.meta.url), 'utf8'));
@@ -91,13 +91,10 @@ const city = (dice = 7, extra = {}) => Object.assign(createState(content), { dic
   const locked = map.anchors.find(a => a.sliceState !== 'active').id;
   refuse(city(1, { selectedAnchor: locked, stock: { piri: 1 } }), s => T.sellPack(s, data, 'piri'), /Nobody buys here/);
   refuse(city(1, { selectedAnchor: 'harju', cash: 900 }), s => T.buyCarry(s), /nothing like that/);
-  // Time (D002): a visit is 30% of the half-day however much changes hands.
+  // Nothing here waits for a clock: four places in one half-day, and back again.
   const s = city(1, { cash: 2000, capacity: 8 });
   T.buyPack(s, data, 'pilvi'); T.buyPack(s, data, 'piri'); T.sellPack(s, data, 'pilvi');
-  eq(actionsLeft(s), 2, 'everything he does in one place is one visit');
-  for (const id of ['harju', 'vaasankatu']) { s.selectedAnchor = id; T.buyPack(s, data, 'pilvi'); }
-  s.selectedAnchor = 'hakaniemi'; refuse(s, x => T.buyPack(x, data, 'pilvi'), /No time left to trade/);
-  ok(tradeBlocker(s, 'vaasankatu') === '', 'but the visit he is on is not over');
+  for (const id of ['harju', 'vaasankatu', 'hakaniemi', 'piritori', 'harju']) { s.selectedAnchor = id; ok(T.buyPack(s, data, 'pilvi').ok, `${id} sells whenever he stands there`); }
 }
 // ── room for more ──────────────────────────────────────────────────────────
 {
@@ -144,9 +141,9 @@ const city = (dice = 7, extra = {}) => Object.assign(createState(content), { dic
 {
   const s = city(2, { stock: { koka: 1 }, paid: { koka: { n: 1, eur: 90 } }, revealedOffers: ['offer-harju-sell'] });
   ok(!T.sendPack(s, data, 'koka').ok, 'not without a route');
-  commitRoute(s, ['piritori', 'vaasankatu', 'harju']); const left = actionsLeft(s), pays = T.priceAt(s, data, 'harju', 'koka').pays, had = s.cash;
+  commitRoute(s, ['piritori', 'vaasankatu', 'harju']); const pays = T.priceAt(s, data, 'harju', 'koka').pays, had = s.cash;
   eq([T.sendPack(s, data, 'koka').eur, s.cash], [pays, had + pays], 'a pack sent is sold at the far end, at the far end\'s price');
-  eq([actionsLeft(s), chapterProgress(s)], [left, Math.max(0, pays - 90)], 'without his time, and what he made counts');
+  eq(chapterProgress(s), Math.max(0, pays - 90), 'and what he made counts');
 }
 {
   // "Any" is any: the dearest goes first, because that is what they look for.

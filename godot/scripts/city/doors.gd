@@ -19,8 +19,7 @@ extends RefCounted
 ##   - One of each kind before a second of any.
 ##   - A door is taken once per chapter. Taking one costs the block, as an
 ##     encounter does: the door becomes the block's encounter at its anchor.
-##   - A LATE door opens only at night and closes when the block clock passes
-##     22:00 (road minutes).
+##   - A LATE door opens only at night. Nothing closes while he walks.
 ##   - H5 (v4.67): a family's doors close while it is Wary or worse, and come
 ##     first while it is Friendly (`PiritoriStanding`). The favoured pick rolls
 ##     `door:favoured` only when a favoured door exists, so with both families
@@ -179,9 +178,6 @@ static func door_blocker(offer: Dictionary) -> String:
 	var t := template_of(String(offer.get("template", "")))
 	if t.is_empty():
 		return "unknown-door"
-	var start := int(ContentRegistry.road_rules().get("block_start_minutes", {}).get(String(slot.get("block", "")), 0))
-	if bool(t.get("late", false)) and start + PiritoriRoad.minutes_this_block() > int(rules().get("late_closes_at_minutes", 1320)):
-		return "closed"
 	return ""
 
 

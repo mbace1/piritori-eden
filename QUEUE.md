@@ -9,7 +9,7 @@
 > - **Done but still listed:** :119-124, :164-170, :382-389, :485-494, :673-680, :1278-1282, :1387-1400, :1471-1476, :1542-1757, :1804-1810, :2712-2732, :2793, :2831.
 > - **New, and not yet listed below:** Night Shift's settlement (`crew-run/campaign-adapter.js`) pays wounds, missing, arrests and careers, but **no loot, no kit loss and no glory**. The board did (`app.js` `recordBattleConsequences`). So in Act I today, fights feed nothing to the fence or to gear condition. This is ROADMAP G2.
 > - **Still open, ranked by what a player would feel in Act I:**
->   1. D002, what travel and trades cost in time (:20-32).
+>   1. ~~D002, what travel and trades cost in time (:20-32).~~ Nothing (owner, 2026-12-25; v4.118).
 >   2. Missing or arrested crew have no way back (:36-42, :158-163).
 >   3. The chapter-end operation is one roll (:1515).
 >   4. The fight economy, once fights pay out again (:648-652).
@@ -20,7 +20,7 @@
 >   9. Kattilahalli and Suvilahti are unreachable (:845-891, :1345).
 >   10. The tuning gates: careers, police numbers, skill tiers (:489, :1199, :1615, :1746).
 > - **Waiting on the owner:**
->   - D002;
+>   - ~~D002;~~ answered 2026-12-25;
 >   - the anchor count in DESIGN_AUTHORITY (:422-443);
 >   - chapter 1 foreshadowing (:103);
 >   - equipment grouping (:126);

@@ -428,7 +428,6 @@ func new_campaign(with_seed: int = 0) -> void:
 
 	day = 1
 	block_index = 0
-	time = {"block": -1, "spent": 0, "visit_at": ""}
 	blocks_per_day = PackedStringArray(campaign.get("blocks_per_day", ["day", "night"]))
 	total_blocks = int(campaign.get("total_player_blocks", ContentRegistry.schedule().size()))
 
@@ -1166,7 +1165,6 @@ func commit_journey(preview: Dictionary) -> Dictionary:
 	if fresh["path"] != preview["path"]:
 		return {"ok": false, "reason": "stale"}
 	current_anchor_id = String(preview["destination"])
-	_charge_trip()
 	# Arriving is seeing (web journey.js `markSeen(destination)`).
 	mark_seen(current_anchor_id)
 	state_changed.emit()
@@ -1855,9 +1853,8 @@ func sell_loot(equipment_id: String, index: int = -1) -> int:
 			continue
 		if i < 0 or int(equipment[k].get("cond", 0)) < int(equipment[i].get("cond", 0)):
 			i = k
-	if i < 0 or too_late_to_trade():
+	if i < 0:
 		return 0
-	_charge_trade(current_anchor_id)
 	var paid := resale_at(i)
 	equipment.remove_at(i)
 	cash_eur += paid
@@ -1899,9 +1896,8 @@ func buy_equipment(equipment_id: String) -> bool:
 	if e.is_empty():
 		return false
 	var price := buy_of(equipment_id)
-	if price <= 0 or cash_eur < price or too_late_to_trade():
+	if price <= 0 or cash_eur < price:
 		return false
-	_charge_trade(current_anchor_id)
 	cash_eur -= price
 	add_equipment(equipment_id, Condition.NEW)
 	# Buying is spending, not earning — no record_chapter_income. Loot/fence
@@ -2164,8 +2160,7 @@ func at_offer(offer: Dictionary) -> bool:
 
 func can_sell(offer: Dictionary) -> bool:
 	var pid: String = offer.get("product_id", "")
-	return offer.get("side", "") == "sell" and int(stock.get(pid, 0)) > 0 and at_offer(offer) \
-		and not too_late_to_trade()
+	return offer.get("side", "") == "sell" and int(stock.get(pid, 0)) > 0 and at_offer(offer)
 
 
 func can_buy(offer: Dictionary) -> bool:
@@ -2174,8 +2169,7 @@ func can_buy(offer: Dictionary) -> bool:
 	return offer.get("side", "") == "buy" \
 		and cash_eur >= price \
 		and _total_stock() < capacity \
-		and at_offer(offer) \
-		and not too_late_to_trade()
+		and at_offer(offer)
 
 
 func _total_stock() -> int:
@@ -2211,7 +2205,6 @@ func execute_offer(offer_id: String) -> bool:
 		if pid == "piri":
 			flags["first-purchase-made"] = true
 
-	_charge_trade(String(offer.get("anchor_id", "")))
 	if not market_history.has(offer.get("anchor_id", "")):
 		market_history.append(offer.get("anchor_id", ""))
 	# Your own footprint is the ONE side of the book saturation moves
@@ -2221,53 +2214,6 @@ func execute_offer(offer_id: String) -> bool:
 	mark_seen(aid)
 	state_changed.emit()
 	return true
-
-
-# ── time: D002 (owner, 2026-10-26: "30%"), web v4.98 `TIME` ───────────────
-# A trip, or a visit to a seller however much changes hands, uses 30% of a
-# block, so three fit. Trips always go: the block's scene may be at the far
-# end. Trading waits, once three are used, until the block turns.
-const TIME_BLOCK := 10
-const TIME_TRIP := 3
-const TIME_VISIT := 3
-## The block being spent, the tenths of it used, and whose counter he is at.
-var time := {"block": -1, "spent": 0, "visit_at": ""}
-
-
-func _clock() -> Dictionary:
-	if int(time["block"]) != block_index:
-		time = {"block": block_index, "spent": 0, "visit_at": ""}
-	return time
-
-
-func time_spent() -> int:
-	return int(time["spent"]) if int(time["block"]) == block_index else 0
-
-
-## How many more trips or seller visits fit in this block.
-func actions_left() -> int:
-	return maxi(0, (TIME_BLOCK - time_spent()) / TIME_TRIP)
-
-
-## True when a trade here has to wait for the block to turn. Nothing more is
-## charged within one visit.
-func too_late_to_trade(anchor_id: String = current_anchor_id) -> bool:
-	if int(time["block"]) == block_index and String(time["visit_at"]) == anchor_id:
-		return false
-	return time_spent() + TIME_VISIT > TIME_BLOCK
-
-
-func _charge_trade(anchor_id: String) -> void:
-	var c := _clock()
-	if String(c["visit_at"]) != anchor_id:
-		c["spent"] += TIME_VISIT
-		c["visit_at"] = anchor_id
-
-
-func _charge_trip() -> void:
-	var c := _clock()
-	c["spent"] += TIME_TRIP
-	c["visit_at"] = ""
 
 
 # ── serialisation (§8: schema version + content package + flags) ──────────
@@ -2304,7 +2250,6 @@ func to_dict() -> Dictionary:
 		"dice": dice,
 		"day": day,
 		"block_index": block_index,
-		"time": time.duplicate(),
 		"cash_eur": cash_eur,
 		"markka_mk": markka_mk,
 		"debt_eur": debt_eur,
@@ -2372,8 +2317,6 @@ func from_dict(d: Dictionary) -> bool:
 	dice = int(d.get("dice", 0))
 	day = int(d.get("day", 1))
 	block_index = int(d.get("block_index", 0))
-	var clock: Dictionary = d.get("time", {})
-	time = {"block": int(clock.get("block", -1)), "spent": int(clock.get("spent", 0)), "visit_at": String(clock.get("visit_at", ""))}
 	cash_eur = int(d.get("cash_eur", 0))
 	markka_mk = int(d.get("markka_mk", 0))
 	debt_eur = int(d.get("debt_eur", 0))

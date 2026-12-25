@@ -12,7 +12,7 @@
 //     become a fight. A fight choice carries `fights-today<2` and a crew.
 //   - A door is taken once per chapter. Taking one costs the block, as an
 //     encounter does: the door becomes the block's encounter at its anchor.
-//   - A LATE door closes when the block clock passes 22:00 (road minutes).
+//   - A LATE door is offered at night only. Nothing closes while you walk.
 //   - H5: a family's doors close while it is Wary or worse, and come first
 //     while it is Friendly (standing.js; `data.families`, if loaded).
 //   - Answer 25: a bad deal ESCALATES. A choice with `escalates` rolls once;
@@ -21,8 +21,7 @@
 //     and if not the door's `fight.lose` is paid. Never past two fights a day.
 //
 // Pure: no DOM, no clock. The browser and bare node share this file.
-import { deterministicRoll, requirementStatus, fightsToday, fighters } from './state.js?v=20';
-import { minutesThisBlock } from './road.js?v=16';
+import { deterministicRoll, requirementStatus, fightsToday, fighters } from './state.js?v=21';
 import { doorAllowed, doorFavoured } from './standing.js?v=2';
 
 const DOORS_URL = '../../../content/doors-v1.json';
@@ -114,14 +113,12 @@ export function templateOf(doors, id) {
 }
 
 /** Why a door cannot be taken now, or ''. */
-export function doorBlocker(state, data, doors, offer, roadEvents) {
+export function doorBlocker(state, data, doors, offer) {
   const slot = data.content.schedule[state.scheduleIndex];
   if (!slot?.door) return 'not-a-door-block';
   if (state.doors?.taken?.[state.scheduleIndex]) return 'already-taken';
   const t = templateOf(doors, offer.template);
   if (!t) return 'unknown-door';
-  const start = roadEvents?.rules?.block_start_minutes?.[slot.block] ?? 0;
-  if (t.late && start + minutesThisBlock(state) > doors.rules.late_closes_at_minutes) return 'closed';
   return '';
 }
 
@@ -155,10 +152,10 @@ export function registerTaken(state, data, doors) {
 }
 
 /** Take one of this block's doors: it becomes the block's encounter. */
-export function takeDoor(state, data, doors, templateId, roadEvents) {
+export function takeDoor(state, data, doors, templateId) {
   const offer = (state.doors?.offers?.[state.scheduleIndex] ?? []).find(o => o.template === templateId);
   if (!offer) return { ok: false, reason: 'not-offered' };
-  const reason = doorBlocker(state, data, doors, offer, roadEvents);
+  const reason = doorBlocker(state, data, doors, offer);
   if (reason) return { ok: false, reason };
   const encounter = doorEncounter(doors, state.scheduleIndex, offer.template, offer.anchor);
   data.encounters.set(encounter.id, encounter);

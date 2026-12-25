@@ -177,9 +177,8 @@ server.listen(0, '127.0.0.1', async () => {
     ok('3 a journey observes the area it arrives at', after.seen?.[remoteActive] === after.scheduleIndex);
     ok('3 a journey turns no block and spends no money', after.scheduleIndex === before.scheduleIndex && after.cash === before.cash
       && JSON.stringify(after.stock) === JSON.stringify(before.stock));
-    // v4.98, D002 ("30%"): the walk uses 30% of the block, and nothing else of it.
-    ok('3 a journey uses 30% of the block', (after.time?.spent ?? 0) === (before.time?.block === before.scheduleIndex ? before.time.spent : 0) + 3
-      && after.time?.block === after.scheduleIndex && after.time?.visitAt === null, JSON.stringify(after.time));
+    // v4.118: no choice costs time (owner, 25 December).
+    ok('3 a journey uses none of the half-day', after.time === undefined, JSON.stringify(after.time));
     // v4.58: the road counts journeys (road.js); before the first story block
     // it counts and nothing else happens.
     const strip = s => { const c = structuredClone(s); delete c.selectedAnchor; delete c.seen; delete c.logs; delete c.road; delete c.time; return JSON.stringify(c); };

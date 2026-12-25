@@ -30,7 +30,7 @@ const {
   createState, deterministicRoll, advanceSchedule, currentSchedule, currentEncounter, chooseEncounter,
   choiceStatus, recordFight, fightsToday, forecastEnding,
   aatamiFights, stepBackIfReady, fighters, requirementStatus, applyEffects,
-  timeSpent, actionsLeft, tradeBlocker, sellLoot, buyEquipment, addEquipment, chapterProgress, offerPrice } = await mod('state.js');
+  sellLoot, buyEquipment, addEquipment, chapterProgress, offerPrice } = await mod('state.js');
 const { transactOffer } = await import('./fixed-trade.mjs');
 const { offer } = await import('../../market/model.mjs');
 const { previewJourney, commitJourney } = await mod('journey.js');
@@ -39,7 +39,7 @@ const { offerDoors, takeDoor, isDoorBlock, escalation } = await mod('doors.js');
 const { settleCut } = await mod('story.js');
 const { rungOf, settleStanding } = await mod('standing.js');
 const { turnPlan } = await mod('chapter.js');
-const { rollRoad, resolveRoad, choiceOpen, clockLabel } = await mod('road.js');
+const { rollRoad, resolveRoad, choiceOpen } = await mod('road.js');
 const { board } = await mod('board.js');
 const { buyBowl, tokoTip } = await mod('toko.js');
 const json = async (p) => JSON.parse(await readFile(resolve(repo, p), 'utf8'));
@@ -72,8 +72,8 @@ for (const [block, label] of [[0, 'road:1:fire'], [2, 'road:3:fire'], [5, 'road:
 }
 
 // 2. A road walked journey by journey: two before block 2 (nothing fires),
-// sixteen at block 2 (tier 0), then someone recruited at block 7 (tier 1) and
-// sixteen more. Every event is answered with its first open choice.
+// sixteen from block 2 (tier 0), then someone recruited at block 7 (tier 1) and
+// two dozen more, a few to a half-day. Every event is answered with its first open choice.
 const s = createState(content);
 const journey = { path: ['piritori', 'siltasaari'], destination: 'siltasaari' };
 ref.road = [];
@@ -84,17 +84,16 @@ const step = () => {
   if (ev) {
     const choice = ev.choices.find(c => choiceOpen(c, s, data).ok);
     resolveRoad(s, data, roadEvents, choice.id);
-    Object.assign(row, { choice: choice.id, minutes: s.road.minutes,
-      clock: clockLabel(s, content.schedule[s.scheduleIndex], roadEvents), cash: s.cash });
+    Object.assign(row, { choice: choice.id, cash: s.cash });
   }
   ref.road.push(row);
 };
 step(); step();
 s.scheduleIndex = 2;
-for (let i = 0; i < 16; i++) step();
+for (let i = 0; i < 16; i++) { if (i > 7 && i % 3 === 0) s.scheduleIndex += 1; step(); } // eight in one half-day: the road happens once
 s.scheduleIndex = 7;
 s.recruited.push('crew-slot-runner');
-for (let i = 0; i < 16; i++) step();
+for (let i = 0; i < 24; i++) { if (i % 3 === 2) s.scheduleIndex += 1; step(); }
 ref.road_seen = s.road.seen;
 
 // 3. The board on day one at Vaasankatu, having stood at Piritori, and a bowl.
@@ -312,9 +311,9 @@ for (let seed = 0; seed < 10; seed += 1) {
     }
   }
 }
-// 11. Time (D002, web v4.98): a trip or a seller visit is 30% of a block, so
-// three fit; a walk always goes, a trade waits for the block to turn. One
-// walk through a day, every step with whether it happened and what was left.
+// 11. Time is not a price (owner, 2026-12-25; web v4.118): walking, trading and
+// fencing go on for as long as he likes. One long day, every step with whether
+// it happened and what it left.
 {
   const walk = { ...data, map }, s = createState(content), offer = id => content.market_offers.find(o => o.id === id);
   s.revealedOffers.push('offer-siltasaari-sell');
@@ -328,8 +327,7 @@ for (let seed = 0; seed < 10; seed += 1) {
   ref.time = [['buy', B], ['buy', B], ['go', 'siltasaari'], ['sell', S], ['sell', S], ['go', 'piritori'], ['buy', B],
     ['find', 'pipe'], ['fence', 'pipe'], ['shop', 'folding-knife'], ['go', 'karhupuisto'], ['turn', ''], ['go', 'piritori'],
     ['fence', 'pipe'], ['buy', B], ['shop', 'folding-knife'], ['go', 'siltasaari'], ['sell', S], ['turn', ''], ['sell', S],
-    ['go', 'piritori'], ['buy', B], ['buy', B]].map(([act, arg]) => ({ act, arg, ok: did[act](arg), spent: timeSpent(s),
-      left: actionsLeft(s), late: tradeBlocker(s, s.selectedAnchor) !== '', cash: s.cash, stock: s.stock.piri ?? 0,
+    ['go', 'piritori'], ['buy', B], ['buy', B]].map(([act, arg]) => ({ act, arg, ok: did[act](arg), cash: s.cash, stock: s.stock.piri ?? 0,
       earned: chapterProgress(s) }));
 }
 ref.standing_nights = [];

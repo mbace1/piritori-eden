@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {GLTFLoader} from '../vendor/jsm/loaders/GLTFLoader.js?v=1';
-import {sample,mix} from './body-poses.js?v=3';
-import {loadMoves,recorded} from './moves.js?v=2';
+import {sample,mix} from './body-poses.js?v=4';
+import {loadMoves,recorded} from './moves.js?v=3';
 import {personMaterial,inkMaterial,hiddenMaterial} from './person-look.js?v=3';
 import {heightOf,heldKind} from './people.js?v=4';
 

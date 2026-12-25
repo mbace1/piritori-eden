@@ -1,5 +1,5 @@
 import {coverEdges,coverDescription} from './cover-edges.js?v=2';
-import {routes,forecast,shoveView,threats,coordinate,coverName,weapon} from './tactics.js?v=11';
+import {routes,forecast,shoveView,threats,coordinate,coverName,weapon} from './tactics.js?v=12';
 
 export function tacticalUI({getSession,button,tile,edgeMark,intentLine,run,hint,refresh,aim,isAiming,cancelAim,brief=()=>false,offer=()=>null}){
   let preview=null;

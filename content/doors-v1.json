@@ -8,8 +8,7 @@
     "offers_max": 3,
     "fights_per_day_max": 2,
     "fight_door_each_block": true,
-    "late_closes_at_minutes": 1320,
-    "note": "A late door closes when the block clock passes 22:00 (road minutes). While fewer than fights_per_day_max fights have happened today, every door block offers at least one door that can become a fight. A door is taken once per chapter. A way home for someone lost (urgent, repeatable) is always offered while they are lost, and can be taken again for the next one (v4.92).",
+    "note": "A late door is offered at night only. While fewer than fights_per_day_max fights have happened today, every door block offers at least one door that can become a fight. A door is taken once per chapter. A way home for someone lost (urgent, repeatable) is always offered while they are lost, and can be taken again for the next one (v4.92).",
     "scenes": {
       "piritori": "scene-piritori-square-v01",
       "hakaniemi": "scene-hakaniemi-square-v01",
@@ -851,7 +850,7 @@
         "Time who goes in and who comes out",
         "Decide who hears it"
       ],
-      "stakes": "Worth something to either family. Selling it can become a fight on the way home · a way round exists. A late door: gone after 22:00.",
+      "stakes": "Worth something to either family. Selling it can become a fight on the way home · a way round exists. Tonight only.",
       "inspectables": [
         "a door wedged with a chopstick",
         "a delivery bike with no deliveries",
@@ -989,7 +988,7 @@
         "Get the ledger off the table",
         "Get out"
       ],
-      "stakes": "Can become a fight · a way round exists. A late door: gone after 22:00.",
+      "stakes": "Can become a fight · a way round exists. Tonight only.",
       "inspectables": [
         "a ledger under an ashtray",
         "a player who never looks at his cards",

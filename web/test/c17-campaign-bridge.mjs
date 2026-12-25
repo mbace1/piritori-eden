@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import {campaignCrew,campaignRun,applyCampaignReceipt} from '../crew-run/campaign-adapter.js?v=23';
-import {configure,launchConfig} from '../crew-run/run.js?v=33';
-import {forecast} from '../fight-module/tactics.js?v=11';
+import {campaignCrew,campaignRun,applyCampaignReceipt} from '../crew-run/campaign-adapter.js?v=24';
+import {configure,launchConfig} from '../crew-run/run.js?v=34';
+import {forecast} from '../fight-module/tactics.js?v=12';
 
 const content={
   id:'era1-test',

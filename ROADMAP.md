@@ -314,7 +314,7 @@ Owner: *"1. What specifically 2. Please suggest 3. Pause 4. You suggest 5. Sure 
    - **What it moves:**
      - Chapter 1 has no shot caller, so G3 moves to chapter 2.
      - **Shipped in v4.83** (Codex): a chapter check in `aatamiFights`, and old chapter 1 saves that had stepped him back early are corrected. Live in v4.85.
-6. **D002, what travel and trades cost: "30%."**
+6. **D002, what travel and trades cost: "30%."** (Ended by the owner on 2026-12-25: choices do not cost time. v4.118.)
    - **Read as:** a trip, or a visit to a seller (however much changes hands), costs 30% of a block. Three fit in a block, and the fourth turns it. Road events keep their own minutes on top.
    - **What it replaces:** answer 21's "trips and trades cost minutes, never a block".
    - **When it lands:** G4, where the playthrough bot can see what it does to the 10 days. **Built in v4.98** (trips always go; trades wait once three are used; the bot is next).

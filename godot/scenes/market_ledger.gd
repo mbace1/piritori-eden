@@ -225,8 +225,6 @@ func _why_not(o: Dictionary, side: String) -> String:
 	if not GameState.at_offer(o):
 		var anchor := ContentRegistry.anchor(String(o.get("anchor_id", "")))
 		return tr("ui.at_place") % String(anchor.get("label", o.get("anchor_id", "")))
-	if GameState.too_late_to_trade():
-		return tr("ui.no_time")
 	if side == "sell":
 		return tr("ui.nothing_in_stock")
 	var price := GameState.offer_price(o)

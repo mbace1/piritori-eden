@@ -2,6 +2,15 @@
 
 > **Plan of record, 2026-10-25: [ROADMAP.md](ROADMAP.md).** Owner: *"Check all documentation to see if we are going with the plans, adjust pipeline roadmap and plan accordingly. Act as a super producer focused on gameplay."* The rulings below stand; the roadmap orders the work and names the decisions still open (its §8).
 
+## Owner direction, 2026-12-25 (night) — time is not a price; faces that talk
+
+*"Piritori gameplay doesn't rely as much on time as a variable as Toko Moved. There can be a clock but choices shouldn't usually have time impact like Move"*, then *"Sometimes you can wait for a dealer or get delayed but it's not as time critical. So minutes on the options look weird."*, and of the pictures: *"in the fight scene, a character name is on many lines, plus the characters could use an upgrade pass. Maybe environments too. Still looking for a conversation scene where 2d faces are talking like a jrpg (this was in the design)."*
+
+- **Read as, time:** the day and its half stay on the screen, and only the story turns them. Walking, trading, asking and answering never cost time. Built in v4.118. **This ends the 30% rule (D002, 26 October)**, the late doors' closing hour and the minutes on the road. Waiting and being late may still be told in words.
+- **What holds the trade back instead:** money, room in the bag, and prices that move when you sell. Walking in circles earns nothing: the road happens once in a half-day.
+- **Read as, faces:** a conversation gets its own scene, with drawn faces that talk, over the place they stand in. The November work on meetings ("Go, all 16", one person on the screen, the one who speaks) is the start of it.
+- **Read as, people and places:** a pass over the fight's people first, then the places.
+
 ## Owner direction, 2026-12-25 (evening) — the screen, the trade, and where to look for fights
 
 - **The screen.** *"3d city and places can be used in a way where they can highlight a mood, but layered UI with a animated art should be the view. Map should be big with large info screens of locations. Characters only show up when you enter a location."* *"Paper cut images were original drafts for UI style."* *"But Toko Moved Night mode is currently the clarity example."* Built in v4.116.
@@ -143,7 +152,7 @@ Asked the six open decisions of ROADMAP §8. Owner: *"1. What specifically 2. Pl
   - After chapter 1 he steps back, at the first fight where three of his own can fight (`steps_back_at_crew`).
   - Chapter 1 is the "first phase of act1" of the 2026-10-24 ruling.
   - The shot caller is chapter 2 work.
-- **D002: a trip or a trade costs 30% of a block** ("30%"). **Built in v4.98:** trips always go; once three trips or seller visits are used, trading waits for the block to turn.
+- **D002: a trip or a trade costs 30% of a block** ("30%"). (Ended 2026-12-25, above.) **Built in v4.98:** trips always go; once three trips or seller visits are used, trading waits for the block to turn.
   - This replaces answer 21's "never a block".
   - The reading (a trade is one visit to a seller) is stated in ROADMAP §9 for the owner to correct.
 - **Still waiting for a yes:**

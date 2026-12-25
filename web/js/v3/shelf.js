@@ -3,7 +3,7 @@
 // and the title screen brings it back. One place on the shelf is yours; the
 // other is where a playtest link puts the campaign it interrupts, until you
 // take it back. Nothing is ever dropped unless `wouldLose` has named it first.
-import { SAVE_KEY } from './state.js?v=20';
+import { SAVE_KEY } from './state.js?v=21';
 
 export const KEPT_KEY = `${SAVE_KEY}:kept`, ASIDE_KEY = `${SAVE_KEY}:set-aside`, PLAY_KEY = `${SAVE_KEY}:play-card`;
 const read = (storage, key) => { try { const raw = storage.getItem(key), save = JSON.parse(raw ?? 'null'); return save && typeof save === 'object' ? { raw, save } : null; } catch { return null; } };

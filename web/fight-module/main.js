@@ -1,13 +1,13 @@
 import {fighterLabel} from './readability.js?v=5';
 import {gunView,blendGunView} from './aim-camera.js?v=2';
 import {loadLocationAssets,buildLocation,locationId} from '../crew-run/locations.js?v=13';
-import {mountCrew} from '../crew-run/ui.js?v=45';
+import {mountCrew} from '../crew-run/ui.js?v=46';
 import {portraitStudio} from '../crew-run/portraits.js?v=3';
 import {EDGES,coverEdges} from './cover-edges.js?v=2';
 import * as T from 'three';
-import {createSession,checkpoint,restoreSession} from './session.js?v=30';
+import {createSession,checkpoint,restoreSession} from './session.js?v=31';
 import {makeActor,updateActor,disposeActor} from './actors.js?v=10';
-import {attackTargets,validMoveCells,coverStandingLine,policeAwaitingPosture} from './resolver.js?v=17';
+import {attackTargets,validMoveCells,coverStandingLine,policeAwaitingPosture} from './resolver.js?v=18';
 import {LANES,totalRows,parseSlotKey} from '../js/v3/grid.js?v=2';
 import {renderProfile,pixelRatioFor,limitTextures} from './render-profile.js?v=4';
 import {createEdgeSmoothing} from './edge-smoothing.js?v=2';
@@ -17,8 +17,8 @@ import {loadParkAssets} from '../bear-path/assets.js?v=3';
 import {createEncounter} from '../bear-path/encounter.js?v=2';
 import {mountBearPath} from '../bear-path/presentation.js?v=6';
 import {fitBattleCamera,fitPeople,placeLabels} from './framing.js?v=4';
-import {tacticalUI} from './tactical-ui.js?v=18';
-import {routes,threats,forecast} from './tactics.js?v=11';
+import {tacticalUI} from './tactical-ui.js?v=19';
+import {routes,threats,forecast} from './tactics.js?v=12';
 import {createFrameClock,createPresentationClock} from './frame-clock.js?v=2';
 import {newPeople,castFight,heldKind} from './people.js?v=4';
 import {createQuality} from './quality.js?v=1';
@@ -544,7 +544,7 @@ function tick(now){
 // played by the stand-ins: a missing picture never costs anybody a turn.
 async function loadPeople(){
   try{
-    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight,blendNight},{createGrade},{createScenes},place]=await Promise.all([import('./body.js?v=5'),import('./blow.js?v=6'),import('./person-look.js?v=3'),import('../night3d/lens.js?v=2'),import('../night3d/grade.js?v=2'),import('../night3d/scenes.js?v=3'),import('../night3d/night.js?v=1')]);
+    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight,blendNight},{createGrade},{createScenes},place]=await Promise.all([import('./body.js?v=6'),import('./blow.js?v=7'),import('./person-look.js?v=3'),import('../night3d/lens.js?v=2'),import('../night3d/grade.js?v=2'),import('../night3d/scenes.js?v=3'),import('../night3d/night.js?v=1')]);
     const cast=()=>{const roster=crew.state().crew||[],known=new Set(roster.map(p=>p.id));return castFight({crew:[...roster,...session.battle.players.filter(p=>!known.has(p.id))],rivals:session.battle.enemies,lead:content.protagonist?.id});};
     let roles=cast(),late=false;const bodies=await loadBodies(roles.values()),template=id=>bodies.get(roles.get(id))||bodies.values().next().value;
     const lent={world:()=>world,actor:id=>actors.get(id),units:all,tween,callout:impactEffect,tracer:shotEffect,stance:coverStance,place:position,air:airOf,hear,later,

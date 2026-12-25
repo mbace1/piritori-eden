@@ -5,9 +5,9 @@
 //   node web/test/true-texts.mjs
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createState, restoreState, chooseEncounter, advanceSchedule, fighters, ageCrew, moveCrew, forOneJob, actionsLeft, chargeTrip,
-  applyEffects, requirementStatus, sellLoot, resaleAt, settleMission, attemptChapterEnding } from '../js/v3/state.js?v=20';
-import { buyPack } from '../js/v3/trade.js?v=1';
+import { createState, restoreState, chooseEncounter, advanceSchedule, fighters, ageCrew, moveCrew, forOneJob,
+  applyEffects, requirementStatus, sellLoot, resaleAt, settleMission, attemptChapterEnding } from '../js/v3/state.js?v=21';
+import { buyPack } from '../js/v3/trade.js?v=3';
 
 const read = p => readFile(new URL(p, import.meta.url), 'utf8');
 const json = async p => JSON.parse(await read(p));
@@ -95,11 +95,13 @@ for (const [id, c] of choices) {
 }
 
 // ── the walk, the board and the map ────────────────────────────────────────
-{
-  const s = createState(content); const left = actionsLeft(s); chargeTrip(s);
-  ok(actionsLeft(s) === left - 1, 'a walk takes one of the block\'s three');
-  ok(/It costs no money and one of the three trips or trades/.test(app), 'and the journey card says it');
+const [roadEvents, jobs] = await Promise.all(['road-events-v1', 'doors-v1'].map(async f => JSON.parse(await (await import('node:fs/promises')).readFile(new URL(`../../content/${f}.json`, import.meta.url), 'utf8'))));
+// Nothing on a screen counts minutes, trips or trades (owner, 25 December 2026: "minutes on the options look weird").
+for (const [name, text] of [['app.js', app], ['the road', JSON.stringify(roadEvents)], ['the jobs', JSON.stringify(jobs)]]) {
+  const hit = /\+\$\{m\} min|"minutes"|time left (to|for)|trips or trades|before the hour turns|gone after \d|until 22:00/i.exec(text);
+  ok(!hit, `${name} names a time as a price: ${hit?.[0]}`);
 }
+for (const e of roadEvents.events) for (const c of e.choices) ok(!/\b(minutes?|half an hour|an hour gone|an hour on)\b/i.test(c.detail) || c.id === 'true-time', `${e.id}/${c.id}: ${c.detail}`);
 ok(/What a pack costs you there, and what they pay you for one/.test(app), 'the board says whose prices these are: yours, there');
 ok(/OpenStreetMap contributors/.test(app) && /© HSL CC BY 4\.0/.test(app), 'the map names whose data it is');
 

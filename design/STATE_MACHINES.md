@@ -108,7 +108,7 @@ The faults below were found by reading the code in the 9 November audit. Each wi
 | M9 | How a fight ended (`m.end`, `withdraw`) | run.js, tactics.js, outing.js | `withdraw` means "you pulled out", "some got out" and "the police ended it". |
 | M10 | The road event (`state.road`) | road.js | **Fixed in v4.102:** a pending event no longer in content is dropped as the save loads (`settleRoad`); it locked the road screen for good. |
 | M11 | The chapter ending | state.js, chapter.js | `turnChapter` and `endingId` cannot be reached in the shipped game. `doors.taken` is not reset. |
-| M12 | D002 time (`state.time`) | state.js, toko.js | Toko's counter is never charged. The road clock and the pips are two clocks. |
+| M12 | D002 time (`state.time`; gone since v4.118) | state.js, toko.js | Toko's counter is never charged. The road clock and the pips are two clocks. |
 | M13 | A battle from the city (`state.battle`) | app.js | `startBattle` overwrites an unfinished battle. Training can start over a mission battle. A mission's stakes are skipped if its fight cannot start. |
 | M14 | The command flow (action → target → preview → commit) | fight-module main.js, tactical-ui.js | A view function cancels state. The preview has no actor. |
 | M15 | Busy and presentation locks | fight-module main.js | Seven flags. A render error reuses `graphicsPreparing`. |

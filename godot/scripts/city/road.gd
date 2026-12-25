@@ -17,8 +17,8 @@ extends RefCounted
 ##     same road and it cannot be farmed.
 ##   - Seen once per campaign; the highest open tier first once it opens
 ##     (tier 1: anyone recruited, or story block 6).
-##   - TIME: a choice costs minutes on the CURRENT block's clock. D002 is still
-##     open, so minutes never turn a block; they read as zero in the next one.
+##   - TIME: none (owner, 2026-12-25). A choice costs money, people or heat.
+##     Walking is free, so the road happens at most once in a half-day.
 ##   - A choice with `requires` is shown and refused, never hidden.
 ##   - A fight is the ordinary battle with no mission behind it and no block
 ##     advance (the shell marks it a road fight).
@@ -33,7 +33,7 @@ extends RefCounted
 
 const DEFAULT := {
 	"journeys": 0, "since": 0, "seen": [], "pending": null,
-	"minutes": 0, "minutesBlock": -1, "last": null,
+	"firedAt": -1, "last": null,
 }
 
 
@@ -44,7 +44,7 @@ static func normalised(v: Variant) -> Dictionary:
 	if typeof(v) != TYPE_DICTIONARY:
 		return r
 	var d: Dictionary = v
-	for k in ["journeys", "since", "minutes", "minutesBlock"]:
+	for k in ["journeys", "since", "firedAt"]:
 		if d.has(k):
 			r[k] = int(d[k])
 	var seen: Array = []
@@ -56,7 +56,6 @@ static func normalised(v: Variant) -> Dictionary:
 	if last != null:
 		for k in ["choice"]:
 			last[k] = String(d["last"].get(k, ""))
-		last["minutes"] = int(d["last"].get("minutes", 0))
 		var sb = d["last"].get("startBattle", null)
 		last["startBattle"] = null if sb == null else String(sb)
 	r["last"] = last
@@ -98,24 +97,6 @@ static func tier_open() -> int:
 	if m != null and GameState.block_index >= int(m.get_string(1)):
 		return 1
 	return 0
-
-
-## Minutes spent in the CURRENT block (0 once the block has turned).
-static func minutes_this_block() -> int:
-	var r := GameState.road
-	if r.is_empty():
-		return 0
-	return int(r.get("minutes", 0)) if int(r.get("minutesBlock", -1)) == GameState.block_index else 0
-
-
-## The block's clock, "HH:MM", or "" while no time has been spent in it.
-static func clock_label() -> String:
-	var spent := minutes_this_block()
-	if spent <= 0 or GameState.is_slice_complete():
-		return ""
-	var starts: Dictionary = rules().get("block_start_minutes", {})
-	var t := (int(starts.get(GameState.current_block(), 0)) + spent) % (24 * 60)
-	return "%02d:%02d" % [t / 60, t % 60]
 
 
 static func pending() -> Dictionary:
@@ -166,7 +147,7 @@ static func roll(journey: Dictionary) -> Dictionary:
 		return {}   # one at a time; nothing stacks
 	var ru := rules()
 	r["journeys"] = int(r["journeys"]) + 1
-	if GameState.block_index < int(ru.get("first_story_block", 999)):
+	if GameState.block_index < int(ru.get("first_story_block", 999)) or int(r["firedAt"]) == GameState.block_index:
 		return {}
 	r["since"] = int(r["since"]) + 1
 	if int(r["since"]) < int(ru.get("earliest_journey_gap", 3)):
@@ -192,6 +173,7 @@ static func roll(journey: Dictionary) -> Dictionary:
 	var tier_pool := pool.filter(func(e): return int(e.get("tier", 0)) == top)
 	var pick: Dictionary = tier_pool[int(floor(GameState.deterministic_roll("road:%d:pick" % n) * tier_pool.size()))]
 	r["since"] = 0
+	r["firedAt"] = GameState.block_index
 	var path: Array = Array(journey.get("path", []))
 	r["pending"] = {
 		"id": String(pick["id"]),
@@ -237,8 +219,7 @@ static func choice_status(choice: Dictionary) -> Dictionary:
 
 
 ## Answer the pending event with one of its choices. Applies the ordinary
-## effect grammar, adds the minutes to this block's clock only, and never turns
-## the block. {ok, reason, event, choice, start_battle}
+## effect grammar, costs no time, and never turns the block. {ok, reason, event, choice, start_battle}
 static func resolve(choice_id: String) -> Dictionary:
 	var r := state()
 	var event := pending_event()
@@ -265,13 +246,8 @@ static func resolve(choice_id: String) -> Dictionary:
 			battle_id = f.substr(13)
 		else:
 			effects.append(f)
-	var minutes := int(choice.get("minutes", 0))
-	if int(r["minutesBlock"]) != GameState.block_index:
-		r["minutes"] = 0
-		r["minutesBlock"] = GameState.block_index
-	r["minutes"] = int(r["minutes"]) + minutes
 	(r["seen"] as Array).append(String(event["id"]))
-	r["last"] = {"id": String(event["id"]), "choice": choice_id, "minutes": minutes,
+	r["last"] = {"id": String(event["id"]), "choice": choice_id,
 		"startBattle": battle_id, "phase": leg.get("phase", "transit"),
 		"from": leg.get("from", null), "to": leg.get("to", null)}
 	GameState.apply_effects(effects)

@@ -2,7 +2,7 @@
 // small file moves every body: art/v3/fight3d/moves.json, built from CC0 clips
 // by web/tools/build-fight-moves.mjs. No drawing library here, so Godot can
 // read the same file the same way.
-import {mix} from './body-poses.js?v=3';
+import {mix} from './body-poses.js?v=4';
 let table=null;
 export const moves=()=>table;
 export function useMoves(file){

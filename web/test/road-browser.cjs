@@ -91,9 +91,11 @@ server.listen(0, '127.0.0.1', async () => {
       // On the way the sign names what he is on; where he gets off it names the place.
       const label = await page.locator('.road-layout .sign b').innerText(), to = await page.evaluate(id => window.__ptv3.data.anchors.get(id).label, s1.selectedAnchor);
       ok(`${name}: it says where it happens`, s1.road.pending.phase === 'arrival' ? label === to.toUpperCase() : /^(METRO|TRAM \w+|ON THE WAY)$/.test(label), `${s1.road.pending.phase}: ${label}`);
-      // The minutes stand at the right of a choice; one that takes none says nothing there.
-      const times = await page.locator('.road-card .choice-card').evaluateAll(els => els.map(el => el.querySelector('.right')?.innerText ?? ''));
-      ok(`${name}: every choice says what it costs in time`, JSON.stringify(times) === JSON.stringify(event.choices.map(c => (c.minutes ? `+${c.minutes} min` : ''))), times.join('|'));
+      // The money stands at the right of a choice, and nothing else: never minutes (owner, 25 December).
+      const costs = await page.locator('.road-card .choice-card').evaluateAll(els => els.map(el => el.querySelector('.right')?.innerText ?? ''));
+      const eur = c => c.effects.filter(f => f.startsWith('cash:')).reduce((n, f) => n + Number(f.slice(5)), 0);
+      ok(`${name}: every choice says what it costs or pays`, JSON.stringify(costs) === JSON.stringify(event.choices.map(c => (eur(c) ? `${eur(c) > 0 ? '+' : '−'}€${Math.abs(eur(c))}` : ''))), costs.join('|'));
+      ok(`${name}: and nothing on the screen is a time`, !/\bmin\b|minute|\d\d:\d\d/i.test(await page.locator('body').innerText()));
       ok(`${name}: the first choice is in view without scrolling`, await inView(page, '.road-card .choice-card'));
       // Reload: the event is still waiting, and the ledger cannot skip it.
       await page.reload(); await page.waitForFunction(() => Boolean(window.__ptv3?.data && window.__ptv3.road?.events?.length));
@@ -102,17 +104,15 @@ server.listen(0, '127.0.0.1', async () => {
       ok(`${name}: a reload comes back to the same event`, await page.locator(`.road-card[data-road="${event.id}"]`).count() === 1);
       await page.locator('[data-mode-target="ledger"]').click();
       ok(`${name}: the road waits for an answer`, await page.locator('.road-card').count() === 1);
-      // Answer with the choice that costs the most time; check the pay and the clock.
-      const pick = [...event.choices].sort((a, b) => b.minutes - a.minutes).find(c => !(c.requires ?? []).length);
+      // Answer with the first open choice; check the pay.
+      const pick = event.choices.find(c => !(c.requires ?? []).length);
       const before = await S(page);
       await page.locator(`[data-action="road-choose"][data-choice="${pick.id}"]`).click();
       const s2 = await S(page);
       const cashFx = pick.effects.filter(f => f.startsWith('cash:')).reduce((a, f) => a + Number(f.slice(5)), 0);
       ok(`${name}: the answer pays what it said`, s2.cash === before.cash + cashFx, `${before.cash} → ${s2.cash} (${cashFx})`);
       ok(`${name}: the event is seen once and gone`, !s2.road.pending && s2.road.seen.includes(event.id));
-      ok(`${name}: time moved, the block did not (D002)`, s2.scheduleIndex === before.scheduleIndex && s2.road.minutes === pick.minutes);
-      const block = await page.locator('#blockLabel').innerText();
-      ok(`${name}: the clock reads later`, pick.minutes === 0 || /\d\d:\d\d/.test(block), block);
+      ok(`${name}: the hour did not turn`, s2.scheduleIndex === before.scheduleIndex);
       ok(`${name}: CONTINUE is the one lit action, in view`, await page.locator('.road-layout .primary:visible').count() === 1 && await inView(page, '.road-card .option.primary[data-action="road-continue"]'));
       await page.locator('[data-action="road-continue"]').click(); await page.waitForSelector('.city-map');
       ok(`${name}: CONTINUE returns to the map with the next step lit`, await page.locator('.next-step .primary').count() === 1);

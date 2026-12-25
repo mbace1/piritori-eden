@@ -607,49 +607,11 @@ export function resaleAt(state, data, index) {
   return Math.round(resaleOf(data, item.id) * (CONDITION_RESALE[item.cond] ?? 1.0));
 }
 
-// ── time: D002 (owner, 2026-10-26: "30%"; ROADMAP §9 item 6), built in v4.98 ──
-// A trip, or a visit to a seller however much changes hands, uses 30% of a
-// block, so three fit. A VISIT is every trade at one place between two trips.
-// Trips always go: the block's scene, door or nightfall turns the block, and
-// refusing a walk could strand Aatami away from the story. Trades do not: once
-// the block's time is spent, the next one waits for the block to turn. A route
-// send is not Aatami's time (the route has its own capacity), and road events
-// keep their own minutes on top (road.js). Units are tenths of a block.
-export const TIME = { block: 10, trip: 3, visit: 3 };
-function blockClock(state) {
-  if (state.time?.block !== state.scheduleIndex) state.time = { block: state.scheduleIndex, spent: 0, visitAt: null };
-  return state.time;
-}
-/** Tenths of the current block already used (0 once the block has turned). */
-export function timeSpent(state) {
-  return state.time?.block === state.scheduleIndex ? state.time.spent : 0;
-}
-/** How many more trips or seller visits fit in this block. */
-export function actionsLeft(state) {
-  return Math.max(0, Math.floor((TIME.block - timeSpent(state)) / TIME.trip));
-}
-/** What trading at `anchorId` would cost now: nothing more within a visit. */
-export function tradeCost(state, anchorId) {
-  return state.time?.block === state.scheduleIndex && state.time.visitAt === anchorId ? 0 : TIME.visit;
-}
-/** Why a trade at `anchorId` cannot happen now, or ''. */
-export function tradeBlocker(state, anchorId) {
-  const cost = tradeCost(state, anchorId);
-  return cost && timeSpent(state) + cost > TIME.block ? 'No time left to trade this block. It comes back when the block turns.' : '';
-}
-/** Asking around takes as long as a trip, wherever he stands. */
-export const askBlocker = state => (timeSpent(state) + TIME.trip > TIME.block ? 'No time left for that in this half of the day.' : '');
-export const chargeAsk = state => { blockClock(state).spent += TIME.trip; };
-export function chargeTrade(state, anchorId) {
-  const clock = blockClock(state);
-  if (clock.visitAt !== anchorId) { clock.spent += TIME.visit; clock.visitAt = anchorId; }
-}
-/** A trip: always allowed, and the end of any visit. */
-export function chargeTrip(state) {
-  const clock = blockClock(state);
-  clock.spent += TIME.trip;
-  clock.visitAt = null;
-}
+// Time is a calendar here, not a price (owner, 2026-12-25: "There can be a clock
+// but choices shouldn't usually have time impact like Move"). The day and the
+// hour turn on the story's scene, a job or nightfall. Walking, buying, selling
+// and asking cost what they cost in money, people and heat, and nothing in
+// minutes. This took D002's "30% of a block" out (built in v4.98, out in v4.118).
 
 /** Piritori, and only Piritori for now (§9.7) — carrying loot across the
  *  city to sell it puts you where the hiring pool and the pressure both
@@ -672,8 +634,6 @@ export function sellLoot(state, data, equipmentId, index = -1) {
     if (best < 0 || state.equipment[i].cond < state.equipment[best].cond) best = i;
   }
   if (best < 0) return 0;
-  if (tradeBlocker(state, state.selectedAnchor)) return 0;
-  chargeTrade(state, state.selectedAnchor);
   const paid = resaleAt(state, data, best);
   state.equipment.splice(best, 1);
   state.cash += paid;
@@ -712,8 +672,6 @@ export function buyEquipment(state, data, equipmentId) {
   if (!isPurchasable(data, equipmentId)) return { ok: false, paid: 0 };
   const price = buyOf(data, equipmentId);
   if (price <= 0 || state.cash < price) return { ok: false, paid: 0 };
-  if (tradeBlocker(state, state.selectedAnchor)) return { ok: false, paid: 0, reason: 'no-time' };
-  chargeTrade(state, state.selectedAnchor);
   state.cash -= price;
   addEquipment(state, equipmentId, CONDITION.NEW);
   addLog(state, `Bought ${cap(equipmentId)} for €${price}.`);

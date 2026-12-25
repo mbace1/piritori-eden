@@ -786,15 +786,9 @@ func _refresh_status() -> void:
 		c.queue_free()
 
 	# Each chip is icon + number, and every icon means one thing only.
-	# The block's clock reads later once the road has spent minutes in it
-	# (web v4.58: DAY 2 · NIGHT · 21:00). Minutes never turn a block (D002).
-	var clock := PiritoriRoad.clock_label()
-	# The dots are what is left of the block: three trips or trades (D002).
-	var left := GameState.actions_left()
+	# The clock is the day and its half; nothing counts what is left of it.
 	var when := _add_stat(PiritoriIcon.Kind.END_DAY, MapStyle.TITLE_TEXT,
-		"%s · %s" % [tr("ui.day_n") % GameState.day, _block_word()] + (" · " + clock if clock != "" else "")
-		+ "  " + "•".repeat(left) + "·".repeat(3 - left))
-	when.tooltip_text = tr("ui.actions_left") % left
+		"%s · %s" % [tr("ui.day_n") % GameState.day, _block_word()])
 	when.mouse_filter = Control.MOUSE_FILTER_STOP
 
 	# §3.4: committed context shows the time block, the cash and the scene —
@@ -1357,7 +1351,7 @@ func _door_card(offer: Dictionary) -> Control:
 	stakes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	card.add_child(stakes)
 	var blocked := PiritoriDoors.door_blocker(offer)
-	var b := _make_button(tr("door.closed") if blocked == "closed" else tr("door.take") % where.to_upper(),
+	var b := _make_button(tr("door.take") % where.to_upper(),
 		PiritoriPalette.YOU if blocked == "" else PiritoriPalette.TEXT_DIM)
 	b.disabled = blocked != ""
 	b.set_meta("take_door", String(t.get("id", "")))
@@ -1399,9 +1393,6 @@ func _build_away_rail(anchor_id: String, state: String, lead_id: String) -> void
 		var route := _make_label(" → ".join(names), 14)
 		route.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_rail_box.add_child(route)
-		var cost := _make_label(tr("ui.journey_cost") % GameState.actions_left(), 12, PiritoriPalette.TEXT_DIM)
-		cost.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_rail_box.add_child(cost)
 		var go := _make_button(tr("ui.travel"), PiritoriPalette.YOU)
 		go.pressed.connect(_commit_journey)
 		_rail_box.add_child(go)
@@ -1975,7 +1966,6 @@ func _add_fence(refresh: Callable = _refresh_market_rail) -> void:
 		_rail_box.add_child(_make_label(tr("ui.fence_nothing"), 12, PiritoriPalette.TEXT_DIM))
 		return
 
-	_add_no_time()
 	# One row per INSTANCE, not per type. Two pipes in different states are two
 	# different things to sell at two different prices, and a list keyed on type
 	# would hide exactly the decision §8.4 is trying to create.
@@ -1991,7 +1981,6 @@ func _add_fence(refresh: Callable = _refresh_market_rail) -> void:
 			nm, tr(GameState.condition_word(cond))]
 		var b := _make_button(tr("ui.fence_sell") % [shown, paid],
 			PiritoriPalette.GOODS_MAGENTA)
-		b.disabled = GameState.too_late_to_trade()
 		b.pressed.connect(func():
 			GameState.sell_loot(eid, idx)
 			refresh.call())
@@ -2005,15 +1994,6 @@ func _add_fence(refresh: Callable = _refresh_market_rail) -> void:
 			w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_rail_box.add_child(w)
 
-
-
-## Why every price here is out of reach: three trips or trades are gone.
-func _add_no_time() -> void:
-	if not GameState.too_late_to_trade():
-		return
-	var l := _make_label(tr("ui.no_time_long"), 13, PiritoriPalette.INTEL_MUSTARD)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_rail_box.add_child(l)
 
 
 ## THE SHOP — market gear only, Piritori only (COMBAT.md §8).
@@ -2031,7 +2011,6 @@ func _add_shop(refresh: Callable = _refresh_market_rail) -> void:
 		_rail_box.add_child(l)
 		return
 
-	_add_no_time()
 	var listed := 0
 	for e in ContentRegistry.slice.get("equipment", []):
 		var eid := String(e.get("id", ""))
@@ -2044,7 +2023,7 @@ func _add_shop(refresh: Callable = _refresh_market_rail) -> void:
 		var nm := tr("equipment.%s" % eid)
 		if nm == "equipment.%s" % eid:
 			nm = eid
-		var affordable := GameState.cash_eur >= price and not GameState.too_late_to_trade()
+		var affordable := GameState.cash_eur >= price
 		var b := _make_button(tr("ui.shop_buy") % [nm, price],
 			PiritoriPalette.PLAYER_CYAN if affordable else PiritoriPalette.TEXT_DIM)
 		b.disabled = not affordable
@@ -2408,9 +2387,6 @@ func _show_road() -> void:
 			var detail := _make_label("   " + String(ch.get("detail", "")), 12, PiritoriPalette.TEXT_DIM)
 			detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_rail_box.add_child(detail)
-			var mins := _make_label("   " + _minutes_word(int(ch.get("minutes", 0))), 12, PiritoriPalette.INTEL_MUSTARD)
-			mins.set_meta("minutes", int(ch.get("minutes", 0)))
-			_rail_box.add_child(mins)
 			if not ok:
 				var why := _make_label("   " + _refusal_words(st["failed"]), 12, PiritoriPalette.DANGER_RED)
 				why.set_meta("refusal", true)
@@ -2418,7 +2394,7 @@ func _show_road() -> void:
 				_rail_box.add_child(why)
 		return
 
-	# Answered: what came of it, the time it took, and one lit way on.
+	# Answered: what came of it, and one lit way on.
 	var picked: Dictionary = {}
 	for choice in event.get("choices", []):
 		if String(choice.get("id", "")) == String(leg.get("choice", "")):
@@ -2429,11 +2405,6 @@ func _show_road() -> void:
 	var d := _make_label(String(picked.get("detail", "")), 13, PiritoriPalette.TEXT_DIM)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_rail_box.add_child(d)
-	var clock := PiritoriRoad.clock_label()
-	var spent := _minutes_word(int(leg.get("minutes", 0))) + ("  ·  " + tr("road.now") % clock if clock != "" else "")
-	var sl := _make_label(spent, 13, PiritoriPalette.INTEL_MUSTARD)
-	sl.name = "RoadSpent"
-	_rail_box.add_child(sl)
 	var go := _make_lit(tr("road.continue"))
 	go.set_meta("next_step", "road-continue")
 	go.pressed.connect(func():
@@ -2453,10 +2424,6 @@ func _on_road_choice(choice_id: String) -> void:
 		_show_battle(bid, true, "", String(result.get("event", {}).get("id", "")))
 		return
 	_show_road()
-
-
-func _minutes_word(m: int) -> String:
-	return tr("road.minutes") % m if m > 0 else tr("road.no_time")
 
 
 ## A refused requirement in words ("needs 2 crew with you"), never a formula.

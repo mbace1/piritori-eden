@@ -1,3 +1,22 @@
+## v4.118 — 2026-12-26
+
+**A clock, and no price in time** (owner, 2026-12-25: *"There can be a clock but choices shouldn't usually have time impact like Move"*, *"minutes on the options look weird"*).
+
+- **Nothing you choose costs minutes.** Walk, buy, sell and ask as much as you like: the day turns when the story does. The top bar shows the day, the sun or the moon, and your money.
+- **A choice says what it costs in euros,** at its right edge, or nothing. Asking around is a coffee, €5.
+- **Late doors stay open all night.**
+- **It does not pay to walk in circles.** Something can happen on the road once in a half-day. In test games the players who trade still reach the €400 (all 20 of 20; the careful one 18), and following the story alone still earns €23.
+
+**Shove him** (web, from [design/BATTLE_OPTIONS.md](design/BATTLE_OPTIONS.md)). Stand next to somebody and shove him two steps. Into a wall it hurts, into another man it hurts them both, and it takes his cover away. The button says which it will be before you press it. In test fights the crew wins 5 to 10 more in a hundred. Rivals do not shove yet.
+
+**Fixed:** in a fight a name is one line, on every phone, however long it is.
+
+### Port
+
+- **RULES:** no time costs, in both builds. `actionsLeft`, `tradeBlocker`, `clockLabel` and their kin are gone from `web/js/v3/state.js` and `road.js`, and from `godot/autoload/game_state.gd` and `scripts/city/road.gd`. `road.firedAt` is the half-day of the last event. Old saves load; what they say about time is ignored. The shove is in Godot's rules and holds to the web's fights (rules revision 3).
+- **DATA:** `content/road-events-v1.json` has no `minutes` and no `block_start_minutes`; `content/doors-v1.json` has no `late_closes_at_minutes`.
+- **PRESENTATION, not in Godot yet:** the shove's button and movement.
+
 ## v4.117 — 2026-12-26
 
 **The trade is a game** (owner, 2026-12-25: *"what about the Dope Warz aspect?"*, and then *"There should be a small stock market type game where you know how much things are costing … as you enter a spot you get tip of someone flooding the area with cheap drug. Sometimes they are laced, etc, but that's the roguelike aspect"*).

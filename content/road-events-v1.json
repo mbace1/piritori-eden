@@ -1,15 +1,14 @@
 {
   "schema_version": 1,
   "id": "road-events-v1",
-  "authority": "Owner 2026-09-27 (DESIGN_AUTHORITY answers 2, 4, 6, 9, 10, 11, 12): events on the road and on arrival, about one journey in three or four, a surprise, a bit of time, the first ones low-end hustling; later, bigger contacts and money; any can become a fight. Answer 11: keep writing more, none repeat. Answer 12: Kallio noir, dirty and dingy, weird people, and the money always short. 2026-09-28 (item 3): the network carries the Thursday Load. An event with a `trigger` is never rolled on the road; the story raises it.",
+  "authority": "Owner 2026-09-27 (DESIGN_AUTHORITY answers 2, 4, 6, 9, 10, 11, 12): events on the road and on arrival, about one journey in three or four, a surprise, the first ones low-end hustling; later, bigger contacts and money; any can become a fight. Answer 11: keep writing more, none repeat. Answer 12: Kallio noir, dirty and dingy, weird people, and the money always short. 2026-09-28 (item 3): the network carries the Thursday Load. An event with a `trigger` is never rolled on the road; the story raises it.",
   "fiction_boundary": "Composite people and situations. The good is abstract (DESIGN_LOCKS §9.1): no dosage, preparation, concealment or consumption detail.",
   "rules": {
     "first_story_block": 2,
     "earliest_journey_gap": 3,
     "guaranteed_by_gap": 4,
     "chance_at_earliest": 0.5,
-    "tier_1_when": "recruited>=1 or schedule_index>=6",
-    "block_start_minutes": { "day": 600, "night": 1200 }
+    "tier_1_when": "recruited>=1 or schedule_index>=6"
   },
   "events": [
     {
@@ -19,9 +18,9 @@
       "title": "A kid on Hämeentie",
       "text": "A teenager in a borrowed parka falls into step beside Aatami and asks, too loudly, if he is holding. He is selling too — badly, to the wrong people.",
       "choices": [
-        { "id": "trade-tips", "label": "Trade a few words", "detail": "He knows which kiosk is watched. You learn something; you lose a little time.", "minutes": 20, "effects": ["intel:+1"] },
-        { "id": "warn-off", "label": "Tell him to go home", "detail": "He won't. But the corner remembers who said it.", "minutes": 10, "effects": ["relationship:piritori_independents:+1"] },
-        { "id": "walk-on", "label": "Walk on", "detail": "Nothing gained, nothing spent.", "minutes": 0, "effects": [] }
+        { "id": "trade-tips", "label": "Trade a few words", "detail": "He knows which kiosk is watched. You learn something, and he feels older.", "effects": ["intel:+1"] },
+        { "id": "warn-off", "label": "Tell him to go home", "detail": "He won't. But the corner remembers who said it.", "effects": ["relationship:piritori_independents:+1"] },
+        { "id": "walk-on", "label": "Walk on", "detail": "Nothing gained, nothing spent.", "effects": [] }
       ]
     },
     {
@@ -31,8 +30,8 @@
       "title": "Three stops, fifteen euros",
       "text": "A dealer Aatami half-knows from Piritori needs a bag carried three tram stops. Fifteen euros, no questions, and he will not ask twice.",
       "choices": [
-        { "id": "carry", "label": "Carry it — €15", "detail": "Small money, and the tram takes its time.", "minutes": 40, "effects": ["cash:+15", "relationship:piritori_independents:+1", "flag:road-first-gig"] },
-        { "id": "refuse", "label": "Not today", "detail": "He shrugs. Somebody else will.", "minutes": 0, "effects": [] }
+        { "id": "carry", "label": "Carry it — €15", "detail": "Small money. The tram is late, and nobody looks in the bag.", "effects": ["cash:+15", "relationship:piritori_independents:+1", "flag:road-first-gig"] },
+        { "id": "refuse", "label": "Not today", "detail": "He shrugs. Somebody else will.", "effects": [] }
       ]
     },
     {
@@ -42,8 +41,8 @@
       "title": "Ticket inspection",
       "text": "Two inspectors board at the Kurvi stop and work down the tram, checking tickets and faces.",
       "choices": [
-        { "id": "stay-seated", "label": "Stay seated, ticket ready", "detail": "Slow, boring and safe.", "minutes": 20, "effects": [] },
-        { "id": "step-off", "label": "Get off at the next stop and walk", "detail": "Nobody looks twice at a walker. It takes longer.", "minutes": 35, "effects": [] }
+        { "id": "stay-seated", "label": "Stay seated, ticket ready", "detail": "Slow, boring and safe.", "effects": [] },
+        { "id": "step-off", "label": "Get off at the next stop and walk", "detail": "Nobody looks twice at a walker.", "effects": [] }
       ]
     },
     {
@@ -53,8 +52,8 @@
       "title": "The kiosk regular",
       "text": "The man who is always at the kiosk says he sees everybody who buys here, and hears what they say.",
       "choices": [
-        { "id": "listen", "label": "Buy him a coffee and listen", "detail": "Two euros for a better read on the street.", "minutes": 15, "requires": ["cash>=2"], "effects": ["cash:-2", "intel:+1"] },
-        { "id": "nod", "label": "Nod and move on", "detail": "Free, and forgotten.", "minutes": 0, "effects": [] }
+        { "id": "listen", "label": "Buy him a coffee and listen", "detail": "Two euros for a better read on the street.", "requires": ["cash>=2"], "effects": ["cash:-2", "intel:+1"] },
+        { "id": "nod", "label": "Nod and move on", "detail": "Free, and forgotten.", "effects": [] }
       ]
     },
     {
@@ -64,8 +63,8 @@
       "title": "Another seller",
       "text": "Someone else is working this corner — older, tired, in no hurry. He sizes Aatami up and offers to split the evening instead of fighting over it.",
       "choices": [
-        { "id": "split", "label": "Agree to split the corner", "detail": "One less enemy on this corner.", "minutes": 25, "effects": ["relationship:piritori_independents:+1", "flag:road-shared-corner"] },
-        { "id": "leave", "label": "Leave it to him", "detail": "Walk away and keep your own counsel.", "minutes": 5, "effects": [] }
+        { "id": "split", "label": "Agree to split the corner", "detail": "One less enemy on this corner.", "effects": ["relationship:piritori_independents:+1", "flag:road-shared-corner"] },
+        { "id": "leave", "label": "Leave it to him", "detail": "Walk away and keep your own counsel.", "effects": [] }
       ]
     },
     {
@@ -76,8 +75,8 @@
       "title": "A torn pocket",
       "text": "Somewhere between stops the lining of Aatami's jacket gave way. One pack is not where it was.",
       "choices": [
-        { "id": "retrace", "label": "Retrace the route", "detail": "Walk it back, slowly. You find it in the gutter by the stop.", "minutes": 50, "effects": [] },
-        { "id": "let-go", "label": "Let it go", "detail": "Keep your time; lose the pack.", "minutes": 0, "effects": ["stock:any:-1"] }
+        { "id": "retrace", "label": "Retrace the route", "detail": "You find it in the gutter by the stop. People saw you looking.", "effects": ["pressure:piritori:+1"] },
+        { "id": "let-go", "label": "Let it go", "detail": "Somebody will have a good evening.", "effects": ["stock:any:-1"] }
       ]
     },
     {
@@ -87,8 +86,8 @@
       "title": "Someone from school",
       "text": "A face from Aatami's old class, now working the bar at a place on Vaasankatu. She remembers him, and she hears things.",
       "choices": [
-        { "id": "catch-up", "label": "Have a drink and catch up", "detail": "An hour gone, one thing worth knowing.", "minutes": 60, "effects": ["intel:+1", "flag:road-classmate-contact"] },
-        { "id": "later", "label": "Promise to call her", "detail": "You will not. She knows it.", "minutes": 5, "effects": [] }
+        { "id": "catch-up", "label": "Buy her a drink and catch up — €4", "detail": "One thing worth knowing, and a good evening.", "requires": ["cash>=4"], "effects": ["cash:-4", "intel:+1", "flag:road-classmate-contact"] },
+        { "id": "later", "label": "Promise to call her", "detail": "You will not. She knows it.", "effects": [] }
       ]
     },
     {
@@ -98,8 +97,8 @@
       "title": "A bigger ask",
       "text": "A man with McCormick friends has heard Aatami is reliable. He wants a package moved across the district tonight. Forty euros, and the kind of attention that comes with it.",
       "choices": [
-        { "id": "take-it", "label": "Take the job — €40", "detail": "Real money. The McCormick people will remember the name.", "minutes": 60, "effects": ["cash:+40", "relationship:mccormick_family:+1", "pressure:piritori:+1"] },
-        { "id": "pass", "label": "Pass, politely", "detail": "No money, no attention.", "minutes": 5, "effects": [] }
+        { "id": "take-it", "label": "Take the job — €40", "detail": "Real money. The McCormick people will remember the name.", "effects": ["cash:+40", "relationship:mccormick_family:+1", "pressure:piritori:+1"] },
+        { "id": "pass", "label": "Pass, politely", "detail": "No money, no attention.", "effects": [] }
       ]
     },
     {
@@ -110,9 +109,9 @@
       "title": "The underpass",
       "text": "Two Kurvi regulars block the underpass and want to know whose corner Aatami thinks he is working.",
       "choices": [
-        { "id": "pay", "label": "Pay them off — €20", "detail": "Cheap, humiliating, over.", "minutes": 10, "requires": ["cash>=20"], "effects": ["cash:-20"] },
-        { "id": "go-round", "label": "Go the long way round", "detail": "An hour on foot through the back streets.", "minutes": 60, "effects": [] },
-        { "id": "stand", "label": "Stand your ground with the crew", "detail": "It becomes a fight. You will see their intent before you commit.", "minutes": 30, "requires": ["fighters>=2"], "effects": ["start-battle:battle-karhupuisto-2v2"] }
+        { "id": "pay", "label": "Pay them off — €20", "detail": "Cheap, humiliating, over.", "requires": ["cash>=20"], "effects": ["cash:-20"] },
+        { "id": "go-round", "label": "Go the long way round", "detail": "Through the back streets. They saw you turn round, and they will tell it.", "effects": ["relationship:piritori_independents:-1"] },
+        { "id": "stand", "label": "Stand your ground with the crew", "detail": "It becomes a fight. You will see their intent before you commit.", "requires": ["fighters>=2"], "effects": ["start-battle:battle-karhupuisto-2v2"] }
       ]
     },
     {
@@ -122,9 +121,9 @@
       "title": "The pram full of radios",
       "text": "A woman pushes a pram with no baby in it, only transistor radios, all of them on, all on different stations. She stops beside Aatami as if they had arranged it.",
       "choices": [
-        { "id": "tune", "label": "Pay her to tune one — €5", "detail": "She finds the police band in four seconds and hands it to you. It hisses about Kurvi.", "minutes": 15, "requires": ["cash>=5"], "effects": ["cash:-5", "intel:+1"] },
-        { "id": "listen", "label": "Just listen for a minute", "detail": "Six stations, one of them saying your street's name. Probably.", "minutes": 10, "effects": [] },
-        { "id": "walk-on", "label": "Walk on", "detail": "The radios follow you for half a block.", "minutes": 0, "effects": [] }
+        { "id": "tune", "label": "Pay her to tune one — €5", "detail": "She finds the police band in four seconds and hands it to you. It hisses about Kurvi.", "requires": ["cash>=5"], "effects": ["cash:-5", "intel:+1"] },
+        { "id": "listen", "label": "Just listen for a minute", "detail": "Six stations, one of them saying your street's name. Probably.", "effects": [] },
+        { "id": "walk-on", "label": "Walk on", "detail": "The radios follow you for half a block.", "effects": [] }
       ]
     },
     {
@@ -134,8 +133,8 @@
       "title": "The man in the fur hat",
       "text": "He gets on at Kurvi, sits facing Aatami though the tram is empty, and says one word as if it were a password: \"Forty-one.\"",
       "choices": [
-        { "id": "ask", "label": "Ask him what it means", "detail": "He smiles as if you had got it right, and gets off without answering. You remember the number.", "minutes": 20, "effects": ["intel:+1", "flag:road-fur-hat-41"] },
-        { "id": "move", "label": "Change carriages", "detail": "He watches you go. He is at the next stop anyway.", "minutes": 5, "effects": [] }
+        { "id": "ask", "label": "Ask him what it means", "detail": "He smiles as if you had got it right, and gets off without answering. You remember the number.", "effects": ["intel:+1", "flag:road-fur-hat-41"] },
+        { "id": "move", "label": "Change carriages", "detail": "He watches you go. He is at the next stop anyway.", "effects": [] }
       ]
     },
     {
@@ -145,9 +144,9 @@
       "title": "The bottle collector",
       "text": "An old man with a supermarket trolley of empties knows every back door in Kallio and which ones are open after midnight.",
       "choices": [
-        { "id": "load", "label": "Help him load the cart — €4", "detail": "Four euros in deposit coins and a nod from the doors he trusts.", "minutes": 30, "effects": ["cash:+4", "relationship:piritori_independents:+1"] },
-        { "id": "doors", "label": "Ask which doors", "detail": "He names two and makes you promise not to use the third.", "minutes": 15, "effects": ["intel:+1"] },
-        { "id": "walk-on", "label": "Walk on", "detail": "The trolley rattles away over the tramlines.", "minutes": 0, "effects": [] }
+        { "id": "load", "label": "Help him load the cart — €4", "detail": "Four euros in deposit coins and a nod from the doors he trusts.", "effects": ["cash:+4", "relationship:piritori_independents:+1"] },
+        { "id": "doors", "label": "Ask which doors", "detail": "He names two and makes you promise not to use the third.", "effects": ["intel:+1"] },
+        { "id": "walk-on", "label": "Walk on", "detail": "The trolley rattles away over the tramlines.", "effects": [] }
       ]
     },
     {
@@ -157,8 +156,8 @@
       "title": "Steam from the basement",
       "text": "Steam pours out of a basement sauna vent onto the pavement. A man in nothing but a towel stands in it, smoking, and says he knows who was buying at Hakaniemi last night.",
       "choices": [
-        { "id": "stop", "label": "Stop and hear the rest", "detail": "Who was short, who paid, who did not come. The towel man has a very good memory.", "minutes": 20, "effects": ["intel:+1"] },
-        { "id": "pass", "label": "Keep walking", "detail": "Your coat smells of birch smoke for an hour.", "minutes": 0, "effects": [] }
+        { "id": "stop", "label": "Stop and hear the rest", "detail": "Who was short, who paid, who did not come. The towel man has a very good memory.", "effects": ["intel:+1"] },
+        { "id": "pass", "label": "Keep walking", "detail": "Your coat smells of birch smoke for an hour.", "effects": [] }
       ]
     },
     {
@@ -168,8 +167,8 @@
       "title": "The kiosk that never pays out",
       "text": "The late kiosk sells scratch cards from a roll so old the colours have faded. The clerk swears somebody won once, in 1994.",
       "choices": [
-        { "id": "scratch", "label": "Scratch one — €2", "detail": "It says TRY AGAIN in Estonian. The clerk says that counts as a sign.", "minutes": 5, "requires": ["cash>=2"], "effects": ["cash:-2", "flag:road-scratch-card"] },
-        { "id": "leave", "label": "Leave it", "detail": "The roll stays where it is, waiting for 1994 to happen again.", "minutes": 0, "effects": [] }
+        { "id": "scratch", "label": "Scratch one — €2", "detail": "It says TRY AGAIN in Estonian. The clerk says that counts as a sign.", "requires": ["cash>=2"], "effects": ["cash:-2", "flag:road-scratch-card"] },
+        { "id": "leave", "label": "Leave it", "detail": "The roll stays where it is, waiting for 1994 to happen again.", "effects": [] }
       ]
     },
     {
@@ -179,8 +178,8 @@
       "title": "A van with its engine running",
       "text": "A white van idles on Hämeentie with its engine running and nobody in it. The back doors are open. It is empty except for a single rubber boot.",
       "choices": [
-        { "id": "plate", "label": "Note the plate and walk on", "detail": "Toko counts vans. Now so do you.", "minutes": 10, "effects": ["intel:+1", "flag:road-empty-van-plate"] },
-        { "id": "away", "label": "Cross the street and do not look", "detail": "Whatever it is, it is not yours tonight.", "minutes": 5, "effects": [] }
+        { "id": "plate", "label": "Note the plate and walk on", "detail": "Toko counts vans. Now so do you.", "effects": ["intel:+1", "flag:road-empty-van-plate"] },
+        { "id": "away", "label": "Cross the street and do not look", "detail": "Whatever it is, it is not yours tonight.", "effects": [] }
       ]
     },
     {
@@ -190,8 +189,8 @@
       "title": "Four bars on an accordion",
       "text": "A busker plays the same four bars of a tango over and over. When a patrol car turns the corner, he changes key.",
       "choices": [
-        { "id": "pay", "label": "Pay him to keep watch — €5", "detail": "He will change key for you too.", "minutes": 10, "requires": ["cash>=5"], "effects": ["cash:-5", "relationship:piritori_independents:+1", "flag:road-accordion-lookout"] },
-        { "id": "walk-on", "label": "Walk on", "detail": "The tango goes on without you.", "minutes": 0, "effects": [] }
+        { "id": "pay", "label": "Pay him to keep watch — €5", "detail": "He will change key for you too.", "requires": ["cash>=5"], "effects": ["cash:-5", "relationship:piritori_independents:+1", "flag:road-accordion-lookout"] },
+        { "id": "walk-on", "label": "Walk on", "detail": "The tango goes on without you.", "effects": [] }
       ]
     },
     {
@@ -201,8 +200,8 @@
       "title": "Someone has been asking",
       "text": "The barman on Helsinginkatu says Aatami's name before Aatami can say it. Somebody was in last night asking for him, and paid for their beer in markka.",
       "choices": [
-        { "id": "ask", "label": "Ask who it was", "detail": "A coat, a moustache, a Tampere accent, a very clean ten-markka note. It is not much. It is something.", "minutes": 30, "effects": ["intel:+1", "flag:road-someone-asking"] },
-        { "id": "leave", "label": "Finish nothing and leave", "detail": "Nothing learned, and Piritori gets a little hotter.", "minutes": 5, "effects": ["pressure:piritori:+1"] }
+        { "id": "ask", "label": "Ask who it was", "detail": "A coat, a moustache, a Tampere accent, a very clean ten-markka note. It is not much. It is something.", "effects": ["intel:+1", "flag:road-someone-asking"] },
+        { "id": "leave", "label": "Finish nothing and leave", "detail": "Nothing learned, and Piritori gets a little hotter.", "effects": ["pressure:piritori:+1"] }
       ]
     },
     {
@@ -212,8 +211,8 @@
       "title": "A buyer in a good coat",
       "text": "A buyer in a coat too good for Kallio wants three packs next week and offers thirty euros now, as a deposit, to make sure Aatami remembers him.",
       "choices": [
-        { "id": "take", "label": "Take the deposit — €30", "detail": "Money now, a promise later. He writes your name on a napkin and keeps it.", "minutes": 20, "effects": ["cash:+30", "obligation:coat_buyer:+1", "flag:road-deposit-taken"] },
-        { "id": "refuse", "label": "No promises", "detail": "He shrugs, and folds the thirty back into the good coat.", "minutes": 5, "effects": [] }
+        { "id": "take", "label": "Take the deposit — €30", "detail": "Money now, a promise later. He writes your name on a napkin and keeps it.", "effects": ["cash:+30", "obligation:coat_buyer:+1", "flag:road-deposit-taken"] },
+        { "id": "refuse", "label": "No promises", "detail": "He shrugs, and folds the thirty back into the good coat.", "effects": [] }
       ]
     },
     {
@@ -223,8 +222,8 @@
       "title": "A free ride",
       "text": "The tram is stuck and the bus is not. Its driver says Aatami can ride free if he helps get the man asleep across the back seat off at Sörnäinen.",
       "choices": [
-        { "id": "help", "label": "Help, and ride free", "detail": "The sleeper wakes, thanks you in Swedish and gives you a lighter with a stranger's name on it.", "minutes": 20, "effects": ["relationship:piritori_independents:+1", "flag:road-night-bus-lighter"] },
-        { "id": "walk", "label": "Walk instead", "detail": "Forty minutes on wet streets. At least nobody asks you anything.", "minutes": 40, "effects": [] }
+        { "id": "help", "label": "Help, and ride free", "detail": "The sleeper wakes, thanks you in Swedish and gives you a lighter with a stranger's name on it.", "effects": ["relationship:piritori_independents:+1", "flag:road-night-bus-lighter"] },
+        { "id": "walk", "label": "Walk instead", "detail": "Wet streets. At least nobody asks you anything.", "effects": [] }
       ]
     },
     {
@@ -237,9 +236,9 @@
       "text": "Two McCormick cousins are waiting where Kello usually stands. One of them is holding his cheap watch. They know somebody has been taking a cut of their Thursdays, and now they know who.",
       "fight": { "win": [], "lose": ["flag:cut-ended"] },
       "choices": [
-        {"id": "pay", "label": "Pay them off — €100", "detail": "Cheap, all things considered. The cut ends tonight.", "minutes": 20, "requires": ["cash>=100"], "effects": ["cash:-100", "flag:cut-ended"]},
-        {"id": "give-kello", "label": "Give them Kello", "detail": "They were going to find him anyway. The McCormicks remember who helped. The cut ends.", "minutes": 30, "effects": ["relationship:mccormick_family:+1", "flag:kello-sold", "flag:cut-ended"]},
-        {"id": "stand", "label": "Stand with the crew", "detail": "It becomes a fight. Win it and the cut goes on. Lose it and the cut is over.", "minutes": 30, "requires": ["fighters>=2"], "effects": ["start-battle:battle-karhupuisto-2v2"]}
+        {"id": "pay", "label": "Pay them off — €100", "detail": "Cheap, all things considered. The cut ends tonight.", "requires": ["cash>=100"], "effects": ["cash:-100", "flag:cut-ended"]},
+        {"id": "give-kello", "label": "Give them Kello", "detail": "They were going to find him anyway. The McCormicks remember who helped. The cut ends.", "effects": ["relationship:mccormick_family:+1", "flag:kello-sold", "flag:cut-ended"]},
+        {"id": "stand", "label": "Stand with the crew", "detail": "It becomes a fight. Win it and the cut goes on. Lose it and the cut is over.", "requires": ["fighters>=2"], "effects": ["start-battle:battle-karhupuisto-2v2"]}
       ]
     },
     {
@@ -250,8 +249,8 @@
       "title": "Empties going the wrong way",
       "text": "The bottle collector is loading his trolley outside a closed bar. He has noticed the Thursday vans too: they leave empty and come back empty, and nobody who works a van ever does that.",
       "choices": [
-        {"id": "pay", "label": "Buy him a coffee — €3", "detail": "\"The pram,\" he says. \"Kurvi, 20:40, every Thursday. Goes back lighter.\"", "minutes": 20, "requires": ["cash>=3"], "effects": ["cash:-3", "intel:+1", "flag:network-pram-time"]},
-        {"id": "walk-on", "label": "Walk on", "detail": "He watches you go, and counts you too.", "minutes": 0, "effects": []}
+        {"id": "pay", "label": "Buy him a coffee — €3", "detail": "\"The pram,\" he says. \"Kurvi, 20:40, every Thursday. Goes back lighter.\"", "requires": ["cash>=3"], "effects": ["cash:-3", "intel:+1", "flag:network-pram-time"]},
+        {"id": "walk-on", "label": "Walk on", "detail": "He watches you go, and counts you too.", "effects": []}
       ]
     },
     {
@@ -262,9 +261,9 @@
       "title": "The man who stays asks the time",
       "text": "At the tram stop the man from the square falls into step beside Aatami. Kello. He asks the time, although he is wearing a watch.",
       "choices": [
-        {"id": "true-time", "label": "Tell him the right time", "detail": "He checks it against his own and flinches. His watch runs five minutes fast, on purpose.", "minutes": 10, "effects": ["intel:+1", "flag:kello-rattled"]},
-        {"id": "wrong-time", "label": "Tell him it is later than it is", "detail": "He hurries off toward Kurvi. Now you know which way he goes when he thinks he is late.", "minutes": 15, "effects": ["flag:kello-rattled", "flag:kello-followed"]},
-        {"id": "shrug", "label": "Shrug and keep walking", "detail": "He smiles as if you had answered anyway.", "minutes": 0, "effects": []}
+        {"id": "true-time", "label": "Tell him the right time", "detail": "He checks it against his own and flinches. His watch runs five minutes fast, on purpose.", "effects": ["intel:+1", "flag:kello-rattled"]},
+        {"id": "wrong-time", "label": "Tell him it is later than it is", "detail": "He hurries off toward Kurvi. Now you know which way he goes when he thinks he is late.", "effects": ["flag:kello-rattled", "flag:kello-followed"]},
+        {"id": "shrug", "label": "Shrug and keep walking", "detail": "He smiles as if you had answered anyway.", "effects": []}
       ]
     },
     {
@@ -275,8 +274,8 @@
       "title": "A McCormick cousin, asking",
       "text": "A young McCormick in a good leather jacket stops Aatami outside the kiosk. Since the bear, the family wants to know who sells air on Thursdays. He is paying for names.",
       "choices": [
-        {"id": "sell-rumour", "label": "Sell him a rumour — €30", "detail": "Nothing true enough to hurt anyone yet. The McCormicks like you a little more, and Piritori gets hotter.", "minutes": 15, "effects": ["cash:+30", "relationship:mccormick_family:+1", "pressure:piritori:+1"]},
-        {"id": "nobody", "label": "\"Nobody I know\"", "detail": "He does not believe you. He writes your name down anyway.", "minutes": 5, "effects": []}
+        {"id": "sell-rumour", "label": "Sell him a rumour — €30", "detail": "Nothing true enough to hurt anyone yet. The McCormicks like you a little more, and Piritori gets hotter.", "effects": ["cash:+30", "relationship:mccormick_family:+1", "pressure:piritori:+1"]},
+        {"id": "nobody", "label": "\"Nobody I know\"", "detail": "He does not believe you. He writes your name down anyway.", "effects": []}
       ]
     },
     {
@@ -287,8 +286,8 @@
       "title": "The busker changes key",
       "text": "The accordion player you paid is on the corner. As Aatami turns into the street he changes key, loudly, twice. Up ahead, two patrol cars are parked where they are never parked.",
       "choices": [
-        {"id": "round", "label": "Take the long way round", "detail": "Forty minutes through courtyards. Nobody stops you.", "minutes": 40, "effects": []},
-        {"id": "through", "label": "Walk through anyway", "detail": "They look. They let you go. The street remembers you walked past them.", "minutes": 10, "effects": ["pressure:piritori:+1"]}
+        {"id": "round", "label": "Take the long way round", "detail": "Through the courtyards. Nobody stops you.", "effects": []},
+        {"id": "through", "label": "Walk through anyway", "detail": "They look. They let you go. The street remembers you walked past them.", "effects": ["pressure:piritori:+1"]}
       ]
     },
     {
@@ -299,8 +298,8 @@
       "title": "The man from table two",
       "text": "The man who has eaten the same bowl at Toko's since 1998 is on the same tram, three seats back, not reading his newspaper. When Aatami gets off, so does he.",
       "choices": [
-        {"id": "confront", "label": "Turn round and ask what he wants", "detail": "\"Everybody in Kallio is for sale, son. Somebody has bought you.\" He will not say who. Yet.", "minutes": 20, "effects": ["intel:+1", "flag:someone-bought-aatami"]},
-        {"id": "lose-him", "label": "Lose him in the market crowd", "detail": "It takes half an hour. You are not sure it worked.", "minutes": 30, "effects": []}
+        {"id": "confront", "label": "Turn round and ask what he wants", "detail": "\"Everybody in Kallio is for sale, son. Somebody has bought you.\" He will not say who. Yet.", "effects": ["intel:+1", "flag:someone-bought-aatami"]},
+        {"id": "lose-him", "label": "Lose him in the market crowd", "detail": "You are not sure it worked.", "effects": []}
       ]
     },
     {
@@ -316,7 +315,6 @@
           "id": "pay",
           "label": "Pay the bill — €80",
           "detail": "They take it as an apology. Back to wary, which is where you should have stayed.",
-          "minutes": 15,
           "requires": [
             "cash>=80"
           ],
@@ -329,7 +327,6 @@
           "id": "give-a-name",
           "label": "Pay them in a name instead",
           "detail": "Somebody else's corner for your peace. The Jade Lantern will hear about it.",
-          "minutes": 25,
           "requires": [
             "intel>=1"
           ],
@@ -343,7 +340,6 @@
           "id": "tear-it-up",
           "label": "Tear up the envelope",
           "detail": "The next thing they send will not be paper.",
-          "minutes": 5,
           "effects": [
             "relationship:mccormick_family:-1"
           ]
@@ -363,7 +359,6 @@
           "id": "pay",
           "label": "Pay the invoice — €80",
           "detail": "Mei Lan files it. Back to wary.",
-          "minutes": 15,
           "requires": [
             "cash>=80"
           ],
@@ -376,7 +371,6 @@
           "id": "work-it-off",
           "label": "Offer to work it off",
           "detail": "A night of carrying crates for nothing. It counts, and it costs the Jade Lantern nothing.",
-          "minutes": 60,
           "effects": [
             "relationship:jade_lantern_network:+1",
             "pressure:hakaniemi:+1"
@@ -386,7 +380,6 @@
           "id": "refuse",
           "label": "Hand the invoice back",
           "detail": "The cousin folds it very carefully. That is worse than shouting.",
-          "minutes": 5,
           "effects": [
             "relationship:jade_lantern_network:-1"
           ]
@@ -404,9 +397,9 @@
       "text": "He opens it under the lamp, and does not put it in his pocket. “Do I look like somebody you can do this to?” Two of his friends stop talking.",
       "fight": { "win": ["flag:bad-pack-stood"], "lose": ["cash:-60"] },
       "choices": [
-        { "id": "pay", "label": "Give him €30 for his trouble", "detail": "It ends here, and he tells nobody.", "minutes": 10, "requires": ["cash>=30"], "effects": ["cash:-30"] },
-        { "id": "stand", "label": "Stand with the crew", "detail": "A fight, here and now. Lose it and it costs you €60.", "minutes": 30, "requires": ["fighters>=2", "fights-today<2"], "effects": ["start-battle:battle-karhupuisto-2v2"] },
-        { "id": "go", "label": "Say you did not know, and go", "detail": "He tells everybody. This place pays you less for days, and somebody calls the police.", "minutes": 5, "effects": ["flag:bad-pack-talked-about"] }
+        { "id": "pay", "label": "Give him €30 for his trouble", "detail": "It ends here, and he tells nobody.", "requires": ["cash>=30"], "effects": ["cash:-30"] },
+        { "id": "stand", "label": "Stand with the crew", "detail": "A fight, here and now. Lose it and it costs you €60.", "requires": ["fighters>=2", "fights-today<2"], "effects": ["start-battle:battle-karhupuisto-2v2"] },
+        { "id": "go", "label": "Say you did not know, and go", "detail": "He tells everybody. This place pays you less for days, and somebody calls the police.", "effects": ["flag:bad-pack-talked-about"] }
       ]
     },
     {
@@ -424,7 +417,6 @@
           "id": "pay",
           "label": "Pay them — €120",
           "detail": "Expensive. It stops tonight, and they think a little better of you for knowing when to.",
-          "minutes": 15,
           "requires": [
             "cash>=120"
           ],
@@ -437,7 +429,6 @@
           "id": "stand",
           "label": "Stand with the crew",
           "detail": "A fight, here and now. Win it and they think twice; lose it and they take more than money.",
-          "minutes": 30,
           "requires": [
             "fighters>=2",
             "fights-today<2"
@@ -450,7 +441,6 @@
           "id": "take-it",
           "label": "Let them take what they came for",
           "detail": "They take your stock, and your debt goes up by what they say the rest is worth.",
-          "minutes": 10,
           "effects": [
             "stock:any:-2",
             "debt:+60",
@@ -474,7 +464,6 @@
           "id": "pay",
           "label": "Pay them — €120",
           "detail": "It stops tonight. Mei Lan will take your calls again, carefully.",
-          "minutes": 15,
           "requires": [
             "cash>=120"
           ],
@@ -487,7 +476,6 @@
           "id": "stand",
           "label": "Stand with the crew",
           "detail": "A fight, here and now. Win it and they reconsider; lose it and they take more.",
-          "minutes": 30,
           "requires": [
             "fighters>=2",
             "fights-today<2"
@@ -500,7 +488,6 @@
           "id": "take-it",
           "label": "Let them take what they came for",
           "detail": "They take your stock, and your debt goes up by what they say the rest is worth.",
-          "minutes": 10,
           "effects": [
             "stock:any:-2",
             "debt:+60",

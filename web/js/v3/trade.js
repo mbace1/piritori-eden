@@ -29,7 +29,7 @@
 // Pure: no DOM, no clock. The browser and bare node share this file.
 import { offer, rand01, GOODS } from '../../../market/model.mjs?v=2';
 import { drawStreet, drawTip, tell } from './street.js?v=1';
-import { chargeTrade, chargeAsk, askBlocker, tradeBlocker, takePacks, givePacks, costOf, sayInBook, routeThisBlock } from './state.js?v=20';
+import { takePacks, givePacks, costOf, sayInBook, routeThisBlock } from './state.js?v=21';
 
 /** What the street deals in, chapter by chapter, cheapest first. */
 const BY_CHAPTER = [['pilvi', 'piri', 'koka'], ['pilvi', 'subu', 'piri', 'koka'], ['pilvi', 'hasis', 'subu', 'piri', 'koka'], ['pilvi', 'hasis', 'subu', 'piri', 'koka', 'hepo']];
@@ -118,21 +118,18 @@ export function buyBlocker(state, data, good) {
   const here = state.selectedAnchor;
   if (!isMarket(data.anchors.get(here)) || !goodsOf(state).includes(good)) return 'Nobody sells that here.';
   if (!room(state)) return 'No room for more.';
-  if (state.cash < priceAt(state, data, here, good).asks) return 'Not enough money.';
-  return tradeBlocker(state, here);
+  return state.cash < priceAt(state, data, here, good).asks ? 'Not enough money.' : '';
 }
 export function sellBlocker(state, data, good) {
   const here = state.selectedAnchor;
   if (!isMarket(data.anchors.get(here))) return 'Nobody buys here.';
-  if (!held(state, good)) return `You have no ${GOODS[good]?.label ?? good}.`;
-  return tradeBlocker(state, here);
+  return held(state, good) ? '' : `You have no ${GOODS[good]?.label ?? good}.`;
 }
 /** One pack, from this place to him. */
 export function buyPack(state, data, good) {
   const why = buyBlocker(state, data, good), here = state.selectedAnchor;
   if (why) return { ok: false, message: why };
   const { asks } = priceAt(state, data, here, good), street = streetAt(state, data, here), flood = street?.kind === 'flood' && street.good === good;
-  chargeTrade(state, here);
   state.cash -= asks;
   takePacks(state, good, 1, asks);
   // Out of his bag it does not make the place dearer, and it may not be right.
@@ -146,7 +143,6 @@ export function sellPack(state, data, good) {
   const why = sellBlocker(state, data, good), here = state.selectedAnchor;
   if (why) return { ok: false, message: why };
   const { pays } = priceAt(state, data, here, good), made = Math.round(pays - costOf(state, good));
-  chargeTrade(state, here);
   if (foundOut(state, good, 1, here)) return refused(state, good, 1);
   state.cash += pays;
   givePacks(state, good, 1, pays);
@@ -193,12 +189,13 @@ export function tipSays(state, data, tip, nameOf = id => data.anchors.get(id)?.l
   const night = data.content.schedule[state.scheduleIndex]?.block === 'night', when = tip.at === state.scheduleIndex ? (night ? 'tonight' : 'today') : night ? 'tomorrow' : 'tonight';
   return tell(tip.text, { place: nameOf(tip.place), good: GOODS[tip.good].label, when });
 }
-/** Ask around before you put money in it: it takes the time of a trip, and then you know. */
+/** Ask around before you put money in it: somebody gets a coffee and a bun out of it, and then you know. */
+export const ASK_EUR = 5;
 export function askAround(state, data) {
-  const event = streetAt(state, data, state.selectedAnchor), late = askBlocker(state);
+  const event = streetAt(state, data, state.selectedAnchor);
   if (!event || !['flood', 'find'].includes(event.kind) || event.asked) return { ok: false, message: 'There is nothing to ask about.' };
-  if (late) return { ok: false, message: late };
-  chargeAsk(state); streetBook(state).asked.push(event.key);
+  if (state.cash < ASK_EUR) return { ok: false, message: 'Not enough money.' };
+  state.cash -= ASK_EUR; streetBook(state).asked.push(event.key);
   return { ok: true, bad: event.bad, message: event.bad ? `It is not ${GOODS[event.good].label}. Leave it.` : `It is what he says it is.` };
 }
 /** The bag nobody is looking at. */
@@ -219,8 +216,7 @@ export function sellBulk(state, data) {
   const o = bulkOffer(state, data), here = state.selectedAnchor;
   if (!o) return { ok: false, message: 'Nobody is asking for that.' };
   if (o.short) return { ok: false, message: `You are ${o.short} short.` };
-  const late = tradeBlocker(state, here); if (late) return { ok: false, message: late };
-  chargeTrade(state, here); use(state, o, o.n);
+  use(state, o, o.n);
   if (foundOut(state, o.good, o.n, here)) return refused(state, o.good, badOf(state, o.good));
   const made = Math.round(o.eur - costOf(state, o.good) * o.n);
   state.cash += o.eur; givePacks(state, o.good, o.n, o.eur);
@@ -282,8 +278,6 @@ export function buyCarry(state, data = null) {
   if (!next || state.selectedAnchor !== 'piritori' && !second) return { ok: false, message: 'He has nothing like that.' };
   const item = { ...next, eur: second ? Math.round(next.eur * second.factor) : next.eur };
   if (state.cash < item.eur) return { ok: false, message: 'Not enough money.' };
-  const late = tradeBlocker(state, state.selectedAnchor); if (late) return { ok: false, message: late };
-  chargeTrade(state, state.selectedAnchor);
   state.cash -= item.eur; state.capacity += item.more; if (second) use(state, second, 1);
   state.market ??= {}; (state.market.carry ??= []).push(item.id);
   sayInBook(state, `Bought ${item.title.toLowerCase()} for €${item.eur}.`);

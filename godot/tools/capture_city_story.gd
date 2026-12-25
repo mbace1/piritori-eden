@@ -81,7 +81,7 @@ func _road() -> void:
 	GameState.new_campaign()
 	GameState.resolve_encounter("enc-first-purchase", "buy")
 	GameState.advance_block()
-	GameState.road = {"journeys": 4, "since": 0, "seen": [], "minutes": 0, "minutesBlock": -1, "last": null,
+	GameState.road = {"journeys": 4, "since": 0, "seen": [], "firedAt": -1, "last": null,
 		"pending": {"id": "road-underpass", "phase": "transit", "from": "piritori", "to": "harju"}}
 	await _mount()
 	await _shot("road-1-waiting-refused")

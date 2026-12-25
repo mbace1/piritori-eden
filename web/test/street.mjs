@@ -2,10 +2,10 @@
 // Bare node: the draw, the prices it moves, the tips, the bad packs, the buyer who sees them.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as S from '../js/v3/state.js?v=20';
-import * as T from '../js/v3/trade.js?v=2';
-import { board, known, INFO } from '../js/v3/board.js?v=6';
-import { forceRoad, pendingRoad, resolveRoad, choiceOpen } from '../js/v3/road.js?v=16';
+import * as S from '../js/v3/state.js?v=21';
+import * as T from '../js/v3/trade.js?v=3';
+import { board, known, INFO } from '../js/v3/board.js?v=7';
+import { forceRoad, pendingRoad, resolveRoad, choiceOpen } from '../js/v3/road.js?v=17';
 
 const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const content = read('../../content/era1-slice-v1.json'), map = read('../../map/kallio-era1-2003-v1.json'), street = read('../../content/street-events-v1.json'), roads = read('../../content/road-events-v1.json');
@@ -62,8 +62,8 @@ for (const l of street.lines.flood) ok(l.bad <= .2 || l.bad >= .5, 'a line eithe
 }
 // ── asking, and what is bad ──
 {
-  const [s, e] = find('flood', v => v.bad), left = S.actionsLeft(s), asked = T.askAround(s, data);
-  ok(asked.ok && asked.bad, asked.message); eq(S.actionsLeft(s), left - 1, 'it takes the time of a trip'); ok(T.streetAt(s, data, e.place).asked); eq(T.askAround(s, data).ok, false, 'asked once');
+  const [s, e] = find('flood', v => v.bad), left = s.cash = 60, asked = T.askAround(s, data);
+  ok(asked.ok && asked.bad, asked.message); eq(s.cash, left - T.ASK_EUR, 'it costs somebody\'s coffee'); ok(T.streetAt(s, data, e.place).asked); eq(T.askAround(s, data).ok, false, 'asked once'); eq(s.cash, left - T.ASK_EUR);
   T.buyPack(s, data, e.good); eq(T.badOf(s, e.good), 1); ok(T.knowsBad(s, e.good), 'he was told, and he knows');
   eq(T.throwAway(s, e.good).n, 1); eq(T.held(s, e.good), 0); eq(T.badOf(s, e.good), 0);
 }

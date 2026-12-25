@@ -234,7 +234,6 @@ ui.presence_line,AATAMI · %s    STORY LEAD · %s,AATAMI · %s    JUONEN VIHJE �
 ui.travel_first,The story lead is here. Travel there first.,Juonen vihje on täällä. Kulje ensin sinne.,物語の手がかりはここだ。まずそこへ移動しろ。
 ui.travel_here,TRAVEL HERE · %s,KULJE TÄNNE · %s,ここへ移動 · %s
 ui.journey_legs,JOURNEY · %d LEG(S),MATKA · %d OSUUS(TA),移動 · %d段階
-ui.journey_cost,Aatami goes there himself. It costs no money and does not turn the block. It takes one of the three trips or trades a block has time for: %d left now.,"Aatami menee sinne itse. Se ei maksa rahaa eikä käännä jaksoa. Se vie yhden kolmesta matkasta tai kaupasta, joihin jaksossa on aikaa: jäljellä nyt %d.",アータミは自分で行く。金はかからず、時間帯も変わらない。一つの時間帯にできる移動と売り買いは三つまで。残り %d。
 ui.travel,TRAVEL,KULJE,移動する
 ui.cancel_journey,CANCEL,PERU,やめる
 ui.look_not_go,"You can look here, not go.","Tänne voi katsoa, ei mennä.",ここは見るだけで、行けない。
@@ -256,9 +255,6 @@ ui.sound_off,SOUND · OFF,ÄÄNI · POIS,SOUND · オフ
 road.arriving,ARRIVING · %s,PERILLÄ · %s,着いた · %s
 road.on_the_way,ON THE WAY · %s → %s,MATKALLA · %s → %s,移動中 · %s → %s
 road.on_the_way_plain,ON THE WAY,MATKALLA,移動中
-road.minutes,+%d MIN,+%d min,+%d分
-road.no_time,NO TIME,EI AIKAA,時間なし
-road.now,NOW %s,NYT %s,今 %s
 road.continue,CONTINUE,JATKA,次へ
 road.needs_crew,needs %d crew with you,vaatii %d porukasta mukaan,仲間%d人が必要
 road.needs_fighters,needs %d who can fight,vaatii %d taistelukykyistä,戦える者が%d人必要
@@ -369,9 +365,8 @@ door.risk_low,LOW RISK,PIENI RISKI,危険: 下
 door.risk_medium,MEDIUM RISK,KOHTALAINEN RISKI,危険: 中
 door.risk_high,HIGH RISK,SUURI RISKI,危険: 上
 door.fight,CAN BECOME A FIGHT,VOI MUUTTUA TAPPELUKSI,戦いになり得る
-door.late,LATE · CLOSES 22:00,MYÖHÄINEN · SULKEUTUU 22.00,夜 · 22:00に閉じる
+door.late,TONIGHT ONLY,VAIN TÄNÄ YÖNÄ,今夜だけ
 door.take,TAKE · %s,OTA · %s,取る · %s
-door.closed,CLOSED,SULJETTU,閉じた
 door.free_block,%s · FREE BLOCK,%s · VAPAA JAKSO,%s · 物語のない時間
 door.open_n,%d DOORS OPEN,%d OVEA AUKI,開いた仕事 %d
 door.note,"Take one: it becomes this block's work, where it is, and the others close. Fights today: %d of %d.","Ota yksi: siitä tulee tämän jakson työ, siellä missä se on, ja muut sulkeutuvat. Tappeluita tänään: %d/%d.",一つ選べ。その場所で、この時間の仕事になる。残りは閉じる。今日の戦い: %d/%d。
@@ -519,6 +514,3 @@ night.end_withdraw,You pulled out.,Peräännyit.,引き上げた。
 night.end_loss,They put you down.,He kaatoivat teidät.,倒された。
 night.police_carried,"%s is down, but the others can carry them out. Clear out.","%s on maassa, mutta muut kantavat ulos. Häivytään.",%sは倒れたが、仲間が担いで逃げられる。散れ。
 night.police_due,POLICE AFTER ROUND %d,POLIISI KIERROKSEN %d JÄLKEEN,ラウンド%dの後に警察
-ui.no_time,no time left this block,aika loppui tältä jaksolta,この時間帯はもう無理
-ui.no_time_long,No time left to trade this block. It comes back when the block turns.,Tällä jaksolla ei enää ehdi kauppaan. Seuraavalla ehtii taas.,この時間帯はもう取引できない。次の時間帯になればまたできる。
-ui.actions_left,%d of 3 trips or trades left this block,Tällä jaksolla ehtii vielä: %d / 3 matkaa tai kauppaa,この時間帯に移動か取引はあと%d回（3回まで）
