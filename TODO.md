@@ -19,7 +19,7 @@ The roadmaps, plans, briefs, queues and decisions in this repository and the 23 
 - [x] **3b. The new fight** (web, v4.108): C.19 replaced by real 3D, in all five places, for everybody. *Yes (24 December), L*
   - Left over: how fast it is on a phone; a body of Aatami's own; bringing it to Godot (*L*).
 - [ ] **3c. A deal gone wrong** (web, v4.110): deals go bad as often as they say, in the place you made them, and the choice shows a moving picture of who you are dealing with. *Yes (25 December), M*
-  - Left over: Godot throws the same dice in every campaign (*S*); the other meetings keep their painted plates until you say the moving ones are better.
+  - Left over: the staged deal and the pictures in Godot (*M*); the other meetings keep their painted plates until you say the moving ones are better.
 
 ## Next: the map
 

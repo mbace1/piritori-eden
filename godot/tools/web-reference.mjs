@@ -66,6 +66,7 @@ ref.rolls = [];
 for (const [block, label] of [[0, 'road:1:fire'], [2, 'road:3:fire'], [5, 'road:7:phase'], [9, 'road:12:pick'], [13, 'x']]) {
   s0.scheduleIndex = block;
   ref.rolls.push({ block, label, value: deterministicRoll(s0, label) });
+  for (const dice of [1, 77031, 4000000001]) ref.rolls.push({ block, label, dice, value: deterministicRoll({ ...s0, dice }, label) });
 }
 
 // 2. A road walked journey by journey: two before block 2 (nothing fires),

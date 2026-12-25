@@ -109,6 +109,13 @@ var _toko_epoch := -1
 var _arrival: Control
 
 
+## The player's campaign rolls its own dice; a test that opens this shell inside
+## its own scene keeps the ones it was written on.
+func _throw_dice() -> void:
+	if is_inside_tree() and get_tree().current_scene == self:
+		GameState.throw_dice(1 + randi() % 0xFFFFFFFE)
+
+
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 
@@ -116,6 +123,7 @@ func _ready() -> void:
 		_show_fatal(ContentRegistry.errors)
 		return
 
+	_throw_dice()
 	# One theme with CJK coverage for the whole tree, or Japanese is tofu.
 	theme = PiritoriFonts.theme()
 
@@ -1898,6 +1906,7 @@ func _show_chapter_close() -> void:
 	again.pressed.connect(func():
 		SaveService.clear_save()
 		GameState.new_campaign()
+		_throw_dice()
 		_show_city()
 		if GameState.arrival_due:
 			_play_arrival())

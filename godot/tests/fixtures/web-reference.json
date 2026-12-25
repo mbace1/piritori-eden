@@ -7,9 +7,45 @@
    "value": 0.42123381420969963
   },
   {
+   "block": 0,
+   "label": "road:1:fire",
+   "dice": 1,
+   "value": 0.685469344491139
+  },
+  {
+   "block": 0,
+   "label": "road:1:fire",
+   "dice": 77031,
+   "value": 0.10446929326280951
+  },
+  {
+   "block": 0,
+   "label": "road:1:fire",
+   "dice": 4000000001,
+   "value": 0.09628582722507417
+  },
+  {
    "block": 2,
    "label": "road:3:fire",
    "value": 0.361868086270988
+  },
+  {
+   "block": 2,
+   "label": "road:3:fire",
+   "dice": 1,
+   "value": 0.8255899904761463
+  },
+  {
+   "block": 2,
+   "label": "road:3:fire",
+   "dice": 77031,
+   "value": 0.6148755238391459
+  },
+  {
+   "block": 2,
+   "label": "road:3:fire",
+   "dice": 4000000001,
+   "value": 0.11641201912425458
   },
   {
    "block": 5,
@@ -17,14 +53,68 @@
    "value": 0.9398726718500257
   },
   {
+   "block": 5,
+   "label": "road:7:phase",
+   "dice": 1,
+   "value": 0.3021082270424813
+  },
+  {
+   "block": 5,
+   "label": "road:7:phase",
+   "dice": 77031,
+   "value": 0.4862735359929502
+  },
+  {
+   "block": 5,
+   "label": "road:7:phase",
+   "dice": 4000000001,
+   "value": 0.8132069290149957
+  },
+  {
    "block": 9,
    "label": "road:12:pick",
    "value": 0.8403049814514816
   },
   {
+   "block": 9,
+   "label": "road:12:pick",
+   "dice": 1,
+   "value": 0.9043810584116727
+  },
+  {
+   "block": 9,
+   "label": "road:12:pick",
+   "dice": 77031,
+   "value": 0.9356945930048823
+  },
+  {
+   "block": 9,
+   "label": "road:12:pick",
+   "dice": 4000000001,
+   "value": 0.6140610545407981
+  },
+  {
    "block": 13,
    "label": "x",
    "value": 0.03996155527420342
+  },
+  {
+   "block": 13,
+   "label": "x",
+   "dice": 1,
+   "value": 0.16335259517654777
+  },
+  {
+   "block": 13,
+   "label": "x",
+   "dice": 77031,
+   "value": 0.437494934303686
+  },
+  {
+   "block": 13,
+   "label": "x",
+   "dice": 4000000001,
+   "value": 0.6132834041491151
   }
  ],
  "road": [

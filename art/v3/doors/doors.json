@@ -19,28 +19,28 @@
     "pickup-yard-van": {
       "loop": "pickup-yard-van.mp4",
       "poster": "pickup-yard-van.jpg",
-      "moves": 0.31,
+      "moves": 0.3,
       "sha256": {
-        "loop": "6026d6a80a37542392b9d80a9ebb603e8af50d58a57bf55ba0a3c191184a6bbc",
-        "poster": "b7576f512ee51f4276aa3ec9ae6bbf2e1a4bc10a73beca35576f599d22029c62"
+        "loop": "93fc8c62015a1670bfefc41faba80af1283c01119f2367c812f6b06c2cce8186",
+        "poster": "c4f6344cc2099c71191d7368e51e1762c61385d03e45259db6fc2e02e1de055b"
       }
     },
     "pickup-boiler-hall": {
       "loop": "pickup-boiler-hall.mp4",
       "poster": "pickup-boiler-hall.jpg",
-      "moves": 0.33,
+      "moves": 0.35,
       "sha256": {
-        "loop": "6d494175fdfc0d0f455c1b76725a202e738718f6e021b5f7c534203a48520d74",
-        "poster": "865a465bd82eeaca8581848ab74ffc5f8fbd0dd0cb84b8969dbb45bc0fe7f12b"
+        "loop": "ca836d00d180d9a057c149a8aa65f8ff83404cecc078740185fc44315ea6a11c",
+        "poster": "be187157687d1d8e70902991b38eca252fea834cf3eab0b53bd53f0be32e3ceb"
       }
     },
     "sale-quay-shift": {
       "loop": "sale-quay-shift.mp4",
       "poster": "sale-quay-shift.jpg",
-      "moves": 0.62,
+      "moves": 0.63,
       "sha256": {
-        "loop": "39d81fa614e518d6069b1453309c27581c2332953fed01e0aa983410c6d118c5",
-        "poster": "5aa8cce1181eab33d02ec7134c83a5f6f99fd4f4a26b4e81abc62cbce12787f3"
+        "loop": "5cbfa72db9ea5b5d9bae53cbb011191fa38fbe5dd3b07b1a4b3643fc7b554fd9",
+        "poster": "c6f0654198997b7be6b7e7d7929d92f64f55205c571297ce1b68570d047a9395"
       }
     },
     "sale-park-bench": {
@@ -57,8 +57,8 @@
       "poster": "favour-mccormick-name.jpg",
       "moves": 0.66,
       "sha256": {
-        "loop": "644949697f00183891be440c2fa8f8467810a06ddc953e1acd2cfbb9b7b33bea",
-        "poster": "bb29a86ff383a8f7a36d96e6aa396d72c9814f39b01fd9fbb02dfa7398ede487"
+        "loop": "1b6fe828aef87bcea38a9c3b0c7f762db7b8f39e903e437fe3bb62afe050c89e",
+        "poster": "e17f1065a98cfd01260d44ee7f38fc9e098760ddb0dc146ced5ec39b6a97b887"
       }
     },
     "watch-back-door": {

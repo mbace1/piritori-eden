@@ -4,9 +4,12 @@ import * as T from 'three';
 // All of it is drawn into its own picture first; `draw` puts the result on the
 // canvas. If this device cannot do that, `ok` is false and the scene is drawn
 // plainly instead.
+// No light is below nothing. On an edge thinner than a pixel, smoothing asks a
+// surface for its colour a little way outside itself and can get a negative one;
+// the film then showed it as a bright spot with a black ring (v4.110).
 const quad='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,1.,1.);}';
 const DOWN=`varying vec2 vUv;uniform sampler2D map;uniform vec2 texel;uniform float first;
-vec3 s(vec2 o){vec3 c=texture2D(map,vUv+o*texel).rgb;return min(c,vec3(40.));}
+vec3 s(vec2 o){vec3 c=texture2D(map,vUv+o*texel).rgb;return clamp(c,0.,40.);}
 float w(vec3 c){return 1./(1.+max(c.r,max(c.g,c.b))*first);}
 void main(){vec3 a=s(vec2(-1.,-1.)),b=s(vec2(1.,-1.)),c=s(vec2(-1.,1.)),d=s(vec2(1.,1.)),e=s(vec2(0.));float wa=w(a),wb=w(b),wc=w(c),wd=w(d),we=w(e)*4.;gl_FragColor=vec4((a*wa+b*wb+c*wc+d*wd+e*we)/(wa+wb+wc+wd+we),1.);}`;
 const UP=`varying vec2 vUv;uniform sampler2D map,add;uniform vec2 texel;uniform float mixing;
@@ -18,7 +21,7 @@ vec3 film(vec3 x){x*=.86;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1
 void main(){
   float z=far(texture2D(depth,vUv).r);
   float blur=clamp(max((focus.x-z)/focus.y,(z-focus.z)/focus.w),0.,1.);
-  vec3 c=texture2D(scene,vUv).rgb;
+  vec3 c=max(texture2D(scene,vUv).rgb,0.);
   c=mix(c,texture2D(soft,vUv).rgb,smoothstep(.02,.5,blur));c=mix(c,texture2D(softer,vUv).rgb,smoothstep(.4,1.,blur));
   c+=texture2D(glow,vUv).rgb*.16;
   c+=flash*tint;

@@ -353,6 +353,10 @@ var current_anchor_id: String = ""
 # ── determinism ────────────────────────────────────────────────────────────
 var seed_value: int = 0
 var content_package_id: String = ""
+## This campaign's own dice (web v4.110 `throwDice`). 0: the rolls every test
+## was written on. Without it every campaign rolled the same, and six of the
+## nine deals that say they can go bad never did.
+var dice: int = 0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -464,6 +468,7 @@ func new_campaign(with_seed: int = 0) -> void:
 	content_package_id = String(ContentRegistry.slice.get("id", ""))
 	seed_value = with_seed if with_seed != 0 else 20030101
 	_rng.seed = seed_value
+	dice = 0
 
 	road = {}
 	seen = {}
@@ -1174,12 +1179,18 @@ func mark_seen(anchor_id: String) -> void:
 		seen[anchor_id] = block_index
 
 
-## FNV-1a over "contentId|block|label" — web `deterministicRoll` in
+## Give a campaign its own dice, once: a whole number from 1 to 2^32 - 1.
+func throw_dice(n: int) -> void:
+	if dice == 0:
+		dice = n & 0xFFFFFFFF
+
+
+## FNV-1a over "contentId|block|label", after "dice|" if any were thrown — web `deterministicRoll` in
 ## web/js/v3/state.js, bit for bit, so a web save and a Godot save roll the
 ## same road. `unicode_at` is the UTF-16 code unit for everything in the
 ## Basic Multilingual Plane, which is all the ids and labels this reads.
 func deterministic_roll(label: String) -> float:
-	var text := "%s|%d|%s" % [content_package_id, block_index, label]
+	var text := "%s%s|%d|%s" % ["%d|" % dice if dice != 0 else "", content_package_id, block_index, label]
 	var h := 2166136261
 	for i in text.length():
 		h = (h ^ text.unicode_at(i)) & 0xFFFFFFFF
@@ -2289,6 +2300,7 @@ func to_dict() -> Dictionary:
 		"chapter_fights_won": chapter_fights_won,
 		"content_package_id": content_package_id,
 		"seed": seed_value,
+		"dice": dice,
 		"day": day,
 		"block_index": block_index,
 		"time": time.duplicate(),
@@ -2356,6 +2368,7 @@ func from_dict(d: Dictionary) -> bool:
 
 	seed_value = int(d.get("seed", 20030101))
 	_rng.seed = seed_value
+	dice = int(d.get("dice", 0))
 	day = int(d.get("day", 1))
 	block_index = int(d.get("block_index", 0))
 	var clock: Dictionary = d.get("time", {})

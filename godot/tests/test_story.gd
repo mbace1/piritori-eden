@@ -174,8 +174,9 @@ func _test_the_roll_is_the_webs() -> void:
 	_fresh()
 	for r in _ref.get("rolls", []):
 		GameState.block_index = int(r["block"])
+		GameState.dice = int(r.get("dice", 0))
 		var got := GameState.deterministic_roll(String(r["label"]))
-		check("block %d, %s → %.12f" % [int(r["block"]), r["label"], float(r["value"])],
+		check("block %d, dice %d, %s → %.12f" % [int(r["block"]), GameState.dice, r["label"], float(r["value"])],
 			absf(got - float(r["value"])) < 1e-12, "got %.15f" % got)
 
 

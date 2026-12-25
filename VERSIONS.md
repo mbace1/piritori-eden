@@ -7,7 +7,7 @@
 - **You see who you are dealing with before you choose.** Nine meetings have a moving picture of the people in the place itself, in place of the painted plate. It is the same person you fight if it turns. On trial, and still whenever less motion is asked for.
 - **No more card game in the rain.** The players in the Torkkelinmäki courtyard stand up like everybody else.
 
-**Also:** in a getaway the opening was filmed from the wrong side, on the hub since v4.108. The word POLICE no longer breaks into three lines on a phone. The people at a door keep their faces from day to day.
+**Also:** in a getaway the opening was filmed from the wrong side, on the hub since v4.108. The word POLICE no longer breaks into three lines on a phone. The people at a door keep their faces from day to day. A small bright spot with a black ring on the shed wall is gone: light there came out below zero.
 
 **Three rulings written down** (`DESIGN_AUTHORITY.md`): the Toko Move map is Piritori's map; the 3D city may give single pictures; trouble grows out of a deal.
 
@@ -15,7 +15,7 @@
 
 ### Port
 
-- **RULES:** the campaign has `dice` (a whole number, thrown once when it begins or when an older save is opened), and the roll reads `"dice|" + contentId|block|label`. With no dice it rolls as before, so every vector holds. **Godot has the same fault and still needs this** (`game_state.gd` `deterministic_roll`).
+- **RULES:** the campaign has `dice` (a whole number, thrown once when it begins or when an older save is opened), and the roll reads `"dice|" + contentId|block|label`. With no dice it rolls as before, so every vector holds. In Godot too: `throw_dice` in `game_state.gd`, saved with the game, proved by 15 of the web's rolls.
 - **DATA:** an outing carries `turned`, the door's kind when a deal went bad, else null.
 - **PRESENTATION, not in Godot yet:** the opening (`night3d/scenes.js` `turned`) and the pictures (`art/v3/doors/`, made by `web/tools/build-door-pictures.cjs`).
 
