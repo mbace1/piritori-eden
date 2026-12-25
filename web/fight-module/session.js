@@ -1,5 +1,5 @@
 import {createTacticalSession} from './tactics.js?v=11';
-import { createState } from '../js/v3/state.js?v=19';
+import { createState } from '../js/v3/state.js?v=20';
 import { createBattleState, endPlayerPhase, autoCommand, selectAction, selectUnit, playerAttack, moveUnit, brace, useItem, withdrawBattle, negotiateBattle, resultEffects, choosePolicePosture } from './resolver.js?v=17';
 
 // Same-tab emergency recovery only, never a campaign save. Replay committed

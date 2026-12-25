@@ -8,7 +8,7 @@
 // vendetta every night), raised as repeatable road events.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createState, restoreState, requirementStatus } from '../js/v3/state.js?v=19';
+import { createState, restoreState, requirementStatus } from '../js/v3/state.js?v=20';
 import { rungOf, standingOf, standings, doorAllowed, doorFavoured, settleStanding } from '../js/v3/standing.js?v=2';
 import { offerDoors } from '../js/v3/doors.js?v=14';
 import { forceRoad, resolveRoad, pendingRoad } from '../js/v3/road.js?v=16';

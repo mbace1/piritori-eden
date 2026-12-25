@@ -32,7 +32,7 @@ const content = read('../../content/era1-slice-v1.json');
 const places = read('../../content/places-v1.json');
 const doors = read('../../content/doors-v1.json');
 const roadEvents = read('../../content/road-events-v1.json');
-const { createState, SAVE_KEY, fighters } = await import('../js/v3/state.js?v=19');
+const { createState, SAVE_KEY, fighters } = await import('../js/v3/state.js?v=20');
 const { stageFight, doorFightStage, roadFightStage, placeAt } = await import('../js/v3/places.js?v=1');
 const { templateOf } = await import('../js/v3/doors.js?v=14');
 const O = await import('../js/v3/outing.js?v=12');

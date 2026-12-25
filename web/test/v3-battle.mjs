@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createState, deployedCrew, restoreState } from '../js/v3/state.js?v=19';
+import { createState, deployedCrew, restoreState } from '../js/v3/state.js?v=20';
 import {
   createBattleState, attachGrowth, battleEntryForecast, coverStandingLine, coverUnder, attackWouldBeStopped, selectAction, selectUnit, validMoveCells, moveUnit, autoCommand,
   withdrawBattle, resultEffects, playerAttack, syncAlliesFor, attackTargets,
@@ -213,7 +213,7 @@ console.log('V3 BATTLE OK: mirrored 2v2/3v3 formations, reposition, auto command
 
 // Growth combat hooks — toughness on makePlayer; anchor cover via skills.
 {
-  const { createState, grantLevel, spendPerk, setAptitudes } = await import('../js/v3/state.js?v=19');
+  const { createState, grantLevel, spendPerk, setAptitudes } = await import('../js/v3/state.js?v=20');
   const {
     createBattleState, anchorCoverCells, crewReadBonus, markDuration, coverAt,
   } = await import('../js/v3/battle.js?v=23');

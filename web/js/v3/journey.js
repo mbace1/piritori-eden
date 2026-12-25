@@ -19,8 +19,8 @@
 //
 // Pure: no DOM, no clock. The browser and bare node share this file.
 import { shortestPath } from './content.js?v=4';
-import { markSeen } from './board.js?v=5';
-import { chargeTrip } from './state.js?v=19';
+import { markSeen } from './board.js?v=6';
+import { chargeTrip } from './state.js?v=20';
 
 export const JOURNEY_EXTRA_BLOCKS = 0;
 

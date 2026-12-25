@@ -19,7 +19,7 @@ import {
   canShopHere, buyOf, buyEquipment, tradeBlocker, actionsLeft,
   battleCrew, chapterProgress, chapterGoalMet, chapterEndingAvailable, attemptChapterEnding, settleMission,
   forecastEnding, recordFight, fightsToday, fighters, stepBackIfReady, forOneJob,
-} from './state.js?v=19';
+} from './state.js?v=20';
 import { wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } from './shelf.js?v=1';
 import { createPauseMenu } from './pause.js?v=7';
 import { createPlaylog, summarise, report as playReport } from './playlog.js?v=4';

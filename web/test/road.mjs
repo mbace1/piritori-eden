@@ -6,7 +6,7 @@
 // time, low-end hustle first. This holds the rules in road.js's header.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createState, restoreState, advanceSchedule, requirementStatus } from '../js/v3/state.js?v=19';
+import { createState, restoreState, advanceSchedule, requirementStatus } from '../js/v3/state.js?v=20';
 import { rollRoad, resolveRoad, pendingRoad, minutesThisBlock, clockLabel, choiceOpen, settleRoad } from '../js/v3/road.js?v=16';
 
 const content = JSON.parse(await readFile(new URL('../../content/era1-slice-v1.json', import.meta.url)));

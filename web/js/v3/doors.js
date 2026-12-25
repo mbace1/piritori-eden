@@ -21,7 +21,7 @@
 //     and if not the door's `fight.lose` is paid. Never past two fights a day.
 //
 // Pure: no DOM, no clock. The browser and bare node share this file.
-import { deterministicRoll, requirementStatus, fightsToday, fighters } from './state.js?v=19';
+import { deterministicRoll, requirementStatus, fightsToday, fighters } from './state.js?v=20';
 import { minutesThisBlock } from './road.js?v=16';
 import { doorAllowed, doorFavoured } from './standing.js?v=2';
 

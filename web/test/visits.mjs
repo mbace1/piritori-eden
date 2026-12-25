@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {createState,restoreState} from '../js/v3/state.js?v=19';
+import {createState,restoreState} from '../js/v3/state.js?v=20';
 import {availableVisits,openVisit,chooseVisit,leaveVisit} from '../js/v3/visits.js?v=15';
 const content=JSON.parse(await readFile(new URL('../../content/era1-slice-v1.json',import.meta.url)));
 const map=JSON.parse(await readFile(new URL('../../map/kallio-era1-2003-v1.json',import.meta.url)));
