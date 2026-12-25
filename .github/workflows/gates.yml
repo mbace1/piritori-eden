@@ -254,6 +254,8 @@ jobs:
           M2_CAPTURE_DIR: /tmp
         run: node web/test/m2-journey.cjs
       - name: the map is Toko Move's board, and a trip on it is seen
+        env:
+          NODE_PATH: /tmp/piritori-test/node_modules
         run: node web/test/city-board-browser.cjs
       - name: the city header fits from 320px to desktop, with the arcade shell over it
         env:
