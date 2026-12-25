@@ -15,7 +15,7 @@
  * so nobody discovers that by shipping a blank panel.
  */
 import { present, INFO, GOODS } from '../../../market/model.mjs?v=2';
-import { priceAt, contactAt, isMarket, cityOf, clockOf } from './trade.js?v=1';
+import { priceAt, contactAt, isMarket, cityOf, clockOf } from './trade.js?v=2';
 
 export { INFO, GOODS };
 
@@ -25,7 +25,7 @@ export { INFO, GOODS };
 export function known(state, data, anchorId, good) {
   const seenAt = state.seen?.[anchorId], here = state.selectedAnchor === anchorId, contact = Boolean(contactAt(state, data, anchorId));
   if (!here && !contact && !Number.isInteger(seenAt)) return { level: INFO.NONE, age: null };
-  const age = here || contact ? 0 : Math.max(0, state.scheduleIndex - seenAt), truth = priceAt(state, data, anchorId, good);
+  const age = here || contact ? 0 : Math.max(0, state.scheduleIndex - seenAt), truth = priceAt(state, data, anchorId, good, { usual: !here && !contact });
   const s = present({ buy: truth.asks, sell: truth.pays, mid: (truth.asks + truth.pays) / 2, cause: truth.cause, causeText: truth.why }, INFO.QUOTE, age, cityOf(state), anchorId, good, { visited: true });
   const base = { level: s.level, age, contact, why: truth.why, cause: truth.cause };
   if (s.level === INFO.QUOTE) return { ...base, asks: truth.asks, pays: truth.pays };

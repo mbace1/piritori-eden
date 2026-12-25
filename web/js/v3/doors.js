@@ -38,9 +38,13 @@ export async function loadDoors() {
 // 2026-12-25: 3D as added visuals, "since we don't have reliable 2d"). A door
 // that has none keeps its painted plate.
 const PICTURES_URL = '../../../art/v3/doors/doors.json';
-export async function loadDoorPictures() {
-  const base = new URL(PICTURES_URL, import.meta.url), response = await fetch(base);
-  if (!response.ok) throw new Error(`Could not load ${PICTURES_URL} (${response.status})`);
+const PLACES_URL = '../../../art/v3/places/places.json';
+export const loadDoorPictures = () => loadFilms(PICTURES_URL);
+/** The places themselves, by night, with nobody in them (art/v3/places/). */
+export const loadPlaceFilms = () => loadFilms(PLACES_URL);
+async function loadFilms(url) {
+  const base = new URL(url, import.meta.url), response = await fetch(base);
+  if (!response.ok) throw new Error(`Could not load ${url} (${response.status})`);
   const address = (file, sha) => new URL(`${file}?v=${sha.slice(0, 8)}`, base).href;
   return Object.fromEntries(Object.entries((await response.json()).pictures).map(([id, p]) => [id, { loop: address(p.loop, p.sha256.loop), poster: address(p.poster, p.sha256.poster) }]));
 }

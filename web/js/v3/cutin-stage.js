@@ -133,14 +133,14 @@ export function drawCutin(g, who, rig, p, { t = 0, plate = null } = {}) {
 }
 
 /** Load a speaker's rig (and the plate behind, if any). Resolves to a stage, or null when it is not registered or fails. */
-export async function loadCutin(data, who, { reducedMotion = false, plateId = null } = {}) {
+export async function loadCutin(data, who, { reducedMotion = false, plateId = null, plateUrl = null } = {}) {
   const cast = CUTINS[who], asset = cast && data.artManifest?.assets?.find(a => a.id === cast.rig);
   if (!asset) return null;
   const load = (url) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
   const images = {}; let plate = null;
   try {
     await Promise.all(asset.members.map(async m => { images[m.part] = await load(data.art.get(m.id).url); }));
-    const plateUrl = plateId && data.art.get(plateId)?.url; if (plateUrl) plate = await load(plateUrl);
+    const behind = plateUrl ?? (plateId && data.art.get(plateId)?.url); if (behind) plate = await load(behind);
   } catch { return null; }
   const rig = rigParts(asset, images), clock = () => performance.now() / 1000;
   let canvas = null, g = null, frame = 0, lastDrawn = -1, cur = { name: 'idle', t0: clock(), from: null, then: 'idle' };

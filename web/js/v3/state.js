@@ -637,6 +637,9 @@ export function tradeBlocker(state, anchorId) {
   const cost = tradeCost(state, anchorId);
   return cost && timeSpent(state) + cost > TIME.block ? 'No time left to trade this block. It comes back when the block turns.' : '';
 }
+/** Asking around takes as long as a trip, wherever he stands. */
+export const askBlocker = state => (timeSpent(state) + TIME.trip > TIME.block ? 'No time left for that in this half of the day.' : '');
+export const chargeAsk = state => { blockClock(state).spent += TIME.trip; };
 export function chargeTrade(state, anchorId) {
   const clock = blockClock(state);
   if (clock.visitAt !== anchorId) { clock.spent += TIME.visit; clock.visitAt = anchorId; }
@@ -799,6 +802,8 @@ export function costOf(state, good) {
 }
 function setPacks(state, good, n, eur) {
   state.stock[good] = n; state.paid ??= {}; state.paid[good] = { n, eur: Math.round(eur * 100) / 100 };
+  // Of the ones that are not what they were said to be there are never more than he has.
+  const bad = state.market?.bad?.[good]; if (bad && bad.n > n) bad.n = n;
 }
 /** Packs come to him, for `eur` together (0: found, or given). */
 export function takePacks(state, good, n, eur = 0) {

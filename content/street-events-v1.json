@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "id": "street-events-v1",
+  "authority": "Owner, 2026-12-25: \"Also look at the classic Drug Wars (1984) and later Dope Wars for the mini-game references. There should be a small stock market type game where you know how much things are costing ... as you enter a spot you get tip of someone flooding the area with cheap drug. Sometimes they are laced, etc, but that's the roguelike aspect. There are many roguelike random aspects\". Written by Claude, proposed; the texts wait for the owner's reading.",
+  "rule": "What is going on at a place in one half-day, drawn from the campaign's dice (web/js/v3/street.js). It is there when he walks in and gone when the clock turns. `bad` is how often it is not what it is said to be: the line is the warning, and asking around is the answer. Never what anything is made or mixed with, and never how it is carried or used.",
+  "from_block": 2,
+  "chance": 0.36,
+  "kinds": {
+    "flood": {
+      "weight": 5,
+      "factor": 0.5,
+      "packs": [
+        4,
+        7
+      ],
+      "dear": [
+        2,
+        3
+      ]
+    },
+    "dry": {
+      "weight": 4,
+      "factor": 1.5
+    },
+    "bulk": {
+      "weight": 3,
+      "factor": 1.25,
+      "packs": [
+        3,
+        5
+      ],
+      "dear": [
+        2,
+        2
+      ]
+    },
+    "find": {
+      "weight": 2,
+      "packs": [
+        1,
+        2
+      ]
+    },
+    "carry": {
+      "weight": 1,
+      "factor": 0.5
+    }
+  },
+  "lines": {
+    "flood": [
+      {
+        "bad": 0.1,
+        "text": "A man with a train ticket in his hand is letting {good} go for {asks}. He wants to be in Oulu by the morning."
+      },
+      {
+        "bad": 0.1,
+        "text": "Two brothers have split up, and one of them is selling his half: {good} for {asks}, until it is gone."
+      },
+      {
+        "bad": 0.15,
+        "text": "Somebody owes rent by six o’clock. The whole street is buying {good} from him for {asks}."
+      },
+      {
+        "bad": 0.6,
+        "text": "A stranger has a lot of {good} for {asks}. He will not say whose it was, and he keeps looking at the corner."
+      },
+      {
+        "bad": 0.65,
+        "text": "{Good} for {asks}. “Same as always,” says somebody nobody has seen here before."
+      },
+      {
+        "bad": 0.6,
+        "text": "A boy who has never sold anything has a full bag of {good} for {asks}. He laughs when you ask where it is from."
+      }
+    ],
+    "dry": [
+      {
+        "text": "The one who sells {good} here did not come today. There is a queue with nobody at the front of it. They pay {pays}."
+      },
+      {
+        "text": "A birthday, and somebody promised {good} to forty people. They pay {pays} and do not count the change."
+      },
+      {
+        "text": "The police took one man and one bag this morning. Whoever has {good} can name the price, and it is {pays}."
+      }
+    ],
+    "bulk": [
+      {
+        "text": "A woman in a good coat wants {n} {good} at once, and she does not want to meet four people. {pays} each."
+      },
+      {
+        "text": "A band is leaving for Tallinn on the last boat. They want {n} {good}, now, for {pays} each."
+      },
+      {
+        "text": "Somebody’s cousin buys for a whole building: {n} {good}, {pays} each, one time only."
+      }
+    ],
+    "find": [
+      {
+        "bad": 0.25,
+        "text": "There is a plastic bag behind the bins, and nobody is looking at it. {n} {good}."
+      },
+      {
+        "bad": 0.25,
+        "text": "Somebody ran, and dropped something. {n} {good}, and no one is coming back for it."
+      }
+    ],
+    "carry": [
+      {
+        "text": "A man is selling what he carried things in. He says he has stopped. {title}, {eur}."
+      }
+    ]
+  },
+  "tips": {
+    "chance": 0.4,
+    "sure": 0.75,
+    "flood": [
+      {
+        "known": true,
+        "text": "They tell you: somebody is flooding {place} with cheap {good} {when}."
+      },
+      {
+        "known": false,
+        "text": "A stranger says somebody is flooding {place} with cheap {good} {when}. He may be right."
+      }
+    ],
+    "dry": [
+      {
+        "known": true,
+        "text": "They tell you: there is no {good} at {place} {when}, and they will pay for it."
+      },
+      {
+        "known": false,
+        "text": "A stranger says {place} has run out of {good} {when}. He may be right."
+      }
+    ]
+  }
+}

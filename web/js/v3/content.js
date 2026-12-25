@@ -3,6 +3,7 @@ import { nameFrom } from '../../../people/roster.mjs?v=1';
 const CONTENT_URL = '../../../content/era1-slice-v1.json';
 const MAP_URL = '../../../map/kallio-era1-2003-v1.json';
 const NEWS_URL = '../../../content/market-news-v1.json';
+const STREET_URL = '../../../content/street-events-v1.json';
 const ART_URL = '../../../art/v3/manifest.json';
 // Asset URLs are resolved by the BROWSER against the page, not against this
 // module, so they need one more step out of `web/` than the fetches above.
@@ -81,6 +82,8 @@ export async function loadGameData() {
 /** What moves a price in the city, and on which days (trade.js). Without it the
  *  prices still move by the day and the hour. */
 export const loadMarketNews = () => readJson(NEWS_URL);
+/** What is going on at a place when he walks in (street.js). Without the file, nothing is. */
+export const loadStreet = () => readJson(STREET_URL);
 
 export function shortestPath(map, from, to) {
   if (from === to) return [from];

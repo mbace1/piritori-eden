@@ -2,9 +2,9 @@ import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from
 import { settleScreen, enterScreen } from './screens.js?v=6';
 import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
 import { renderChapterPeople } from './chapter-narrative.js?v=2';
-import { loadGameData, loadMarketNews, shortestPath, assetUrl } from './content.js?v=4';
+import { loadGameData, loadMarketNews, loadStreet, shortestPath, assetUrl } from './content.js?v=4';
 import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=3';
-import { pictureHtml, fitPicture, sceneClock, sceneFor } from './scenery.js?v=1';
+import { pictureHtml, fitPicture, sceneClock, SQUARES } from './scenery.js?v=2';
 import { icon, markOf, hasMark } from './icons.js?v=1';
 import { mountCityBoard, travel, finish as finishTrip, travelling, toggleWide, isWide, waysOf, cityBoard, linesAt, rideFilm, drawChip } from './city-board.js?v=4';
 import {
@@ -25,15 +25,15 @@ import { createPauseMenu } from './pause.js?v=7';
 import { createPlaylog, summarise, report as playReport } from './playlog.js?v=4';
 import { TESTS } from './testlist.js?v=4';
 import { wake as wakeSound, bell, till, steps, sting, arrival, soundOn, setSound, soundState } from './sound.js?v=2';
-import { board, known, markSeen, INFO } from './board.js?v=5';
-import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry } from './trade.js?v=1';
+import { board, known, markSeen, INFO } from './board.js?v=6';
+import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=2';
 import { previewJourney, commitJourney } from './journey.js?v=8';
 import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=15';
 import { loadTokoStage } from './toko-stage.js?v=1';
-import { loadCutin, CUTINS, W as CUTIN_W, H as CUTIN_H } from './cutin-stage.js?v=4';
+import { loadCutin, CUTINS, W as CUTIN_W, H as CUTIN_H } from './cutin-stage.js?v=5';
 import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=14';
 import { turnPlan, nextChapter } from './chapter.js?v=2';
-import { loadDoors, loadDoorPictures, offerDoors, takeDoor, doorBlocker, templateOf, registerTaken, doorFightEffects, canFight, isDoorBlock, escalation } from './doors.js?v=14';
+import { loadDoors, loadDoorPictures, loadPlaceFilms, offerDoors, takeDoor, doorBlocker, templateOf, registerTaken, doorFightEffects, canFight, isDoorBlock, escalation } from './doors.js?v=14';
 import { loadFamilies, standings, settleStanding } from './standing.js?v=2';
 import { loadPlaces, stageFight, doorFightStage, roadFightStage, placeAt } from './places.js?v=1';
 import { doorOuting, roadOuting, missionOuting, missionStakes, outingUrl, openingLine, openOuting, settledOuting, outingLines, outingSpoils, settledFlag, moveOuting } from './outing.js?v=12';
@@ -216,7 +216,7 @@ function cutinShell(label, onClose) {
 async function openCutin(who) {
   const script = CUTIN_SCRIPT[who]?.();
   if (!script) { logToast(`unknown cut-in '${who}'`); return; }
-  const stage = await loadCutin(data, who, { reducedMotion, plateId: script.plateId });
+  const stage = await loadCutin(data, who, { reducedMotion, ...behind(script.plateId) });
   if (!stage) { logToast(`cut-in '${who}' is not registered or failed to load`); return; }
   const shell = cutinShell(stage.cast.name, () => shell.close()), close = () => shell.close();
   shell.el.dataset.cutin = who;
@@ -247,9 +247,11 @@ function mountTalk() {
   if (state.battle?.status === 'active' || (state.mode === 'encounter' && !presentAtLead())) return;
   openTalk(encounter, who);
 }
+/** What a close view has behind it: the painting, or a frame of the place that stands in for it. */
+const behind = id => (SQUARES[id] ? { plateUrl: placeFilms[SQUARES[id]]?.poster } : { plateId: id });
 async function openTalk(encounter, who) {
   const mine = talk = { id: encounter.id };
-  const [speaker, aatami] = await Promise.all([loadCutin(data, who, { reducedMotion, plateId: encounter.scene_asset_id }), loadCutin(data, 'aatami', { reducedMotion, plateId: encounter.scene_asset_id })]);
+  const [speaker, aatami] = await Promise.all([loadCutin(data, who, { reducedMotion, ...behind(encounter.scene_asset_id) }), loadCutin(data, 'aatami', { reducedMotion, ...behind(encounter.scene_asset_id) })]);
   if (talk !== mine) return;
   if (!speaker || !aatami) { talk = null; return; }    // the ordinary screen stays, as before cut-ins
   disposeSceneSpeaker();                                 // the 3D figure under the overlay would only cost frames
@@ -296,6 +298,7 @@ function fieldCrew(n) {
 let story = { missions: [], clues: [], case: null };
 let roadEvents = { rules: { first_story_block: Infinity }, events: [] };
 let doors = { rules: { offers_min: 0, offers_max: 0, scenes: {} }, templates: [] };
+let placeFilms = {}; // place id -> { loop, poster }: the 3D place itself, with nobody in it
 let doorPictures = {}; // door id -> { loop, poster }; a missing one shows the painted plate
 // v4.71: where door and road fights happen (places.js). Empty: they keep the arena they name.
 let places = { rules: {}, places: [] };
@@ -654,13 +657,16 @@ function aim() {
 /** What people say is happening, one line each. */
 const cityTalk = () => newsNow(state, data).map(e => { const inner = `${icon('talk')}<span>${esc(e.line)}</span>`;
   return state.mode === 'route' ? `<button class="talk" type="button" data-action="show-news" data-news="${esc(e.id)}">${inner}</button>` : `<p class="talk">${inner}</p>`; }).join('');
+/** What he was told himself, on his way round the city (street.js). The newest first. */
+const tips = () => heardNow(state).map((tip, i) => ({ tip, i })).reverse().map(({ tip, i }) => { const inner = `${icon('talk')}<span>${esc(tipSays(state, data, tip, place))}</span>`;
+  return state.mode === 'route' ? `<button class="talk" type="button" data-action="show-tip" data-tip="${i}">${inner}</button>` : `<p class="talk">${inner}</p>`; }).join('');
 
 /** One place: a button with a name. Written round 0,0; city-board.js puts it
  *  where the camera says, in the screen's own pixels. */
 function anchorSvg(anchor, current, selected, present) {
   const locked = ['locked', 'teaser'].includes(anchor.sliceState);
   const door = openDoorAnchors().has(anchor.id), buyer = !locked && Boolean(contactAt(state, data, anchor.id)), price = priceMark(anchor);
-  const stateClass = [current ? 'current' : '', selected ? 'selected' : '', present ? 'present' : '', locked ? 'locked' : '', door ? 'door' : '', buyer ? 'buyer' : '', price?.cls ?? '', !locked && newsNow(state, data).some(e => e.place === anchor.id) ? 'talked' : '', anchor.sliceState === 'landmark' ? 'landmark' : ''].join(' ');
+  const stateClass = [current ? 'current' : '', selected ? 'selected' : '', present ? 'present' : '', locked ? 'locked' : '', door ? 'door' : '', buyer ? 'buyer' : '', price?.cls ?? '', !locked && (newsNow(state, data).some(e => e.place === anchor.id) || heardNow(state).some(t => t.place === anchor.id)) ? 'talked' : '', anchor.sliceState === 'landmark' ? 'landmark' : ''].join(' ');
   const roles = [present ? 'you are here' : '', current ? 'story lead' : '', door ? 'a door is open here' : '', buyer ? 'you know somebody here' : '', price?.say ?? '', selected && !present ? 'inspecting' : ''].filter(Boolean);
   const r = locked ? 9 : 15, k = locked ? .5 : .78;
   return `
@@ -801,7 +807,7 @@ function commitPlannedJourney() {
   if (!result.ok) { logToast(JOURNEY_REFUSAL[result.reason] ?? result.reason); render(); return; }
   inspectAnchor(result.destination);
   // A surprise (owner, answer 6): the preview never forecasts it.
-  steps();
+  steps(); hear(state, data);
   inPlace = false; trading = false;
   const event = rollRoad(state, data, roadEvents, result), arrive = () => { inPlace = state.mode === 'route'; render(); };
   if (event) state.mode = 'road';
@@ -848,7 +854,7 @@ function renderRoad() {
   const film = phase === 'arrival' || path.length < 2 ? null : rideFilm(path, hour);
   const at = leg.to ?? state.selectedAnchor;
   return `<div class="picture-screen road-layout">
-    ${sceneCard(film ? movingPicture(film.src, null, shown.title, 5 / 3) : paintedPlace(at), film?.name ?? '')}
+    ${sceneCard(film ? movingPicture(film.src, null, shown.title, 5 / 3) : placePicture(at), film?.name ?? '')}
     ${sign(film ? (film.by === 'M' ? 'Metro' : film.by ? `Tram ${film.by}` : 'On the way') : data.anchors.get(at)?.label ?? '', { under: shown.title })}
     ${sheet('encounter-copy road-card', `<div class="paper"><p class="encounter-opening">${esc(shown.text)}</p></div>${body}`, `data-road="${esc(shown.id)}" data-phase="${esc(phase)}"`)}
   </div>`;
@@ -901,7 +907,7 @@ function renderNow(slot, present) {
   const trades = Boolean(shownGood()) || state.flags.includes('first-purchase-made'), folded = trades && Boolean(next) && next.step !== 'doors';
   return sheet('now', `
     ${renderFightStrip()}
-    ${trades ? `${bag()}${aim()}${cityTalk()}` : ''}
+    ${trades ? `${bag()}${aim()}${tips()}${cityTalk()}` : ''}
     ${folded ? '' : `<p class="say">${esc(say)}</p>`}
     ${doorsNow}
     ${next && next.step !== 'doors' ? `<div class="next-step" data-step="${next.step}">${option({ action: 'next-step', attrs: `data-step="${next.step}"`, cls: 'primary', title: esc(next.label), sub: folded ? esc(say) : '' })}</div>` : ''}
@@ -942,29 +948,54 @@ function renderKnownPrices(anchor) {
 /** Buying and selling, where he stands. One line for each good: what he has and
  *  what it cost, and the two prices as the two buttons. */
 let trading = false, lastTrade = '';
+/** A buyer who has seen what it is: the deal goes wrong, here and now (road.js). */
+function soured(result) {
+  if (result.trouble && forceRoad(state, roadEvents, 'road-bad-pack', state.selectedAnchor)) { trading = false; lastTrade = ''; state.mode = 'road'; sting(); }
+}
+/** What is going on where he stands, before anything else that is here. */
+function renderGoingOn() {
+  const e = streetAt(state, data, state.selectedAnchor), said = heardNow(state).filter(t => t.heardAt === state.scheduleIndex && t.from === state.selectedAnchor);
+  if (!e && !said.length) return '';
+  const good = e?.good, name = good && nameOfGood(good), mark = icon(good ?? 'talk'), cls = `street street-${e?.kind} good-${good}`, busy = e && tradeBlocker(state, state.selectedAnchor), late = busy ? 'No time left for it in this half of the day.' : '';
+  const ask = e && ['flood', 'find'].includes(e.kind) ? (e.asked ? `<p class="found-out ${e.bad ? 'bad' : ''}">${e.bad ? `You asked. It is not ${esc(good)}.` : 'You asked. It is what he says it is.'}</p>`
+    : option({ action: 'ask-around', cls: 'quiet', mark: icon('eye'), title: 'Ask around first', right: '1 of 3', off: !actionsLeft(state), why: actionsLeft(state) ? '' : 'No time left for that in this half of the day.' })) : '';
+  const p = good && priceAt(state, data, e.place, good), bulk = e?.kind === 'bulk' && bulkOffer(state, data), carry = e?.kind === 'carry' && nextCarry(state);
+  const act = !e ? '' : {
+    flood: () => option({ action: 'open-trade', cls, mark, title: `Buy ${esc(good)}`, right: money(p.asks), sub: `${e.left} left`, off: Boolean(busy), why: late }),
+    dry: () => option({ action: 'open-trade', cls, mark, title: `Sell ${esc(good)}`, right: money(p.pays), sub: held(state, good) ? `You have ${held(state, good)}` : 'You have none on you', off: Boolean(busy), why: late }),
+    bulk: () => option({ action: 'sell-bulk', cls, mark, title: `Sell all ${bulk.n} ${esc(good)}`, right: money(bulk.eur), sub: `You have ${held(state, good)}`, off: Boolean(bulk.short || busy), why: bulk.short ? `${bulk.short} short.` : late }),
+    find: () => option({ action: 'take-find', cls, mark, title: `Take ${e.n > 1 ? 'them' : 'it'}`, right: `${e.n} ${esc(good)}`, off: !room(state), why: room(state) ? '' : 'No room for more.' }),
+    carry: () => option({ action: 'buy-carry', cls, mark: icon('bag'), title: esc(carry.title), right: money(Math.round(carry.eur * e.factor)), sub: `Room for ${state.capacity + carry.more} packs, not ${state.capacity}`, off: state.cash < carry.eur * e.factor || Boolean(busy), why: state.cash < carry.eur * e.factor ? 'Not enough money.' : late }),
+  }[e.kind]();
+  return `<section class="going-on" data-street="${esc(e?.kind ?? 'tip')}">
+    ${e ? `<p class="talk">${icon('talk')}<span>${esc(streetSays(state, data, e))}</span></p>${act}${ask}` : ''}
+    ${said.map(t => `<p class="talk">${icon('talk')}<span>${esc(tipSays(state, data, t, place))}</span></p>`).join('')}
+  </section>`;
+}
 function renderTrade() {
-  const here = state.selectedAnchor, spent = tradeBlocker(state, here), news = newsNow(state, data).filter(e => !e.place || e.place === here);
+  const here = state.selectedAnchor, spent = tradeBlocker(state, here), news = newsNow(state, data).filter(e => !e.place || e.place === here), street = streetAt(state, data, here);
   return sheet('trade', `
     <div class="trade-head"><strong>${contactAt(state, data, here) ? 'They know you here' : 'Nobody knows you here yet'}</strong><span>${money(state.cash)}</span><span>${carried(state)} of ${state.capacity}</span></div>
+    ${street && street.good ? `<p class="talk">${icon('talk')}<span>${esc(streetSays(state, data, street))}</span></p>` : ''}
     ${news.map(e => `<p class="talk">${icon('talk')}<span>${esc(e.line)}</span></p>`).join('')}
     <ul class="goods">${goodsOf(state).map(good => {
       const p = priceAt(state, data, here, good), n = held(state, good), cost = Math.round(costOf(state, good)), gain = p.pays - cost, no = buyBlocker(state, data, good), nor = sellBlocker(state, data, good);
       return `<li class="good good-${good}" data-good="${good}">${icon(good)}<strong>${nameOfGood(good)}</strong>
-        <span>${n ? `You have ${n}, at ${money(cost)} each` : esc(p.why[0].toUpperCase() + p.why.slice(1))}</span>
+        <span>${knowsBad(state, good) ? `<button type="button" class="throw" data-action="throw-away" data-good="${good}">${badOf(state, good)} of ${n} are bad. Throw them away</button>` : n ? `You have ${n}, at ${money(cost)} each` : esc(p.why[0].toUpperCase() + p.why.slice(1))}</span>
         <button type="button" data-action="buy-pack" data-good="${good}" ${no ? `disabled title="${esc(no)}"` : ''} aria-label="Buy one ${good} for €${p.asks}"><small>Buy</small><b>${money(p.asks)}</b></button>
         <button type="button" data-action="sell-pack" data-good="${good}" ${nor ? `disabled title="${esc(nor)}"` : ''} aria-label="Sell one ${good} for €${p.pays}"><small>Sell${n ? ` <u class="${gain >= 0 ? 'up' : 'down'}">${gain >= 0 ? '+' : '−'}${Math.abs(gain)}</u>` : ''}</small><b>${money(p.pays)}</b></button>
       </li>`;
     }).join('')}</ul>
-    <p class="consequence-strip" role="status">${lastTrade ? esc(lastTrade) : spent ? esc(spent) : room(state) ? 'Sell many in one place and it pays less for days.' : 'No room for more. The street seller at Piritori has things to carry with.'}</p>
+    <p class="consequence-strip" role="status">${esc(lastTrade)} ${spent ? esc(spent) : lastTrade && room(state) ? '' : room(state) ? 'Sell many in one place and it pays less for days.' : 'No room for more. The street seller at Piritori has things to carry with.'}</p>
     ${option({ action: 'close-trade', cls: 'quiet', title: 'Done' })}`, `data-inspected="${esc(here)}"`);
 }
 
 /** A place, seen from the map: large, painted, and everything you know about it. */
 function renderPlaceCard(selected, slot, journey) {
-  const lead = data.anchors.get(slot.anchor_id), sealed = ['locked', 'teaser'].includes(selected.sliceState), list = placeList(selected, slot, false), art = placeArt(selected.id);
+  const lead = data.anchors.get(slot.anchor_id), sealed = ['locked', 'teaser'].includes(selected.sliceState), list = placeList(selected, slot, false), art = placeFilms[selected.id] || placeArt(selected.id);
   return sheet('place-card inspect-panel', `
     <div class="place-head${art ? '' : ' bare'}">
-      ${art ? `<div class="scene-viewport">${paintedPlace(selected.id)}</div>` : ''}
+      ${art ? `<div class="scene-viewport">${placePicture(selected.id)}</div>` : ''}
       ${sign(selected.label, { lines: linesAt(selected.id) })}
       <button class="round close" type="button" data-action="cancel-journey" aria-label="Back to the map">${icon('close')}</button>
     </div>
@@ -981,11 +1012,11 @@ function renderPlace() {
   const slot = currentSchedule(state, data.content), here = data.anchors.get(state.selectedAnchor), next = nextStep(slot), list = placeList(here, slot, true);
   const moving = next && !['enter', 'commit', 'doors'].includes(next.step) ? next : null;
   return `<div class="picture-screen place-layout" data-place="${esc(here.id)}">
-    ${sceneCard(paintedPlace(here.id))}
+    ${sceneCard(placePicture(here.id))}
     ${sign(here.label, { lines: linesAt(here.id) })}
     ${trading && isMarket(here) ? renderTrade() : sheet('inspect-panel', `
       ${renderFightStrip()}
-      <p class="say">${esc(anchorDescription(here))}</p>
+      ${renderGoingOn() || `<p class="say">${esc(anchorDescription(here))}</p>`}
       ${list.some(item => item.startsWith('<li')) ? `<ul class="facts">${list.filter(item => item.startsWith('<li')).join('')}</ul>` : ''}
       ${list.filter(item => !item.startsWith('<li')).join('')}
       ${moving ? `<div class="next-step" data-step="${moving.step}">${option({ action: 'next-step', attrs: `data-step="${moving.step}"`, cls: list.some(i => i.includes('option primary')) ? '' : 'primary', title: esc(moving.label), sub: esc(moving.hint) })}</div>`
@@ -1093,16 +1124,19 @@ function genericScene(siteId) {
   </div>`;
 }
 
-/** The painting of a place, or nothing: some places have none yet. */
-const placeArt = id => sceneFor(doors.rules.scenes?.[id] ?? places.places?.find?.(p => p.id === id || p.anchor === id)?.plate ?? null);
+/** The painting of a place, or nothing: some places have none. */
+const placeArt = id => doors.rules.scenes?.[id] ?? places.places?.find?.(p => p.id === id || p.anchor === id)?.plate ?? null;
 function painted(sceneId, label, more = '') {
-  const id = sceneFor(sceneId), art = id ? assetUrl(data, id) : '';
+  if (SQUARES[sceneId]) return filmed(SQUARES[sceneId], label);
+  const id = sceneId, art = id ? assetUrl(data, id) : '';
   return art ? pictureHtml(id, `<img class="scene-image" src="${esc(art)}" alt="${esc(label)}">${more}`) : '';
 }
-const paintedPlace = id => painted(placeArt(id), place(id)) || genericScene(id);
+/** The place in 3D, filmed at night, or nothing. */
+const filmed = (id, label) => (placeFilms[id] ? movingPicture(placeFilms[id].loop, placeFilms[id].poster, label, 960 / 576, `place-${id}`) : '');
+const placePicture = id => filmed(id, place(id)) || painted(placeArt(id), place(id)) || genericScene(id);
 /** A film instead of a painting: a door's own loop, or the view from the tram. Still for whoever asked for less motion. */
-function movingPicture(src, poster, label, ratio) {
-  return pictureHtml('', reducedMotion && poster ? `<img class="scene-image" src="${esc(poster)}" alt="${esc(label)}">`
+function movingPicture(src, poster, label, ratio, scene = '') {
+  return pictureHtml(scene, reducedMotion && poster ? `<img class="scene-image" src="${esc(poster)}" alt="${esc(label)}">`
     : `<video class="scene-image" src="${esc(src)}" ${poster ? `poster="${esc(poster)}"` : ''} ${reducedMotion ? 'preload="metadata"' : 'autoplay loop'} muted playsinline disablepictureinpicture aria-label="${esc(label)}"></video>`, { ratio });
 }
 const sceneCard = (picture, film = '') => `<section class="scene-card"${film ? ` data-film="${esc(film)}"` : ''}><div class="scene-viewport">${picture}</div></section>`;
@@ -1229,7 +1263,7 @@ function renderOuting() {
   const outing = openOuting(state);
   const at = state.selectedAnchor;
   return `<div class="picture-screen">
-    ${sceneCard(paintedPlace(at))}
+    ${sceneCard(placePicture(at))}
     ${sign(outing.place ?? place(at), { under: 'The fight is still on' })}
     ${sheet('outing-panel', `
       <p class="say">Nothing else happens until it is over.</p>
@@ -1242,7 +1276,7 @@ function renderOuting() {
 function renderAwayFromLead(slot) {
   const lead = data.anchors.get(slot.anchor_id), here = data.anchors.get(state.selectedAnchor);
   return `<div class="picture-screen">
-    ${sceneCard(paintedPlace(here?.id))}
+    ${sceneCard(placePicture(here?.id))}
     ${sign(here?.label ?? '')}
     ${sheet('inspect-panel away-panel', `
       <p class="say">What is next happens at ${esc(place(lead?.id))}. You are at ${esc(place(here?.id))}.</p>
@@ -1354,7 +1388,7 @@ function renderBoard() {
         <td><span class="dim">${row.shown.why ? esc(row.shown.why) : '—'}</span></td>
       </tr>`).join('')}</tbody>
     </table>
-    ${news.length ? `<h2 class="section-title">What they say</h2>${cityTalk()}` : ''}
+    ${news.length || heardNow(state).length ? `<h2 class="section-title">What they say</h2>${tips()}${cityTalk()}` : ''}
   </section>`;
 }
 
@@ -1600,7 +1634,7 @@ function renderCarry() {
 function renderStreet() {
   if (!canShopHere(state)) { state.mode = 'route'; return renderRoute(); }
   return `<div class="picture-screen ramen-layout street-layout">
-    ${sceneCard(paintedPlace('piritori'))}
+    ${sceneCard(placePicture('piritori'))}
     ${sign('The street seller', { under: 'Under his coat' })}
     ${sheet('encounter-copy ramen-copy', `
       ${renderCarry()}
@@ -1729,7 +1763,7 @@ function renderCase() {
 function advanceAndSettle() {
   state.lastFight = null;
   const ended = currentSchedule(state, data.content);
-  advanceSchedule(state, data);
+  advanceSchedule(state, data); hear(state, data);
   if (ended?.block !== 'night') return;
   const cut = settleCut(state, story);
   if (cut.paid) logToast(`Kello's cut: €${cut.paid}.`);
@@ -2060,7 +2094,7 @@ function renderNews() {
 }
 
 /** The last screen of ten days: the quay the boat left from. */
-const endScreen = (cls, where, title, inner) => `<div class="picture-screen end-screen">${sceneCard(paintedPlace('sornainen_harbour'))}${sign(where, { under: title })}${sheet(cls, inner)}</div>`;
+const endScreen = (cls, where, title, inner) => `<div class="picture-screen end-screen">${sceneCard(placePicture('sornainen_harbour'))}${sign(where, { under: title })}${sheet(cls, inner)}</div>`;
 
 /** H1/H8: chapter 1 ends on the chapter turn, not on Pasila. The four
  *  endings are the era's result; until chapter 4 exists this screen shows
@@ -2302,6 +2336,14 @@ function lookAt(id) {
   if (id !== state.selectedAnchor && canTravelTo(data.anchors.get(id))) journeyDraft = { owner: state, preview: previewJourney(state, data, id) };
 }
 
+/** Two pins can be nearer to each other than a finger is wide: the one whose
+ *  middle is nearest is the one that was meant. */
+function nearestPin(event, target) {
+  if (!event.detail || !target.closest('.map-node')) return target;
+  const far = pin => { const r = pin.getBoundingClientRect(); return Math.hypot(r.left + r.width / 2 - event.clientX, r.top + r.height / 2 - event.clientY); };
+  return [...document.querySelectorAll('.map-anchor-hit')].reduce((best, pin) => (far(pin) < far(best) ? pin : best), target);
+}
+
 function handleRootClick(event) {
   // A tap while he is on his way is the end of the way; if something was waiting there, that is all it is.
   if (travelling()) { const waiting = onTheWay; finishTrip(); if (waiting) return; }
@@ -2314,7 +2356,7 @@ function handleRootClick(event) {
   } else if (action === 'leave-visit') {
     leaveVisit(state); persist(); render();
   } else if (action === 'select-anchor') {
-    const id = target.dataset.anchor;
+    const id = nearestPin(event, target).dataset.anchor;
     if (!data.anchors.has(id)) return;
     // Looking only: no presence, no price, no save (M1). A journey (M2) is the
     // one deliberate move. Where he stands is a place to step into; anywhere
@@ -2368,13 +2410,13 @@ function handleRootClick(event) {
   } else if (action === 'plan-route') {
     toMap(); routePlanning = !routePlanning;
     routeDraft = routePlanning ? [state.selectedAnchor] : [];
-    render();
+    persist(); render();
   } else if (action === 'cancel-route') {
     routePlanning = false; routeDraft = []; render();
   } else if (action === 'commit-route') {
     const path = shortestPath(data.map, routeDraft[0], routeDraft[1]);
     const result = commitRoute(state, path);
-    if (result.ok) { routePlanning = false; routeDraft = []; persist(); }
+    if (result.ok) { routePlanning = false; routeDraft = []; lookAt(inspectedAnchorId()); persist(); }
     logToast(result.message); render();
   } else if (action === 'send-route') {
     const result = sendPack(state, data, target.dataset.good); logToast(result.message); persist(); render();
@@ -2425,6 +2467,7 @@ function handleRootClick(event) {
   } else if (action === 'road-choose') {
     const result = resolveRoad(state, data, roadEvents, target.dataset.choice);
     if (!result.ok) { logToast(result.reason); render(); return; }
+    if (result.event.trigger === 'trade') { inPlace = true; if (result.choice.id === 'go') talkedAbout(state, state.selectedAnchor); }
     // §6.4 step 2: a road fight goes straight to Night Shift, like a door's.
     if (result.startBattle && startRoadOuting(result.event, result.startBattle)) { persist(); location.assign(outingUrl(state.outing)); return; }
     persist(); render();
@@ -2446,12 +2489,19 @@ function handleRootClick(event) {
   } else if (action === 'buy-pack' || action === 'sell-pack') {
     const result = (action === 'buy-pack' ? buyPack : sellPack)(state, data, target.dataset.good);
     if (result.ok) markSeen(state, state.selectedAnchor);
-    lastTrade = result.message; persist(); render();
+    lastTrade = result.message; soured(result); persist(); render();
+  } else if (['ask-around', 'take-find', 'sell-bulk', 'throw-away'].includes(action)) {
+    const result = action === 'throw-away' ? throwAway(state, target.dataset.good) : { 'ask-around': askAround, 'take-find': takeFind, 'sell-bulk': sellBulk }[action](state, data);
+    if (trading) lastTrade = result.message; else if (action !== 'ask-around' || !result.ok) logToast(result.message);
+    soured(result); persist(); render();
+  } else if (action === 'show-tip') {
+    const tip = heardNow(state)[Number(target.dataset.tip)]; if (!tip) return;
+    state.market.show = tip.good; persist(); if (tip.place !== state.selectedAnchor) lookAt(tip.place); render();
   } else if (action === 'show-news') {
     const e = newsNow(state, data).find(item => item.id === target.dataset.news); if (!e) return;
     state.market.show = e.good; persist(); if (e.place && e.place !== state.selectedAnchor) lookAt(e.place); render();
   } else if (action === 'buy-carry') {
-    logToast(buyCarry(state).message); persist(); render();
+    logToast(buyCarry(state, data).message); persist(); render();
   } else if (action === 'sell-loot') {
     const paid = sellLoot(state, data, target.dataset.equipment, Number(target.dataset.index));
     logToast(paid > 0 ? `Fenced for ${money(paid)}.` : tradeBlocker(state, state.selectedAnchor) || 'Nothing there to fence.');
@@ -2607,10 +2657,11 @@ async function boot() {
     roadEvents = await loadRoadEvents().catch(() => roadEvents);
     story = await loadStory().catch(() => story);
     doors = await loadDoors().catch(() => doors);
-    doorPictures = await loadDoorPictures().catch(() => doorPictures);
+    doorPictures = await loadDoorPictures().catch(() => doorPictures); placeFilms = await loadPlaceFilms().catch(() => placeFilms);
     places = await loadPlaces().catch(() => places);
     data.families = await loadFamilies().catch(() => null);
     data.marketNews = await loadMarketNews().catch(() => null);
+    data.street = await loadStreet().catch(() => null);
     const hasSave = Boolean(localStorage.getItem(SAVE_KEY));
     state = loadState(data.content);
     settleRoad(state, roadEvents); // a waiting road event the content no longer has (v4.102)

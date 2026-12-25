@@ -15,23 +15,27 @@
 const WARM = '255, 176, 92', RED = '255, 74, 58', GREEN = '92, 255, 178', BLUE = '120, 176, 255', PALE = '255, 232, 196';
 
 export const SCENES = {
-  'scene-piritori-square-v01': { at: [.46, .5], rain: true, cars: true, lamps: [[.27, .17, .13, WARM], [.5, .05, .1, GREEN, 'slow'], [.643, .14, .13, WARM], [.2, .68, .2, WARM], [.277, .676, .09, RED, 'bad'], [.685, .78, .14, WARM], [.934, .487, .13, WARM], [.07, .616, .13, WARM]] },
-  'scene-hakaniemi-square-v01': { see: [0, .775], at: [.56, .3], rain: true, lamps: [[.645, .15, .15, WARM], [.4, .46, .5, WARM, 'slow']] },
-  'scene-kallio-service-yard-v01': { see: [0, .7], at: [.62, .3], rain: true, lamps: [[.4, .125, .2, WARM, 'bad'], [.905, .3, .22, WARM, 'slow'], [.405, .45, .12, WARM, 'bad']] },
-  'scene-kallio-backyard-v01': { see: [0, .76], at: [.6, .32], rain: true, lamps: [[.785, .17, .26, WARM], [.07, .27, .09, WARM, 'slow'], [.3, .1, .09, WARM]] },
-  'scene-courtyard-prototype-v05': { see: [0, .77], at: [.56, .3], rain: true, lamps: [[.594, .215, .15, WARM], [.44, .1, .09, WARM, 'slow'], [.72, .22, .09, WARM, 'bad'], [.86, .25, .09, WARM]] },
-  'scene-karhupuisto-clearing-v01': { see: [0, .78], at: [.55, .3], rain: true, lamps: [[.45, .09, .13, WARM], [.535, .05, .12, WARM, 'slow'], [.752, .26, .14, WARM], [.895, .415, .13, WARM, 'bad'], [.172, .325, .13, WARM]] },
-  'scene-karhupuisto-v01': { at: [.6, .42], rain: true, lift: 1.25, lamps: [[.6, .13, .16, WARM, 'slow'], [.96, .21, .09, WARM], [.02, .24, .09, WARM, 'bad']] },
-  'scene-harju-pitch-v01': { at: [.56, .32], rain: true, lift: 1.1, lamps: [[.5, .2, .16, WARM], [.815, .19, .12, WARM], [.576, .126, .1, WARM, 'slow'], [.07, .33, .13, WARM], [.19, .155, .12, WARM], [.3, .76, .14, WARM, 'bad']] },
   'scene-jade-lantern-front-v01': { at: [.42, .5], rain: true, cars: true, lamps: [[.35, .49, .42, PALE, 'slow'], [.582, .41, .16, WARM, 'bad'], [.774, .1, .14, WARM], [.95, .13, .12, WARM]] },
-  'scene-sornainen-docks-v02': { at: [.42, .42], rain: true, lift: 1.55, lamps: [[.215, .146, .18, WARM], [.835, .166, .2, WARM, 'bad'], [.72, .15, .06, PALE, 'slow']] },
   'scene-bank-counter-v01': { at: [.6, .42], lamps: [[.65, .02, .5, PALE, 'slow'], [.1, .2, .12, BLUE, 'slow']] },
   'scene-scene-club-v01': { at: [.64, .46], lamps: [[.476, .066, .3, PALE, 'bad'], [.637, .5, .16, WARM, 'slow'], [.742, .38, .1, BLUE, 'tv'], [.79, .61, .14, BLUE, 'tv'], [.88, .585, .13, BLUE, 'tv']] },
   'scene-toko-noodles-empty-v01': { see: [0, .655], at: [.47, .36], lamps: [[.045, .17, .16, WARM, 'slow'], [.935, .37, .12, WARM], [.5, .05, .5, WARM, 'slow']], steam: [.135, .27] },
 };
-// The painted quay still has its blue drawing lines on it, so the docks stand in.
-const INSTEAD = { 'scene-sornainen-quay-v01': 'scene-sornainen-docks-v02' };
-export const sceneFor = id => INSTEAD[id] ?? id;
+// Owner, 25 December 2026: "No need to show the empty squares concept art.. those
+// were mainly meant as backgrounds if the 2d style would have worked". They are
+// drawn from above, with nobody on them. Where the story still names one, the
+// place itself is shown instead: its own 3D set, filmed at night from where
+// somebody would stand (`art/v3/places/`, web/tools/build-door-pictures.cjs).
+export const SQUARES = {
+  'scene-piritori-square-v01': 'piritori', 'scene-hakaniemi-square-v01': 'hakaniemi', 'scene-kallio-service-yard-v01': 'linjat_yard',
+  'scene-kallio-backyard-v01': 'torkkelinmaki', 'scene-courtyard-prototype-v05': 'torkkelinmaki', 'scene-harju-pitch-v01': 'harju',
+  'scene-karhupuisto-v01': 'karhupuisto', 'scene-karhupuisto-clearing-v01': 'karhupuisto',
+  'scene-sornainen-docks-v02': 'sornainen_harbour', 'scene-sornainen-quay-v01': 'sornainen_harbour',
+};
+// What to keep in view of each film when the screen is tall.
+Object.assign(SCENES, {
+  'place-piritori': { at: [.4, .42] }, 'place-hakaniemi': { at: [.3, .4] }, 'place-vaasankatu': { at: [.6, .42] }, 'place-linjat_yard': { at: [.42, .42] }, 'place-suvilahti': { at: [.55, .42] },
+  'place-sornainen_harbour': { at: [.45, .4] }, 'place-karhupuisto': { at: [.35, .45] }, 'place-torkkelinmaki': { at: [.6, .42] }, 'place-harju': { at: [.35, .42] },
+});
 
 const pct = v => `${(v * 100).toFixed(2)}%`;
 /** What lies over a painting. `inside` is the picture itself, already written. */

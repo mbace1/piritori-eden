@@ -29,9 +29,9 @@ import { readFile } from 'node:fs/promises';
 
 const root = new URL('../../', import.meta.url);
 const json = async p => JSON.parse(await readFile(new URL(p, root), 'utf8'));
-const S = await import('../js/v3/state.js?v=19');
+const S = await import('../js/v3/state.js?v=20');
 const J = await import('../js/v3/journey.js?v=8');
-const T = await import('../js/v3/trade.js?v=1');
+const T = await import('../js/v3/trade.js?v=2');
 const { nodeProfile } = await import('../../market/model.mjs?v=2');
 const D = await import('../js/v3/doors.js?v=14');
 const R = await import('../js/v3/road.js?v=16');
@@ -46,8 +46,9 @@ const story = await json('content/act1-story-v1.json');
 const doors = await json('content/doors-v1.json');
 const families = await json('content/families-v1.json');
 const marketNews = await json('content/market-news-v1.json');
+const street = process.env.STREET === 'off' ? null : await json('content/street-events-v1.json');
 const data = {
-  content, map, families, marketNews,
+  content, map, families, marketNews, street,
   encounters: new Map(content.encounters.map(e => [e.id, e])),
   missions: new Map(content.missions.map(m => [m.id, m])),
   battles: new Map(content.battles.map(b => [b.id, b])),
@@ -72,7 +73,7 @@ const cashOf = fx => (fx ?? []).filter(f => f.startsWith('cash:')).reduce((n, f)
 function play(policy, seed) {
   const s = S.createState(content);
   if (seed) { s.seed = seed; S.throwDice(s, seed); }
-  const log = [], tally = { journeys: 0, roadEvents: 0, refusedTrades: 0, trades: 0, goods: {}, room: 2, unavoidableFights: 0, scenes: 0, doors: 0, outOfTime: 0, routed: 0, goalDay: '', unplayable: [] };
+  const log = [], tally = { journeys: 0, roadEvents: 0, refusedTrades: 0, trades: 0, goods: {}, room: 2, street: {}, bad: 0, trouble: 0, unavoidableFights: 0, scenes: 0, doors: 0, outOfTime: 0, routed: 0, goalDay: '', unplayable: [] };
   const say = line => { if (TRACE) log.push(`[${S.formatBlock(s, content)}] ${line}`); };
 
   // The road: resolve whatever is pending with the first open choice that
@@ -109,10 +110,25 @@ function play(policy, seed) {
   const anchors = map.anchors.filter(T.isMarket);
   const knows = id => policy === 'dealer' || id === s.selectedAnchor || T.contactAt(s, data, id) || s.scheduleIndex - (s.seen?.[id] ?? -99) <= 4;
   /** What `n` packs would bring at a place, each one a little less. */
-  const brings = (id, good, n) => { const p = T.priceAt(s, data, id, good).pays, k = nodeProfile(data.anchors.get(id)).liquidity * 4.5; let sum = 0; for (let i = 0; i < n; i += 1) sum += Math.max(p * .55, p * Math.exp(-i / k)); return sum; };
+  // What he thinks a place charges and pays: its usual price, unless he stands
+  // there, knows somebody there, or has been told what is going on (street.js).
+  const thinks = (id, good) => {
+    if (policy === 'dealer' || id === s.selectedAnchor || T.contactAt(s, data, id)) return T.priceAt(s, data, id, good);
+    const p = T.priceAt(s, data, id, good, { usual: true }), tip = T.heardNow(s).find(t => t.place === id && t.good === good && t.at === s.scheduleIndex), f = tip ? street.kinds[tip.kind].factor * (tip.friend ? 1 : tip.kind === 'dry' ? .85 : 1.15) : 1;
+    return { asks: p.asks * f, pays: p.pays * f };
+  };
+  const brings = (id, good, n) => { const p = thinks(id, good).pays, k = nodeProfile(data.anchors.get(id)).liquidity * 4.5; let sum = 0; for (let i = 0; i < n; i += 1) sum += Math.max(p * .55, p * Math.exp(-i / k)); return sum; };
   function trade() {
     const last = S.currentSchedule(s, content).day >= content.campaign.days;
     for (let step = 0; step < 8; step += 1) {
+      T.hear(s, data);
+      const on = T.streetAt(s, data, s.selectedAnchor); if (on) tally.street[on.kind] = (tally.street[on.kind] ?? 0) + 1;
+      if (on?.kind === 'find' && T.room(s)) { T.takeFind(s, data); continue; }
+      if (on?.kind === 'bulk' && T.sellBulk(s, data).ok) { tally.trades += on.n; continue; }
+      if (on?.kind === 'carry' && s.cash > T.nextCarry(s).eur && T.buyCarry(s, data).ok) { tally.room = s.capacity; continue; }
+      // Too cheap, and the line says why: he asks when he has the time, or leaves it.
+      if (on?.kind === 'flood' && !on.asked && on.doubt > .3 && S.actionsLeft(s) > 1) T.askAround(s, data);
+      for (const g of T.goodsOf(s)) if (T.knowsBad(s, g)) { tally.bad += T.badOf(s, g); T.throwAway(s, g); }
       const goods = T.goodsOf(s).filter(g => T.held(s, g));
       if (goods.length) {
         const worth = id => goods.reduce((n, g) => n + brings(id, g, T.held(s, g)) - S.costOf(s, g) * T.held(s, g), 0);
@@ -120,7 +136,7 @@ function play(policy, seed) {
         if (!best || best.eur <= 0 && !last) return;
         if (S.actionsLeft(s) < (best.id === s.selectedAnchor ? 1 : 2) && !(best.id === s.selectedAnchor && !S.tradeBlocker(s, best.id))) { tally.outOfTime += 1; return; }
         walk(best.id); if (s.selectedAnchor !== best.id || s.road?.pending) return;
-        for (const g of goods) while (T.sellPack(s, data, g).ok) tally.trades += 1;
+        for (const g of goods) for (let sold; (sold = T.sellPack(s, data, g)).ok;) { tally.trades += 1; if (sold.trouble) { tally.trouble += 1; s.cash = Math.max(0, s.cash - 30); } }
         continue;
       }
       if (last) return;
@@ -130,7 +146,8 @@ function play(policy, seed) {
       const plans = [];
       for (const from of anchors) for (const g of T.goodsOf(s)) for (const to of anchors) {
         if (from === to || !knows(from.id) || !knows(to.id)) continue;
-        const { asks } = T.priceAt(s, data, from.id, g), n = Math.min(T.room(s), Math.floor(s.cash / asks)); if (n < 1) continue;
+        const { asks } = thinks(from.id, g), shady = T.streetAt(s, data, s.selectedAnchor), n = Math.min(T.room(s), Math.floor(s.cash / asks)); if (n < 1) continue;
+        if (from.id === s.selectedAnchor && shady?.kind === 'flood' && shady.good === g && (shady.asked ? shady.bad : shady.doubt > .3)) continue;
         plans.push({ from: from.id, to: to.id, g, n, eur: (brings(to.id, g, n) - asks * n) / (from.id === s.selectedAnchor ? 9 : 12) });
       }
       const plan = plans.sort((x, y) => y.eur - x.eur)[0];

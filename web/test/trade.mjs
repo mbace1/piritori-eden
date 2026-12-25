@@ -131,7 +131,7 @@ const city = (dice = 7, extra = {}) => Object.assign(createState(content), { dic
 {
   const s = city(6, { selectedAnchor: 'vaasankatu', scheduleIndex: 1, revealedOffers: ['offer-piritori-buy'] }); markSeen(s, 'vaasankatu'); s.seen.harju = 1;
   const level = (id, at) => known({ ...s, scheduleIndex: at, selectedAnchor: 'hakaniemi' }, data, id, 'piri').level;
-  eq(known(s, data, 'linjat', 'piri').level, INFO.NONE, 'a place he has never been to is dark');
+  eq(known(s, data, 'torkkelinmaki', 'piri').level, INFO.NONE, 'a place he has never been to is dark');
   eq([1, 2, 3, 5, 6, 19].map(at => level('harju', at)), [INFO.QUOTE, INFO.QUOTE, INFO.RANGE, INFO.RANGE, INFO.RUMOUR, INFO.RUMOUR], 'exact, then about, then only talk');
   eq(level('piritori', 19), INFO.QUOTE, 'somebody he knows rings him');
   const k = known(s, data, 'vaasankatu', 'piri'), p = T.priceAt(s, data, 'vaasankatu', 'piri');

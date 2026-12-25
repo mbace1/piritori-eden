@@ -37,8 +37,7 @@
 #game .round:hover { background: #22304a; }
 .icon { display: block; width: 22px; height: 22px; flex: none; }
 #game .home { margin-right: auto; }
-/* The arcade's own button is there already when the game is on the arcade. */
-.arcade-home ~ * #game .home, body:has(.arcade-home) #game .home { display: none; }
+/* The one way home: v3.css hides the arcade's own floating button here. */
 #game .hud { display: flex; align-items: center; gap: 12px; height: 44px; box-sizing: border-box; padding: 0 16px; color: var(--cream); background: rgba(12, 18, 28, .88); border: 1px solid var(--edge); border-radius: 22px; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); white-space: nowrap; }
 #game .time-card { display: block; min-width: 0; padding: 0; background: none; border: 0; box-shadow: none; transform: none; color: inherit; font: 700 15px/1 var(--body); letter-spacing: 0; text-align: left; }
 #game .time-card span { font: inherit; letter-spacing: 0; color: inherit; }
@@ -337,6 +336,13 @@
 #game .talk { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 9px; color: #e6d3a2; font: 500 15px/1.36 var(--body); } #game .talk .icon { width: 18px; height: 18px; margin-top: 2px; }
 /* The price list: two prices, and they are the two buttons. */
 #game .trade-head { display: flex; gap: 14px; align-items: baseline; font: 600 15px/1.3 var(--body); color: var(--mute); font-variant-numeric: tabular-nums; } #game .trade-head strong { flex: 1; color: var(--cream); font-weight: 700; font-size: 17px; }
+/* What he made or paid hangs under the money, not over it. */
+#game .cash-delta { top: calc(100% + 12px); right: -8px; padding: 5px 9px; font-size: 15px; } #game .res-cash:has(.cash-delta) dt { visibility: visible; }
+/* What is going on where he has walked in (street.js). */
+#game .going-on { display: grid; gap: 8px; } #game .going-on .talk { margin: 0; font-size: 16px; color: var(--cream); }
+#game .going-on .talk .icon { color: #e6d3a2; } #game .option.street { --tab: var(--good, #e6d3a2); --tab-ink: var(--good, #e6d3a2); } #game .option.street > .right { color: var(--mint); }
+#game .found-out { margin: 0; color: #7fdcab; font: 600 15px/1.35 var(--body); } #game .found-out.bad, #game .good .throw { color: #ff9d8a; }
+#game .good .throw { grid-column: auto; min-height: 44px; margin: -6px 0; padding: 0; background: none; border: 0; font: 600 14px/1.3 var(--body); text-align: left; text-decoration: underline; cursor: pointer; }
 #game .goods { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
 #game .good { display: grid; grid-template-columns: 24px minmax(0, 1fr) 84px 84px; column-gap: 8px; align-items: center; padding: 7px 7px 7px 11px; background: var(--slate); border-radius: 4px; box-shadow: inset 3px 0 0 var(--good); }
 #game .good > .icon { grid-row: 1 / span 2; width: 22px; height: 22px; } #game .good > strong { grid-column: 2; align-self: end; font: 700 16.5px/1.25 var(--body); color: var(--cream); } #game .good > span { grid-column: 2; align-self: start; color: var(--mute); font: 500 13.5px/1.3 var(--body); }

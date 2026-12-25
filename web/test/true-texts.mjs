@@ -98,7 +98,7 @@ for (const [id, c] of choices) {
 {
   const s = createState(content); const left = actionsLeft(s); chargeTrip(s);
   ok(actionsLeft(s) === left - 1, 'a walk takes one of the block\'s three');
-  ok(/It takes one of the three trips or trades/.test(app), 'and the journey card says it');
+  ok(/It costs no money and one of the three trips or trades/.test(app), 'and the journey card says it');
 }
 ok(/You do not trade at these/.test(app), 'the board says its prices are the street\'s, not yours');
 ok(/OpenStreetMap contributors/.test(app) && /© HSL, CC BY 4\.0/.test(app), 'the map names whose data it is');

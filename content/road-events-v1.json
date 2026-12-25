@@ -394,6 +394,22 @@
       ]
     },
     {
+      "id": "road-bad-pack",
+      "by": "piritori_independents",
+      "tier": 1,
+      "phase": "arrival",
+      "trigger": "trade",
+      "repeatable": true,
+      "title": "It is not what you said it was",
+      "text": "He opens it under the lamp, and does not put it in his pocket. “Do I look like somebody you can do this to?” Two of his friends stop talking.",
+      "fight": { "win": ["flag:bad-pack-stood"], "lose": ["cash:-60"] },
+      "choices": [
+        { "id": "pay", "label": "Give him €30 for his trouble", "detail": "It ends here, and he tells nobody.", "minutes": 10, "requires": ["cash>=30"], "effects": ["cash:-30"] },
+        { "id": "stand", "label": "Stand with the crew", "detail": "A fight, here and now. Lose it and it costs you €60.", "minutes": 30, "requires": ["fighters>=2", "fights-today<2"], "effects": ["start-battle:battle-karhupuisto-2v2"] },
+        { "id": "go", "label": "Say you did not know, and go", "detail": "He tells everybody. This place pays you less for days, and somebody calls the police.", "minutes": 5, "effects": ["flag:bad-pack-talked-about"] }
+      ]
+    },
+    {
       "id": "road-retaliation-mccormick",
       "by": "mccormick_family",
       "tier": 1,
