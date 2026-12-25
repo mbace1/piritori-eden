@@ -1173,7 +1173,7 @@
           "id": "walk",
           "label": "Walk away",
           "requirements": [],
-          "forecast": "Keep your cash. The seller is here any day, at the same price.",
+          "forecast": "Keep your cash. The seller is here any day, at that day's price.",
           "effects": [
             "flag:first-purchase-deferred",
             "relationship:piritori_independents:-1"

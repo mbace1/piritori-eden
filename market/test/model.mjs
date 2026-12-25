@@ -53,12 +53,12 @@ const ok = (cond, what) => { if (cond) { pass++; } else { fail++; console.log(' 
     }
   }
   ok(bad === 0, 'sell < mid < buy always, and every price is finite and positive');
-  ok(lo >= g.base * 0.6 - 0.01 && hi <= g.base * 1.75 + 0.01,
+  ok(lo >= g.base * 0.35 - 0.01 && hi <= g.base * 2.6 + 0.01,
     `the MARKET mid stays inside its clamp under stacked shocks (saw ${lo.toFixed(0)}–${hi.toFixed(0)} of ${g.base})`);
   // The quoted book can sit outside that — your own footprint is priced into
   // one side of it — but not by an absurd amount. This is the assertion that
   // caught saturation escaping its bound and quoting €1,090,289.
-  ok(wide < g.base * 3.5, `the worst quoted buy stays sane (€${wide.toFixed(0)} vs base €${g.base})`);
+  ok(wide < g.base * 5, `the worst quoted buy stays sane (€${wide.toFixed(0)} vs base €${g.base})`);
 }
 
 // ── 3. the explanation cannot disagree with the number ──────────────────────

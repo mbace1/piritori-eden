@@ -1,5 +1,5 @@
 import { stanceWeight, STANCE } from './stance.js?v=2';
-import { rand01 } from '../../../market/model.mjs?v=1';
+import { rand01 } from '../../../market/model.mjs?v=2';
 import {
   LANES, totalRows, rowOf, laneCentre,
   parseCell, defaultPlayerSlot, slotKey, parseSlotKey, describeSlot,
@@ -7,7 +7,7 @@ import {
 import { weaponsFrom, itemsFrom, UNARMED, ROW_FRONT } from './equipment.js?v=2';
 import {
   perkValue, skillsOf, hasAptitude,
-} from './state.js?v=18';
+} from './state.js?v=19';
 
 const ROLE_PARTS = {
   runner: ['torso-runner-v03', 'legs-runner-v03'],

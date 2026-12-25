@@ -20,7 +20,7 @@
 //     lost), and after how many rounds.
 // Only a campaign outing (one Act I sent) is logged; the standalone Night
 // Shift cabinet is a test bench, not a playthrough.
-import { createPlaylog } from '../js/v3/playlog.js?v=3';
+import { createPlaylog } from '../js/v3/playlog.js?v=4';
 
 const POLL_MS = 400;
 // A page whose fight never booted (no 3D on this phone) stops asking.

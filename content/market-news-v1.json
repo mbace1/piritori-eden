@@ -1,0 +1,18 @@
+{
+  "id": "market-news-v1",
+  "authority": "Owner 2026-12-25: the Dope Wars side should earn the cash and the gear of each chapter. GDD run structure: 'Both a moving baseline and shocks'. MARKET.md section 4: a shock is a thing that happened, and it has a name the player can be told. Written by Claude, proposed; the texts wait for the owner's reading.",
+  "rule": "On each start day one event is drawn from the pool with this campaign's dice, and none comes twice in a chapter. `place` null is the whole city. `factor` moves the price; `days` is how long. `line` is what people say, `why` is the reason beside the price. Never how anything is made, carried or used.",
+  "starts": [2, 4, 6, 8],
+  "events": [
+    { "id": "harju-dry", "good": "piri", "place": "harju", "factor": 1.55, "days": 2, "from": "street", "line": "Nobody has had piri at Harju since Sunday. They have started asking strangers.", "why": "nobody has had any for days" },
+    { "id": "harbour-landed", "good": "koka", "place": "sornainen_harbour", "factor": 0.62, "days": 2, "from": "toko", "line": "Something was landed at the harbour that somebody cannot keep. Koka is cheap there, until it is gone.", "why": "somebody has to be rid of it" },
+    { "id": "park-concert", "good": "pilvi", "place": "karhupuisto", "factor": 1.8, "days": 2, "from": "street", "line": "There is a free concert round the bear. The park will take all the pilvi there is.", "why": "a concert round the bear" },
+    { "id": "square-swept", "good": "piri", "place": null, "factor": 1.35, "days": 2, "from": "arvo", "line": "The police cleared the square this morning. Piri is short all over the city.", "why": "the police cleared the square" },
+    { "id": "cellar-full", "good": "pilvi", "place": null, "factor": 0.6, "days": 2, "from": "toko", "line": "Somebody has a cellar full of pilvi and a landlord on the stairs. It costs nothing anywhere.", "why": "somebody is emptying a cellar" },
+    { "id": "clubs-open-late", "good": "koka", "place": "linjat_yard", "factor": 1.5, "days": 2, "from": "street", "line": "Two clubs on Hämeentie are open until six. They pay for koka as if it were taxi money.", "why": "the clubs are open until six" },
+    { "id": "pay-day-market", "good": "piri", "place": "hakaniemi", "factor": 1.45, "days": 2, "from": "street", "line": "The market workers have been paid. Everybody at Hakaniemi is richer until tomorrow night.", "why": "pay day at the market" },
+    { "id": "suvilahti-leaving", "good": "piri", "place": "suvilahti", "factor": 0.65, "days": 1, "from": "street", "line": "A crew at Suvilahti leaves the city tonight. They are selling their piri for the price of the train.", "why": "they leave tonight" },
+    { "id": "scene-opening", "good": "koka", "place": "makelansilta", "factor": 1.4, "days": 1, "from": "jaska", "line": "There is an opening at Scene Club. People with money, who want to look as if they had none.", "why": "an opening at Scene Club" },
+    { "id": "hill-party", "good": "pilvi", "place": "torkkelinmaki", "factor": 1.7, "days": 2, "from": "street", "line": "Three courtyards on Torkkelinmäki have one party between them, and nobody brought pilvi.", "why": "one party, three courtyards" }
+  ]
+}

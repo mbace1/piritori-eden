@@ -1,6 +1,6 @@
 import {missionCue} from '../fight-module/readability.js?v=5';
 import {LOCATIONS,locationId} from './locations.js?v=13';
-import {wayOut,saveKey,OUTING_SAVE_KEY,policeOutcome,POLICE_AT,RULES,startHeat,carrierOf,newRun,available,rescueTarget,configure,toggleCrew,launch,launchConfig,waitNight,callReserve,makeMission,restoreMission,missionCheckpoint,settle,continueRun,loadRun} from './run.js?v=32';
+import {wayOut,saveKey,OUTING_SAVE_KEY,policeOutcome,POLICE_AT,RULES,startHeat,carrierOf,newRun,available,rescueTarget,configure,toggleCrew,launch,launchConfig,waitNight,callReserve,makeMission,restoreMission,missionCheckpoint,settle,continueRun,loadRun} from './run.js?v=33';
 import {icon} from './icons.js?v=3';
 import {coordinate} from '../fight-module/tactics.js?v=11';
 import {pulloutCost} from '../js/v3/outing.js?v=12';

@@ -23,7 +23,7 @@ for (const mode of ['route', 'encounter', 'ledger', 'battle', 'news']) {
 assert(html.includes('js/v3/app.js?v=80'));
 for (const file of ['app.js','battle.js','doors.js','road.js','story.js','toko.js','visits.js']) {
   const source=await read(`../js/v3/${file}`);
-  assert(source.includes('state.js?v=18') && !source.includes('state.js?v=17'), `${file} uses the same campaign rules version`);
+  assert(source.includes('state.js?v=19') && !source.includes('state.js?v=17'), `${file} uses the same campaign rules version`);
 }
 assert.equal([...html.matchAll(/js\/v3\/app\.js\?v=/g)].length, 1, 'one app module token');
 // v12: the stand-in-only runtime changes render3d bytes and advances the token.
@@ -39,7 +39,7 @@ assert(app.includes('era1-slice-v1.json') === false, 'the app loads content thro
 // than the module's own fetches. Missing it produced ~40 silent 404s — every
 // unit drew its fallback and nothing threw — which is exactly the kind of
 // failure a gate has to catch because a person will not.
-const contentModule = await read('../js/v3/content.js?v=3');
+const contentModule = await read('../js/v3/content.js?v=4');
 assert(/ART_BASE\s*=\s*'\.\.\/art\/v3'/.test(contentModule), 'asset URLs step out of web/');
 assert(!/url:\s*`art\/v3\//.test(contentModule), 'no asset URL is page-relative');
 assert(app.includes('ordinary journeys'), 'ordinary and hidden route capacity is visible');

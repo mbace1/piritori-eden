@@ -1,5 +1,5 @@
 import { hiringPool } from '../../../people/hiring.mjs?v=1';
-import { rand01 } from '../../../market/model.mjs?v=1';
+import { rand01 } from '../../../market/model.mjs?v=2';
 import { machine, step } from './machine.js?v=1';
 
 export const SAVE_KEY = 'piritori-to-eden:v3';
@@ -55,6 +55,11 @@ export function createState(content) {
     capacity: start.capacity,
     intel: start.intel,
     stock: { ...start.stock },
+    // What the packs he holds cost him (`costOf`), and what the market remembers
+    // of him: where he has sold too much, and what he has bought to carry with
+    // (trade.js).
+    paid: {},
+    market: { trod: {}, carry: [] },
     relationships: { ...start.relationships },
     pressure: Object.fromEntries(Object.entries(start.local_pressure)
       .map(([id, band]) => [id, PRESSURE[band] ?? 0])),
@@ -148,6 +153,8 @@ export function restoreState(raw, content) {
     battle: restoreBattle(raw.battle),
     revealedOffers: [...new Set([...(raw.revealedOffers ?? fresh.revealedOffers), ...told])],
     stock: { ...fresh.stock, ...(raw.stock ?? {}) },
+    // Before v4.117 nothing remembered what a pack had cost: it was always €45.
+    paid: raw.paid ?? Object.fromEntries(Object.entries(raw.stock ?? {}).map(([good, n]) => [good, { n, eur: n * 45 }])),
     relationships: { ...fresh.relationships, ...(raw.relationships ?? {}) },
     pressure: { ...fresh.pressure, ...(raw.pressure ?? {}) },
     obligations: { ...fresh.obligations, ...(raw.obligations ?? {}) },
@@ -630,7 +637,7 @@ export function tradeBlocker(state, anchorId) {
   const cost = tradeCost(state, anchorId);
   return cost && timeSpent(state) + cost > TIME.block ? 'No time left to trade this block. It comes back when the block turns.' : '';
 }
-function chargeTrade(state, anchorId) {
+export function chargeTrade(state, anchorId) {
   const clock = blockClock(state);
   if (clock.visitAt !== anchorId) { clock.spent += TIME.visit; clock.visitAt = anchorId; }
 }
@@ -669,8 +676,8 @@ export function sellLoot(state, data, equipmentId, index = -1) {
   state.cash += paid;
   // Counted centrally (GDD run structure): a chapter cleared by earning
   // has to see every way of earning, and the fence is one of them. Here
-  // that is three: a market sale (`transactOffer`), a pack sent down a route
-  // (`sendOnRoute`) and the fence. Mission payouts do not count. (Godot's
+  // that is three: a sale (trade.js `sellPack`, or a scene or a door that sells a
+  // pack), a pack sent down a route (trade.js `sendPack`) and the fence. Mission payouts do not count. (Godot's
   // `game_state.gd` counts only the fence; this build does not follow it,
   // and v3-state.mjs holds the panel's wording to what is counted here.)
   recordChapterIncome(state, paid);
@@ -776,8 +783,43 @@ export function chapterGoalMet(state) {
 /** Counted here rather than at each call site, so a new way of earning
  *  cannot quietly fail to count toward the chapter. */
 function recordChapterIncome(state, amount) {
-  if (amount > 0) state.chapterEarned += amount;
+  state.chapterEarned = Math.max(0, Math.round(state.chapterEarned + amount));
 }
+
+// ── packs, and what they cost ───────────────────────────────────────────
+// What counts toward the chapter is what is LEFT when a pack is sold: the price
+// less what was paid for it (v4.117). Until then the whole price counted, so a
+// pack bought for €45 and sold for €46 was €46 nearer the goal, and three packs
+// of the dear stuff would have been the chapter. `state.paid` keeps what the
+// packs of each good cost together; one that was given or taken cost nothing.
+/** What a pack of this good that he holds cost him, on average. */
+export function costOf(state, good) {
+  const n = state.stock[good] ?? 0, book = state.paid?.[good];
+  return n && book ? book.eur / Math.max(n, book.n) : 0;
+}
+function setPacks(state, good, n, eur) {
+  state.stock[good] = n; state.paid ??= {}; state.paid[good] = { n, eur: Math.round(eur * 100) / 100 };
+}
+/** Packs come to him, for `eur` together (0: found, or given). */
+export function takePacks(state, good, n, eur = 0) {
+  const had = state.stock[good] ?? 0; setPacks(state, good, had + n, costOf(state, good) * had + eur);
+}
+/** Packs go: sold for `eur` together, or lost (null), and then nothing is earned. */
+export function givePacks(state, good, n, eur = null) {
+  const had = state.stock[good] ?? 0, gone = Math.min(had, n), each = costOf(state, good);
+  if (!gone) return 0;
+  setPacks(state, good, had - gone, each * (had - gone));
+  if (eur !== null) recordChapterIncome(state, eur - each * gone);
+  return gone;
+}
+/** Somebody takes `n` packs off him: the ones that cost most go first. */
+function loseDearest(state, n) {
+  for (let i = 0; i < n; i += 1) {
+    const [good] = Object.keys(state.stock).filter(g => state.stock[g] > 0).sort((a, b) => costOf(state, b) - costOf(state, a));
+    if (good) givePacks(state, good, 1);
+  }
+}
+export const sayInBook = (state, line) => addLog(state, line);
 function recordChapterLoot(state, n) {
   if (n > 0) state.chapterLootTaken += n;
 }
@@ -1049,7 +1091,7 @@ export function requirementStatus(requirement, state, data) {
 
   let match = requirement.match(/^stock:([^><=]+)(>=|>|<=|<|=)(-?\d+)$/);
   if (match) {
-    const value = state.stock[match[1]] ?? 0;
+    const value = match[1] === 'any' ? Object.values(state.stock).reduce((sum, n) => sum + n, 0) : state.stock[match[1]] ?? 0;
     return numeric(`stock:${match[1]}`, value);
   }
   match = requirement.match(/^relationship:([^><=]+)(>=|>|<=|<|=)(-?\d+)$/);
@@ -1164,7 +1206,12 @@ export function applyEffects(state, effects, data, label = 'choice') {
       continue;
     }
     if ((match = effect.match(/^stock:([^:]+):([+-]?\d+)$/))) {
-      state.stock[match[1]] = Math.max(0, (state.stock[match[1]] ?? 0) + Number(match[2]));
+      // Money and a pack in one answer is a sale or a purchase, in a scene, at a
+      // door or on the road: it counts like one made on the street.
+      const n = Number(match[2]), cash = effects.reduce((sum, e) => sum + Number(e.match(/^cash:([+-]?\d+)$/)?.[1] ?? 0), 0);
+      if (match[1] === 'any') { loseDearest(state, -n); continue; }
+      if (n > 0) takePacks(state, match[1], n, Math.max(0, -cash));
+      else givePacks(state, match[1], -n, cash > 0 ? cash : null);
       continue;
     }
     if ((match = effect.match(/^(relationship|obligation):([^:]+):([+-]?\d+)$/))) {
@@ -1352,38 +1399,13 @@ export function offerPrice(offer) {
   return Math.round((offer.quote.min_eur + offer.quote.max_eur) / 2);
 }
 
-export function transactOffer(state, offer, side = offer.side) {
-  const price = offerPrice(offer);
-  if (side === 'buy') {
-    if (state.cash < price) return { ok: false, message: 'Not enough euro cash.' };
-    if ((state.stock.piri ?? 0) >= state.capacity) return { ok: false, message: 'No free carrying capacity.' };
-    const late = tradeBlocker(state, offer.anchor_id);
-    if (late) return { ok: false, message: late };
-    chargeTrade(state, offer.anchor_id);
-    state.cash -= price;
-    state.stock.piri = (state.stock.piri ?? 0) + 1;
-    addUnique(state.flags, 'first-purchase-made');
-    addLog(state, `Ledger: bought one abstract pack at ${offer.anchor_id} for €${price}.`);
-    return { ok: true, message: `One pack added for €${price}.` };
-  }
-  if ((state.stock.piri ?? 0) < 1) return { ok: false, message: 'No stock to sell.' };
-  const late = tradeBlocker(state, offer.anchor_id);
-  if (late) return { ok: false, message: late };
-  chargeTrade(state, offer.anchor_id);
-  state.stock.piri -= 1;
-  state.cash += price;
-  recordChapterIncome(state, price);
-  addLog(state, `Ledger: sold one abstract pack at ${offer.anchor_id} for €${price}.`);
-  return { ok: true, message: `One pack moved for €${price}.` };
-}
-
 // A route's shared capacity is a block's: ordinary traffic is rolled for the
 // block, and the hidden loads sent in it stay counted until the block turns.
 // Until the chapter bot (G4) found it, re-pinning a route emptied the count,
 // so one Piritori visit could buy, send and re-pin without end: €3,400
 // counted toward the €400 inside a single block, D002's time never touched.
 const routeOrdinary = (state, path) => 1 + Math.floor(deterministicRoll(state, `route:${path.join('>')}`) * 3);
-function routeThisBlock(state) {
+export function routeThisBlock(state) {
   const route = state.route;
   if (route && route.block !== state.scheduleIndex) {
     route.block = state.scheduleIndex;
@@ -1400,23 +1422,4 @@ export function commitRoute(state, path) {
   state.route = { path, capacity: 4, ordinary, hidden, block: state.scheduleIndex };
   addLog(state, `A route is pinned through ${path.length} public anchors; ${ordinary}/4 places are already ordinary traffic.`);
   return { ok: true, message: 'Route pinned to the public graph.' };
-}
-
-export function sendOnRoute(state, data) {
-  const route = routeThisBlock(state);
-  if (!route) return { ok: false, message: 'Pin a route first.' };
-  if ((state.stock.piri ?? 0) < 1) return { ok: false, message: 'No stock to assign.' };
-  if (route.ordinary + route.hidden >= route.capacity) return { ok: false, message: 'The ordinary service is full this block.' };
-  const destination = route.path.at(-1);
-  const offer = data.content.market_offers.find(item => item.anchor_id === destination
-    && item.side === 'sell' && state.revealedOffers.includes(item.id));
-  if (!offer) return { ok: false, message: 'No known buyer at the destination.' };
-  const receipt = offerPrice(offer);
-  state.stock.piri -= 1;
-  state.cash += receipt;
-  recordChapterIncome(state, receipt);
-  route.hidden += 1;
-  if (route.ordinary < 2) state.pressure[destination] = clamp((state.pressure[destination] ?? 0) + 1, 0, 3);
-  addLog(state, `One hidden load shares ${route.ordinary} ordinary journeys and settles at ${destination}.`);
-  return { ok: true, message: `The route settles one pack for €${receipt}.` };
 }

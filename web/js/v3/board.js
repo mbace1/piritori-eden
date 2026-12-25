@@ -1,98 +1,46 @@
 /**
- * THE BOARD — the market model, read through what the player actually knows.
+ * THE BOARD: what you KNOW about the prices, which is not the same as what they
+ * are. The prices are trade.js's, out of `market/model.mjs`; this decides how
+ * much of each you are shown.
  *
- * `market/model.mjs` produces a live price for every anchor from the place's
- * own roles, the day, the hour, any shock, and your own footprint. It has had
- * 35 checks against it since it was written and nothing in the build has ever
- * shown it. This is the adapter that puts it on a screen.
- *
- * It is ADDITIVE. The authored `market_offers` in the slice keep working
- * exactly as they did: they are the only prices Aatami buys and sells at.
- * The board is the STREET's going rate, and since v4.107 the screen says so,
- * because nobody trades with you at it. (Making prices move, so that the two
- * become one, is TODO.md's "prices that move".) What Toko tells you over a
- * bowl is one of those offers now, so it is in the paper book, not here.
- *
- * ── The one rule it exists to enforce ─────────────────────────────────────
- *
- * YOU DO NOT SEE PRICES YOU HAVE NOT EARNED. `MARKET.md` §5: a quote is exact
- * for the block you took it in, a range for four, a rumour for twelve, then
- * nothing. So this reads `state.seen[anchor]` — the block you were last there —
- * and hands the model that age. A place you have never stood in shows nothing
- * at all, and that empty row is the reason to go.
+ * YOU DO NOT SEE PRICES YOU HAVE NOT EARNED (MARKET.md §5, §12.5): a price is
+ * exact in the half-day you saw it and the next, a range until the fourth, a
+ * direction after that, and nothing at all for a place you have never stood in.
+ * That empty place is the reason to go. Somebody you know there rings you, so a
+ * place with a contact is always exact (v4.117).
  *
  * The model is imported from OUTSIDE `web/`, the same way the app already
  * imports `../../content/`. A deploy of this build must therefore carry
  * `market/model.mjs` beside it; `web/test/v3-contract.mjs` asserts the import
  * so nobody discovers that by shipping a blank panel.
  */
-import { offer, present, decay, INFO, GOODS } from '../../../market/model.mjs?v=1';
+import { present, INFO, GOODS } from '../../../market/model.mjs?v=2';
+import { priceAt, contactAt, isMarket, cityOf, clockOf } from './trade.js?v=1';
 
 export { INFO, GOODS };
 
-/** How the model's clock maps onto this build's. */
-export function clockOf(state, content) {
-  const slot = content.schedule[Math.min(state.scheduleIndex, content.schedule.length - 1)];
-  return { day: slot?.day ?? 1, block: slot?.block ?? 'day' };
+/** What you know of one good at one place, now:
+ *  { level, age, asks, pays } when it is exact, { asksFrom, asksTo, paysFrom,
+ *  paysTo } when it is a range, { direction } when it is only talk. */
+export function known(state, data, anchorId, good) {
+  const seenAt = state.seen?.[anchorId], here = state.selectedAnchor === anchorId, contact = Boolean(contactAt(state, data, anchorId));
+  if (!here && !contact && !Number.isInteger(seenAt)) return { level: INFO.NONE, age: null };
+  const age = here || contact ? 0 : Math.max(0, state.scheduleIndex - seenAt), truth = priceAt(state, data, anchorId, good);
+  const s = present({ buy: truth.asks, sell: truth.pays, mid: (truth.asks + truth.pays) / 2, cause: truth.cause, causeText: truth.why }, INFO.QUOTE, age, cityOf(state), anchorId, good, { visited: true });
+  const base = { level: s.level, age, contact, why: truth.why, cause: truth.cause };
+  if (s.level === INFO.QUOTE) return { ...base, asks: truth.asks, pays: truth.pays };
+  if (s.level === INFO.RANGE) return { ...base, asksFrom: Math.round(s.lowBuy), asksTo: Math.round(s.highBuy), paysFrom: Math.round(s.lowSell), paysTo: Math.round(s.highSell) };
+  return { ...base, direction: s.direction };
 }
 
-/**
- * One row per active anchor, in the information you have about it.
- *
- * `saturation` is your own footprint at that place — the model prices it into
- * ONE side of the book only (§7), so dumping into a small market punishes what
- * you are selling without also making it cheap to buy back.
- */
+/** One row for every place that trades, the ones you know most about first. */
 export function board(state, data, good = 'piri') {
-  const content = data.content;
-  const clock = clockOf(state, content);
-  const now = state.scheduleIndex;
-  const rows = [];
-
-  for (const anchor of data.anchors.values()) {
-    if (anchor.sliceState !== 'active') continue;
-    const seenAt = state.seen?.[anchor.id];
-    const visited = Number.isInteger(seenAt);
-    const age = visited ? Math.max(0, now - seenAt) : Infinity;
-
-    const truth = offer(anchor, good, clock, {
-      seed: state.contentId ?? 'piritori',
-      saturation: { units: state.footprint?.[anchor.id] ?? 0 },
-      rapport: rapportAt(state, anchor),
-    });
-
-    // A place you have never been is NONE, not a stale rumour: `decay` floors
-    // at RUMOUR only for somewhere you have actually stood (§5's `visited`).
-    const level = visited ? decay(INFO.QUOTE, age, { visited: true }) : INFO.NONE;
-    const shown = level === INFO.NONE
-      ? { level }
-      : present(truth, INFO.QUOTE, age, state.contentId ?? 'piritori', anchor.id, good,
-        { visited: true });
-
-    rows.push({
-      id: anchor.id,
-      label: anchor.label,
-      roles: anchor.roles ?? [],
-      here: state.selectedAnchor === anchor.id,
-      visited,
-      age: visited ? age : null,
-      shown,
-      truth,
-    });
-  }
-  // Somewhere you know about, first — an unreadable row is a prompt to travel,
-  // not the headline.
-  rows.sort((a, b) => (a.shown.level === INFO.NONE) - (b.shown.level === INFO.NONE)
-    || (a.age ?? 99) - (b.age ?? 99));
-  return { clock, rows };
-}
-
-/** Rapport narrows the spread rather than moving the mid (MARKET.md §7e). */
-function rapportAt(state, anchor) {
-  const rels = state.relationships ?? {};
-  if (anchor.id === 'vaasankatu') return Math.max(0, rels.toko ?? 0) / 3;
-  if (anchor.id === 'makelansilta') return Math.max(0, rels.jaska ?? 0) / 3;
-  return 0;
+  const rows = [...data.anchors.values()].filter(isMarket).map(anchor => ({
+    id: anchor.id, label: anchor.label, roles: anchor.roles ?? [], here: state.selectedAnchor === anchor.id,
+    visited: Number.isInteger(state.seen?.[anchor.id]), shown: known(state, data, anchor.id, good), truth: priceAt(state, data, anchor.id, good),
+  }));
+  rows.sort((a, b) => (a.shown.level === INFO.NONE) - (b.shown.level === INFO.NONE) || (a.shown.age ?? 99) - (b.shown.age ?? 99) || (b.shown.pays ?? 0) - (a.shown.pays ?? 0));
+  return { clock: clockOf(state, data.content), rows };
 }
 
 /** Called when the clock moves or a place is entered: you saw it, so you know it. */
@@ -100,11 +48,4 @@ export function markSeen(state, anchorId) {
   if (!anchorId) return;
   state.seen = state.seen ?? {};
   state.seen[anchorId] = state.scheduleIndex;
-}
-
-/** Your own footprint, which is what saturation prices. */
-export function addFootprint(state, anchorId, units) {
-  if (!anchorId || !units) return;
-  state.footprint = state.footprint ?? {};
-  state.footprint[anchorId] = (state.footprint[anchorId] ?? 0) + units;
 }

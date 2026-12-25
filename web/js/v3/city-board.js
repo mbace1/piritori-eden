@@ -102,7 +102,7 @@ function names() {
   const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
   const rank = p => (p.here ? 0 : p.selected ? 1 : p.lead ? 2 : p.door ? 3 : p.open ? 4 : 5);
   for (const p of [...model.places].sort((a, b) => rank(a) - rank(b))) {
-    const el = p.el.querySelector('.map-node-label'), card = p.el.querySelector('.map-node-card'), [x, y] = px(at(p.id).lat, at(p.id).lon), tw = (p.width ??= el.getComputedTextLength()) + 14, th = 19, r = size(p) + 2;
+    const el = p.el.querySelector('.map-node-label'), card = p.el.querySelector('.map-node-card'), price = p.el.querySelector('.map-node-price'), [x, y] = px(at(p.id).lat, at(p.id).lon), tw = (p.width ??= Math.max(el.getComputedTextLength(), price?.getComputedTextLength() ?? 0)) + 14, th = price ? 35 : 19, r = size(p) + 2;
     const spots = [[-tw / 2, r], [r, -th / 2], [-r - tw, -th / 2], [-tw / 2, -r - th], [r * .6, r * .55], [-r * .6 - tw, r * .55], [r * .6, -r * .55 - th], [-r * .6 - tw, -r * .55 - th]].map(([dx, dy]) => ({ x: x + dx, y: y + dy, w: tw, h: th }));
     const inside = b => b.x > 4 && b.x + b.w < w - c.right - 4 && b.y > c.top + 2 && b.y + b.h < h - c.bottom - 4, free = spots.find(b => inside(b) && !taken.some(o => o.id !== p.id && hit(b, o)));
     // One that matters now is always written: where it covers least.
@@ -113,6 +113,7 @@ function names() {
     p.name = [b.x - x, b.y - y]; taken.push(b);
     card.setAttribute('x', p.name[0].toFixed(1)); card.setAttribute('y', p.name[1].toFixed(1)); card.setAttribute('width', tw.toFixed(1)); card.setAttribute('height', th);
     el.setAttribute('x', (p.name[0] + 7).toFixed(1)); el.setAttribute('y', (p.name[1] + 13.8).toFixed(1));
+    price?.setAttribute('x', (p.name[0] + 7).toFixed(1)); price?.setAttribute('y', (p.name[1] + 29.500).toFixed(1));
   }
 }
 /** The number each line wears, in its own ink. */

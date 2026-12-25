@@ -1,8 +1,8 @@
-import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from './visits.js?v=14';
+import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from './visits.js?v=15';
 import { settleScreen, enterScreen } from './screens.js?v=6';
 import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
 import { renderChapterPeople } from './chapter-narrative.js?v=2';
-import { loadGameData, shortestPath, assetUrl } from './content.js?v=3';
+import { loadGameData, loadMarketNews, shortestPath, assetUrl } from './content.js?v=4';
 import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=3';
 import { pictureHtml, fitPicture, sceneClock, sceneFor } from './scenery.js?v=1';
 import { icon, markOf, hasMark } from './icons.js?v=1';
@@ -10,7 +10,7 @@ import { mountCityBoard, travel, finish as finishTrip, travelling, toggleWide, i
 import {
   SAVE_KEY, createState, throwDice, loadState, saveState, currentSchedule, currentEncounter,
   formatBlock, choiceStatus, chooseEncounter, advanceSchedule, deployedCrew,
-  transactOffer, applyEffects, commitRoute, sendOnRoute,
+  applyEffects, commitRoute, costOf,
   crewRecord, hiringPoolFor, hireFromPool,
   isNamed, careerLeft, careerIsVisible, ageCrew,
   levelOf, unspentPerkPoints, perkValue, skillsOf, skillOffer, spendPerk,
@@ -18,36 +18,37 @@ import {
   droppedKit, takeLoot, loseKitOf, canFenceHere, sellLoot, resaleAt, conditionWord, isPurchasable,
   canShopHere, buyOf, buyEquipment, tradeBlocker, actionsLeft,
   battleCrew, chapterProgress, chapterGoalMet, chapterEndingAvailable, attemptChapterEnding, settleMission,
-  forecastEnding, recordFight, fightsToday, fighters, stepBackIfReady, forOneJob, offerPrice,
-} from './state.js?v=18';
+  forecastEnding, recordFight, fightsToday, fighters, stepBackIfReady, forOneJob,
+} from './state.js?v=19';
 import { wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } from './shelf.js?v=1';
-import { createPauseMenu } from './pause.js?v=6';
-import { createPlaylog, summarise, report as playReport } from './playlog.js?v=3';
+import { createPauseMenu } from './pause.js?v=7';
+import { createPlaylog, summarise, report as playReport } from './playlog.js?v=4';
 import { TESTS } from './testlist.js?v=4';
 import { wake as wakeSound, bell, till, steps, sting, arrival, soundOn, setSound, soundState } from './sound.js?v=2';
-import { board, markSeen, addFootprint, INFO } from './board.js?v=4';
+import { board, known, markSeen, INFO } from './board.js?v=5';
+import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry } from './trade.js?v=1';
 import { previewJourney, commitJourney } from './journey.js?v=8';
-import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=14';
+import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=15';
 import { loadTokoStage } from './toko-stage.js?v=1';
 import { loadCutin, CUTINS, W as CUTIN_W, H as CUTIN_H } from './cutin-stage.js?v=4';
-import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=13';
+import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=14';
 import { turnPlan, nextChapter } from './chapter.js?v=2';
-import { loadDoors, loadDoorPictures, offerDoors, takeDoor, doorBlocker, templateOf, registerTaken, doorFightEffects, canFight, isDoorBlock, escalation } from './doors.js?v=13';
+import { loadDoors, loadDoorPictures, offerDoors, takeDoor, doorBlocker, templateOf, registerTaken, doorFightEffects, canFight, isDoorBlock, escalation } from './doors.js?v=14';
 import { loadFamilies, standings, settleStanding } from './standing.js?v=2';
 import { loadPlaces, stageFight, doorFightStage, roadFightStage, placeAt } from './places.js?v=1';
 import { doorOuting, roadOuting, missionOuting, missionStakes, outingUrl, openingLine, openOuting, settledOuting, outingLines, outingSpoils, settledFlag, moveOuting } from './outing.js?v=12';
-import { loadRoadEvents, rollRoad, resolveRoad, pendingRoad, choiceOpen, clockLabel, forceRoad, settleRoad } from './road.js?v=15';
+import { loadRoadEvents, rollRoad, resolveRoad, pendingRoad, choiceOpen, clockLabel, forceRoad, settleRoad } from './road.js?v=16';
 import {
   createBattleState, attachGrowth, selectedUnit, selectUnit, selectAction, playerAttack, brace, useItem,
   validMoveCells, moveUnit, endPlayerPhase, autoCommand, withdrawBattle,
   negotiateBattle, resultEffects, injuredPlayers, selectStance,
   policeAwaitingPosture, choosePolicePosture, takenByPolice, savedFromPolice, POLICE_POSTURE,
   attackTargets, syncAlliesFor, coverStandingLine, coverAttackLine,
-} from './battle.js?v=22';
+} from './battle.js?v=23';
 import { LANES, ROWS, totalRows, depthOf, parseSlotKey, slotKey, describeSlot } from './grid.js?v=2';
 import { boot as bootChrome } from './chrome.js?v=2';
 import { STANCE, STANCES } from './stance.js?v=2';
-import { mountBattleStage3D, disposeBattleStage3D, setBattleLights } from './render3d.js?v=13';
+import { mountBattleStage3D, disposeBattleStage3D, setBattleLights } from './render3d.js?v=14';
 import { positionBattleDOM } from './stage-camera.js?v=5';
 
 const $ = id => document.getElementById(id);
@@ -616,13 +617,44 @@ function mountMap() {
     hour: currentSchedule(state, data.content)?.block === 'day' ? 'day' : 'night', covered: () => covered($('modeRoot')), floats: () => [...document.querySelectorAll('.hud, #modeNav button:not([hidden]), #pauseButton, .topbar .home, .arcade-home, .map-credit')] });
 }
 
+// ── prices on the map ──────────────────────────────────────────────────────
+/** The good whose prices the map shows, or null: none until the first pack. */
+const shownGood = () => { const good = state.market?.show; return good === undefined ? (state.flags.includes('first-purchase-made') ? 'piri' : null) : good; };
+/** What a place's card says about the good on show. Green: it pays more than his
+ *  packs cost him. Blue: nobody he knows of asks less. */
+function priceMark(anchor) {
+  const good = shownGood(); if (!good || !isMarket(anchor)) return null;
+  const k = known(state, data, anchor.id, good), cost = held(state, good) ? costOf(state, good) : 0, low = cheapest(good);
+  if (k.level === INFO.NONE) return { cls: 'priced dark', svg: '?', say: `price of ${good} not known` };
+  if (k.level === INFO.RUMOUR) return { cls: 'priced vague', svg: { dear: 'dear', cheap: 'cheap' }[k.direction] ?? 'as usual', say: `${good}: ${k.direction}` };
+  if (k.level === INFO.RANGE) return { cls: 'priced vague', svg: `${k.asksFrom}–${k.asksTo} / ${k.paysFrom}–${k.paysTo}`, say: `${good}: sells at about ${k.asksFrom} to ${k.asksTo}, buys at ${k.paysFrom} to ${k.paysTo}` };
+  return { cls: `priced${cost && k.pays > cost ? ' gains' : ''}${k.asks === low ? ' low' : ''}`, svg: `<tspan class="asks">${k.asks}</tspan> / <tspan class="pays">${k.pays}</tspan>`, say: `${good}: sells at €${k.asks}, buys at €${k.pays}` };
+}
+let lowest = { key: '', by: {} };
+function cheapest(good) {
+  const key = `${state.scheduleIndex}|${state.selectedAnchor}|${state.revealedOffers.length}|${JSON.stringify(state.market?.trod ?? {})}`;
+  if (lowest.key !== key) lowest = { key, by: {} };
+  return lowest.by[good] ??= Math.min(...data.map.anchors.filter(isMarket).map(a => known(state, data, a.id, good).asks ?? Infinity));
+}
+/** His pockets: what he carries, and whose prices the map shows. */
+function bag() {
+  const show = shownGood();
+  return `<div class="bag" role="group" aria-label="What you carry. Press one to see its prices on the map.">
+    ${goodsOf(state).map(good => `<button class="chip good-${good}" type="button" data-action="show-prices" data-good="${good}" aria-pressed="${show === good}">${icon(good)}<b>${nameOfGood(good)}</b><i>${held(state, good)}</i></button>`).join('')}
+    <span class="room" title="Room">${carried(state)} of ${state.capacity}</span>
+  </div>`;
+}
+/** What people say is happening, one line each. */
+const cityTalk = () => newsNow(state, data).map(e => { const inner = `${icon('talk')}<span>${esc(e.line)}</span>`;
+  return state.mode === 'route' ? `<button class="talk" type="button" data-action="show-news" data-news="${esc(e.id)}">${inner}</button>` : `<p class="talk">${inner}</p>`; }).join('');
+
 /** One place: a button with a name. Written round 0,0; city-board.js puts it
  *  where the camera says, in the screen's own pixels. */
 function anchorSvg(anchor, current, selected, present) {
   const locked = ['locked', 'teaser'].includes(anchor.sliceState);
-  const door = openDoorAnchors().has(anchor.id), buyer = !locked && data.content.market_offers.some(o => o.side === 'sell' && o.anchor_id === anchor.id && state.revealedOffers.includes(o.id));
-  const stateClass = [current ? 'current' : '', selected ? 'selected' : '', present ? 'present' : '', locked ? 'locked' : '', door ? 'door' : '', buyer ? 'buyer' : '', anchor.sliceState === 'landmark' ? 'landmark' : ''].join(' ');
-  const roles = [present ? 'you are here' : '', current ? 'story lead' : '', door ? 'a door is open here' : '', buyer ? 'somebody buys here' : '', selected && !present ? 'inspecting' : ''].filter(Boolean);
+  const door = openDoorAnchors().has(anchor.id), buyer = !locked && Boolean(contactAt(state, data, anchor.id)), price = priceMark(anchor);
+  const stateClass = [current ? 'current' : '', selected ? 'selected' : '', present ? 'present' : '', locked ? 'locked' : '', door ? 'door' : '', buyer ? 'buyer' : '', price?.cls ?? '', !locked && newsNow(state, data).some(e => e.place === anchor.id) ? 'talked' : '', anchor.sliceState === 'landmark' ? 'landmark' : ''].join(' ');
+  const roles = [present ? 'you are here' : '', current ? 'story lead' : '', door ? 'a door is open here' : '', buyer ? 'you know somebody here' : '', price?.say ?? '', selected && !present ? 'inspecting' : ''].filter(Boolean);
   const r = locked ? 9 : 15, k = locked ? .5 : .78;
   return `
     <g class="map-node ${stateClass}" data-anchor-group="${esc(anchor.id)}">
@@ -632,7 +664,8 @@ function anchorSvg(anchor, current, selected, present) {
       <g class="map-node-mark" transform="translate(${-12 * k} ${-12 * k}) scale(${k})">${markOf(anchor.id, locked)}</g>
       ${door ? '<circle class="door-pin" cx="11" cy="-11" r="5"/>' : ''}
       <rect class="map-node-card" rx="3"/>
-      <text class="map-node-label">${esc(anchor.label)}</text>
+      <text class="map-node-label">${esc(price ? place(anchor.id) : anchor.label)}</text>
+      ${price ? `<text class="map-node-price">${price.svg}</text>` : ''}
       <circle class="map-anchor-hit" data-action="select-anchor" data-anchor="${esc(anchor.id)}"
         r="23" fill="transparent" role="button" tabindex="0"
         aria-label="${esc(anchor.label)}${locked ? ', locked' : ''}${roles.length ? `, ${roles.join(', ')}` : ''}"/>
@@ -652,9 +685,8 @@ function progress(slot) {
   let phase = 'Street buyer';
   let title = 'Start at Piritori';
   let body = 'A seller works the square. Buy one pack there and find somebody who pays more.';
-  // The prices are the offers' own, so the card cannot drift from the book.
-  const priceAt = id => offerPrice(data.offers.get(id));
-  const buy = priceAt('offer-piritori-buy'), sell = priceAt('offer-siltasaari-sell');
+  // The prices are the market's own, so the card cannot drift from the street.
+  const buy = priceAt(state, data, 'piritori', 'piri').asks, sell = priceAt(state, data, 'siltasaari', 'piri').pays;
   let ladder = `<span>You have ${money(state.cash)}</span><i>→</i><strong>a pack is ${money(buy)}</strong>`;
 
   const buyers = `<span>Piritori ${money(buy)}</span><i>→</i><strong>${knownSellOffers.length} known buyer${knownSellOffers.length === 1 ? '' : 's'}</strong>`;
@@ -763,7 +795,7 @@ function commitPlannedJourney() {
   inspectAnchor(result.destination);
   // A surprise (owner, answer 6): the preview never forecasts it.
   steps();
-  inPlace = false;
+  inPlace = false; trading = false;
   const event = rollRoad(state, data, roadEvents, result), arrive = () => { inPlace = state.mode === 'route'; render(); };
   if (event) state.mode = 'road';
   persist();
@@ -860,6 +892,7 @@ function renderNow(slot, present) {
   const say = !next ? p.body : next.step === 'enter' && !Object.keys(state.choices).length ? p.body : next.hint;
   return sheet('now', `
     ${renderFightStrip()}
+    ${shownGood() || state.flags.includes('first-purchase-made') ? `${bag()}${cityTalk()}` : ''}
     <p class="say">${esc(say)}</p>
     ${doorsNow}
     ${next && next.step !== 'doors' ? `<div class="next-step" data-step="${next.step}">${option({ action: 'next-step', attrs: `data-step="${next.step}"`, cls: 'primary', title: esc(next.label) })}</div>` : ''}
@@ -871,11 +904,11 @@ function placeList(anchor, slot, here) {
   const items = [], open = here ? option : fact, add = o => items.push(open({ ...o, title: esc(o.title), sub: o.sub ? esc(o.sub) : '' }));
   const lead = anchor.id === slot.anchor_id ? data.encounters.get(slot.encounter_id) : null;
   if (lead && !state.choices[lead.id]) add({ action: 'open-encounter', cls: 'primary', mark: icon('star'), title: encounterTitle(lead), sub: here ? 'It happens now.' : 'What is next happens here.' });
-  for (const offer of data.content.market_offers.filter(o => o.anchor_id === anchor.id && state.revealedOffers.includes(o.id))) {
-    const buy = offer.side === 'buy', wait = here ? tradeBlocker(state, anchor.id) : '', short = here && (buy ? state.cash < offerPrice(offer) || (state.stock.piri ?? 0) >= state.capacity : (state.stock.piri ?? 0) < 1);
-    add({ action: 'trade', attrs: `data-offer="${esc(offer.id)}"`, cls: 'money', mark: icon('coin'), title: buy ? 'Buy a pack' : 'Sell a pack', right: here ? money(offerPrice(offer)) : quoteText(offer),
-      sub: buy ? 'From the seller on the square' : `Somebody here buys: ${offer.dominant_cause}`, off: Boolean(wait) || short, why: wait ? 'No time left for it in this block.' : short ? (buy ? 'Not enough money, or no room for more.' : 'You have no pack on you.') : '' });
-  }
+  if (isMarket(anchor) && here) {
+    const wait = tradeBlocker(state, anchor.id), full = carried(state);
+    add({ action: 'open-trade', cls: 'money', mark: icon('coin'), title: 'Buy and sell', right: `${full} of ${state.capacity}`, off: Boolean(wait),
+      sub: contactAt(state, data, anchor.id) ? 'You know somebody here: a better price' : 'Today’s prices, and what you carry', why: wait ? 'No time left for it in this half of the day.' : '' });
+  } else if (isMarket(anchor)) items.push(renderKnownPrices(anchor));
   if (anchor.id === 'piritori' && (!here || canShopHere(state))) add({ action: 'open-shop', cls: 'person', mark: icon('coat'), title: 'The street seller', sub: 'Gear, and he buys what you took' });
   if (anchor.id === TOKO_ANCHOR) add({ action: 'open-ramen', cls: 'person', mark: icon('vaasankatu'), title: 'Tokon Ramen', sub: 'A bowl, and what Toko has heard', right: money(BOWL_EUR) });
   if (here && story.case && anchor.id === story.case.anchor_id && caseKnown(state, story) && !state.choices[story.case.id]) add({ action: 'open-case', cls: 'person', mark: icon('eye'), title: story.case.title, sub: 'You know enough to act' });
@@ -886,6 +919,35 @@ function placeList(anchor, slot, here) {
   if (heat) items.push(fact({ cls: 'heat', mark: icon('police'), title: ['', 'The police have been here', 'The police are watching', 'The police are close'][heat], sub: 'A fight here brings them sooner' }));
   if (family) items.push(fact({ mark: icon('eye'), title: `${esc(family.name)}’ ground`.replace('Lantern’', 'Lantern’s'), sub: 'They hear about what is done here' }));
   return items;
+}
+
+/** What you know of a place's prices when you are not in it. */
+function renderKnownPrices(anchor) {
+  const say = k => ({ [INFO.NONE]: '?', [INFO.QUOTE]: `${k.asks} / ${k.pays}`, [INFO.RANGE]: `${k.asksFrom}–${k.asksTo} / ${k.paysFrom}–${k.paysTo}` }[k.level] ?? { dear: 'dear', cheap: 'cheap' }[k.direction] ?? 'as usual');
+  const rows = goodsOf(state).map(good => ({ good, k: known(state, data, anchor.id, good) })), k = rows[0].k;
+  const how = k.level === INFO.NONE ? 'You have never been there. Go, and you will know.' : k.contact ? 'Somebody you know there rings you.' : k.level === INFO.QUOTE ? 'You were just there.' : 'From when you were last there.';
+  return `<li class="fact prices">${icon('coin')}<strong>They sell / they buy</strong><span>${esc(how)}</span>
+    <ul class="price-line">${rows.map(({ good, k }) => `<li class="good-${good}">${icon(good)}<i>${nameOfGood(good)}</i><b>${say(k)}</b></li>`).join('')}</ul></li>`;
+}
+
+/** Buying and selling, where he stands. One line for each good: what he has and
+ *  what it cost, and the two prices as the two buttons. */
+let trading = false, lastTrade = '';
+function renderTrade() {
+  const here = state.selectedAnchor, spent = tradeBlocker(state, here), news = newsNow(state, data).filter(e => !e.place || e.place === here);
+  return sheet('trade', `
+    <div class="trade-head"><strong>${contactAt(state, data, here) ? 'They know you here' : 'Nobody knows you here yet'}</strong><span>${money(state.cash)}</span><span>${carried(state)} of ${state.capacity}</span></div>
+    ${news.map(e => `<p class="talk">${icon('talk')}<span>${esc(e.line)}</span></p>`).join('')}
+    <ul class="goods">${goodsOf(state).map(good => {
+      const p = priceAt(state, data, here, good), n = held(state, good), cost = Math.round(costOf(state, good)), gain = p.pays - cost, no = buyBlocker(state, data, good), nor = sellBlocker(state, data, good);
+      return `<li class="good good-${good}" data-good="${good}">${icon(good)}<strong>${nameOfGood(good)}</strong>
+        <span>${n ? `You have ${n}, at ${money(cost)} each` : esc(p.why[0].toUpperCase() + p.why.slice(1))}</span>
+        <button type="button" data-action="buy-pack" data-good="${good}" ${no ? `disabled title="${esc(no)}"` : ''} aria-label="Buy one ${good} for €${p.asks}"><small>Buy</small><b>${money(p.asks)}</b></button>
+        <button type="button" data-action="sell-pack" data-good="${good}" ${nor ? `disabled title="${esc(nor)}"` : ''} aria-label="Sell one ${good} for €${p.pays}"><small>Sell${n ? ` <u class="${gain >= 0 ? 'up' : 'down'}">${gain >= 0 ? '+' : '−'}${Math.abs(gain)}</u>` : ''}</small><b>${money(p.pays)}</b></button>
+      </li>`;
+    }).join('')}</ul>
+    <p class="consequence-strip" role="status">${lastTrade ? esc(lastTrade) : spent ? esc(spent) : room(state) ? 'Sell many in one place and it pays less for days.' : 'No room for more. The street seller at Piritori has things to carry with.'}</p>
+    ${option({ action: 'close-trade', cls: 'quiet', title: 'Done' })}`, `data-inspected="${esc(here)}"`);
 }
 
 /** A place, seen from the map: large, painted, and everything you know about it. */
@@ -912,7 +974,7 @@ function renderPlace() {
   return `<div class="picture-screen place-layout" data-place="${esc(here.id)}">
     ${sceneCard(paintedPlace(here.id))}
     ${sign(here.label, { lines: linesAt(here.id) })}
-    ${sheet('inspect-panel', `
+    ${trading && isMarket(here) ? renderTrade() : sheet('inspect-panel', `
       ${renderFightStrip()}
       <p class="say">${esc(anchorDescription(here))}</p>
       ${list.some(item => item.startsWith('<li')) ? `<ul class="facts">${list.filter(item => item.startsWith('<li')).join('')}</ul>` : ''}
@@ -1236,7 +1298,7 @@ function renderChapter() {
     <p>${esc(ending.brief ?? '')}</p>
     <p class="consequence-strip">${goalMet
       ? `Earned. ${esc((ending.label ?? 'The operation'))} runs on day ${def.days ?? 10}'s night at ${esc(anchor?.label ?? 'the harbour')}, for ${money(ending.stake_eur ?? 0)}.`
-      : `Only selling counts: packs, on the street or down a route, and what you took, to the street seller. Money from scenes, jobs, doors and the road does not. Short of it on day ${def.days ?? 10}, the boat sails without you.`}</p>
+      : `What you make counts: a pack’s price less what it cost you, wherever you sell it, and what you took and sold to the street seller. Pay for a job does not. Short of it on day ${def.days ?? 10}, the boat sails without you.`}</p>
   </section>`;
 }
 
@@ -1265,43 +1327,26 @@ function renderChapterTurn() {
 }
 
 function renderBoard() {
-  const { clock, rows } = board(state, data);
-  const known = rows.filter(row => row.shown.level !== INFO.NONE);
-
-  const priceCell = row => {
-    const s = row.shown;
-    if (s.level === INFO.NONE) return '<span class="dim">never been</span>';
-    if (s.level === INFO.QUOTE) return `${money(s.buy)} <span class="dim">/</span> ${money(s.sell)}`;
-    if (s.level === INFO.RANGE) return `${money(s.lowBuy)}–${money(s.highBuy)}<br><span class="dim">${money(s.lowSell)}–${money(s.highSell)}</span>`;
-    return `<span class="dim">${esc(s.text ?? 'a rumour, no more')}</span>`;
-  };
-
-  // The price that is really yours at a place, from the paper book.
-  const yours = id => data.content.market_offers.filter(o => o.anchor_id === id && state.revealedOffers.includes(o.id))
-    .map(o => `<br><span class="dim">you ${o.side} at ${esc(quoteText(o))}</span>`).join('');
-
+  const good = shownGood() ?? 'piri', { rows } = board(state, data, good), news = newsNow(state, data);
+  const cell = k => k.level === INFO.NONE ? '<span class="dim">?</span>'
+    : k.level === INFO.QUOTE ? `${money(k.asks)} <span class="dim">/</span> ${money(k.pays)}`
+    : k.level === INFO.RANGE ? `${money(k.asksFrom)}–${money(k.asksTo)}<br><span class="dim">${money(k.paysFrom)}–${money(k.paysTo)}</span>`
+    : `<span class="dim">${{ dear: 'Dear', cheap: 'Cheap' }[k.direction] ?? 'As usual'}</span>`;
+  const when = row => row.here ? 'you are here' : row.shown.contact ? 'they ring you' : row.shown.age === null ? 'never been' : row.shown.age ? `${row.shown.age} half-day${row.shown.age === 1 ? '' : 's'} ago` : 'now';
   return `<section class="paper-panel">
-    <h2 class="section-title">What a pack goes for</h2>
-    <p class="consequence-strip">Street prices, not yours. A price is exact in the block you see it and the next, a range until the fourth,
-      and a rumour after that. Standing somewhere is how you learn it.</p>
+    <h2 class="section-title">Prices</h2>
+    ${bag()}
+    <p class="consequence-strip">What a pack costs you there, and what they pay you for one. You know a price from being there, for two half-days; then only about, then only cheap or dear. Somebody you know rings you with it.</p>
     <table class="offer-table board-table">
-      <thead><tr><th>Place</th><th>Buy / sell</th><th>Why</th><th>Seen</th></tr></thead>
+      <thead><tr><th>Place</th><th>They sell / buy</th><th>Why</th></tr></thead>
       <tbody>${rows.map(row => `<tr class="${row.here ? 'board-here' : ''}${row.shown.level === INFO.NONE ? ' board-dark' : ''}">
-        <td><b>${esc(row.label)}</b>${row.here ? ' <span class="board-tag">here</span>' : ''}${yours(row.id)}</td>
-        <td class="quote">${priceCell(row)}</td>
-        <td><span class="dim">${esc(row.shown.level === INFO.NONE ? '—' : (row.shown.causeText ?? row.shown.cause ?? 'ordinary'))}</span></td>
-        <td><span class="dim">${row.visited ? `${row.age} block${row.age === 1 ? '' : 's'} ago` : '—'}</span></td>
+        <td><b>${esc(place(row.id))}</b><br><span class="dim">${when(row)}</span></td>
+        <td class="quote">${cell(row.shown)}</td>
+        <td><span class="dim">${row.shown.why ? esc(row.shown.why) : '—'}</span></td>
       </tr>`).join('')}</tbody>
     </table>
-    ${known.length === 0
-      ? '<p class="consequence-strip">You have not stood anywhere long enough to know a price. Go somewhere.</p>'
-      : ''}
+    ${news.length ? `<h2 class="section-title">What they say</h2>${cityTalk()}` : ''}
   </section>`;
-}
-
-/** An offer's price as it was told: one number, or the band it lies in. */
-function quoteText(offer) {
-  return offer.quote.kind === 'exact' ? money(offer.quote.eur) : `${money(offer.quote.min_eur)}–${money(offer.quote.max_eur)}`;
 }
 
 /** The book: everything that is not where you are or what you do next. One tall
@@ -1319,13 +1364,12 @@ function renderLedger() {
 }
 
 function renderMoney() {
-  const visibleOffers = data.content.market_offers.filter(offer => state.revealedOffers.includes(offer.id));
   const critical = Object.values(state.crewStatus).filter(item => item.critical).length;
   return `
     <div class="ledger-summary">
       <div><span class="dim">Cash</span><b>${money(state.cash)}</b></div>
       <div><span class="dim">Debt</span><b class="orange">${money(state.debt)}</b></div>
-      <div><span class="dim">Packs on you</span><b>${state.stock.piri} of ${state.capacity}</b></div>
+      <div><span class="dim">Packs on you</span><b>${carried(state)} of ${state.capacity}</b></div>
       <div><span class="dim">Old money</span><b>${Math.round(state.markka)} mk</b></div>
       <div><span class="dim">Exit fund</span><b>${money(state.exitFund)}</b></div>
       <div><span class="dim">What you know</span><b>${state.intel}</b></div>
@@ -1336,12 +1380,6 @@ function renderMoney() {
       ${critical ? `<span class="tag warning">${critical} critical wound${critical === 1 ? '' : 's'}</span>` : ''}
     </div>` : ''}
     ${progressionCard(currentSchedule(state, data.content) ?? {})}
-    <section class="paper-panel">
-      <h2 class="section-title">Your prices</h2>
-      <ul class="facts offers">${visibleOffers.map(offer => fact({ mark: icon(offer.anchor_id), title: esc(place(offer.anchor_id)), right: quoteText(offer),
-        sub: `${offer.side === 'buy' ? 'Sells to you' : 'Buys from you'} · ${esc(offer.dominant_cause)}${offer.anchor_id === state.selectedAnchor ? ' · you are here' : ''}` })).join('') || '<li class="fact"><strong>Nobody yet</strong><span>People you meet name a price and a place.</span></li>'}</ul>
-      <p class="consequence-strip">You trade where you stand: go there and the seller or the buyer is in the place.</p>
-    </section>
     ${renderBoard()}
     ${renderSharedRoute()}`;
 }
@@ -1354,7 +1392,7 @@ function renderSharedRoute() {
       ${Array.from({ length: r.capacity }, (_, index) => `<i class="${index < r.ordinary ? 'ordinary' : index < r.ordinary + r.hidden ? 'hidden' : ''}"></i>`).join('')}
     </div>
     <p class="dim">${r.ordinary} ordinary journeys · ${r.hidden} hidden · ${r.capacity} in all</p>
-    ${option({ action: 'send-route', cls: 'primary', title: tr('send') })}` : '<p class="dim">Pin a way across the city. Ordinary people use it first; what you hide among them never gets a lane of its own.</p>'}
+    ${goodsOf(state).filter(good => held(state, good)).map(good => option({ action: 'send-route', attrs: `data-good="${good}"`, cls: 'money', mark: icon(good), title: `Send one ${good}`, right: money(priceAt(state, data, r.path.at(-1), good).pays), sub: `You have ${held(state, good)}` })).join('') || '<p class="dim">You have nothing to send.</p>'}` : '<p class="dim">Pin a way across the city. Ordinary people use it first; what you hide among them never gets a lane of its own.</p>'}
     ${option({ action: 'plan-route', title: tr('planning') })}
   </section>`;
 }
@@ -1526,21 +1564,26 @@ function renderRamen() {
   // What he said over this block's bowl (toko.js `tokoSaid`): the save's, per block.
   const said = tokoSaid(state);
   const told = said.anchorId ? data.anchors.get(said.anchorId) : null;
-  const offer = told ? data.content.market_offers.find(o => o.side === 'sell' && o.anchor_id === told.id) : null;
   return `<div class="picture-screen ramen-layout">
     ${sceneCard(painted('scene-toko-noodles-empty-v01', 'Tokon Ramen, the counter', TOKO_CANVAS) || genericScene('toko_slomo_noodles'))}
     ${sign('Tokon Ramen', { under: 'Toko Slomo' })}
     ${sheet('encounter-copy ramen-copy', `
       <div class="paper"><b class="who">Toko</b><blockquote class="toko-line">“${esc(line)}”</blockquote>
-      ${offer
-        ? `<blockquote class="toko-line toko-told">“${esc(place(told.id))}. Somebody there is paying ${esc(quoteText(offer))} for a pack. That is all I heard.”</blockquote>`
+      ${told
+        ? `<blockquote class="toko-line toko-told">“${esc(place(told.id))}. Somebody there pays ${money(priceAt(state, data, told.id, 'piri').pays)} for piri today. Say I sent you.”</blockquote>`
         : told === null && said.bowl ? '<blockquote class="toko-line toko-told">“Nothing new tonight. Eat.”</blockquote>' : ''}</div>
       ${option({ action: 'buy-bowl', cls: 'primary', mark: icon('vaasankatu'), title: blocked === 'already-this-block' ? 'You have eaten' : 'A bowl, and what he heard', right: money(BOWL_EUR), off: Boolean(blocked),
-        sub: blocked === 'already-this-block' ? 'One bowl at a time. He has other customers.' : tokoTip(state, data) ? 'He names a buyer you do not know, and what they pay.' : 'You know every buyer he does. It is only a bowl now.' })}
+        sub: blocked === 'already-this-block' ? 'One bowl at a time. He has other customers.' : tokoTip(state, data) ? 'He names somebody who buys, and from then on they ring you.' : 'You know every buyer he does. It is only a bowl now.' })}
       <p class="section-label">Under the counter</p>
       <div class="equipment-list">${tokoWeapons(data).map(id => wares(id, 'buy-toko-weapon')).join('')}</div>
       <button class="option quiet" data-action="leave-shop"><strong>Back to the street</strong></button>`)}
   </div>`;
+}
+
+/** Room for more packs: the first thing money buys. */
+function renderCarry() {
+  const item = nextCarry(state); if (!item) return '';
+  return option({ action: 'buy-carry', cls: 'money', mark: icon('bag'), title: item.title, right: money(item.eur), sub: `Room for ${state.capacity + item.more} packs, not ${state.capacity}`, off: state.cash < item.eur, why: state.cash < item.eur ? 'Not enough money.' : '' });
 }
 
 /** The Piritori street seller (GDD §10.2: first stock, cheap recruits, the
@@ -1551,6 +1594,7 @@ function renderStreet() {
     ${sceneCard(paintedPlace('piritori'))}
     ${sign('The street seller', { under: 'Under his coat' })}
     ${sheet('encounter-copy ramen-copy', `
+      ${renderCarry()}
       ${renderShop()}
       <p class="section-label">He buys what you took</p>
       <div class="equipment-list">${state.equipment.map((item, index) => renderEquipment(item, index)).join('') || '<p class="dim">You have nothing to sell him.</p>'}</div>
@@ -2242,7 +2286,7 @@ function recordBattleConsequences() {
 }
 
 /** Back to the map, looking at nothing but where he is. */
-function toMap({ keep = false } = {}) { inPlace = false; journeyDraft = null; inspectAnchor(state.selectedAnchor); if (!keep) { leaveVisit(state); state.mode = 'route'; } }
+function toMap({ keep = false } = {}) { inPlace = false; trading = false; journeyDraft = null; inspectAnchor(state.selectedAnchor); if (!keep) { leaveVisit(state); state.mode = 'route'; } }
 /** A place, large, with the way to it already worked out. */
 function lookAt(id) {
   if (!data.anchors.has(id)) return; inspectAnchor(id);
@@ -2324,7 +2368,7 @@ function handleRootClick(event) {
     if (result.ok) { routePlanning = false; routeDraft = []; persist(); }
     logToast(result.message); render();
   } else if (action === 'send-route') {
-    const result = sendOnRoute(state, data); logToast(result.message); persist(); render();
+    const result = sendPack(state, data, target.dataset.good); logToast(result.message); persist(); render();
   } else if (action === 'inspect') {
     if (state.mode === 'encounter' && !presentAtLead()) { render(); return; }
     const encounter = (state.mode === 'visit' ? activeVisit(state, data) : currentEncounter(state, data));
@@ -2386,21 +2430,19 @@ function handleRootClick(event) {
   } else if (action === 'outing-board') {
     if (!fightOutingOnBoard()) { render(); return; }
     persist(); render();
-  } else if (action === 'trade') {
-    const offer = data.offers.get(target.dataset.offer);
-    // MARKET.md §5/§8: you trade where you stand; the ledger records.
-    if (!offer || offer.anchor_id !== state.selectedAnchor) {
-      logToast(`Trade at ${data.anchors.get(offer?.anchor_id)?.label ?? 'that place'} happens there.`); render(); return;
-    }
-    const result = transactOffer(state, offer);
-    // Your own footprint at that place, which is the ONE side of the book
-    // saturation moves (MARKET.md §7). Selling into a small market lowers what
-    // it pays you without also making it cheap to buy back.
-    if (result?.ok !== false) {
-      addFootprint(state, offer.anchor_id, offer.side === 'sell' ? 1 : -1);
-      markSeen(state, offer.anchor_id);
-    }
-    logToast(result.message); persist(); render();
+  } else if (action === 'open-trade' || action === 'close-trade') {
+    trading = action === 'open-trade'; lastTrade = ''; render();
+  } else if (action === 'show-prices') {
+    const { good } = target.dataset; state.market.show = shownGood() === good && state.mode === 'route' ? null : good; persist(); render();
+  } else if (action === 'buy-pack' || action === 'sell-pack') {
+    const result = (action === 'buy-pack' ? buyPack : sellPack)(state, data, target.dataset.good);
+    if (result.ok) markSeen(state, state.selectedAnchor);
+    lastTrade = result.message; persist(); render();
+  } else if (action === 'show-news') {
+    const e = newsNow(state, data).find(item => item.id === target.dataset.news); if (!e) return;
+    state.market.show = e.good; persist(); if (e.place && e.place !== state.selectedAnchor) lookAt(e.place); render();
+  } else if (action === 'buy-carry') {
+    logToast(buyCarry(state).message); persist(); render();
   } else if (action === 'sell-loot') {
     const paid = sellLoot(state, data, target.dataset.equipment, Number(target.dataset.index));
     logToast(paid > 0 ? `Fenced for ${money(paid)}.` : tradeBlocker(state, state.selectedAnchor) || 'Nothing there to fence.');
@@ -2559,6 +2601,7 @@ async function boot() {
     doorPictures = await loadDoorPictures().catch(() => doorPictures);
     places = await loadPlaces().catch(() => places);
     data.families = await loadFamilies().catch(() => null);
+    data.marketNews = await loadMarketNews().catch(() => null);
     const hasSave = Boolean(localStorage.getItem(SAVE_KEY));
     state = loadState(data.content);
     settleRoad(state, roadEvents); // a waiting road event the content no longer has (v4.102)

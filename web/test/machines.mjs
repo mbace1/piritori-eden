@@ -80,7 +80,7 @@ const city = (extra = {}) => ({ mode: 'route', activeVisit: null, road: null, ou
 // below is a fault v4.100 had.
 {
   const content = JSON.parse(fs.readFileSync(new URL('../../content/era1-slice-v1.json', import.meta.url)));
-  const St = await import('../js/v3/state.js?v=18');
+  const St = await import('../js/v3/state.js?v=19');
   const data = { content, crew: new Map(content.crew.map(c => [c.id, c])) };
   const fresh = () => { const s = St.createState(content); s.recruited = ['crew-slot-runner', 'crew-slot-muscle', 'crew-slot-fixer']; return s; };
   const hurt = (s, id) => Object.assign(s.crewStatus[id], { status: 'critical', critical: true, condition: 1 });

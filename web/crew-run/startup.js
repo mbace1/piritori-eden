@@ -4,7 +4,7 @@ const detail=document.getElementById('loading-detail');
 const retry=document.getElementById('reload-graphics');
 // v4.104: a campaign fight writes into Act I's play log (fight-log.js). It
 // only reads the fight; if it cannot load, nothing else notices.
-import('./fight-log.js?v=3').then(m=>m.watchFight()).catch(()=>{});
+import('./fight-log.js?v=4').then(m=>m.watchFight()).catch(()=>{});
 
 // Real people (fight-module/people.js) need smooth edges, and a canvas can only
 // be asked for them once, before it exists.
@@ -50,4 +50,4 @@ if(!gl){
 }
 
 canvas.__piritoriGL=gl;
-await import('../fight-module/main.js?v=70');
+await import('../fight-module/main.js?v=71');

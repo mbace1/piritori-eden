@@ -59,10 +59,10 @@ export function rand01(...parts) {
 // pressure comes from the ratio, not from the size of the numbers.
 export const GOODS = {
   piri: { label: 'piri', tier: 3, base: 60, volatility: 0.16, bulk: 1, active: true },
-  pilvi: { label: 'pilvi', tier: 1, base: 22, volatility: 0.09, bulk: 2.2, active: false },
+  pilvi: { label: 'pilvi', tier: 1, base: 22, volatility: 0.09, bulk: 2.2, active: true },
   hasis: { label: 'hasis', tier: 1, base: 28, volatility: 0.10, bulk: 1.8, active: false },
   subu: { label: 'subu', tier: 2, base: 45, volatility: 0.14, bulk: 0.7, active: false },
-  koka: { label: 'koka', tier: 4, base: 130, volatility: 0.22, bulk: 0.8, active: false },
+  koka: { label: 'koka', tier: 4, base: 130, volatility: 0.22, bulk: 0.8, active: true },
   hepo: { label: 'hepo', tier: 5, base: 150, volatility: 0.26, bulk: 0.8, active: false },
 };
 
@@ -270,14 +270,17 @@ export function offer(a, good, clock, ctx = {}) {
 
   // The MID is the market's own price and does not include the player's
   // footprint — see fSaturation. Everything else multiplies in.
+  // A shock stands outside that clamp and has a wider one of its own: a harbour
+  // that is always cheap could otherwise never have a cheap week.
   let m = 1;
-  for (const [f, id] of F) if (id !== 'saturation') m *= f;
+  const shock = F[3][0];
+  for (const f of F) if (f !== F[3] && f[1] !== 'saturation') m *= f[0];
   // A clamp on the PRODUCT, not on each factor: three ordinary factors leaning
   // the same way is a real story and should move the price. But the first cut
   // allowed 0.45–2.25, which is a FIVEFOLD spread across one small board and
   // produced routes paying more than the goods cost. 0.6–1.75 still lets the
   // harbour and the hill be three times apart.
-  m = clamp(m, 0.6, 1.75);
+  m = clamp(clamp(m, 0.6, 1.75) * shock, 0.35, 2.6);
   const mid0 = g.base * m;
 
   // The dominant cause is the factor furthest from 1 — in LOG space, so that
@@ -289,6 +292,8 @@ export function offer(a, good, clock, ctx = {}) {
     const w = Math.abs(Math.log(f));
     if (!best || w > best.w) best = { w, id, text, f };
   }
+  // Something that happened is why, whenever something happened.
+  if (shock !== 1) best = { w: Math.abs(Math.log(shock)), id: F[3][1], text: F[3][2], f: shock };
   const quiet = !best || best.w < 0.04;
 
   // RAPPORT NARROWS THE SPREAD. Owner ruling: drinking with people, smoking

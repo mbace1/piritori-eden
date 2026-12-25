@@ -311,3 +311,37 @@
   :is(#game, .splash) :is(.picture, .lamp, .lamp.bad, .lamp.tv, .rain, .rain.far, .steam, .car-light), .mission-pulse { animation: none; }
   :is(#game, .splash) .lamp { opacity: .8; } #game .car-light, #game .steam { opacity: 0; } .mission-pulse { opacity: .7; }
 }
+
+/* ── the trade ─────────────────────────────────────────────────────────── */
+/* On the map: under a place's name, what they sell a pack for and what they pay. */
+.map-node-price { fill: #c9d4e4; font: 600 13.5px var(--body); font-variant-numeric: tabular-nums; pointer-events: none; }
+.map-node-price .pays { fill: #fff; font-weight: 700; }
+.map-node.gains .map-node-price .pays { fill: var(--mint); } .map-node.low .map-node-price .asks { fill: #8fd0ff; font-weight: 700; }
+.map-node.gains .map-node-dot { stroke: var(--mint); }
+.map-node.vague .map-node-price { fill: #a9b6c8; } .map-node.dark .map-node-price { fill: #93a2b7; }
+.map-node.current .map-node-price, .map-node.current .map-node-price tspan { fill: #3a2606; }
+.map-node.unnamed .map-node-price { visibility: hidden; }
+/* His pockets. */
+#game .bag { display: flex; align-items: center; gap: 7px; }
+#game .bag .chip { flex: 1 1 0; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; padding: 0 8px; color: var(--mute); background: var(--sheet-2); border: 0; border-radius: 22px; box-shadow: inset 0 0 0 1px var(--edge); font: 600 14.5px/1 var(--body); cursor: pointer; }
+#game .bag .chip .icon { width: 17px; height: 17px; flex: none; } #game .bag .chip b { font-weight: 600; } #game .bag .chip i { font-style: normal; font-weight: 700; color: var(--cream); font-variant-numeric: tabular-nums; }
+#game .bag .chip[aria-pressed="true"] { color: var(--cream); background: var(--slate-2); box-shadow: inset 0 0 0 2px var(--good); }
+#game .bag .room { flex: none; color: var(--mute); font: 600 14px/1 var(--body); font-variant-numeric: tabular-nums; }
+#game { --good: #7fdcab; } #game .good-pilvi { --good: #9fd6c0; } #game .good-piri { --good: #ffc36b; } #game .good-koka { --good: #a9c8ff; } #game .good-subu { --good: #f2a7a0; } #game .good-hasis { --good: #cfb27a; } #game .good-hepo { --good: #c6a6e6; }
+#game .bag .chip .icon, #game .good > .icon, #game .price-line .icon { color: var(--good); }
+#game button.talk { width: 100%; min-height: 44px; margin: 0; padding: 4px 0; text-align: left; background: none; border: 0; cursor: pointer; } #game button.talk:focus-visible { outline: 3px solid var(--cyan); }
+.map-node.talked:not(.current) .map-node-card { stroke: #e6d3a2; stroke-width: 1.500; }
+#game .talk { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 9px; color: #e6d3a2; font: 500 15px/1.36 var(--body); } #game .talk .icon { width: 18px; height: 18px; margin-top: 2px; }
+/* The price list: two prices, and they are the two buttons. */
+#game .trade-head { display: flex; gap: 14px; align-items: baseline; font: 600 15px/1.3 var(--body); color: var(--mute); font-variant-numeric: tabular-nums; } #game .trade-head strong { flex: 1; color: var(--cream); font-weight: 700; font-size: 17px; }
+#game .goods { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+#game .good { display: grid; grid-template-columns: 24px minmax(0, 1fr) 84px 84px; column-gap: 8px; align-items: center; padding: 7px 7px 7px 11px; background: var(--slate); border-radius: 4px; box-shadow: inset 3px 0 0 var(--good); }
+#game .good > .icon { grid-row: 1 / span 2; width: 22px; height: 22px; } #game .good > strong { grid-column: 2; align-self: end; font: 700 16.5px/1.25 var(--body); color: var(--cream); } #game .good > span { grid-column: 2; align-self: start; color: var(--mute); font: 500 13.5px/1.3 var(--body); }
+#game .good > button { grid-row: 1 / span 2; min-height: 50px; display: grid; align-content: center; justify-items: center; gap: 2px; margin: 0; padding: 4px; color: var(--cream); background: var(--slate-2); border: 0; border-radius: 4px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); font: 700 17px/1.1 var(--body); font-variant-numeric: tabular-nums; cursor: pointer; }
+#game .good > button:nth-of-type(1) { grid-column: 3; } #game .good > button:nth-of-type(2) { grid-column: 4; color: #0d2116; background: #8fe0b4; }
+#game .good > button small { color: inherit; opacity: .86; font: 600 12.5px/1.1 var(--body); } #game .good > button u { text-decoration: none; font-weight: 700; }
+#game .good > button:disabled { color: #93a0b3; background: #182334; box-shadow: none; cursor: not-allowed; }
+#game .good > button:active:not(:disabled) { transform: translateY(1px); } #game .good > button:focus-visible { outline: 3px solid var(--cyan); outline-offset: -3px; }
+#game .fact.prices { grid-template-columns: 26px minmax(0, 1fr); } #game .price-line { grid-column: 2; display: grid; gap: 3px; margin: 6px 0 0; padding: 0; list-style: none; }
+#game .price-line li { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: center; color: var(--cream); font: 600 15px/1.3 var(--body); } #game .price-line .icon { width: 16px; height: 16px; } #game .price-line i { font-style: normal; } #game .price-line b { font-variant-numeric: tabular-nums; }
+@media (max-width: 359px) { #game .good { grid-template-columns: 22px minmax(0, 1fr) 72px 72px; } #game .bag .chip b { display: none; } }

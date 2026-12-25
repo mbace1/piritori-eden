@@ -18,9 +18,9 @@
 //     no extra block. The story clock still advances after a story beat.
 //
 // Pure: no DOM, no clock. The browser and bare node share this file.
-import { shortestPath } from './content.js?v=3';
-import { markSeen } from './board.js?v=4';
-import { chargeTrip } from './state.js?v=18';
+import { shortestPath } from './content.js?v=4';
+import { markSeen } from './board.js?v=5';
+import { chargeTrip } from './state.js?v=19';
 
 export const JOURNEY_EXTRA_BLOCKS = 0;
 

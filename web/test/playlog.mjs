@@ -7,8 +7,8 @@
 // refusal, a pocketed phone and a second session. v4.104 adds a fight played
 // on Night Shift's page, which writes into the same log.
 import assert from 'node:assert/strict';
-const { createPlaylog, summarise, report, FEATURES, PLAYLOG_KEY } = await import('../js/v3/playlog.js?v=3');
-const { nameOf, fightScreen, watchFight } = await import('../crew-run/fight-log.js?v=3');
+const { createPlaylog, summarise, report, FEATURES, PLAYLOG_KEY } = await import('../js/v3/playlog.js?v=4');
+const { nameOf, fightScreen, watchFight } = await import('../crew-run/fight-log.js?v=4');
 
 const store = new Map();
 const storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };

@@ -1369,7 +1369,8 @@ func _read_value(token: String) -> int:
 		"missing-crew": return missing_crew.size()
 		_:
 			if token.begins_with("stock:"):
-				return int(stock.get(token.substr(6), 0))
+				# Godot has one good: whatever he carries is piri.
+				return int(stock.get(token.substr(6).replace("any", "piri"), 0))
 			if token.begins_with("relationship:"):
 				return _keyed(relationships, token.substr(13))
 			if token.begins_with("obligation:"):
@@ -1414,7 +1415,7 @@ func apply_effect(effect: String) -> void:
 			exit_fund_eur += _delta(parts, 1)
 		"stock":
 			if parts.size() >= 3:
-				var product_id := parts[1]
+				var product_id := "piri" if parts[1] == "any" else parts[1]
 				stock[product_id] = int(stock.get(product_id, 0)) + _delta(parts, 2)
 		"reveal":
 			if parts.size() >= 2:

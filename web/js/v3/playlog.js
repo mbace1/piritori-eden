@@ -29,7 +29,7 @@ const IDLE_MS = 5 * 60 * 1000;
 /** What a player can find, named the way they would name it, by the
  *  `data-action` controls that use it. */
 export const FEATURES = [
-  { name: 'market trade', actions: ['trade'] },
+  { name: 'market trade', actions: ['buy-pack', 'sell-pack'] },
   { name: "Toko's bowl", actions: ['buy-bowl'] },
   { name: "Toko's weapons", actions: ['buy-toko-weapon'] },
   { name: 'the street seller', actions: ['open-shop', 'buy-equipment'] },

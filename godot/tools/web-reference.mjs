@@ -30,7 +30,9 @@ const {
   createState, deterministicRoll, advanceSchedule, currentSchedule, currentEncounter, chooseEncounter,
   choiceStatus, recordFight, fightsToday, forecastEnding,
   aatamiFights, stepBackIfReady, fighters, requirementStatus, applyEffects,
-  timeSpent, actionsLeft, tradeBlocker, transactOffer, sellLoot, buyEquipment, addEquipment, chapterProgress, offerPrice } = await mod('state.js');
+  timeSpent, actionsLeft, tradeBlocker, sellLoot, buyEquipment, addEquipment, chapterProgress, offerPrice } = await mod('state.js');
+const { transactOffer } = await import('./fixed-trade.mjs');
+const { offer } = await import('../../market/model.mjs');
 const { previewJourney, commitJourney } = await mod('journey.js');
 const { createBattleState } = await mod('battle.js');
 const { offerDoors, takeDoor, isDoorBlock, escalation } = await mod('doors.js');
@@ -99,8 +101,13 @@ ref.road_seen = s.road.seen;
 const b = createState(content);
 b.selectedAnchor = 'vaasankatu';
 b.seen = { piritori: 0, vaasankatu: 0 };
-ref.board = board(b, data).rows.map(r => ({ id: r.id, level: r.shown.level,
-  buy: r.truth.buy, sell: r.truth.sell }));
+// The street's going rate as Godot shows it: the model's own numbers, before a
+// contact narrows them (web v4.117 trades at them; Godot does not yet).
+const order = [...data.anchors.keys()];
+ref.board = board(b, data).rows.map(r => {
+  const o = offer(data.anchors.get(r.id), 'piri', { day: 1, block: 'day' }, { seed: b.contentId, rapport: Math.max(0, { vaasankatu: b.relationships.toko, makelansilta: b.relationships.jaska }[r.id] ?? 0) / 3 });
+  return { id: r.id, level: r.shown.level, buy: o.buy, sell: o.sell };
+}).sort((x, y) => (x.level === 'none') - (y.level === 'none') || order.indexOf(x.id) - order.indexOf(y.id));
 // Every bowl until he has nobody new: who he names, in order, and what they pay.
 ref.tips = [];
 for (;;) {

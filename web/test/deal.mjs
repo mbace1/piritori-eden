@@ -10,7 +10,7 @@ const store = new Map();
 globalThis.localStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
 const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url)));
 const content = read('../../content/era1-slice-v1.json'), doors = read('../../content/doors-v1.json');
-const { createState, loadState, throwDice, deterministicRoll, SAVE_KEY } = await import('../js/v3/state.js?v=18');
+const { createState, loadState, throwDice, deterministicRoll, SAVE_KEY } = await import('../js/v3/state.js?v=19');
 const { doorOuting } = await import('../js/v3/outing.js?v=12');
 const { round } = await import('../night3d/round.js?v=1');
 const { castFight } = await import('../fight-module/people.js?v=2');
