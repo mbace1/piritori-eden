@@ -12,7 +12,7 @@ import {personLight} from './person-look.js?v=3';
 // picture on the very frame it lands.
 const REACH={bat:.98,knife:.86,fists:.80},SWING=.95,LANDS=.44,SHOT=.75,FIRES=.39;
 // How long a knockdown takes, and how far into it the paving is.
-const FALLS=1.05,GROUND=.62;
+const FALLS=1.05,GROUND=.62,SHOVE=.82;
 // Seconds both bodies are held still when it lands, and how far a body is
 // shoved. A knockdown gets half as much again.
 const HELD={body:.13,guard:.07},SHOVED={body:.20,guard:.08},JOLT={body:.65,guard:.4};
@@ -97,6 +97,33 @@ export function createStaging(at){
     settle(a,b,e);
   }
 
+  // A shove: both hands, and he goes back a step, or as far as whatever is
+  // behind him lets him.
+  async function shove(e){
+    const v=e.view,a=at.actor(e.id),b=at.actor(e.target),o=v.other?at.actor(v.other):null,home=a.group.position.clone(),there=b.group.position.clone(),d=flat(there.clone().sub(home)),gap=d.length(),calm=at.calm();d.normalize();
+    const far=v.hits?there.clone().addScaledVector(d,v.hits==='wall'?.24:.46):at.place(v.to),step=home.clone().addScaledVector(d,Math.max(0,gap-.70)),took={hpDamage:v.hpDamage,guardDamage:0};
+    fighting=[a.id,b.id,...(o?[o.id]:[])];a.covered=b.covered=false;a.play('idle');
+    const token=at.focus.open({kind:'blow',id:e.id,target:e.target,other:v.other,from:step.clone(),to:there.clone().lerp(far,.6),fall:e.down?d:null});
+    try{
+      await Promise.all([at.focus.to(1,token,.34),faceOff(a,b,d)]);
+      a.play('shove',SHOVE);let stepped=false;await at.tween(SHOVE*LANDS,t=>{if(t>.5&&!stepped){stepped=true;at.hear('step',a.group.position);}a.group.position.lerpVectors(home,step,swing(Math.max(0,(t-.3)/.7)));});
+      a.at('shove',LANDS);b.play('stagger',.80);at.hear('cloth',there,1.4);at.hear('hit-fists',there,.45);const held=calm?0:.05;a.stop(held);b.stop(held);await at.tween(held+.01,()=>{});
+      const steps=[.30,.72];const back=(seconds,ease)=>at.tween(seconds,t=>{if(!v.hits&&steps.length&&t>=steps[0]){steps.shift();at.hear('step',b.group.position);}b.group.position.lerpVectors(there,far,ease(t));});
+      if(!v.hits){const words=Promise.resolve(at.callout(there.clone().lerp(far,.5).setY(b.height*.8),'shove',b,{...e,down:false,forecast:took}));words.catch(()=>{});await Promise.all([words,back(.50,t=>1-(1-t)**2)]);}
+      else{
+        await back(.15,t=>t);const where=far.clone().addScaledVector(d,.16).setY(b.height*.62);
+        burst(where,'body',.24,at.focus.quaternion());at.hear(v.hits==='wall'?'fall':'hit-fists',where,.9);if(!calm)jolt={power:e.down||e.otherDown?1:.7,t:0};
+        b.play(e.down?'down':'hit',e.down?FALLS:.62);if(e.down)goesDown(b,d);
+        if(o){o.covered=false;o.play(e.otherDown?'down':'hit',e.otherDown?FALLS:.62);}
+        if(e.down||e.otherDown)at.later(FALLS*GROUND,()=>at.hear('fall',far));
+        await Promise.all([at.callout(where,'body',b,{...e,quiet:true,forecast:took}),...(o?[at.callout(where,'body',o,{...e,quiet:true,target:o.id,down:e.otherDown,forecast:took})]:[])]);
+        if(e.down||e.otherDown)await at.tween(.45,()=>{});
+      }
+      await Promise.all([at.focus.to(0,token,.34),at.tween(.34,t=>{const k=swing(t);a.group.position.lerpVectors(step,home,k);if(v.hits&&!e.down)b.group.position.lerpVectors(far,there,k);})]);
+    }finally{fighting=null;a.group.position.copy(home);if(!e.down)b.group.position.copy(v.hits?there:far);at.focus.close(token);}
+    a.play('idle');at.stance(a,v.from);if(!e.down){b.play('idle');at.stance(b,v.to);}if(o&&!e.otherDown){o.play('idle');at.stance(o,o.unit.cell);}
+  }
+
   // A shot is two pictures: who fires, then who it was fired at. The street
   // between them can be the length of the board, and on a phone one picture of
   // both would make two dots of them.
@@ -124,9 +151,10 @@ export function createStaging(at){
     /** Somebody who was down before the picture was drawn. */
     lying(a){const way=fallWay(a,new T.Vector3(0,0,a.unit.side==='enemy'?-1:1));a.group.rotation.y=facing(way.negate());},
     attack:e=>at.actor(e.id).kind==='gun'?shot(e):blow(e),
+    shove,
     /** Every frame: who looks at whom, who is dimmed, what is still in the air. */
     tick(dt,focus){
-      const pair=['gun','blow','solo'].includes(focus?.kind)&&focus.strength>.3?[focus.id,focus.target]:null,units=at.units(),seen=units.filter(u=>u.alive&&!u.waiting&&!u.evacuated);
+      const pair=['gun','blow','solo'].includes(focus?.kind)&&focus.strength>.3?[focus.id,focus.target,...(focus.other?[focus.other]:[])]:null,units=at.units(),seen=units.filter(u=>u.alive&&!u.waiting&&!u.evacuated);
       // Somebody standing right in front of the two steps out of the picture.
       const deep=pair&&at.focus.quaternion?new T.Vector3(0,0,-1).applyQuaternion(at.focus.quaternion()):null,two=deep&&pair.map(id=>at.actor(id)?.group.position).filter(Boolean),front=two?.length?Math.min(...two.map(p=>p.dot(deep))):0;
       for(const u of units){const a=at.actor(u.id);if(!a?.real)continue;

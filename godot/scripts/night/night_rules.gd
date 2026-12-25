@@ -10,7 +10,7 @@ extends RefCounted
 ##   plans              what each rival has announced for the coming enemy turn
 ##   accuracy           weapon -> chance, where it differs from the weapon's own
 ##
-## `port/vectors/night.json` is the proof: 57 whole fights played on the web,
+## `port/vectors/night.json` is the proof: 85 whole fights played on the web,
 ## and `tests/test_night.gd` must reach the same board after every command.
 ## Arithmetic keeps the web's order of operations on purpose: a rival's choice
 ## is the highest of a list of floating scores, and a sum taken in another
@@ -296,6 +296,39 @@ static func plan_round(b: Dictionary) -> Array:
 static func copy(b: Dictionary) -> Dictionary:
 	return {"players": b["players"].duplicate(true), "enemies": b["enemies"].duplicate(true),
 		"cover": b["cover"], "accuracy": b.get("accuracy", {}), "plans": b.get("plans", [])}
+
+
+## A shove (COMBAT.md §9.11). Whoever stands next to you goes one step straight
+## back. No dice. With something solid behind him, or somebody, he stays and it
+## hurts: 1, and guard does not help; whoever he falls against takes 1 as well,
+## on either side. He keeps the plan he announced.
+static func shove_view(b: Dictionary, u: Dictionary, target: Dictionary, from: String = "") -> Dictionary:
+	if from == "":
+		from = String(u.get("cell", ""))
+	var at := String(target.get("cell", ""))
+	var v := {"valid": false, "reason": "", "from": from, "at": at, "to": "", "hits": "", "other": "", "hp": 0}
+	if u.is_empty() or not u["alive"] or target.is_empty() or not target["alive"] or u["side"] == target["side"]:
+		v["reason"] = "No opposing target"
+		return v
+	if distance(from, at) != 1:
+		v["reason"] = "Out of reach"
+		return v
+	if crosses_cover_edge(b, from, at):
+		v["reason"] = "A wall between you"
+		return v
+	var next := xy(at) * 2 - xy(from)
+	if next.x < 0 or next.x >= 6 or next.y < 0 or next.y >= 8:
+		v["reason"] = "Nowhere for him to go"
+		return v
+	v.merge({"valid": true, "reason": "Clear", "to": key(next)}, true)
+	if is_wall(b, v["to"]) or crosses_cover_edge(b, at, v["to"]):
+		v.merge({"to": at, "hits": "wall", "hp": 1}, true)
+		return v
+	for other in alive(b):
+		if other["id"] != u["id"] and other["cell"] == v["to"]:
+			v.merge({"to": at, "hits": "person", "other": other["id"], "hp": 1}, true)
+			return v
+	return v
 
 
 ## What an announced plan comes to on the board as it stands now. The route and

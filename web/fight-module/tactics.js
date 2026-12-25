@@ -47,6 +47,22 @@ export function forecast(b,u,target,from=u?.cell){
   const wall=w.magazine?coverProtection(b,from,target.cell):null,partial=!!wall,damage=w.damage+Math.max(0,Number(u.harmBonus)||0),guardDamage=Math.min(target.guard,Math.max(0,damage-(w.pierce||0)));
   return {valid:true,reason:'Clear',from,to:target.cell,base,chance:base-(partial?25:0),damage,guardDamage,hpDamage:Math.min(target.hp,damage-guardDamage),cover:partial?'partial':'exposed',coverEdge:wall?.edge??null,coverPoint:wall?.point??null,flanked:!!w.magazine&&!partial&&coverEdges(b,target.cell).length>0};
 }
+/** SHOVE (COMBAT.md §9.11; design/BATTLE_OPTIONS.md 1). Whoever stands next to
+ *  you goes one step straight back. No dice. With something solid behind him, or
+ *  somebody, he stays and it hurts: 1, and guard does not help; whoever he falls
+ *  against takes 1 as well, on either side. He keeps the plan he announced, from
+ *  where he stands now: planView says what is left of it. */
+export function shoveView(b,u,target,from=u?.cell){
+  const fail=reason=>({valid:false,reason,from,at:target?.cell});
+  if(!u?.alive||!target?.alive||u.side===target.side)return fail('No opposing target');
+  if(distance(from,target.cell)!==1)return fail('Out of reach');
+  if(crossesCoverEdge(b,from,target.cell))return fail('A wall between you');
+  const [x,y]=xy(from),[tx,ty]=xy(target.cell),nx=tx*2-x,ny=ty*2-y,to=key(nx,ny),out={valid:true,reason:'Clear',from,at:target.cell,to,hits:null,other:null,hpDamage:0};
+  if(nx<0||nx>=6||ny<0||ny>=8)return fail('Nowhere for him to go');
+  if(b.cover.get(to)?.hardBlock||crossesCoverEdge(b,target.cell,to))return {...out,to:target.cell,hits:'wall',hpDamage:1};
+  const other=alive(b).find(v=>v.id!==u.id&&v.cell===to);
+  return other?{...out,to:target.cell,hits:'person',other:other.id,hpDamage:1}:out;
+}
 export const targets=(b,u,from=u.cell)=>b.enemies.filter(v=>forecast(b,u,v,from).valid);
 function copyBattle(b){return {...structuredClone({...b,cover:undefined}),cover:b.cover};}
 function legalPath(b,u,path){let at=u.cell;for(const c of path){if(distance(at,c)!==1||b.cover.get(c)?.hardBlock||crossesCoverEdge(b,at,c)||alive(b).some(v=>v.id!==u.id&&v.cell===c))return false;at=c;}return path.length<=4;}
@@ -107,6 +123,12 @@ export function createTacticalSession(battle,mode,scenario,data,options={}){
     events.push({type:'attack',id:u.id,target:target.id,hit,impact,forecast:f,down:!target.alive});
     log(`${u.label} → ${target.label}: ${hit?`${f.hpDamage} HP, ${f.guardDamage} guard`:impact==='cover'?'wall stopped the shot':'miss'} (${f.chance}%).`);finish();return true;
   }
+  function shove(u,target,events){const f=shoveView(battle,u,target);if(!f.valid)return false;
+    const other=units(battle).find(v=>v.id===f.other);target.cell=f.to;
+    for(const v of [target,other])if(v&&f.hpDamage){v.hp-=f.hpDamage;v.alive=v.hp>0;}
+    events.push({type:'shove',id:u.id,target:target.id,view:f,down:!target.alive,otherDown:!!other&&!other.alive});
+    log(`${u.label} shoves ${target.label}${f.hits==='wall'?' into the wall: 1 HP':f.hits==='person'?` into ${other.label}: 1 HP each`:` back to ${coordinate(f.to)}`}.`);finish();return true;
+  }
   function move(u,path,events){if(!path.length||!legalPath(battle,u,path))return false;u.cell=path.at(-1);events.push({type:'move',id:u.id,to:u.cell,path:[...path]});return true;}
   function enemyTurn(events){
     for(const plan of battle.plans){if(battle.status!=='active')break;const u=battle.enemies.find(v=>v.id===plan.id),v=planView(battle,plan);
@@ -126,11 +148,12 @@ export function createTacticalSession(battle,mode,scenario,data,options={}){
     // A mission's free command belongs to the crew, not to one person's
     // action budget (Act I v4.74: the answer to the police).
     if(options.free?.includes(type)){if(!options.action(battle,u,type,value,events))return {ok:false};options.after?.(battle,type,events);finish();const record={type,value,actor:u?.id,before,after:snapshot(),events};history.push(record);return {ok:true,record};}
-    const isAction=['attack','brace','item','reload',...(options.actions||[])].includes(type);
+    const isAction=['attack','brace','item','reload',...(options.shove?['shove']:[]),...(options.actions||[])].includes(type);
     if(isAction&&(!u?.alive||actionUsed))return {ok:false,message:'Action already used. Movement is separate.'};
     if(options.actions?.includes(type))ok=options.action(battle,u,type,value,events);
     else if(type==='move'&&u?.alive&&!battle.moved.includes(u.id)){const path=routes(battle,u).get(value);ok=!!path&&move(u,path,events);if(ok){battle.moved.push(u.id);log(`${u.label} moved to ${coordinate(value)}. ${actionUsed?'Action used.':'Action ready.'}`);}}
     else if(type==='attack')ok=attack(u,battle.enemies.find(v=>v.id===value),events);
+    else if(type==='shove'&&options.shove)ok=shove(u,battle.enemies.find(v=>v.id===value),events);
     else if(type==='brace'){ok=true;u.guard=Math.min(4,u.guard+2);events.push({type:'brace',id:u.id});log(`${u.label} braces: guard ${u.guard}.`);}
     else if(type==='reload'&&u.maxAmmo&&u.ammo<u.maxAmmo){u.ammo=u.maxAmmo;ok=true;events.push({type:'reload',id:u.id});log(`${u.label} reloads. Movement stays available.`);}
     else if(type==='item'&&u.itemIds.includes('training-bandage')&&u.hp<u.maxHp){u.hp=Math.min(u.maxHp,u.hp+2);u.itemIds=[];ok=true;events.push({type:'item',id:u.id});log(`${u.label} bandages +2 HP.`);}
@@ -147,5 +170,5 @@ export function createTacticalSession(battle,mode,scenario,data,options={}){
     const record={type,value,actor:u?.id,before,after:snapshot(),events};history.push(record);return {ok:true,record};
   }
   planRound(battle);log('Move + Act in either order. Rust follows its announced route until blocked and never changes targets.');
-  return {battle,data,mode,scenario,history,command,snapshot,result:()=>({schema_version:1,encounter:scenario,result:battle.result,training:true,campaign_effects:[],actions:history.map(({type,value})=>({type,value}))})};
+  return {battle,data,mode,scenario,history,command,snapshot,shove:!!options.shove,result:()=>({schema_version:1,encounter:scenario,result:battle.result,training:true,campaign_effects:[],actions:history.map(({type,value})=>({type,value}))})};
 }

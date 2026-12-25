@@ -108,7 +108,7 @@ export function mountCrew({content,button,replaceSession,getSession,refresh,run,
   const commands=$('mission-actions');commands.replaceChildren();const asked=pol?.arrived&&!pol.resolved,can=!busy&&b.status==='active'&&!asked&&u?.alive&&!b.acted.includes(u.id);document.body.classList.toggle('police-asking',!!asked);
   function cmd(label,type,value,enabled=true){const el=button(label,()=>run(type,value),{'data-mission-action':type,'aria-label':label});el.prepend(icon(type==='sprint'?'boots':type==='aid'?'medical':type==='recover'?'kit':type));if(!state.outing)el.append(text('small','1 ACTION','command-cost'));el.disabled=!can||!enabled;el.hidden=!enabled||b.status!=='active';commands.append(el);}
   cmd('Extract · south edge','extract',undefined,u?.cell.endsWith(',0'));
-  if(u?.kit==='boots')cmd('Sprint · spend Action','sprint',undefined,b.moved.includes(u.id));
+  if(u?.kit==='boots')cmd('Sprint','sprint',undefined,b.moved.includes(u.id));
   if(!target&&!m.recovered&&m.targetCell)cmd('Recover kit','recover',undefined,u&&dist(u.cell,m.targetCell)<=1);
   for(const p of b.players.filter(p=>p.id!==u?.id&&!p.evacuated)){
    if(!p.alive&&!p.helped)cmd(`Help ${p.name}`,'help',p.id,u&&dist(u.cell,p.cell)<=1);

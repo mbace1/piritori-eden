@@ -20,7 +20,7 @@ const { doorFightEffects, templateOf } = await import('../js/v3/doors.js?v=14');
 const O = await import('../js/v3/outing.js?v=12');
 const R = await import('../crew-run/run.js?v=33');
 const { missionCue } = await import('../fight-module/readability.js?v=5');
-const { coordinate, routes, forecast, WEAPONS } = await import('../fight-module/tactics.js?v=11');
+const { coordinate, routes, forecast, shoveView, threats, WEAPONS } = await import('../fight-module/tactics.js?v=11');
 const { nameFrom } = await import('../../people/roster.mjs?v=1');
 
 // As content.js loads it: an authored slot is named by the generator.
@@ -230,6 +230,47 @@ const down = (b, id) => { const u = [...b.players, ...b.enemies].find(x => x.id 
   const two = nightShift(actOne('hit-courtyard-ledger', 'torkkelinmaki', { nonce: 'dice-b' }).outing).fight.battle;
   assert.notEqual(one.rng, two.rng, 'two outings do not roll the same fight');
   assert.notEqual(one.rng, 104729, 'and neither rolls the lab\'s fixed dice');
+}
+
+// The shove (COMBAT.md §9.11, v4.118): one step straight back, or as far as what
+// is behind him lets him. No dice, one Action, and he keeps the plan he announced.
+{
+  const { outing } = actOne('hit-courtyard-ledger', 'torkkelinmaki', { nonce: 'shove' }), fresh = () => nightShift(outing).fight;
+  const set = (s, cells) => { const b = s.battle; b.cover.clear(); b.enemies.forEach((e, i) => { e.cell = cells.enemies[i] ?? `${i},7`; }); b.players.forEach((p, i) => { p.cell = cells.players[i] ?? `${i},0`; }); b.selectedId = b.players[0].id; b.plans = []; return [b, b.players[0], b.enemies[0]]; };
+  {
+    const s = fresh(), [b, u, t] = set(s, { players: ['2,3'], enemies: ['2,4'] }), dice = b.rng, hp = t.hp, was = JSON.stringify(s.snapshot());
+    b.plans = [{ id: t.id, type: 'attack', target: u.id, path: [], to: t.cell }];
+    const view = shoveView(b, u, t); assert.equal(view.to, '2,5'); assert.equal(threats(b).totals[u.id].attacks, 1, 'he is about to hit');
+    assert.equal(threats(b, { id: t.id, cell: view.to }).views.find(v => v.id === t.id).valid, false, 'and from one step back he cannot');
+    assert.ok(was.length); const e = s.command('shove', t.id).record.events[0];
+    assert.deepEqual([e.type, t.cell, t.hp, b.rng], ['shove', '2,5', hp, dice], 'back a step, unhurt, and no dice');
+    assert.equal(b.plans[0].to, '2,4', 'his plan is the one he announced'); assert.ok(b.acted.includes(u.id) && !b.moved.includes(u.id), 'it is the Action, not the Move');
+    assert.equal(s.command('shove', t.id).ok, false, 'once');
+  }
+  {
+    const s = fresh(), [b, u, t] = set(s, { players: ['2,3'], enemies: ['2,4'] }); b.cover.set('2,5', { hardBlock: true }); t.guard = 3; t.hp = 2;
+    assert.ok(s.command('shove', t.id).ok); assert.deepEqual([t.cell, t.hp, t.guard], ['2,4', 1, 3], 'into the wall: 1, and guard does not help');
+  }
+  for (const [who, cells] of [['his own', { players: ['2,3'], enemies: ['2,4', '2,5'] }], ['one of yours', { players: ['2,3', '2,5'], enemies: ['2,4'] }]]) {
+    const s = fresh(), [b, , t] = set(s, cells), o = who === 'his own' ? b.enemies[1] : b.players[1], hp = o.hp; t.hp = 1; const heat = b.mission.heat;
+    const e = s.command('shove', t.id).record.events[0]; assert.deepEqual([e.down, t.alive, o.hp], [true, false, hp - 1], `into ${who}: both feel it, and it can put him down`);
+    assert.ok(b.mission.heat >= heat + 2, 'somebody down is heard, however he got there');
+  }
+  {
+    const s = fresh(), [b, u, t] = set(s, { players: ['2,3'], enemies: ['2,4'] });
+    for (const [cell, reason] of [['2,5', 'Out of reach'], ['3,4', 'Out of reach']]) { t.cell = cell; assert.equal(shoveView(b, u, t).reason, reason); }
+    u.cell = '4,3'; t.cell = '5,3'; assert.equal(shoveView(b, u, t).reason, 'Nowhere for him to go', 'nobody is pushed off the board'); assert.equal(s.command('shove', t.id).ok, false);
+    assert.equal(b.acted.length, 0, 'and a refused shove costs nothing');
+  }
+  { // A fight with shoves in it comes back from its save exactly.
+    const { run, fight: s } = nightShift(outing), b = s.battle; let shoved = 0;
+    for (let n = 0; n < 40 && b.status === 'active' && !b.mission.police.arrived; n++) {
+      for (const p of b.players.filter(p => p.alive)) { s.command('select', p.id); const near = c => Math.min(...b.enemies.filter(e => e.alive).map(e => Math.abs(+e.cell[0] - +c[0]) + Math.abs(+e.cell[2] - +c[2])));
+        const to = [...routes(b, p).keys()].sort((x, y) => near(x) - near(y))[0]; if (to && to !== p.cell) s.command('move', to); const t = b.enemies.find(e => shoveView(b, p, e).valid); if (t && s.command('shove', t.id).ok) shoved++; }
+      if (b.status === 'active') s.command('end');
+    }
+    assert.ok(shoved > 0); assert.deepEqual(R.restoreMission(content, run.active.config, JSON.parse(JSON.stringify(R.missionCheckpoint(s)))).snapshot(), s.snapshot());
+  }
 }
 
 // A getaway job: the yard van. The crew are deep in, the way out is behind them.

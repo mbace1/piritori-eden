@@ -1,10 +1,19 @@
 import {coverEdges,coverDescription} from './cover-edges.js?v=2';
-import {routes,forecast,threats,coordinate,coverName,weapon} from './tactics.js?v=11';
+import {routes,forecast,shoveView,threats,coordinate,coverName,weapon} from './tactics.js?v=11';
 
 export function tacticalUI({getSession,button,tile,edgeMark,intentLine,run,hint,refresh,aim,isAiming,cancelAim,brief=()=>false,offer=()=>null}){
   let preview=null;
   const $=id=>document.getElementById(id);
   function pick(type,value){cancelAim?.();preview={type,value};refresh();$('commit-preview')?.focus({preventScroll:true});}
+  // What a shove would do, in the words on the card. It is the plan in the
+  // picture that matters, so it says whose attack is off.
+  const shoveOf=(b,u,t)=>getSession().shove?shoveView(b,u,t):{valid:false};
+  const reaches=(u,t)=>{const b=getSession().battle;return forecast(b,u,t).valid||shoveOf(b,u,t).valid;};
+  function shoveWords(b,t,s){
+    const name=id=>{const p=b.players.find(v=>v.id===id);return p?p.name.split(' ')[0]:b.enemies.find(v=>v.id===id).label;},plan=cell=>threats(b,cell&&{id:t.id,cell}).views.find(v=>v.id===t.id),now=plan(),then=plan(s.to);
+    const off=now?.valid&&now.type==='attack'&&!(then.valid&&then.type==='attack')&&t.hp>s.hpDamage;
+    return `Shove ${t.label} ${s.hits==='wall'?`into the wall: −${s.hpDamage} HP`:s.hits==='person'?`into ${name(s.other)}: −${s.hpDamage} HP each`:'back a step'}${off?`${s.hits?'. T':', and t'}he attack on ${name(now.target)} is off`:''}.`;
+  }
   function cancel(retainAim=false){preview=null;if(!retainAim)cancelAim?.();}
   function render(action,busy){
     const b=getSession().battle,u=b.players.find(v=>v.id===b.selectedId),enabled=!busy&&b.status==='active'&&u?.alive;
@@ -15,10 +24,10 @@ export function tacticalUI({getSession,button,tile,edgeMark,intentLine,run,hint,
     }
     const choices=$('choices');choices.replaceChildren();choices.hidden=!enabled||!['move','attack'].includes(action)||(document.body.dataset.scenario==='crew-run'&&!!preview);
     if(enabled&&action==='move'&&moveReady)for(const [cell,path] of routes(b,u)){if(!path.length)continue;tile(cell,0x77b9ba,.15);choices.append(button(coordinate(cell),()=>pick('move',cell),{'data-cell':cell,'aria-label':`Preview move to ${coordinate(cell)} · ${coverName(b,cell)}`}));}
-    if(enabled&&action==='attack'&&actReady)for(const t of b.enemies.filter(v=>v.alive)){const f=forecast(b,u,t),el=button(`${t.label} · ${f.valid?`${f.chance}% · ${f.hpDamage} HP + ${f.guardDamage} guard`:f.reason}`,()=>pick('attack',t.id),{'data-target':t.id});el.disabled=!f.valid;choices.append(el);}
+    if(enabled&&action==='attack'&&actReady)for(const t of b.enemies.filter(v=>v.alive)){const f=forecast(b,u,t),near=shoveOf(b,u,t).valid,el=button(`${t.label} · ${!f.valid&&near?'shove':f.valid?`${f.chance}% · ${f.hpDamage} HP + ${f.guardDamage} guard`:f.reason}`,()=>pick('attack',t.id),{'data-target':t.id});el.disabled=!f.valid&&!near;choices.append(el);}
     const card=$('tactical-preview');card.replaceChildren();card.hidden=!preview||!enabled;
     let destination=null;
-    if(preview&&enabled){let text,valid=false,yes=true;
+    if(preview&&enabled){let text,valid=false,yes=true,push=null;
       if(preview.type==='move'){
         const path=routes(b,u).get(preview.value);valid=moveReady&&!!path?.length;
         if(valid){destination={id:u.id,cell:preview.value};for(const [i,c] of path.entries()){tile(c,0x81c8d0,.25);intentLine?.(i?path[i-1]:u.cell,c,0x79cdd5);}
@@ -27,9 +36,9 @@ export function tacticalUI({getSession,button,tile,edgeMark,intentLine,run,hint,
           // The night fight says only what the picture cannot (owner, 2026-10-26).
           if(brief()){const risk=threats(b,destination).totals[u.id];text=`${coverEdges(b,preview.value).length?'Behind cover.':'In the open.'}${actReady?shots.length?` From here: ${shots.map(({t,f})=>`${t.label} ${f.chance}%`).join(', ')}.`:' Nobody in reach.':''}${risk?` They can take up to ${risk.hp} HP.`:''}`;}}
       }else if(preview.type==='offer'){const o=offer();valid=actReady&&!!o;text=o?.text;yes=!!o?.takes;
-      }else{const t=b.enemies.find(v=>v.id===preview.value),f=forecast(b,u,t);valid=actReady&&f.valid;if(valid){tile(t.cell,0xf9b870,.6);text=`${u.label} → ${t.label}: ${f.chance}% to hit; ${f.hpDamage} HP + ${f.guardDamage} guard if hit. ${f.cover==='partial'?`${f.coverEdge.toUpperCase()} wall: −25 points. `:f.flanked?'FLANKED: wall gives no protection. ':''}${moveReady?'Movement remains available.':'Movement used.'}`;
+      }else{const t=b.enemies.find(v=>v.id===preview.value),f=forecast(b,u,t),s=shoveOf(b,u,t);if(actReady&&s.valid){push=shoveWords(b,t,s);if(!s.hits){tile(s.to,0xd8b25a,.34);intentLine?.(t.cell,s.to,0xd8b25a);}if(!f.valid){valid=true;yes=false;tile(t.cell,0xf9b870,.6);}}if(actReady&&f.valid){valid=true;tile(t.cell,0xf9b870,.6);text=`${u.label} → ${t.label}: ${f.chance}% to hit; ${f.hpDamage} HP + ${f.guardDamage} guard if hit. ${f.cover==='partial'?`${f.coverEdge.toUpperCase()} wall: −25 points. `:f.flanked?'FLANKED: wall gives no protection. ':''}${moveReady?'Movement remains available.':'Movement used.'}`;
         if(valid&&brief())text=`${f.chance}% to hit ${t.label}: ${[f.hpDamage&&`−${f.hpDamage} HP`,f.guardDamage&&`−${f.guardDamage} guard`].filter(Boolean).join(', ')}.${f.cover==='partial'?' The wall costs you 25%.':f.flanked?' You are past their wall.':''}`;}}
-      if(valid){const p=document.createElement('p');p.textContent=text;card.append(p);if(preview.type==='attack'&&u.equipment.includes('handgun')&&aim)card.append(button(isAiming()?'Overview':'Aim view',()=>aim(preview.value),{id:'aim-preview','aria-pressed':String(isAiming()),'aria-label':'Toggle gun aiming view'}));if(yes)card.append(button({move:'Confirm move',offer:'Offer it'}[preview.type]??'Confirm attack',()=>{const p=preview;cancel(p.type==='attack');run(p.type,p.value);},{id:'commit-preview'}));card.append(button(yes?'Cancel':'Back',()=>{cancel();refresh();}));}
+      if(valid){const target=preview.value,shoving=()=>{cancel();run('shove',target);};for(const line of [text,push])if(line){const p=document.createElement('p');p.textContent=line;card.append(p);}if(preview.type==='attack'&&u.equipment.includes('handgun')&&aim)card.append(button(isAiming()?'Overview':'Aim view',()=>aim(preview.value),{id:'aim-preview','aria-pressed':String(isAiming()),'aria-label':'Toggle gun aiming view'}));if(yes)card.append(button({move:'Confirm move',offer:'Offer it'}[preview.type]??(push?u.equipment.includes('handgun')?'Shoot':'Hit':'Confirm attack'),()=>{const p=preview;cancel(p.type==='attack');run(p.type,p.value);},{id:'commit-preview'}));if(push)card.append(button('Shove',shoving,{id:yes?'shove-preview':'commit-preview'}));card.append(button(yes||push?'Cancel':'Back',()=>{cancel();refresh();}));}
       else {cancel();card.hidden=true;}
     }
     const danger=threats(b,destination),panel=$('enemy-plans');panel.replaceChildren();
@@ -45,5 +54,5 @@ export function tacticalUI({getSession,button,tile,edgeMark,intentLine,run,hint,
     for(const [c,cover] of b.cover){if(cover.hardBlock)tile(c,0x8dacc6,.18);else edgeMark(c,cover.edge,0xe4ce92,.65);}
     $('tactical-legend').textContent='Blue: full cover / blocks route & sight · Gold edge: wall / −25 points across it; sides exposed; walk around · Red: planned danger';
   }
-  return {pick,cancel,render,previewed:()=>preview,targetId:()=>preview?.type==='attack'?preview.value:null,confirm:()=>{if(preview)$('commit-preview')?.click();}};
+  return {pick,cancel,render,reaches,previewed:()=>preview,targetId:()=>preview?.type==='attack'?preview.value:null,confirm:()=>{if(preview)$('commit-preview')?.click();}};
 }

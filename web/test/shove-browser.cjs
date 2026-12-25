@@ -1,0 +1,50 @@
+// The shove (v4.118) as a player meets it: beside a rival the card offers both,
+// says in words what each does, and one touch does it. Three fights played from
+// the start, one of each kind, and one of them with the plain figures.
+//   CREW_RUN_URL=http://127.0.0.1:8783/web/crew-run/ node web/test/shove-browser.cjs [back|wall|person|plain]
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),{touchCell,touchPerson,pickCrew}=require('./on-the-board.cjs');
+const base=process.env.CREW_RUN_URL||'http://127.0.0.1:8783/web/crew-run/',out=process.env.NIGHT_OUTPUT||'';if(out)fs.mkdirSync(out,{recursive:true});
+const args=['--enable-unsafe-swiftshader',...(process.env.PIRITORI_SOFTWARE_RENDERER==='1'?['--use-angle=swiftshader']:[])],dpr=Number(process.env.ARENA_LAB_DPR||.5);
+const early=[['select','crew-0'],['move','1,3'],['end'],['end'],['select','crew-0']];
+const RUNS={
+  back:{size:[390,844,true],route:[['end'],['select','crew-0'],['move','2,3']],on:'rival-1',words:/^Shove R2 back a step/,to:'4,3',hurt:{}},
+  wall:{size:[1280,800],route:[...early,['move','1,5']],on:'rival-0',words:/^Shove R1 into the wall: −1 HP/,hurt:{'rival-0':1}},
+  person:{size:[844,390,true],route:[...early,['move','3,3']],on:'rival-1',words:/^Shove R2 into .+: −1 HP each/,hurt:{'rival-1':1},other:1},
+  plain:{size:[390,844,true],query:'&people=old',route:[...early,['move','1,5']],on:'rival-0',words:/into the wall/,hurt:{'rival-0':1}},
+};
+async function one(browser,name){
+  const {size:[width,height,touch],query='',route,on,words,to,hurt,other}=RUNS[name],ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:dpr,hasTouch:!!touch,isMobile:!!touch}),p=await ctx.newPage(),errors=[];ctx.setDefaultTimeout(90000);
+  p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/404/.test(m.text()))errors.push(m.text());});
+  const idle=()=>p.waitForFunction(()=>window.fightModule&&!fightModule.metrics().busy&&!fightModule.metrics().layoutPaused,null,{timeout:90000}),tap=async sel=>{const el=typeof sel==='string'?p.locator(sel):sel;await el.scrollIntoViewIfNeeded();await el[touch?'tap':'click']();},snap=()=>p.evaluate(()=>fightModule.snapshot());
+  await p.goto(`${base}?arena=courtyard${query}`);await idle();await tap('#crew-deploy');await idle();
+  assert.equal((await p.evaluate(()=>fightModule.metrics())).characterProvider==='fight bodies',name!=='plain',`${name}: the figures asked for`);
+  for(const [type,value] of route){
+    if(type==='select')await pickCrew(p,tap,value);else if(type==='end')await tap('#end');
+    else{if(await p.locator('[data-action="move"]').getAttribute('aria-pressed')!=='true')await tap('[data-action="move"]');await touchCell(p,value);await tap('#commit-preview');}
+    await idle();
+  }
+  // Owner, 25 December: "a character name is on many lines". One line, on every phone, whoever it is.
+  if(name==='back'){for(const [w,h] of [[320,568],[360,740],[412,915],[740,360]])for(const who of [null,'Konstantin Abdirahman']){
+    await p.setViewportSize({width:w,height:h});await idle();if(who)await p.evaluate(who=>{document.querySelector('#selected-unit h2').textContent=who;},who);
+    const box=await p.evaluate(()=>{const h=document.querySelector('#selected-unit h2'),r=document.createRange();r.selectNodeContents(h);const lines=new Set([...r.getClientRects()].map(q=>Math.round(q.top))),clash=[...document.querySelectorAll('#panel button')].filter(b=>b.getClientRects().length&&!b.closest('[hidden]')).some(b=>{const x=b.getBoundingClientRect(),y=h.getBoundingClientRect();return x.left<y.right-1&&x.right>y.left+1&&x.top<y.bottom-1&&x.bottom>y.top+1;});return {lines:lines.size,w:h.clientWidth,clash};});
+    assert.ok(box.lines===1&&box.w>=90&&!box.clash,`${w}x${h}: ${who||'the name'} is on one line, clear of the buttons (${JSON.stringify(box)})`);
+    if(out&&!who)await p.screenshot({path:`${out}/name-${w}.png`});
+  }await p.setViewportSize({width,height});await idle();}
+  const before=await snap(),hp=Object.fromEntries(before.units.map(u=>[u.id,u.hp])),cell=before.units.find(u=>u.id===on).cell;
+  if(await p.locator('[data-action="attack"]').getAttribute('aria-pressed')!=='true')await tap('[data-action="attack"]');await touchPerson(p,on);
+  const card=p.locator('#tactical-preview'),said=await card.locator('p').allInnerTexts();assert.ok(said.some(t=>words.test(t)),`${name}: the card says what it does: ${said}`);assert.match(said[0],/to hit/,`${name}: and what the blow does`);
+  const names=(await card.getByRole('button').allInnerTexts()).map(t=>t.trim());assert.deepEqual(names.slice(-3),['Hit','Shove','Cancel'],name);
+  for(const b of await card.getByRole('button').all()){const r=await b.boundingBox();assert.ok(r.height>=44&&r.width>=44&&r.x>=0&&r.x+r.width<=width&&r.y+r.height<=height,`${name}: a finger fits on every choice`);}
+  assert.deepEqual(await snap(),before,`${name}: reading it costs nothing`);if(out)await p.screenshot({path:`${out}/shove-${name}-card.png`});
+  await tap(card.getByRole('button',{name:'Shove',exact:true}));await idle();
+  const after=await snap(),of=id=>after.units.find(u=>u.id===id);
+  assert.equal(of(on).cell,to||cell,`${name}: where he ends up`);assert.ok(after.acted.includes('crew-0'),name);
+  const lost=after.units.filter(u=>u.hp<hp[u.id]);assert.equal(lost.length,Object.keys(hurt).length+(other||0),`${name}: who is hurt`);for(const u of lost)assert.equal(hp[u.id]-u.hp,1,`${name}: ${u.id} loses one`);for(const id of Object.keys(hurt))assert.ok(lost.some(u=>u.id===id),`${name}: ${id}`);
+  // Everybody is drawn where the rules say they are.
+  const off=await p.evaluate(()=>{const v=fightModule.view(),s=fightModule.snapshot();return v.points.filter(q=>{const u=s.units.find(u=>u.id===q.id),c=u&&u.alive&&v.cells.find(c=>c.cell===u.cell);return c&&Math.hypot(c.x-q.feet.x,c.y-q.feet.y)>14;}).map(q=>q.id);});assert.deepEqual(off,[],`${name}: nobody stands beside their square`);
+  if(out)await p.screenshot({path:`${out}/shove-${name}-after.png`});
+  await p.reload();await idle();assert.deepEqual(await snap(),after,`${name}: and it is still so after a reload`);assert.deepEqual(errors,[],name);await ctx.close();
+}
+(async()=>{const browser=await chromium.launch({args}),only=process.argv[2],jobs=Object.keys(RUNS).filter(n=>!only||n===only);let failed=0;try{
+  await Promise.all([0,1].map(async()=>{for(let j;j=jobs.shift();){const t=Date.now();try{await one(browser,j);console.log(`ok    ${j} (${((Date.now()-t)/1000).toFixed(0)} s)`);}catch(e){failed++;console.error(`FAIL  ${j}\n${e.stack}`);}}}));
+}finally{await browser.close();}if(failed)process.exit(1);console.log('shove, in the browser: pass');})().catch(e=>{console.error(e);process.exit(1);});

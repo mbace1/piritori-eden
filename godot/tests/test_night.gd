@@ -1,7 +1,7 @@
 extends Node
 ## Night Shift's rules against the web's, command by command.
 ##
-## `port/vectors/night.json` is 57 whole fights the WEB played (`node port/
+## `port/vectors/night.json` is 85 whole fights the WEB played (`node port/
 ## night-vectors.mjs`): every order given, refused ones included, and the board
 ## afterwards. This replays the orders through NightFight and must arrive at
 ## the same board each time: the dice, the plans, the police, the log, and what
@@ -126,6 +126,10 @@ func _shown(fight: NightFight) -> Array:
 			var f := fight.forecast(a, t)
 			out.append("%s>%s %s" % [a["id"], t["id"], ",".join(["1" if f["valid"] else "0", f["reason"], str(f["chance"]), str(f["hp"]),
 				str(f["guard"]), _or(f["blocked"]), _or(f["cover"]), "1" if f["flanked"] else "0"])])
+	for a in NightRules.alive(b):
+		for t in (b["enemies"] if a["side"] == "player" else b["players"]):
+			var s := NightRules.shove_view(b, a, t)
+			out.append("%s|%s %s" % [a["id"], t["id"], ",".join(["1" if s["valid"] else "0", s["reason"], _or(s["to"]), _or(s["hits"]), _or(s["other"]), str(s["hp"])])])
 	out.append("threat " + _threat(NightRules.threats(b)))
 	if u["alive"]:
 		out.append("if " + _threat(NightRules.threats(b, {"id": u["id"], "cell": reach.keys()[-1]})))

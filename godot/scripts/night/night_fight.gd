@@ -20,7 +20,7 @@ extends RefCounted
 ##
 ## No clock, no scene, no randomness of its own: the dice are seeded from the
 ## outing's id, so replaying the commands replays the fight. `port/vectors/
-## night.json` holds 57 fights the web played, and `tests/test_night.gd` holds
+## night.json` holds 85 fights the web played, and `tests/test_night.gd` holds
 ## this file to every command in them.
 
 const POLICE_AT := 6
@@ -41,7 +41,7 @@ const SPARE := {"fight": ["1,5", "4,5", "3,4"], "getaway": ["1,2", "4,2", "2,3"]
 const CREW_LANES := {2: [2, 3], 3: [1, 2, 3]}
 
 ## One action a round each, beside one move.
-const ACTIONS := ["attack", "brace", "item", "reload", "help", "extract", "sprint", "aid", "offer"]
+const ACTIONS := ["attack", "shove", "brace", "item", "reload", "help", "extract", "sprint", "aid", "offer"]
 
 var b: Dictionary = {}
 ## Every command that was accepted, for a save: replayed on the same outing
@@ -236,6 +236,8 @@ func command(type: String, value: String = "") -> Dictionary:
 			ok = _order_move(u, value, events)
 		"attack":
 			ok = _attack(u, NightRules.find(b["enemies"], value), events)
+		"shove":
+			ok = _shove(u, NightRules.find(b["enemies"], value), events)
 		"brace":
 			ok = true
 			u["guard"] = mini(4, u["guard"] + 2)
@@ -323,6 +325,26 @@ func _attack(u: Dictionary, target: Dictionary, events: Array) -> bool:
 	_log("%s → %s: %s (%d%%)." % [u["label"], target["label"],
 		"%d HP, %d guard" % [f["hp"], f["guard"]] if hit
 			else ("wall stopped the shot" if impact == "cover" else "miss"), f["chance"]])
+	_finish()
+	return true
+
+
+func _shove(u: Dictionary, target: Dictionary, events: Array) -> bool:
+	var v := NightRules.shove_view(b, u, target)
+	if not v["valid"]:
+		return false
+	var other := NightRules.find(NightRules.units(b), v["other"])
+	target["cell"] = v["to"]
+	for hurt in [target, other]:
+		if v["hp"] > 0 and not hurt.is_empty():
+			hurt["hp"] -= v["hp"]
+			hurt["alive"] = hurt["hp"] > 0
+	events.append({"type": "shove", "id": u["id"], "target": target["id"], "view": v,
+		"down": not target["alive"], "other_down": not other.is_empty() and not other["alive"]})
+	_log("%s shoves %s%s." % [u["label"], target["label"],
+		" into the wall: 1 HP" if v["hits"] == "wall" else
+		(" into %s: 1 HP each" % other["label"] if v["hits"] == "person"
+			else " back to %s" % NightRules.coordinate(v["to"]))])
 	_finish()
 	return true
 
@@ -485,6 +507,8 @@ func _after(type: String, events: Array) -> void:
 				m["heat"] += 1
 			if e["down"]:
 				m["heat"] += 2
+		elif e["type"] == "shove":
+			m["heat"] += (2 if e["down"] else 0) + (2 if e["other_down"] else 0)
 	if type == "end":
 		m["heat"] += 1
 	if type == "withdraw":

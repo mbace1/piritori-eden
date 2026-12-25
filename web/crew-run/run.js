@@ -120,7 +120,7 @@ function makeOuting(content,config){
  const place=outing.place||'The fight';
  b.objective=goal==='getaway'?`${place}. Get everyone out ${outing.wayOut||'by the south edge'}: the south edge is the way out.`:`${place}. Make them back off: put them down or make them run.`;
  const evacuate=(p,events)=>{p.wasDown=!p.alive;p.evacuated=true;p.alive=false;events.push({type:'extract',id:p.id});};
- const options={rules:'c19-outing-v2',actions:['help','extract','sprint','aid','offer','police'],free:['police'],
+ const options={rules:'c19-outing-v2',shove:RULES.shove!==false,actions:['help','extract','sprint','aid','offer','police'],free:['police'],
  reject:t=>['auto','talk'].includes(t)||(b.mission?.police?.arrived&&!b.mission.police.resolved&&t!=='police'),
  withdrawText:`The crew pulls out.${pulloutCost(outing.kind)}`,
  // The dice are the outing's own: seeded from its id, so a reload replays the
@@ -166,7 +166,7 @@ function makeOuting(content,config){
  },
  after(b,type,events){
   const m=b.mission,pol=m.police;
-  m.heat+=events.reduce((n,e)=>n+(e.type==='attack'?(weapon(b.players.concat(b.enemies).find(p=>p.id===e.id)).magazine?1:0)+(e.down?2:0):0),0)+(type==='end'?1:0);
+  m.heat+=events.reduce((n,e)=>n+(e.type==='attack'?(weapon(b.players.concat(b.enemies).find(p=>p.id===e.id)).magazine?1:0)+(e.down?2:0):e.type==='shove'?(e.down?2:0)+(e.otherDown?2:0):0),0)+(type==='end'?1:0);
   if(type==='withdraw'){
    // Pulling out leaves the downed. With the police already on the way, they are found.
    for(const p of b.players.filter(p=>p.alive))evacuate(p,events);
@@ -202,7 +202,7 @@ export function makeMission(content,config){
  b.enemies=Array.from({length:4},(_,i)=>({...copy(enemyTemplate),id:`rival-${i}`,name:['Lookout','Enforcer','North arrival','East arrival'][i],label:'R'+(i+1),equipment:i===0?'first-handgun':'baseball-bat',role:i%2?'muscle':'runner',cell:['1,6','4,6','0,7','5,7'][i],hp:4,maxHp:4,guard:1,harmBonus:0,skills:[],aptitudes:[],perks:{},appearanceSeed:100+i,alive:i<2,waiting:i>=2,itemIds:[]}));
  b.selectedId=b.players[0].id;b.status='active';b.result=null;b.round=1;b.log=[];
  b.objective=config.target?'Bring your colleague home. Rescue, then extract through the south edge.':'Recover the lost kit and bring the crew home.';
- const options={rules:'c17-v1',actions:['help','extract','sprint','aid','recover'],reject:t=>['auto','talk'].includes(t),
+ const options={rules:'c17-v1',shove:RULES.shove!==false,actions:['help','extract','sprint','aid','recover'],reject:t=>['auto','talk'].includes(t),
  prepare(b){b.mission={id:config.id,objective:config.objective,targetId:config.target?.id||null,targetCell,recovered:false,carrierId:null,heat:0,arrival:null,arrived:false,resolved:false};},
  finish(b){if(b.status!=='active')return;if(!b.players.some(p=>p.alive)){b.status='complete';b.result=b.players.some(p=>p.evacuated)?'withdraw':'loss';if(objectiveExtracted(b))b.result='win';}},
  action(b,u,type,value,events){
@@ -217,7 +217,7 @@ export function makeMission(content,config){
   return false;
  },
  after(b,type,events){
-  const m=b.mission;m.heat+=events.reduce((n,e)=>n+(e.type==='attack'?(weapon(b.players.concat(b.enemies).find(p=>p.id===e.id)).magazine?1:0)+(e.down?2:0):0),0)+(type==='end'?1:0);
+  const m=b.mission;m.heat+=events.reduce((n,e)=>n+(e.type==='attack'?(weapon(b.players.concat(b.enemies).find(p=>p.id===e.id)).magazine?1:0)+(e.down?2:0):e.type==='shove'?(e.down?2:0)+(e.otherDown?2:0):0),0)+(type==='end'?1:0);
   if(type==='withdraw')b.log.unshift('Standing crew escaped. Anyone down stays missing until recovered.');
   if(type==='withdraw')for(const p of b.players.filter(p=>p.alive)){p.evacuated=true;p.alive=false;events.push({type:'extract',id:p.id});}
   if(b.status==='active'&&!m.arrival&&m.heat>=5){m.arrival={afterRound:b.round,cells:['0,7','5,7']};b.log.unshift(`Rivals heard the fight. Two arrivals after enemy turn ${b.round}; A8 / F8. They will show plans before attacking.`);}
@@ -232,7 +232,7 @@ export function makeMission(content,config){
 }
 export const missionCheckpoint=s=>({snapshot:s.snapshot(),actions:s.history.map(({type,actor,value})=>({type,actor,value}))});
 export function objectiveExtracted(b){if(b.mission.goal)return b.result==='win';const id=b.mission.targetId||b.mission.carrierId;return !!id&&b.players.some(p=>p.id===id&&p.extracted);}
-export function restoreMission(content,config,saved){const s=makeMission(content,config);if(!saved)return s;if(!Array.isArray(saved.actions)||saved.actions.length>1000)throw Error('Invalid outing history');for(const {type,actor,value}of saved.actions){if(!['move','attack','brace','item','reload','end','withdraw','help','extract','sprint','aid','recover','police','offer'].includes(type))throw Error('Unknown outing command');if(actor!==s.battle.selectedId&&!s.command('select',actor).ok)throw Error('Invalid outing actor');if(!s.command(type,value).ok)throw Error('Invalid outing command');}if(saved.snapshot.selectedId!==s.battle.selectedId)s.command('select',saved.snapshot.selectedId);if(JSON.stringify(s.snapshot())!==JSON.stringify(saved.snapshot))throw Error('Outing checkpoint mismatch');return s;}
+export function restoreMission(content,config,saved){const s=makeMission(content,config);if(!saved)return s;if(!Array.isArray(saved.actions)||saved.actions.length>1000)throw Error('Invalid outing history');for(const {type,actor,value}of saved.actions){if(!['move','attack','brace','shove','item','reload','end','withdraw','help','extract','sprint','aid','recover','police','offer'].includes(type))throw Error('Unknown outing command');if(actor!==s.battle.selectedId&&!s.command('select',actor).ok)throw Error('Invalid outing actor');if(!s.command(type,value).ok)throw Error('Invalid outing command');}if(saved.snapshot.selectedId!==s.battle.selectedId)s.command('select',saved.snapshot.selectedId);if(JSON.stringify(s.snapshot())!==JSON.stringify(saved.snapshot))throw Error('Outing checkpoint mismatch');return s;}
 /** An outing's people, as Act I will read them: home, hurt, carried, missing
  *  or arrested. Aatami is never missing and never taken. */
 function outingChanges(state,b,protagonist){

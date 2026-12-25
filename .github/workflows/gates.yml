@@ -425,7 +425,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        script: [gun-aim-camera.cjs, deal-browser.cjs, night-places-browser.cjs, wet-environment.cjs, night-fight-browser.cjs phone, night-fight-browser.cjs sideways, night-fight-browser.cjs desktop]
+        script: [gun-aim-camera.cjs, shove-browser.cjs, deal-browser.cjs, night-places-browser.cjs, wet-environment.cjs, night-fight-browser.cjs phone, night-fight-browser.cjs sideways, night-fight-browser.cjs desktop]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
