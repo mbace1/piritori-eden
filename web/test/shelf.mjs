@@ -17,13 +17,13 @@ const begin = s => { const { loses } = wouldLose(s); makeRoom(s); save(s, at(0))
   save(s, at(0, { logs: ['Day 1.', 'Went to Hakaniemi.'] })); assert.ok(started(load(s))); begin(s); assert.equal(onShelf(s).logs.length, 2, 'one step in it is enough'); }
 
 { const s = shop(); save(s, at(17, { cash: 900 })); assert.equal(begin(s), null, 'nothing is lost, so nothing is asked');
-  assert.equal(onShelf(s).cash, 900); assert.equal(dayOf(onShelf(s), schedule), 'DAY 9 · NIGHT');
+  assert.equal(onShelf(s).cash, 900); assert.equal(dayOf(onShelf(s), schedule), 'Day 9 · Night');
   save(s, at(4)); bringBack(s); assert.equal(load(s).cash, 900, 'day 9 is back'); assert.equal(onShelf(s).scheduleIndex, 4, 'and day 3 took its place on the shelf');
   bringBack(s); assert.equal(load(s).scheduleIndex, 4, 'as often as you like');
   // A third one: the shorter would go, and it is named.
   save(s, at(6)); const { keeps, loses } = wouldLose(s); assert.deepEqual([keeps.scheduleIndex, loses.scheduleIndex], [17, 6]); begin(s); assert.equal(onShelf(s).scheduleIndex, 17); }
 
-{ const s = shop(); save(s, at(19, { endingId: 'ending-a' })); begin(s); assert.equal(dayOf(onShelf(s), schedule), 'FINISHED'); save(s, at(2)); assert.equal(begin(s).endingId, 'ending-a', 'an unfinished campaign is the one worth keeping'); assert.equal(onShelf(s).scheduleIndex, 2); }
+{ const s = shop(); save(s, at(19, { endingId: 'ending-a' })); begin(s); assert.equal(dayOf(onShelf(s), schedule), 'Finished'); save(s, at(2)); assert.equal(begin(s).endingId, 'ending-a', 'an unfinished campaign is the one worth keeping'); assert.equal(onShelf(s).scheduleIndex, 2); }
 
 { // Playtest links, with a campaign already on the shelf.
   const s = shop(); save(s, at(17), KEPT_KEY); save(s, at(8, { cash: 5 }));

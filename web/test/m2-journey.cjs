@@ -254,12 +254,17 @@ server.listen(0, '127.0.0.1', async () => {
     // v4.116: a pack is bought where the seller stands, not in the book.
     await bp.locator('[data-action="open-place"]').click();
     await arrive(bp, 'piritori');
-    ok('B the deferred purchase is offered where Aatami stands', await bp.locator('[data-offer="offer-piritori-buy"]').count() === 1);
-    await bp.locator('[data-offer="offer-piritori-buy"]').click();
-    ok('B buying late: €160 → €115, stock 0 → 1', (await S(bp)).cash === 115 && (await S(bp)).stock.piri === 1);
+    // v4.117: at the street's own price that half-day, which the button says before it is pressed.
+    await bp.locator('[data-action="open-trade"]').first().click();
+    const pack = bp.locator('[data-action="buy-pack"][data-good="piri"]');
+    ok('B the deferred purchase is offered where Aatami stands', await pack.count() === 1 && await pack.isEnabled());
+    const asks = Number((await pack.locator('b').innerText()).replace(/\D/g, ''));
+    await pack.click();
+    ok('B buying late costs what the button said, stock 0 → 1', asks > 0 && (await S(bp)).cash === 160 - asks && (await S(bp)).stock.piri === 1, `€${asks}`);
+    await bp.locator('[data-action="close-trade"]').click();
     await travel(bp, 'siltasaari');
     await choose(bp, 'complete');
-    ok('B the late sale: €115 → €183, stock 1 → 0', (await S(bp)).cash === 183 && (await S(bp)).stock.piri === 0);
+    ok('B the late sale pays €68, stock 1 → 0', (await S(bp)).cash === 160 - asks + 68 && (await S(bp)).stock.piri === 0);
     ok('B no browser errors', berr().length === 0, berr().join(' | '));
     await b.close();
 

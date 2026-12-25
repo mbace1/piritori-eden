@@ -57,7 +57,9 @@
 #game .map-chip { position: relative; display: block; width: 92px; height: 92px; min-height: 0; padding: 0; overflow: hidden; background: #101a26; border: 2px solid var(--cream); border-radius: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); cursor: pointer; }
 #game .map-chip canvas { display: block; width: 100%; height: 100%; }
 #game .map-chip span { position: absolute; left: 5px; bottom: 5px; padding: 3px 7px; color: var(--cream-ink); background: var(--cream); border-radius: 3px; font: 700 12px/1 var(--body); letter-spacing: 0; }
-#game .toast { z-index: 60; }
+/* A message lies on the picture, just over the sheet: never on what you are reading. */
+#toast.toast { z-index: 60; left: calc((100% - var(--side, 0px)) / 2); bottom: calc(var(--foot, 0px) + 14px); max-width: calc(100% - var(--side, 0px) - 28px); font: 600 15px/1.35 var(--body); }
+#game .hour { width: 15px; height: 15px; vertical-align: -2px; margin: 0 3px 0 1px; color: var(--amber); } #game .hour-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* The fight board keeps its own page under the bar. */
 #game[data-screen="battle"] #modeRoot { inset: calc(var(--bar) + 52px) 0 0; overflow: auto; }
@@ -159,7 +161,7 @@
 #game .map-wide { position: absolute; z-index: 3; right: 10px; top: calc(var(--bar) + 156px); }
 #game .map-credit { position: absolute; z-index: 2; left: 8px; bottom: calc(var(--foot, 0px) + 6px); margin: 0; padding: 2px 6px; white-space: nowrap; color: #b8c4d3; background: rgba(12, 18, 28, .6); border-radius: 3px; font: 400 12px/1.3 var(--body); }
 #game .map-way { bottom: auto; top: calc(var(--bar) + 54px); padding: 8px 16px; font: 700 16px/1.2 var(--body); letter-spacing: 0; background: rgba(12, 18, 28, .9); border: 1px solid var(--edge); }
-#game .map-view { inset: auto 0 0; }
+#game .map-view { inset: auto 0 var(--foot, 0px); }
 #game .route-layout.going .sheet, #game .route-layout.going .map-wide { transform: translateY(110%); opacity: 0; pointer-events: none; }
 #game .route-layout .sheet { transition: transform .3s cubic-bezier(.2, .7, .2, 1), opacity .2s ease; }
 
@@ -293,7 +295,9 @@
   #game .sheet-in { padding: 12px 14px; gap: 8px; }
   #game :is(.topbar, .mode-nav, .map-wide) { right: calc(clamp(290px, 42vw, 400px) + 10px); }
   #game .map-chip { width: 64px; height: 64px; }
-  #game .place-head { margin: -12px -14px 2px; height: 120px; }
+  #game .place-head { margin: -12px -14px 2px; height: 104px; }
+  /* The way there is always under the thumb, however much there is to read. */
+  #game .place-card .next-step { position: sticky; bottom: -14px; z-index: 2; margin: 0 -14px -14px; padding: 8px 14px 12px; background: linear-gradient(transparent, var(--sheet, #101826) 22%); }
   #game .ledger-summary { grid-template-columns: repeat(3, 1fr); }
 }
 /* A narrow phone keeps the money and gives up the rest of the bar. */
@@ -353,4 +357,4 @@
 #game .good > button:active:not(:disabled) { transform: translateY(1px); } #game .good > button:focus-visible { outline: 3px solid var(--cyan); outline-offset: -3px; }
 #game .fact.prices { grid-template-columns: 26px minmax(0, 1fr); } #game .price-line { grid-column: 2; display: grid; gap: 3px; margin: 6px 0 0; padding: 0; list-style: none; }
 #game .price-line li { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: center; color: var(--cream); font: 600 15px/1.3 var(--body); } #game .price-line .icon { width: 16px; height: 16px; } #game .price-line i { font-style: normal; } #game .price-line b { font-variant-numeric: tabular-nums; }
-@media (max-width: 359px) { #game .good { grid-template-columns: 22px minmax(0, 1fr) 72px 72px; } #game .bag .chip b { display: none; } }
+@media (max-width: 359px) { #game .topbar { gap: 5px; } #game .hud { gap: 7px; padding: 0 10px; } #game .hud .time-card, #game .res-cash dt, #game .res-cash dd { font-size: 14px; } #game .good { grid-template-columns: 22px minmax(0, 1fr) 72px 72px; } #game .bag .chip b { display: none; } }

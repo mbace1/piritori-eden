@@ -98,7 +98,7 @@ server.listen(0, '127.0.0.1', async () => {
       await page.locator('[data-action="advance"]').click();
       await onlyNext('after the purchase, away from the lead');
       ok(`${name}: the sheet is at the top again`, await page.evaluate(() => [...document.querySelectorAll('#modeRoot, .sheet, .sheet-in')].every(e => e.scrollTop === 0)));
-      ok(`${name}: the step says Go to Siltasaari`, await words(NEXT) === 'Go to Siltasaari', await words(NEXT));
+      ok(`${name}: the step says Go to Siltasaari`, await words(`${NEXT} strong`) === 'Go to Siltasaari', await words(NEXT));
       const before = await S(page), savedBefore = await saved(page);
       await press();
       const planned = await S(page);

@@ -477,7 +477,8 @@ function renderHud() {
   // D002 (v4.98): three trips or seller visits fit in a block; the pips are
   // what is left, and trading waits once they are gone.
   const left = actionsLeft(state);
-  $('blockLabel').textContent = formatBlock(state, data.content) + (clock ? ` · ${clock}` : '') + ` · ${'●'.repeat(left)}${'○'.repeat(3 - left)}`;
+  const [day, hour] = formatBlock(state, data.content).split(' · ');
+  $('blockLabel').innerHTML = `${esc(day)}${hour ? ` ${icon(hour === 'DAY' ? 'sun' : 'moon', 'hour')}<span class="hour-word">· ${esc(hour)}</span>` : ''}${clock ? ` · ${esc(clock)}` : ''} ${'●'.repeat(left)}${'○'.repeat(3 - left)}`;
   $('blockLabel').title = `${left} of 3 trips or trades left this block`;
   $('blockLabel').setAttribute('aria-label', `${formatBlock(state, data.content)}${clock ? `, ${clock}` : ''}, ${left} of 3 trips or trades left this block`);
   $('eraLabel').textContent = state.locale === 'fi'
@@ -601,8 +602,9 @@ function covered(root) {
 let pictureWatch = null;
 function layPicture(root) {
   pictureWatch?.disconnect(); pictureWatch = null;
-  const views = [...root.querySelectorAll('.scene-viewport')], map = root.querySelector('.map-stage'); if (!views.length && !map) return;
-  const lay = () => { const c = covered(root); root.style.setProperty('--foot', `${c.bottom}px`); root.style.setProperty('--side', `${c.right}px`); for (const view of views) { const c = view.closest('.sheet') ? {} : covered(root); fitPicture(view, { right: c.right, bottom: Math.max(0, (c.bottom ?? 0) - 18) }); } };
+  const views = [...root.querySelectorAll('.scene-viewport')], map = root.querySelector('.map-stage'), says = $('toast'), c = covered(root);
+  says.style.setProperty('--foot', `${c.bottom}px`); says.style.setProperty('--side', `${c.right}px`); if (!views.length && !map) return;
+  const lay = () => { const c = covered(root); for (const el of [root, $('toast')]) { el.style.setProperty('--foot', `${c.bottom}px`); el.style.setProperty('--side', `${c.right}px`); } for (const view of views) { const c = view.closest('.sheet') ? {} : covered(root); fitPicture(view, { right: c.right, bottom: Math.max(0, (c.bottom ?? 0) - 18) }); } };
   lay(); pictureWatch = new ResizeObserver(lay);
   for (const el of [...views, ...root.querySelectorAll('.sheet')]) pictureWatch.observe(el);
 }
@@ -628,7 +630,7 @@ const shownGood = () => { const good = state.market?.show; return good === undef
 function priceMark(anchor) {
   const good = shownGood(); if (!good || !isMarket(anchor)) return null;
   const k = known(state, data, anchor.id, good), cost = held(state, good) ? costOf(state, good) : 0, low = cheapest(good);
-  if (k.level === INFO.NONE) return { cls: 'priced dark', svg: '?', say: `price of ${good} not known` };
+  if (k.level === INFO.NONE) return { cls: 'dark', svg: '', say: `price of ${good} not known` }; // nothing is written where he has never been
   if (k.level === INFO.RUMOUR) return { cls: 'priced vague', svg: { dear: 'dear', cheap: 'cheap' }[k.direction] ?? 'as usual', say: `${good}: ${k.direction}` };
   if (k.level === INFO.RANGE) return { cls: 'priced vague', svg: `${k.asksFrom}–${k.asksTo} / ${k.paysFrom}–${k.paysTo}`, say: `${good}: sells at about ${k.asksFrom} to ${k.asksTo}, buys at ${k.paysFrom} to ${k.paysTo}` };
   return { cls: `priced${cost && k.pays > cost ? ' gains' : ''}${k.asks === low ? ' low' : ''}`, svg: `<tspan class="asks">${k.asks}</tspan> / <tspan class="pays">${k.pays}</tspan>`, say: `${good}: sells at €${k.asks}, buys at €${k.pays}` };
@@ -678,7 +680,7 @@ function anchorSvg(anchor, current, selected, present) {
       ${door ? '<circle class="door-pin" cx="11" cy="-11" r="5"/>' : ''}
       <rect class="map-node-card" rx="3"/>
       <text class="map-node-label">${esc(price ? place(anchor.id) : anchor.label)}</text>
-      ${price ? `<text class="map-node-price">${price.svg}</text>` : ''}
+      ${price?.svg ? `<text class="map-node-price">${price.svg}</text>` : ''}
       <circle class="map-anchor-hit" data-action="select-anchor" data-anchor="${esc(anchor.id)}"
         r="23" fill="transparent" role="button" tabindex="0"
         aria-label="${esc(anchor.label)}${locked ? ', locked' : ''}${roles.length ? `, ${roles.join(', ')}` : ''}"/>
@@ -714,7 +716,9 @@ function progress(slot) {
     body = (state.stock.piri ?? 0) > 0
       ? 'A buyer across the map pays more tonight. Take the pack to Siltasaari.'
       : 'There is a buyer, but you have no pack. The seller is at Piritori.';
-    ladder = `<span>Piritori ${money(buy)}</span><i>→</i><strong>Siltasaari ${money(sell)} · +${money(sell - buy)}</strong>`;
+    // This one buyer: what he pays is in his scene, and what the pack cost is what was paid for it.
+    const cost = held(state, 'piri') ? Math.round(costOf(state, 'piri')) : buy, his = Number(data.encounters.get('enc-first-sale')?.choices.flatMap(c => c.effects ?? []).map(f => /^cash:\+?(\d+)$/.exec(f)?.[1]).find(Boolean)) || sell;
+    ladder = `<span>Piritori ${money(cost)}</span><i>→</i><strong>Siltasaari ${money(his)} · +${money(his - cost)}</strong>`;
   } else if (firstSale && permanentCrew === 0 && state.choices['enc-runner-at-tram-stop']) {
     phase = 'Neighbourhood seller';
     title = 'Nobody works for you yet';
@@ -941,6 +945,7 @@ function renderKnownPrices(anchor) {
   const say = k => ({ [INFO.NONE]: '?', [INFO.QUOTE]: `${k.asks} / ${k.pays}`, [INFO.RANGE]: `${k.asksFrom}–${k.asksTo} / ${k.paysFrom}–${k.paysTo}` }[k.level] ?? { dear: 'dear', cheap: 'cheap' }[k.direction] ?? 'as usual');
   const rows = goodsOf(state).map(good => ({ good, k: known(state, data, anchor.id, good) })), k = rows[0].k;
   const how = k.level === INFO.NONE ? 'You have never been there. Go, and you will know.' : k.contact ? 'Somebody you know there rings you.' : k.level === INFO.QUOTE ? 'You were just there.' : 'From when you were last there.';
+  if (rows.every(row => row.k.level === INFO.NONE)) return `<li class="fact prices">${icon('coin')}<strong>Prices</strong><span>${esc(how)}</span></li>`;
   return `<li class="fact prices">${icon('coin')}<strong>They sell / they buy</strong><span>${esc(how)}</span>
     <ul class="price-line">${rows.map(({ good, k }) => `<li class="good-${good}">${icon(good)}<i>${nameOfGood(good)}</i><b>${say(k)}</b></li>`).join('')}</ul></li>`;
 }

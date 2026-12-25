@@ -119,14 +119,14 @@ server.listen(0, '127.0.0.1', async () => {
       const after = await page.evaluate(() => ({ cash: window.__ptv3.state.cash, offers: [...window.__ptv3.state.revealedOffers] }));
       const told = after.offers.filter(id => !knew.includes(id));
       ok(`${name}: a bowl costs €6 and he names one buyer`, after.cash === cash0 - 6 && told.length === 1, JSON.stringify(after));
-      ok(`${name}: what he heard is said aloud, with the price`, /is paying €\d+/.test(await page.locator('.toko-told').innerText().catch(() => '')));
+      ok(`${name}: what he heard is said aloud, with the price`, /pays €\d+ for piri today/.test(await page.locator('.toko-told').innerText().catch(() => '')));
       const place = (await page.locator('.toko-told').innerText().catch(() => '')).match(/“(.+?)\. Somebody/)?.[1];
-      const price = (await page.locator('.toko-told').innerText().catch(() => '')).match(/is paying (€\d+)/)?.[1];
+      const price = (await page.locator('.toko-told').innerText().catch(() => '')).match(/pays (€\d+)/)?.[1];
       ok(`${name}: one bowl a block`, await page.locator('[data-action="buy-bowl"]').isDisabled());
       await page.locator('[data-action="leave-shop"]').click();
       await page.locator('[data-mode-target="ledger"]').click();
-      // "Your prices" is a list now: one line a buyer, his place and what he pays.
-      const line = (await page.locator('.facts.offers li').allInnerTexts()).find(t => t.includes(place)) ?? '';
+      // The price table: a buyer he knows rings him with his price.
+      const line = (await page.locator('.board-table tbody tr').allInnerTexts()).find(t => t.includes(place)) ?? '';
       ok(`${name}: that buyer is in the book, at that price`, Boolean(place && price) && line.includes(price), `${place} ${price}: ${line}`);
       await page.locator('[data-action="to-map"]').click();
       ok(`${name}: back on the map`, await page.locator('.city-map').count() === 1);

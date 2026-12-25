@@ -14,8 +14,8 @@ export const started = save => Boolean(save && (save.scheduleIndex > 0 || (save.
 /** An unfinished campaign is worth more than a finished one, then the later day. */
 const worth = ({ save }) => (save.endingId ? 0 : 1000) + (save.scheduleIndex ?? 0);
 export function dayOf(save, schedule) {
-  if (save.endingId) return 'FINISHED'; const slot = schedule[save.scheduleIndex] ?? schedule.at(-1);
-  return `DAY ${slot.day} · ${slot.block.toUpperCase()}`;
+  if (save.endingId) return 'Finished'; const slot = schedule[save.scheduleIndex] ?? schedule.at(-1);
+  return `Day ${slot.day} · ${slot.block[0].toUpperCase()}${slot.block.slice(1)}`;
 }
 /** What leaves the table when a new campaign begins: yours, or, in a playtest, the one it set aside. */
 const leaving = storage => { const held = read(storage, storage.getItem(PLAY_KEY) ? ASIDE_KEY : SAVE_KEY); return held && started(held.save) ? held : null; };
