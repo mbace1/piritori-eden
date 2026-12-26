@@ -53,8 +53,8 @@ def _pose(f):
     """Everything as it is at (perhaps fractional) frame f. Returns the camera."""
     t=f/FPS;tx=TRAMX(f)
     if shot=='window':
-        A.pose(40+f*.05,(tx+7.64,.70,.36),math.pi+.30);c=(tx+7.98,-.86+.05*t,1.93);to=(tx+7.80,1.2,1.93)
-        if TALL:c=(tx+7.80,-.90+.05*t,1.94);to=(tx+7.62,1.2,1.90)
+        A.pose(40+f*.05,(tx+7.64,.70,.36),math.pi+.30);c=(tx+7.98,-.86+.05*t,1.86);to=(tx+7.80,1.2,2.03)
+        if TALL:c=(tx+7.80,-.90+.05*t,1.87);to=(tx+7.62,1.2,1.84)
         return look((c[0],c[1],c[2]+wob(f,1,.004)),(to[0],to[1],to[2]+wob(f*2.2,3,.006)),(56 if not TALL else 54),2.0,2.8)
     if shot=='comes':
         A.pose(0,(70,0,0));k=ease(t/4.7)

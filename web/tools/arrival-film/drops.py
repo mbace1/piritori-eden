@@ -35,7 +35,7 @@ def make(n=116):
         if j%2==0:
             for _ in range(2):bead(cur,r.uniform(0,w),r.uniform(0,h),r.uniform(1.3,3.6))
         if f>=0:
-            H=cur+wetl*.55
+            H=cur+N.gaussian_filter1d(wetl,11,axis=0)*.55
             for R,p in runs:bead(H,*p[j],R,1.7)
             H=N.gaussian_filter(H,.75);save=np.clip(H/7.,0,1);from PIL import Image;Image.fromarray((save*65535).astype('uint16')).save(TEX+f'drop/d{f:03d}.png')
 def setup(Mat,Build,plain,root):

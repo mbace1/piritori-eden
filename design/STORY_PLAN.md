@@ -152,7 +152,7 @@ The price numbers are a game's numbers. They are not prices of anything.
 
 | | Film | Size | Built from |
 |---|---|---|---|
-| 1 | **The arrival.** Rain on the tram window, the 3 comes in, a bag, a sign, a man in a fur hat | chapter | ● *in the game since v4.122, as 3D pictures, on trial* |
+| 1 | **The arrival.** Rain on the tram window, the 3 comes in, a bag, a sign, a man in a fur hat | chapter | ● *in the game since v4.123, as a film, on trial* |
 | 1 | **The first sale.** Notes, a small bag, two men who do not look at each other | beat | ● staged deal in the 3D street |
 | 1 | **Toko's counter.** Steam, the sign, he leans in | scene | ● painting · ● paper Toko |
 | 1 | **Two pairs of boots.** Home, late. The light under a door | beat | ○ a hallway |
@@ -171,7 +171,7 @@ The price numbers are a game's numbers. They are not prices of anything.
 
 Order: what the most films need first.
 
-1. **The player** in the game: pictures from our 3D places, a slow camera, lines, sound, skip. *Done, v4.122.* No videos for now (26 December).
+1. **The player** in the game: pictures from our 3D places, a slow camera, lines, sound, skip. *Done, v4.122.* Films too, since v4.123: a short film with the lines in time with it and sound played live, and the pictures where a film cannot play.
 2. **The tram from outside.** *Done, v4.121.* The square it stops at, from real map data: still to make.
 3. **Jaska, Toko and Sean McCormick made light enough to use.** The bodies exist; they need the same treatment the ten fighters got. No purchase.
 4. **Talking, sitting, leaning.** Ten recorded talking moves for Jaska are in the repository and nothing uses them. Sitting exists in the tram.

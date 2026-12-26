@@ -1,3 +1,18 @@
+## v4.123 — 2026-12-26
+
+**The arrival is a film** (owner, 2026-12-26: *"I want this to be at the level of quality where someone who does this for a living would be impressed"*). Twenty-five seconds in five shots, made for this and nothing else: a street in Kallio, the tram, the rain and the people, modelled, lit and filmed. It takes the place of v4.122's pictures. It is **on trial**, not approved final art.
+
+- **The five shots:** Aatami at the tram window as the bar and the pharmacy go by behind the drops; the 3 comes in; he walks off with his bag, and somebody is already standing by the phone box; his foot breaks the sign in the puddle, the sign goes out, and comes back whole; the man in the fur hat, who sees you.
+- **It rains in all of it.** The street is wet the way a street is: puddles that hold the sign and the windows, rings where he steps, drops that run on the glass. The people are the game's own drawn bodies with their recorded walk.
+- **It has its own sound,** played live and in time with the picture: rain on the roof, the tram, his steps, the sign's hum when it gives up, a few notes. If your sound is off, it is off.
+- **The lines run with the film.** Any tap or key skips all of it, as before.
+- **Made both ways up,** for a phone held upright and for everything else. With *reduce motion* or *save data* on, or where the film cannot play, you get stills with the same lines.
+
+### Port
+
+- **PRESENTATION:** `art/v3/story/arrival-wide.mp4` and `arrival-tall.mp4` (H.264, silent, 24 frames a second) and six stills; `story.json` names them. The lines and their times are `playArrival` in `web/js/v3/app.js`. The sound is `web/js/v3/arrival-sound.js`; its `CUTS`, `HEELS` and `FLICKER` say when things happen. Godot can play the same film, but not H.264 as it is: it needs an Ogg Theora copy.
+- **RULES, DATA:** nothing.
+
 ## v4.122 — 2026-12-26
 
 **The arrival is in 3D** (owner, 2026-12-26, of the flat drawing it opened on: *"No more these. Can be done with 3d"*). Begin used to play a street made of rectangles. Now it is seven pictures taken in the game's own 3D places, with a slow camera, the sounds and the lines you know. It is **on trial**, not approved final art. There is no video in it.
