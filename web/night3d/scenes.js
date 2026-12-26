@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {shotFrom} from '../fight-module/blow-camera.js?v=2';
 import {round} from './round.js?v=1';
+import {skin,tube,curve,ring,soft} from '../crew-run/shapes.js?v=1';
 // The moments round a night fight that are not blows: how it opens, how a side
 // that has had enough leaves, and what the police look like coming in. Like
 // blow.js, nothing here decides anything; the rules are done before it starts.
@@ -31,10 +32,22 @@ export function createScenes(at){
   // the others step out, and everybody ends up where the fight starts.
   const REACHES=6,things=new T.Group();
   function thing(size,color,at_){const o=new T.Mesh(new T.BoxGeometry(...size),new T.MeshStandardMaterial({color,roughness:.7}));o.castShadow=true;o.raycast=()=>{};if(at_)o.position.copy(at_);things.add(o);return o;}
-  /** A sports bag, with its two handles up. */
-  function sack(p,turn){const g=new T.Group(),cloth=new T.MeshStandardMaterial({color:0x2c3a44,roughness:.8}),strap=new T.MeshStandardMaterial({color:0x8f8468,roughness:.7}),body=new T.Mesh(new T.CapsuleGeometry(.135,.30,4,12),cloth);body.rotation.z=Math.PI/2;body.position.y=.13;body.scale.z=.9;g.add(body);
-    for(const z of [-.05,.05]){const h=new T.Mesh(new T.TorusGeometry(.085,.010,6,14,Math.PI),strap);h.position.set(0,.25,z);h.rotation.x=z*4;g.add(h);}for(const x of [-.12,.12]){const b=new T.Mesh(new T.TorusGeometry(.138,.009,6,20),strap);b.rotation.y=Math.PI/2;b.position.set(x,.13,0);g.add(b);}
-    g.traverse(o=>{o.castShadow=true;o.raycast=()=>{};});g.position.copy(p);g.rotation.y=turn+Math.PI/2;things.add(g);return g;}
+  /** A sports bag that has been on a few trains: canvas gone slack over what is
+   *  in it, webbing sewn round it that ends in the two handles. */
+  function sack(p,turn){
+    const g=new T.Group(),cloth=new T.MeshStandardMaterial({color:0x2b3b48,roughness:.86}),dark=new T.MeshStandardMaterial({color:0x18222b,roughness:.8}),web=new T.MeshStandardMaterial({color:0xa79a78,roughness:.78}),metal=new T.MeshStandardMaterial({color:0xb9b3a4,roughness:.32,metalness:.85});
+    const put=(part,m,at_=[0,0,0],turn_=[0,0,0])=>{const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(part.p,3));q.setAttribute('normal',new T.Float32BufferAttribute(part.n,3));q.setIndex([...part.i]);const o=new T.Mesh(q,m);o.position.set(...at_);o.rotation.set(...turn_);g.add(o);return o;};
+    // Its body, end to end: round at the top, flat where it stands, sagging in between.
+    const L=.285,N=22,M=30,hull=(x,a)=>{const k=Math.abs(x)/L,slack=1-.055*Math.cos(x*13)-.10*Math.max(0,k-.86)/.14,c=Math.cos(a),s_=Math.sin(a),fold=.006*Math.sin(a*5+x*31)*Math.max(0,s_);return [x+(k>.99?0:.008*Math.sin(a*3)*k),Math.max(.004,.132+(.130*slack+fold)*s_*(s_>0?1.02:1.08)),(.128*slack+fold)*Math.sign(c)*Math.abs(c)**.82];};
+    put(skin(Array.from({length:N+1},(_,n)=>Array.from({length:M},(_,k)=>hull((n/N*2-1)*L,k/M*Math.PI*2))),{wrap:true,inside:[0,.13,0],sharp:.2}),cloth);
+    for(const e of [-1,1]){const rim=Array.from({length:M},(_,k)=>hull(e*L,k/M*Math.PI*2));put(skin([rim,rim.map(([x,y,z])=>[x+e*.010,.13+(y-.13)*.72,z*.72]),rim.map(([x])=>[x+e*.014,.13,0])],{wrap:true,inside:[0,.13,0],sharp:.2}),dark);put(tube(rim,.0062,{seg:7,closed:true}),web);}
+    // The zip along the top, half an inch of it open, and its tag.
+    put(soft(.50,.006,.022,.003),dark,[0,.262,0]);put(soft(.016,.006,.012,.002),metal,[.21,.268,0]);put(soft(.034,.004,.009,.0018),metal,[.231,.264,.006],[0,.4,-.25]);
+    // Webbing up each side, and on as a handle; the two are held together.
+    for(const z of [-1,1]){const side=x=>[[x,-.001,z*.03],[x,.004,z*.088],[x,.034,z*.126],[x,.09,z*.139],[x,.17,z*.135],[x,.235,z*.098]],path=[...side(-.125),[-.115,.300,z*.055],[-.075,.365,z*.026],[0,.392,z*.014],[.075,.365,z*.026],[.115,.300,z*.055],...side(.125).reverse()];
+      const strap=tube(curve(path,5),.0105,{seg:8});put(strap,web);for(const x of [-.125,.125])put(ring(.013,.0028,{seg:14,round:6}),metal,[x,.236,z*.103],[Math.PI/2-.5*z,0,0]);}
+    put(tube([[-.052,.383,0],[-.03,.391,0],[.03,.391,0],[.052,.383,0]],.024,{seg:12}),dark);
+    g.userData.grip=.391;g.traverse(o=>{o.castShadow=true;o.raycast=()=>{};});g.position.copy(p);g.rotation.y=turn+Math.PI/2;things.add(g);return g;}
   const palm=(a,out)=>{const h=a.bones.get('RightHand'),f=a.bones.get('RightForeArm');h.getWorldPosition(out);return out.addScaledVector(out.clone().sub(f.getWorldPosition(new T.Vector3())).normalize(),.10);};
   /** Where two people meet: on open floor, side by side as the camera sees
    *  them, with what the place is known for behind them (the bear, the boat)

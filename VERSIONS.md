@@ -1,3 +1,19 @@
+## v4.122 — 2026-12-26
+
+**The story opens on a film** (owner, 2026-12-25: *"Even cinematic story telling moments. Add 3d assets as needed, use current and expand"*). Begin used to play a drawing made of rectangles. Now it is five shots from the game's own places, about 25 seconds, with the lines you know. It is **on trial**, not approved final art.
+
+- **The arrival:** rain on the tram window; the 3 comes in with its lamps on; Aatami steps off with his bag and walks up Vaasankatu; the Tokon Ramen sign flickers; the man in the fur hat has seen him. Then it closes on Aatami's own mark on the map, and you are there.
+- **It never holds you up.** Any tap or key skips it, from the first moment. It never touches your save. It plays once, for a new campaign.
+- **See it again** from the book: *What has happened* → *Watch the arrival again*.
+- **Your phone decides how much.** A still picture is always there first, and the film takes over when it has been fetched, one shot ahead. With *reduce motion* on, or a film that will not come, it is five pictures with the same lines.
+- **It is made both ways up,** one set for a phone held upright and one for everything else.
+- **The bag is a bag.** The sports bag in the deal scenes was a capsule with rings. It has canvas, webbing, a zip and two handles now, and it is the bag Aatami arrives with.
+
+### Port
+
+- **PRESENTATION:** `web/js/v3/cinema.js` plays a list of shots (`film`, `seconds`, `line`, `sound`). The arrival's list is `playArrival` in `web/js/v3/app.js`; the money and the interest in the second line are read from the campaign. Godot has no opening film yet: the files are in `art/v3/films/` (`films.json` says how long each one is), and its `VideoStreamPlayer` needs them as Ogg Theora.
+- **RULES, DATA:** nothing.
+
 ## v4.121 — 2026-12-26
 
 **Every fight place is a place** (owner, 2026-12-25: *"the characters could use an upgrade pass. Maybe environments too"*, *"2d needs to be reference for 3d you make"*). The people became drawings in v4.120; now what they stand in is drawn too. The places are **on trial**, not approved final art.

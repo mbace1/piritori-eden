@@ -222,6 +222,7 @@ jobs:
           node web/test/doors.mjs
           node web/test/deal.mjs
           node web/test/places.mjs
+          node web/test/films.mjs
           node web/test/aatami.mjs
           node web/test/standing.mjs
           node web/test/chapter-narrative.mjs

@@ -544,7 +544,7 @@ function tick(now){
 // played by the stand-ins: a missing picture never costs anybody a turn.
 async function loadPeople(){
   try{
-    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight,blendNight},{createGrade},{createScenes},place]=await Promise.all([import('./body.js?v=7'),import('./blow.js?v=8'),import('./person-look.js?v=4'),import('../night3d/lens.js?v=2'),import('../night3d/grade.js?v=3'),import('../night3d/scenes.js?v=4'),import('../night3d/night.js?v=2')]);
+    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight,blendNight},{createGrade},{createScenes},place]=await Promise.all([import('./body.js?v=7'),import('./blow.js?v=8'),import('./person-look.js?v=4'),import('../night3d/lens.js?v=2'),import('../night3d/grade.js?v=3'),import('../night3d/scenes.js?v=5'),import('../night3d/night.js?v=2')]);
     const cast=()=>{const roster=crew.state().crew||[],known=new Set(roster.map(p=>p.id));return castFight({crew:[...roster,...session.battle.players.filter(p=>!known.has(p.id))],rivals:session.battle.enemies,lead:content.protagonist?.id});};
     let roles=cast(),late=false;const bodies=await loadBodies(roles.values()),template=id=>bodies.get(roles.get(id))||bodies.values().next().value;
     const lent={world:()=>world,actor:id=>actors.get(id),units:all,tween,callout:impactEffect,tracer:shotEffect,stance:coverStance,place:position,air:airOf,hear,later,

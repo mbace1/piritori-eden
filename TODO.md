@@ -35,7 +35,7 @@ The roadmaps, plans, briefs, queues and decisions in this repository and the 23 
 - [ ] **8c. A conversation is a scene** (web, v4.119): drawn faces that talk, line by line, over the place they stand in. It settles 42 and most of 36. *Left:* drawings of Anne, the clerk and Mei Lan, Sean redrawn in the house ink ([art-src/talk/README.md](art-src/talk/README.md)); moods (glad, angry); the same talk in Godot (*M*). *Yes (25 December), L*
 - [ ] **8d. The fight's people, a second pass** (web, v4.120): eleven of them are made from the drawings, Aatami is himself ([art-src/people3d/README.md](art-src/people3d/README.md)). *Left:* you look at them on your phone; the last four (`hired`, `hired-b`, `bruiser`, `raver`); the crew cards, which still show the old paper heads. *Yes (25 December), L*
 - [ ] **8e. The fight's places in the same hand** (web, v4.121): an ink line, things to hide behind that belong there, a landmark in each. *Left:* you look at them on your phone; the same things in Godot (`web/crew-run/things.js` written to a `.glb`, then the ink line). *Yes (25 December), L*
-- [ ] **8b. The first film:** Aatami arrives, from the story plan. [design/STORY_PLAN.md](design/STORY_PLAN.md) *Asked for (25 December); three questions in it, M*
+- [x] **8b. The first film:** Aatami arrives (web, v4.122, on trial). The next films are listed in the story plan. [design/STORY_PLAN.md](design/STORY_PLAN.md) *Asked for (25 December); three questions in it, M*
 
 ## Next: chapter 1 is fair, clear and winnable (web, in this order)
 

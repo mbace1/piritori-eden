@@ -152,7 +152,7 @@ The price numbers are a game's numbers. They are not prices of anything.
 
 | | Film | Size | Built from |
 |---|---|---|---|
-| 1 | **The arrival.** Rain on the tram window, the 3 pulls out, the square opens | chapter | ● tram inside and city · ● the square, filmed in 3D · ○ tram from outside |
+| 1 | **The arrival.** Rain on the tram window, the 3 comes in, a bag, a sign, a man in a fur hat | chapter | ● *in the game since v4.122, on trial* |
 | 1 | **The first sale.** Notes, a small bag, two men who do not look at each other | beat | ● staged deal in the 3D street |
 | 1 | **Toko's counter.** Steam, the sign, he leans in | scene | ● painting · ● paper Toko |
 | 1 | **Two pairs of boots.** Home, late. The light under a door | beat | ○ a hallway |
@@ -171,8 +171,8 @@ The price numbers are a game's numbers. They are not prices of anything.
 
 Order: what the most films need first.
 
-1. **The film player** in the game: pictures, films, camera moves, lines, sound, skip. *Being built.*
-2. **The tram from outside,** and the square it stops at, from real map data.
+1. **The film player** in the game: pictures, films, lines, sound, skip. *Done, v4.122.*
+2. **The tram from outside.** *Done, v4.121.* The square it stops at, from real map data: still to make.
 3. **Jaska, Toko and Sean McCormick made light enough to use.** The bodies exist; they need the same treatment the ten fighters got. No purchase.
 4. **Talking, sitting, leaning.** Ten recorded talking moves for Jaska are in the repository and nothing uses them. Sitting exists in the tram.
 5. **The church hill on real ground:** elevation from open height data, houses, park and street from open map data. *(Your ruling of 25 December: a 3D map uses real data. The present 3D city has real streets, water and tram lines, but invented houses on flat ground. Its films set a mood. They are not a map.)*

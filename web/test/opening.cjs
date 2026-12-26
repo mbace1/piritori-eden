@@ -6,9 +6,12 @@
 // tram bell, the till and rain. Held here: the arrival plays on a NEW run and
 // not on Resume or with ?skip; it is skippable from frame one by a tap, the
 // SKIP button or a key, and goes on its own; it never changes the save; under
-// reduced motion it is one still frame; after it the next step is lit. Sound
+// reduced motion it is told in stills; after it the next step is lit. Sound
 // wakes on Begin, goes through one master gain, and the pause menu's SOUND
 // switch really stops it and is remembered.
+// v4.122: the arrival is a film of five shots with one line at a time
+// (web/js/v3/cinema.js): a picture is there before a film is, the films are
+// fetched one ahead, and it can be watched again from the book.
 // v4.116: sellers and the ramen counter are in their place, one tap in from the
 // map, and a trip ends in the place it goes to.
 const { chromium } = require('playwright');
@@ -21,7 +24,7 @@ const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml',
-  '.webp': 'image/webp', '.png': 'image/png', '.glb': 'model/gltf-binary',
+  '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.glb': 'model/gltf-binary',
   '.woff2': 'font/woff2', '.ttf': 'font/ttf',
 };
 const server = http.createServer((req, res) => {
@@ -60,6 +63,16 @@ function watchErrors(page) {
 
 
 const ready = page => page.waitForFunction(() => Boolean(window.__ptv3?.data));
+// Every line of the arrival, in the order it is said, until it is over.
+const watch = page => page.evaluate(() => new Promise(done => {
+  const said = [], shots = [], go = () => {
+    const f = window.__ptv3.film; if (!f) return done({ said, shots });
+    const line = document.querySelector('#film .film-words.said p')?.textContent; if (line && said.at(-1) !== line) said.push(line);
+    const box = document.querySelectorAll('#film .film-shot')[f.shot], img = box?.querySelector('img'), at = shots[f.shot] ??= { film: f.film, moved: false, picture: 0, videos: 0 };
+    at.moved ||= f.moving; at.picture = Math.max(at.picture, img?.naturalWidth ?? 0); at.videos = Math.max(at.videos, document.querySelectorAll('#film video').length); setTimeout(go, 40);
+  }; go();
+}));
+const gone = page => page.waitForSelector('#film', { state: 'detached', timeout: 6000 }).catch(() => {});
 const save = page => page.evaluate(() => JSON.stringify(window.__ptv3.state));
 
 server.listen(0, '127.0.0.1', async () => {
@@ -75,23 +88,30 @@ server.listen(0, '127.0.0.1', async () => {
       const errors = watchErrors(page);
       await page.goto(`${base}/web/`); await ready(page);
       await page.locator('#beginButton').click();
-      ok(`${name}: Begin opens the arrival`, await page.locator('#opening').isVisible());
-      const text = await page.locator('#opening .opening-lines').innerText();
-      ok(`${name}: it names the place, the year and what Aatami carries`, /Kallio, 2003/.test(text) && /Piritori/.test(text) && /€160/.test(text), text);
+      ok(`${name}: Begin opens the arrival`, await page.locator('#film').isVisible());
       const s0 = await save(page);
       const sound = await page.evaluate(() => window.__ptv3.sound);
       ok(`${name}: sound woke on Begin, through one master gain`, sound.on && sound.running && sound.gain > 0, JSON.stringify(sound));
-      await page.waitForTimeout(1200);
-      const tram = await page.locator('.op-tram').evaluate(el => getComputedStyle(el).transform);
-      ok(`${name}: the tram is moving in`, tram !== 'none', tram);
-      // Skip by the button on desktop, by a tap anywhere on a phone.
-      if (touch) await page.locator('.opening-scene').tap(); else await page.locator('.opening-skip').click();
-      await page.waitForSelector('#opening', { state: 'detached', timeout: 3000 }).catch(() => {});
-      ok(`${name}: skipping ends it at once`, await page.locator('#opening').count() === 0);
-      ok(`${name}: the arrival never changed the save`, await save(page) === s0);
-      ok(`${name}: after it, one lit next step`, await page.locator('.next-step .primary').count() === 1);
+      ok(`${name}: what is under it cannot be pressed`, await page.evaluate(() => [...document.querySelector('#game').children].every(el => el.id === 'film' || el.inert)));
+      // Left alone it tells the whole story, one line at a time, and ends.
+      const seen = await watch(page), text = seen.said.join(' '); await gone(page);
+      ok(`${name}: five shots, each with its own picture`, seen.shots.length === 5 && seen.shots.every(f => f?.picture >= 500) && new Set(seen.shots.map(f => f.film)).size === 5, JSON.stringify(seen.shots));
+      ok(`${name}: they are films, fetched one ahead and not all at once`, seen.shots.filter(f => f.moved).length >= 4 && seen.shots[0].videos <= 2, JSON.stringify(seen.shots));
+      ok(`${name}: one line at a time`, seen.said.length === 4, JSON.stringify(seen.said));
+      ok(`${name}: it names the place, the year and what Aatami carries`, /Kallio, 2003/.test(text) && /Piritori/.test(text) && /€160/.test(text), text);
       ok(`${name}: the arrival is noir: rain, the debt due, the ramen sign up Vaasankatu, the man in the fur hat`,
         /rained for a week/.test(text) && /grows by €5 every night/.test(text) && !/due on day/.test(text) && /Tokon Ramen/.test(text) && /fur hat/.test(text), text);
+      ok(`${name}: left alone, it ends by itself, and the city is awake`, await page.locator('#film').count() === 0 && await page.evaluate(() => [...document.querySelector('#game').children].every(el => !el.inert)));
+      // Again, from the book. Skip by the button on desktop, by a tap anywhere on a phone.
+      await page.locator('[data-mode-target="jobs"]').click(); await page.locator('[data-action="watch-arrival"]').click();
+      ok(`${name}: it can be watched again from the book`, await page.locator('#film').isVisible());
+      if (touch) await page.locator('#film').tap({ position: { x: 190, y: 300 } }); else await page.locator('.film-skip').click();
+      await gone(page);
+      ok(`${name}: skipping ends it at once`, await page.locator('#film').count() === 0);
+      ok(`${name}: and the book is still open where it was`, await page.locator('[data-action="watch-arrival"]').isVisible());
+      await page.locator('[data-mode-target="route"]').click(); await page.waitForSelector('.city-map');
+      ok(`${name}: the arrival never changed the save`, await save(page) === s0);
+      ok(`${name}: after it, one lit next step`, await page.locator('.next-step .primary').count() === 1);
       // The Piritori street seller keeps the gear (GDD §10.2); unlit.
       await page.locator('[data-action="open-place"]').click();
       await page.waitForSelector('.place-layout[data-place="piritori"]');
@@ -130,23 +150,18 @@ server.listen(0, '127.0.0.1', async () => {
       ok(`${name}: that buyer is in the book, at that price`, Boolean(place && price) && line.includes(price), `${place} ${price}: ${line}`);
       await page.locator('[data-action="to-map"]').click();
       ok(`${name}: back on the map`, await page.locator('.city-map').count() === 1);
-      // A key skips too, and it goes on its own.
+      // A key skips too, and does not press Begin again on its way up.
       await page.goto(`${base}/web/`); await ready(page);
       await page.locator('#beginButton').click();
-      await page.keyboard.press('Space');
-      await page.waitForSelector('#opening', { state: 'detached', timeout: 3000 }).catch(() => {});
-      ok(`${name}: a key skips it`, await page.locator('#opening').count() === 0);
-      await page.goto(`${base}/web/`); await ready(page);
-      await page.locator('#beginButton').click();
-      await page.waitForSelector('#opening', { state: 'detached', timeout: 12000 }).catch(() => {});
-      ok(`${name}: left alone, it ends by itself`, await page.locator('#opening').count() === 0);
+      await page.keyboard.press('Space'); await gone(page);
+      ok(`${name}: a key skips it`, await page.locator('#film').count() === 0);
       // Resume and ?skip never replay it.
       await page.goto(`${base}/web/`); await ready(page);
       await page.locator('#resumeButton').click();
-      ok(`${name}: Resume goes straight to the city`, await page.locator('#opening').count() === 0);
+      ok(`${name}: Resume goes straight to the city`, await page.locator('#film').count() === 0);
       await page.goto(`${base}/web/?skip`); await ready(page);
       await page.locator('#beginButton').click();
-      ok(`${name}: ?skip goes straight to the city`, await page.locator('#opening').count() === 0);
+      ok(`${name}: ?skip goes straight to the city`, await page.locator('#film').count() === 0);
       // The pause menu's sound switch.
       await page.locator('#pauseButton').click();
       const sw = page.locator('[data-pause="sound"]');
@@ -162,15 +177,15 @@ server.listen(0, '127.0.0.1', async () => {
       ok(`${name}: no page errors`, errors().length === 0, errors().join(' | '));
       await ctx.close();
     }
-    // Reduced motion: one still frame, the same lines, no movement.
+    // Reduced motion: the same story in stills. No film is even fetched.
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
     ctx.setDefaultNavigationTimeout(120000);
-    const page = await ctx.newPage();
+    const page = await ctx.newPage(), films = []; page.on('request', r => { if (/art\/v3\/films\/.*\.mp4/.test(r.url())) films.push(r.url()); });
     await page.goto(`${base}/web/`); await ready(page);
     await page.locator('#beginButton').click();
-    const still = await page.evaluate(() => [...document.querySelectorAll('#opening *')].every(el => getComputedStyle(el).animationName === 'none'));
-    ok('reduced motion: the arrival is a still frame', still && await page.locator('.opening.still').count() === 1);
-    ok('reduced motion: the lines are all there at once', await page.locator('.opening-lines p').evaluateAll(ps => ps.every(p => getComputedStyle(p).opacity === '1')));
+    ok('reduced motion: the arrival stands still', await page.evaluate(() => window.__ptv3.film.still && [...document.querySelectorAll('#film *')].every(el => { const c = getComputedStyle(el); return c.animationName === 'none' && parseFloat(c.transitionDuration) === 0; })));
+    const seen = await watch(page);
+    ok('reduced motion: the same lines, in pictures', seen.said.length === 4 && seen.shots.length === 5 && seen.shots.every(f => f.picture >= 500 && !f.moved) && !films.length, JSON.stringify({ seen, films }));
     await ctx.close();
   } catch (error) {
     ok('unhandled opening gate error', false, error.stack || error.message);

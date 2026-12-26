@@ -192,7 +192,7 @@ for (const f of ['index.html', 'fighter-test.html', 'fighter-test.css', 'js/v3/a
   // The night look, the people and how they move: Night Shift asks for them by name.
   ...['night.js', 'floor.js', 'cobbles.js', 'lens.js', 'grade.js', 'scenes.js', 'night.css'].map(n => `night3d/${n}`),
   'fight-module/moves.js', 'fight-module/body-poses.js', 'art/v3/fight3d/moves.json',
-  'fight-module/body.js', 'fight-module/blow.js', 'fight-module/people.js', 'art/v3/fight3d/people.json', 'art/v3/doors/doors.json', 'art/v3/doors/sale-park-bench.mp4', 'art/v3/places/places.json', 'art/v3/places/karhupuisto.mp4', 'content/street-events-v1.json', 'content/talks-v1.json', 'art/v3/talk/talk.json', 'art/v3/talk/aatami/head.webp',
+  'fight-module/body.js', 'fight-module/blow.js', 'fight-module/people.js', 'art/v3/fight3d/people.json', 'art/v3/doors/doors.json', 'art/v3/doors/sale-park-bench.mp4', 'art/v3/places/places.json', 'art/v3/places/karhupuisto.mp4', 'js/v3/cinema.js', 'art/v3/films/films.json', 'art/v3/films/arrival-window-tall.mp4', 'art/v3/films/arrival-watched-wide.jpg', 'content/street-events-v1.json', 'content/talks-v1.json', 'art/v3/talk/talk.json', 'art/v3/talk/aatami/head.webp',
   ...['aatami', 'bruiser', 'buyer', 'driver', 'enforcer', 'fixer', 'heavy', 'hired-b', 'hired', 'lad', 'lookout', 'muscle', 'raver', 'runner', 'watcher'].map(n => `art/v3/fight3d/${n}.glb`),
   'vendor/three.module.min.js',
   'art/v3/cast3d/clips/muscle-idle-v01.glb',

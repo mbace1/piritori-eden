@@ -24,6 +24,7 @@ import { wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } fro
 import { createPauseMenu } from './pause.js?v=7';
 import { createPlaylog, summarise, report as playReport } from './playlog.js?v=4';
 import { TESTS } from './testlist.js?v=4';
+import { playFilm, film } from './cinema.js?v=1';
 import { wake as wakeSound, bell, till, steps, sting, arrival, murmur, soundOn, setSound, soundState } from './sound.js?v=3';
 import { createFaces, beatsOf, onPicture } from './talk.js?v=1';
 import { whyLocked } from './locks.js?v=1';
@@ -139,7 +140,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.121';
+const APP_VERSION = 'v4.122';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Toko in cut card behind his counter (owner, 2026-10-21: "Approved, put it in the game"; placed in the empty bar in
@@ -392,58 +393,23 @@ function presentAtLead() { const lead = storyLeadId(); return Boolean(lead) && s
  *  fixture are for looking at (training keeps its own button). */
 function canTravelTo(anchor) { return anchor?.sliceState === 'active'; }
 /**
- * The arrival (v4.59, owner answer 8: "sure, setting up"). A new run opens on
- * the number 3 pulling into Piritori in the rain and Aatami stepping off,
- * before the first tap on the map. Skippable from frame one by any tap or
- * key, and it goes when it is done either way. Under reduced motion it is
- * one still frame with the same lines. It never touches state.
+ * The arrival (v4.122; the first one was v4.59, owner answer 8: "sure, setting
+ * up"). A new campaign opens on Aatami's ride in, what he has on him and who
+ * sees him come. It is told in design/STORY_PLAN.md §5 and played by cinema.js.
+ * The money and the interest are read, never typed here: from the campaign that
+ * begins, or, watched again from the book, from the one that began.
  */
-function playOpening() {
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function playArrival(from = state) {
   // Owner, answer 12: "Kallio Noir mystery and need to make some profits.
-  // Dirty and dingy setting with some weird NPCs." The money and the first
-  // interest are read from the save and the content, never typed here.
+  // Dirty and dingy setting with some weird NPCs."
   const interest = data.content.campaign.settlement?.nightly_interest_eur;
-  const lines = [
-    'Kallio, 2003. It has rained for a week and the gutters have given up.',
-    `Aatami steps off the 3 at Piritori with €${Math.round(state.cash)}, ${Math.round(state.markka)} mk and a debt of €${Math.round(state.debt)}${interest ? ` that grows by €${interest} every night` : ''}.`,
-    'Up Vaasankatu the Tokon Ramen sign flickers. The man in the fur hat is at the tram stop again. He was there yesterday. Nobody gets on with him.',
-  ];
-  const veil = document.createElement('div');
-  veil.className = `opening${reduce ? ' still' : ''}`;
-  veil.id = 'opening';
-  veil.setAttribute('role', 'dialog');
-  veil.setAttribute('aria-label', 'Arrival');
-  veil.innerHTML = `<div class="opening-scene" aria-hidden="true">
-      <i class="op-sky"></i><i class="op-block a"></i><i class="op-block b"></i><i class="op-block c"></i>
-      <i class="op-rain"></i><i class="op-wire"></i>
-      <div class="op-sign"><b>TOKON</b><b>RAMEN</b></div>
-      <div class="op-stop"><b>PIRITORI</b><span>3</span></div>
-      <i class="op-npc"></i><i class="op-bag"></i><i class="op-puddle"></i>
-      <div class="op-tram"><i class="op-window"></i><i class="op-window"></i><i class="op-window"></i><i class="op-door"></i><b>3</b></div>
-      <i class="op-figure"></i><i class="op-street"></i>
-    </div>
-    <div class="opening-lines" aria-live="polite">${lines.map((l, i) => `<p style="--i:${i}">${esc(l)}</p>`).join('')}</div>
-    <button class="paper-button opening-skip" type="button">SKIP ›</button>`;
-  document.body.append(veil);
-  // Focus leaves the Begin button, or the Space that skips (keydown) would
-  // press Begin again on its keyup and start a second arrival.
-  veil.querySelector('.opening-skip').focus();
-  arrival();
-  return new Promise(resolve => {
-    let done = false;
-    const finish = event => {
-      if (done) return; done = true;
-      event?.preventDefault?.();
-      clearTimeout(timer);
-      window.removeEventListener('keydown', finish, true);
-      veil.classList.add('leaving');
-      setTimeout(() => { veil.remove(); resolve(); }, reduce ? 0 : 450);
-    };
-    const timer = setTimeout(finish, reduce ? 6000 : 9500);
-    veil.addEventListener('pointerup', finish);
-    window.addEventListener('keydown', finish, true);
-  });
+  return playFilm([
+    { film: 'arrival-window', seconds: 4.8, line: 'Kallio, 2003. It has rained for a week and the gutters have given up.', },
+    { film: 'arrival-comes', seconds: 4.4, sound: arrival },
+    { film: 'arrival-steps', seconds: 6, line: `Aatami steps off the 3 at Piritori with €${Math.round(from.cash)}, ${Math.round(from.markka)} mk and a debt of €${Math.round(from.debt)}${interest ? ` that grows by €${interest} every night` : ''}.`, sound: () => steps(7) },
+    { film: 'arrival-sign', seconds: 4, line: 'Up Vaasankatu the Tokon Ramen sign flickers.' },
+    { film: 'arrival-watched', seconds: 6, line: 'The man in the fur hat is at the tram stop again. He was there yesterday. Nobody gets on with him.', sound: () => bell(.4) },
+  ], { inside: $('game'), label: 'Arrival', home: () => { const him = document.querySelector('.map-aatami circle')?.getBoundingClientRect(); return him?.width ? { x: him.left + him.width / 2, y: him.top + him.height / 2 } : null; } });
 }
 
 function logToast(message) {
@@ -1478,6 +1444,7 @@ function renderJobs() {
     <section class="paper-panel">
       <h2 class="section-title">What has happened</h2>
       <ul class="log-list">${state.logs.slice(0, 5).map(item => `<li>${esc(item.replace(/^enc-[a-z0-9-]+:\s*/, ''))}</li>`).join('')}</ul>
+      <button class="paper-button" data-action="watch-arrival">Watch the arrival again</button>
     </section>`;
 }
 
@@ -2517,6 +2484,9 @@ function handleRootClick(event) {
   } else if (action === 'open-shop') {
     if (!canShopHere(state)) { render(); return; }
     state.mode = 'shop'; persist(); render();
+  } else if (action === 'watch-arrival') {
+    playArrival(createState(data.content)).then(() => document.querySelector('[data-action="watch-arrival"]')?.focus({ preventScroll: true }));
+    return;
   } else if (action === 'leave-shop') {
     state.mode = 'route'; persist(); render();
   } else if (action === 'open-case') {
@@ -2716,7 +2686,7 @@ async function boot() {
       // The arrival (owner, answer 8): a new run opens on the tram pulling in.
       // A deep link or a gate asks for `?skip`, the house convention.
       if (new URLSearchParams(location.search).has('skip')) $('modeRoot').focus();
-      else playOpening().then(() => $('modeRoot').focus());
+      else playArrival().then(() => $('modeRoot').focus());
     });
     $('resumeButton').addEventListener('click', () => {
       wakeSound();
@@ -2960,6 +2930,7 @@ async function boot() {
       get road() { return roadEvents; },
       get map() { return cityBoard(); },
       get passage() { return passage(); },
+      get film() { return film(); },
       get story() { return story; },
       get sound() { return soundState(); },
       get playlog() { return playlog; },
