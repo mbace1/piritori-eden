@@ -5,7 +5,7 @@
 - **The arrival:** rain on the tram window; the 3 comes in with its lamps on; Aatami walks off with his bag; the Tokon Ramen sign; the man in the fur hat looks up the street, and then at you. Then it closes on Aatami's own mark on the map, and you are there.
 - **It never holds you up.** Any tap or key skips it, from the first moment. It never touches your save. It plays once, for a new campaign.
 - **See it again** from the book: *What has happened* → *Watch the arrival again*.
-- **Made both ways up,** for a phone held upright and for everything else, about a megabyte each. With *reduce motion* on, the pictures stand still.
+- **Made both ways up,** for a phone held upright and for everything else, under a megabyte each. With *reduce motion* on, the pictures stand still.
 - **The other flat drawing is gone too.** Where something happened that had no picture of its own, a moon, blocks and a paper tram stood in. Now you see the nearest of our 3D places.
 - **The bag is a bag.** The sports bag in the deal scenes was a capsule with rings. It has canvas, webbing, a zip and two handles now, and it is the bag Aatami arrives with.
 
