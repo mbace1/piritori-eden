@@ -63,7 +63,7 @@ export function createThings(T){
     const rag=(x,y,z,r,o)=>within([x,y,z],[0,rnd()*6,0],()=>add('wet','plastic',sack(r,rnd,o)));
     const beer=(x,y,z,color,lying=false)=>add('metal',color,turned([[0,0],[.024,0],[.033,.012],[.033,.104],[.027,.118],[.025,.122],[.022,.119],[0,.119]],14),lying?[x,y+.033,z]:[x,y,z],lying?[Math.PI/2,0,rnd()*3]:undefined);
     const bottle=(feel,color,x,y,z,h=.29)=>add(feel,color,turned([[0,0],[.033,0],[.037,.008],[.037,h*.56],[.032,h*.66],[.014,h*.78],[.013,h*.94],[.016,h*.95],[.016,h],[0,h]],14),[x,y,z]);
-    const bolt=(x,y,z,r=.012,turn=AWAY)=>add('metal','iron',can(r,.012,r*.8,8),[x,y,z],turn);
+    const bolt=(x,y,z,r=.012,turn=AWAY)=>add('metal','iron',turned([[r,0],[r*.72,.011],[0,.013]],6),[x,y,z],turn);
 
     const keg=(x,y,z)=>within([x,y,z],[0,rnd()*3,0],()=>{
       add('metal','steel',turned([[.17,.006],[.194,0],[.201,.012],[.201,.052],[.187,.068],[.187,.148],[.207,.172],[.207,.188],[.187,.212],[.187,.342],[.207,.366],[.207,.382],[.187,.406],[.187,.476],[.201,.494],[.201,.556],[.194,.568],[.182,.566],[.172,.515],[0,.513]],24));
@@ -134,12 +134,12 @@ export function createThings(T){
         // Birch for somebody's sauna: whole ones, halves and quarters, bark and all.
         const log=(x,y,r,kind,long)=>{const a0=rnd()*6.28,n=kind?8:13,bump=[rnd()*6,rnd()*6],R=a=>r*(1+.07*Math.sin(2*a+bump[0])+.045*Math.sin(5*a+bump[1])),o=kind?[[0,0],...Array.from({length:n},(_,k)=>{const a=k/(n-1)*(kind===1?Math.PI:Math.PI*.62);return [Math.cos(a)*R(a)*1.12,Math.sin(a)*R(a)*1.12];})].map(([p,q])=>[p,q-(kind===1?r*.45:r*.5)]):Array.from({length:n},(_,k)=>{const a=k/n*Math.PI*2;return [Math.cos(a)*R(a),Math.sin(a)*R(a)];});
           add('dull',kind?'cutWood':rnd()<.62?'birch':'bark',cut(o,long,ears,.007),[x,y,(rnd()-.5)*.018],[0,0,kind?(Math.floor(rnd()*4)*1.57+.2):a0],{ends:'cutWood',shade:.34});
-          if(!kind)for(const z of [-1,1])round('dull',0x8a5f38,x,y,z*(long/2+.001)+0,r*.30,.006,{turn:AWAY,seg:12});};
+          if(!kind)for(const z of [-1,1])add('dull',0x8a5f38,turned([[r*.30,0],[r*.24,.005],[0,.006]],8),[x,y,z*(long/2+.0005)],[z*Math.PI/2,0,0]);};
         for(let r=0;r<5;r++)for(let i=0;i<8-(r%2);i++)log(-.505+(r%2)*.072+i*.1443,.078+r*.131,.063+rnd()*.007,rnd()<.42?1+Math.floor(rnd()*2):0,.36+rnd()*.03);
         for(const s of [-1,1])for(const z of [-.13,.13])box('dull','woodDark',s*.583,.40,z,.046,.80,.055);},
       pallet(){for(const [z,lean,blue] of [[-.09,-.05,false],[.10,.07,true]])within([0,.02,z],[-lean,0,0],()=>{const b=.006,m=(x,y,d,w,h,l,color='wood')=>box('dull',color,x,y,d,w,h,l,{b});
         for(const y of [.055,.23,.405,.58,.745])m((rnd()-.5)*.012,y,.058,1.17,.118,.020);for(const y of [.055,.405,.745])m(0,y,-.056,1.17,.096,.020);for(const x of [-.52,0,.52]){m(x,.40,.036,.10,.80,.020,'woodDark');for(const y of [.055,.405,.745])m(x,y,-.010,.12,.096,.072,blue?'blue':'woodDark');}
-        for(const x of [-.52,0,.52])for(const y of [.055,.23,.405,.58,.745])for(const o of [-.03,.03])bolt(x+o,y+o*.6,.0685,.006);});},
+        if(blue)for(const x of [-.52,0,.52])for(const y of [.055,.23,.405,.58,.745])for(const o of [-.03,.03])bolt(x+o,y+o*.6,.0685,.006);});},
       barrier(){
         for(const y of [.36,.74]){add('paint','white',soft(1.18,.205,.034,.010),[0,y,0]);for(const f of [1,-1])for(let i=0;i<4;i++){const x=-.46+i*.30;flat('paint','red',[[x-.075,-.094],[x+.075,-.094],[x+.135,.094],[x-.015,.094]].map(([p,q])=>[Math.max(-.58,Math.min(.58,p*f+(f<0?.06:0))),q]),.004,[0,y,f*.0185],undefined,.001);}}
         for(const x of [-.46,.46]){pipe('metal','steel',[[x,.06,-.045],[x,.50,-.045],[x,.90,-.045]],.021,{seg:12});for(const y of [.36,.74])add('metal','steelDark',soft(.075,.050,.050,.010),[x,y,-.040]);add('dull','rubber',stack([[0,-.09,.09,.23,.03],[.05,-.09,.09,.23,.03],[.095,-.06,.06,.17,.03],[.10,-.045,.045,.10,.02]],{lid:true}),[x,0,0]);}
@@ -225,7 +225,9 @@ export function createThings(T){
           pipe('gloss','tramCream',[[X0+.42,.80,side*1.190],[X1-.1,.80,side*1.190]],.012,{seg:8});}
         // Its face: the driver's glass, the number over it, two lamps, a bumper.
         within([X0-.006,1.93,0],[0,-Math.PI/2,0],()=>{within([0,0,-.055],[-.115,0,0],()=>{flat('dull','iron',oblong(1.90,1.02,.16,6),.020,[0,0,.004],undefined,.006);flat('glass',0x2c2013,oblong(1.82,.94,.13,6),.012,[0,0,.013],undefined,.003);flat('dull',0x120c08,[...Array.from({length:12},(_,k)=>{const a=k/11*Math.PI;return [.36+Math.cos(a)*.10,-.02+Math.sin(a)*.17];}),[.30,-.09],[.13,-.17],[.10,-.45],[.62,-.45],[.59,-.17],[.42,-.09]],.004,[0,0,.0215],undefined,.001);for(const s of [-1,1])pipe('dull','iron',[[s*.18,-.46,.030],[s*.44,-.10,.034],[s*.62,.12,.032]],.009,{seg:6});});
-          add('dull','iron',soft(1.16,.27,.10,.03),[0,.700,-.13],[-.2,0,0]);within([0,.700,-.070],[-.2,0,0],()=>{const n=[[-.055,.075],[-.02,.092],[.028,.088],[.048,.055],[.030,.018],[-.008,.004],[.034,-.012],[.056,-.050],[.034,-.088],[-.02,-.095],[-.058,-.074]];add('lit',0xffc060,tube(n.map(([a,b])=>[a*1.05-.38,b*1.05,0]),.0145,{seg:8}));[[-.16,.05],[-.06,.04],[.06,.055],[.15,.045],[.25,.05],[.36,.04]].forEach(([a,w])=>add('lit',0xffc060,soft(w*1.4,.085,.010,.005),[a+.06,0,-.004]));});});
+          add('dull','iron',soft(1.16,.27,.10,.03),[0,.700,-.13],[-.2,0,0]);within([0,.700,-.070],[-.2,0,0],()=>{const n=[[-.055,.075],[-.02,.092],[.028,.088],[.048,.055],[.030,.018],[-.008,.004],[.034,-.012],[.056,-.050],[.034,-.088],[-.02,-.095],[-.058,-.074]];add('lit',0xffc060,tube(n.map(([a,b])=>[a*1.05-.38,b*1.05,0]),.0145,{seg:8}));// K A L L I O, each letter the lines it is written with.
+            const K=[[[0,-1],[0,1]],[[1,1],[.06,0],[1,-1]]],A=[[[0,-1],[.5,1],[1,-1]],[[.2,-.35],[.8,-.35]]],L=[[[0,1],[0,-1],[.85,-1]]],I=[[[0,-1],[0,1]]],O=[[[.5,1],[.08,.7],[0,0],[.08,-.7],[.5,-1],[.92,-.7],[1,0],[.92,.7],[.5,1]]];
+            [[K,-.17],[A,-.06],[L,.055],[L,.155],[I,.26],[O,.315]].forEach(([word,x])=>word.forEach(line=>add('lit',0xffc060,tube(line.map(([a,b])=>[x+a*.078,b*.066,0]),.0105,{seg:8}))));});});
         for(const z of [-.66,.66])within([X0-.004,.86,z],[0,0,Math.PI/2],()=>{add('metal','chrome',turned([[.115,-.02],[.150,-.01],[.152,.020],[.128,.034],[.118,.022]],28));add('lit',0xfff0d0,turned([[0,.028],[.06,.026],[.118,.012],[.118,0],[0,0]].reverse(),26,.2));});
         for(const z of [-.90,.90])within([X0+.05,.86,z],[0,0,Math.PI/2],()=>add('gloss','yellow',turned([[0,0],[.055,0],[.050,.03],[0,.045]],18,.3)));
         add('gloss','iron',tube([[X0+.34,.50,-1.175],[X0+.10,.50,-1.06],[X0-.035,.50,-.80],[X0-.06,.50,0],[X0-.035,.50,.80],[X0+.10,.50,1.06],[X0+.34,.50,1.175]],(t,a)=>.035+.055*Math.abs(Math.sin(a)),{seg:12}));

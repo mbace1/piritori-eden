@@ -38,7 +38,10 @@ const route=[['select','crew-1'],['move','2,5'],['help','crew-5'],['select','cre
    else if(type==='brace')await tap(p.locator('[data-action="brace"]'));
    else await tap(p.locator(`[data-mission-action="${type}"]`).first());
    await idle();
-   assert.ok(Date.now()-actionStarted<30000,`bounded ${spec.name} ${type} presentation`);
+   // It must come to an end; how fast is not asked here. With no graphics card a
+   // move is fifty pictures at half a second each, and the slower of CI's machines
+   // needed 27 s for it in v4.120 already.
+   assert.ok(Date.now()-actionStarted<60000,`bounded ${spec.name} ${type} presentation`);
    console.log(JSON.stringify({view:spec.name,step:index,elapsedMs:Date.now()-actionStarted,metrics:await p.evaluate(()=>{const m=fightModule.metrics();return {fps:m.fps,renderedFrames:m.renderedFrames,drawingBuffer:m.drawingBuffer,profile:m.profile};})}));
    if(index===2){const before=await p.evaluate(()=>fightModule.snapshot());assert.equal(before.units.find(v=>v.id==='crew-5').hp,3);await p.reload();await idle();assert.deepEqual(await p.evaluate(()=>fightModule.snapshot()),before,'rescue restored exactly');
     await p.evaluate(()=>crewAudit.lose());await p.waitForFunction(()=>fightModule.metrics().graphicsLost);await p.waitForTimeout(300);await p.evaluate(()=>crewAudit.restore());await idle();assert.deepEqual(await p.evaluate(()=>fightModule.snapshot()),before,'graphics restore preserves rescue');
