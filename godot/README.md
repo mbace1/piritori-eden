@@ -16,7 +16,7 @@ node tools/build-map-geometry.mjs      # structural SVG -> data/map-geometry.jso
 node tools/build-map-geometry.mjs --check
 node tools/build-night-places.mjs      # web/crew-run/layouts.js -> data/night-places.json, and the kit it stands on
 node tools/build-night-places.mjs --check
-node tools/build-night-people.mjs      # the ten bodies of web/fight-module -> data/night/people/ and data/night-people.json
+node tools/build-night-people.mjs      # the bodies of web/fight-module -> data/night/people/ and data/night-people.json
 node tools/build-night-people.mjs --check
 node tools/build-night-sounds.mjs      # web/fight-module/fight-sounds.js -> data/night/sounds/, played out by the web's own synth
 node tools/build-night-sounds.mjs --check

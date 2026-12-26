@@ -116,7 +116,7 @@ function moves(file) {
 /** The register, from what is in the folder. */
 function register() {
   const pictures = {}; for (const { id } of doors) { const loop = path.join(OUT, `${id}.mp4`), poster = path.join(OUT, `${id}.jpg`); if (fs.existsSync(loop) && fs.existsSync(poster)) pictures[id] = { loop: `${id}.mp4`, poster: `${id}.jpg`, moves: moves(loop), sha256: { loop: sha(loop), poster: sha(poster) } }; }
-  fs.writeFileSync(path.join(OUT, 'doors.json'), `${JSON.stringify({ schema_version: 1, status: 'on-trial', source: 'web/tools/build-door-pictures.cjs, from the game\'s own 3D places', note: 'Owner, 2026-12-25: tested as added visuals. Not approved final art. Aatami is played by a stand-in body.', width: W, height: H, seconds: SECONDS, pictures }, null, 2)}\n`);
+  fs.writeFileSync(path.join(OUT, 'doors.json'), `${JSON.stringify({ schema_version: 1, status: 'on-trial', source: 'web/tools/build-door-pictures.cjs, from the game\'s own 3D places', note: 'Owner, 2026-12-25: tested as added visuals. Not approved final art. The people are the ones you fight.', width: W, height: H, seconds: SECONDS, pictures }, null, 2)}\n`);
 }
 /** The same for the places: which set each was filmed in and from where. */
 function registerPlaces() {

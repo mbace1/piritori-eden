@@ -51,7 +51,7 @@ vec2 pixel(vec2 screen, mat4 projection, float depth) {
 uniform sampler2D map : source_color, repeat_disable, filter_linear_mipmap_anisotropic;
 uniform vec3 rim_colour;
 
-varying vec3 paint;
+varying vec4 paint;
 varying vec3 stands;
 varying vec3 faces;
 varying vec3 unshadowed; // everything but the shadowed lamp
@@ -62,7 +62,7 @@ varying vec3 cloth; // for a light the place does not know of: a police lamp
 
 void vertex() {
 	on_body = CUSTOM0.xyz;
-	paint = pow(COLOR.rgb, vec3(2.2));
+	paint = vec4(pow(COLOR.rgb, vec3(2.2)), COLOR.a);
 	stands = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	faces = mat3(MODEL_MATRIX) * NORMAL;
 }
@@ -77,7 +77,8 @@ void fragment() {
 	// into one another, so far away the point's own colour is drawn instead.
 	vec2 px = UV * vec2(textureSize(map, 0));
 	float lod = 0.5 * log2(max(0.000001, max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px)))));
-	base = mix(base, tint * paint, smoothstep(0.1, 1.4, lod));
+	// A body dressed from a drawing is one whole picture and keeps its ink (a = 0).
+	base = mix(base, tint * paint.rgb, smoothstep(0.1, 1.4, lod) * paint.a);
 	base = pow(base, vec3(0.80));
 
 	vec3 lamp;

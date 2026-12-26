@@ -1,5 +1,5 @@
 {
- "recipe": 2,
+ "recipe": 3,
  "made_by": "web/tools/build-fight-people.mjs",
  "people": {
   "hired-b": {
@@ -24,71 +24,126 @@
    "master": "cast3d/hired-v01.glb",
    "master_sha256": "19fc1dde478cdfa2002fba0a57f3c90168ff45b8a84fc9faf6d58a61f739b54f"
   },
+  "aatami": {
+   "file": "aatami.glb",
+   "height": 1.78,
+   "triangles": 14033,
+   "points": 7938,
+   "texture": 1024,
+   "bytes": 493616,
+   "sha256": "0d59486df66251abb627dcffaa92a4f39f077c59f773708bacd0b7f0a73ff67a",
+   "master": "cast3d/drawn-aatami-v01.glb",
+   "master_sha256": "d7caecd92cbcb109c946d4f7c4886c036d9cc88fb8980c1a4d7f4a02afa4af60"
+  },
   "driver": {
    "file": "driver.glb",
    "height": 1.8,
    "triangles": 12515,
-   "points": 13342,
-   "texture": 512,
-   "bytes": 600200,
-   "sha256": "a6e8f13cff1b51acbcb73bbf10a0f6731900fcdbf93a6485f7599138220ebda2",
-   "master": "cast3d/driver-v01.glb",
-   "master_sha256": "f215f9496c68e5fa314e0d91223b1e81c11d03dc23d9cbbd887665fe642b4c3d"
+   "points": 7062,
+   "texture": 1024,
+   "bytes": 457048,
+   "sha256": "d346ff9b957077eb02ff403f204d3c045378f478d86466938798b15af352097f",
+   "master": "cast3d/drawn-driver-v01.glb",
+   "master_sha256": "4700214756cb696a28d67352d01600945f58415005bad619ca5439a4bf00ecc5"
   },
   "runner": {
    "file": "runner.glb",
    "height": 1.72,
    "triangles": 12519,
-   "points": 13957,
-   "texture": 512,
-   "bytes": 653300,
-   "sha256": "c6db6dbaec78222868e6600b5ac15e5397765e5eaa7daf9da30721ab1d2c9447",
-   "master": "cast3d/runner-v01.glb",
-   "master_sha256": "6ae09acf9a73b0fa83e335036452946d04ab5a1b0218f0013668ab9b1fb9bf01"
+   "points": 7030,
+   "texture": 1024,
+   "bytes": 431520,
+   "sha256": "f86b7608a6751576e68996048f572c99c228191ece70de8404857572d3f6d0c2",
+   "master": "cast3d/drawn-runner-v01.glb",
+   "master_sha256": "3ccfc83ed3e7b15e7a73eea680005ee0ef01672f4e02d2a5840f95b0b78479b5"
   },
   "fixer": {
    "file": "fixer.glb",
    "height": 1.7,
    "triangles": 12340,
-   "points": 13657,
-   "texture": 512,
-   "bytes": 616260,
-   "sha256": "47e67c605118391416cddac57d70f6de9d8bd264ce0344f3a52e570f36b7bf1e",
-   "master": "cast3d/fixer-v01.glb",
-   "master_sha256": "42188c04429cb7ff773dad43d9ce67b606c7c66072789d5f89916dce7b55543c"
+   "points": 7149,
+   "texture": 1024,
+   "bytes": 436100,
+   "sha256": "70db0e985e5b1d294268ad1b331e7383db3c5e752014231ca4de98a09683af9a",
+   "master": "cast3d/drawn-fixer-v01.glb",
+   "master_sha256": "d46bb47c2530a32e97bc384944940b7ae96c12b298be226655df80b6ab629e2a"
   },
   "watcher": {
    "file": "watcher.glb",
    "height": 1.74,
    "triangles": 12483,
-   "points": 12672,
-   "texture": 512,
-   "bytes": 583120,
-   "sha256": "5212dc4c22adad59e7dc4f2353b52b3970e86660995ab72fc52433ccad068365",
-   "master": "cast3d/watcher-v01.glb",
-   "master_sha256": "77b7c67e293ca8889c7a378776d5139556212dbd0d0f9cb315e254a1044a6154"
+   "points": 7209,
+   "texture": 1024,
+   "bytes": 427124,
+   "sha256": "065534d5d109bcbc56fb2fd2346a391d1ae3c1ac6abc27f436f13531cc32c1ec",
+   "master": "cast3d/drawn-watcher-v01.glb",
+   "master_sha256": "2d4f76a28c04597a6882494605bcfaf271c6a23db5156e8bac1302cb8e4bbee5"
   },
   "muscle": {
    "file": "muscle.glb",
    "height": 1.9,
    "triangles": 12448,
-   "points": 13935,
-   "texture": 512,
-   "bytes": 624128,
-   "sha256": "d02a22394b1be06ab589c8031fcff4be62beefa914b004b4d19aa41b21c3e9fe",
-   "master": "cast3d/muscle-v01.glb",
-   "master_sha256": "d38fdfb8bfdb441a1463024541fda0e1f39e68e6df5a0fe4a20d70f6df8efa17"
+   "points": 6943,
+   "texture": 1024,
+   "bytes": 430480,
+   "sha256": "27f0e0f76901714172e383cf168c47dd476417ec998e4aeed7e8ea4338e77e14",
+   "master": "cast3d/drawn-muscle-v01.glb",
+   "master_sha256": "6459f0f950a488f674eaeb3d6825bf79b6d6d3ab4665260f6585f826768859bb"
   },
   "enforcer": {
    "file": "enforcer.glb",
    "height": 1.92,
-   "triangles": 16059,
-   "points": 12911,
-   "texture": 512,
-   "bytes": 587456,
-   "sha256": "03903afd6a6197665216f6adf037b753108f1c63431cf157e79551f54b339eb8",
-   "master": "cast3d/enforcer-v01.glb",
-   "master_sha256": "2f4dd9934195ee5d55cb9c9fe55fbd8e569f0297073d1fbfd864a00252da6df6"
+   "triangles": 12964,
+   "points": 7303,
+   "texture": 1024,
+   "bytes": 449148,
+   "sha256": "979f184220cd139b424f96be65a2a3a6ac2f9b1760b90bc37256fd305f35a340",
+   "master": "cast3d/drawn-enforcer-v01.glb",
+   "master_sha256": "f8cc4769a156849d6d956e7382b428ce06981510f66f4fd79f49270699fb30c7"
+  },
+  "heavy": {
+   "file": "heavy.glb",
+   "height": 1.9,
+   "triangles": 10354,
+   "points": 5889,
+   "texture": 1024,
+   "bytes": 414804,
+   "sha256": "74bdf357714e189e851fd1674995e58ce5d5d67c7a0a309f09ffbc5e7d7d5562",
+   "master": "cast3d/drawn-heavy-v01.glb",
+   "master_sha256": "4200c213c92d460bc9997b16b304ba288063eb6840608ae6d57a049586da6822"
+  },
+  "lad": {
+   "file": "lad.glb",
+   "height": 1.72,
+   "triangles": 12519,
+   "points": 7070,
+   "texture": 1024,
+   "bytes": 469904,
+   "sha256": "3982dc9fbcfddbc784dc5dc63532e97256f2295a76bb7140a5626a42f4c65f27",
+   "master": "cast3d/drawn-lad-v01.glb",
+   "master_sha256": "c941a155fe56a96cbc3f64daef1591c110167f5ca147425ac2bacd83171dc6b9"
+  },
+  "lookout": {
+   "file": "lookout.glb",
+   "height": 1.8,
+   "triangles": 10070,
+   "points": 5631,
+   "texture": 1024,
+   "bytes": 395800,
+   "sha256": "4d4e885feada654b973555b5c8e1bf8d827f11336ca6b177f6458ee53ced9e0e",
+   "master": "cast3d/drawn-lookout-v01.glb",
+   "master_sha256": "6dc534ba001b704c640e602053951a318dea48d1efeaf3820b50f9839749f7cd"
+  },
+  "buyer": {
+   "file": "buyer.glb",
+   "height": 1.78,
+   "triangles": 8749,
+   "points": 5046,
+   "texture": 1024,
+   "bytes": 403476,
+   "sha256": "c5336747e636ab0370f7cedc5a1ed7f6691d2a3641166bf6ee585f44711dba02",
+   "master": "cast3d/drawn-buyer-v01.glb",
+   "master_sha256": "0376ef482cd5ea55286b48c9c2a691c7ec012cecc15d111576baec9386694fd3"
   },
   "bruiser": {
    "file": "bruiser.glb",

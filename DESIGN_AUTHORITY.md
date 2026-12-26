@@ -9,7 +9,7 @@
 - **Read as, time:** the day and its half stay on the screen, and only the story turns them. Walking, trading, asking and answering never cost time. Built in v4.118. **This ends the 30% rule (D002, 26 October)**, the late doors' closing hour and the minutes on the road. Waiting and being late may still be told in words.
 - **What holds the trade back instead:** money, room in the bag, and prices that move when you sell. Walking in circles earns nothing: the road happens once in a half-day.
 - **Read as, faces:** a conversation gets its own scene, with drawn faces that talk, over the place they stand in. The November work on meetings ("Go, all 16", one person on the screen, the one who speaks) is the start of it.
-- **Read as, people and places:** a pass over the fight's people first, then the places.
+- **Read as, people and places:** a pass over the fight's people first (v4.120: made from the drawings, on trial), then the places.
 
 Later the same night, about pictures and plans: *"3d cam be used foramy things but sometimes 2day be needed or 2d needs to be reference for 3d you make. Regardless, these are all concepts, some approved final for testing. Read all designs and plans, make your best informed judgement to move forward"*, and *"When you see things like the barman looking very did, that needs to be fixed at some point for a unified style"*.
 

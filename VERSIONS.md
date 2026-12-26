@@ -1,3 +1,20 @@
+## v4.120 — 2026-12-26
+
+**The people you talk to are the people you fight** (owner, 2026-12-25: *"the characters could use an upgrade pass"*, *"2d needs to be reference for 3d you make"*). The bodies are **on trial**, not approved final art.
+
+- **Eleven of the fight's people are now made from the drawings.** The ink drawing itself is laid on the body: front, back, sides and sleeves, with its lines, its folds and its face. Before, they were painted in several styles, and at a distance they were flat colours.
+- **Aatami is himself.** He has a body from the owner's own drawing of him: the green jacket and the striped shirt. Until now a bearded man in a vest stood in for him, in the fights and in the films at the doors.
+- **Your crew look like the ones you met.** The young one at the stop, the one on the bench and the one by the door have the same drawing when they talk and when they fight.
+- **The other side is five new people,** from the street drawings that already talk in the meetings. Esa sells to you, so he is never one of the strangers.
+- **The nine films at the doors are filmed again** with the same people.
+
+*Not in this style yet:* the man in the vest, the one with the headband, and two of the rivals.
+
+### Port
+
+- **RULES, DATA:** nothing.
+- **PRESENTATION, not in Godot yet:** `art/v3/cast3d/drawn-*-v01.glb` are ordinary rigged bodies on the same skeleton as the others, so Godot can load them as they are. `art-src/people3d/` is how they are made. Who is played by whom is `web/fight-module/people.js`.
+
 ## v4.119 — 2026-12-26
 
 **A meeting is a conversation** (owner, 2026-12-25: *"Still looking for a conversation scene where 2d faces are talking like a jrpg (this was in the design)"*). After the November meetings (`feat/meetings-scene-view`), on today's screens. The faces are **on trial**.

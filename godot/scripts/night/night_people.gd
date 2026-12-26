@@ -56,12 +56,13 @@ static func cast_fight(crew: Array, rivals: Array, lead: Variant = null) -> Dict
 		give.call(person.id, _turned(lists.crew, _hash(str(person.id))))
 
 	# The heavies choose first, so a boss is never left with the last thin coat.
+	# Esa's body, `enforcer`, comes last: he sells to Aatami and is nobody's stranger.
 	for rival: Dictionary in _first(rivals, _heavy):
 		var order := _hash(str(rival.id))
 		if _heavy(rival):
-			give.call(rival.id, _turned(lists.heavy.slice(0, 2), order) + lists.heavy.slice(2) + lists.light)
+			give.call(rival.id, _turned(lists.heavy.slice(0, 2), order) + lists.heavy.slice(2) + lists.light + lists.crew + ["enforcer"])
 		else:
-			give.call(rival.id, _turned(lists.light.slice(0, 2), order) + lists.light.slice(2) + lists.heavy + lists.crew)
+			give.call(rival.id, _turned(lists.light.slice(0, 3), order) + lists.light.slice(3) + lists.heavy + lists.crew + ["enforcer"])
 	return cast
 
 

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {personLight} from './person-look.js?v=3';
+import {personLight} from './person-look.js?v=4';
 
 // How one swing or one shot is SHOWN with real bodies: turn to face, a close
 // view, a step in, contact, a held beat, the fall, and back to the board.

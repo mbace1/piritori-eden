@@ -24,16 +24,17 @@ export function personMaterial(map,side,dim){
   m.onBeforeCompile=s=>{
     Object.assign(s.uniforms,{pKey:personLight.key,pKeyColor:personLight.keyColor,pKeyAmount:personLight.keyAmount,pRim:personLight.rimAmount,pLift:personLight.lift,pBrush:personLight.brush,pRimColor:{value:rim},pDim:dim});
     s.vertexShader=s.vertexShader
-      .replace('#include <common>','#include <common>\nattribute vec4 _paint;varying vec3 pAt;varying vec3 pPaint;')
-      .replace('#include <begin_vertex>','#include <begin_vertex>\npAt=position;pPaint=pow(_paint.rgb,vec3(2.2));');
+      .replace('#include <common>','#include <common>\nattribute vec4 _paint;varying vec3 pAt;varying vec4 pPaint;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\npAt=position;pPaint=vec4(pow(_paint.rgb,vec3(2.2)),_paint.a);');
     s.fragmentShader=s.fragmentShader
-      .replace('#include <common>',`#include <common>\nvarying vec3 pAt;varying vec3 pPaint;uniform vec3 pKey,pKeyColor,pRimColor;uniform float pKeyAmount,pRim,pLift,pDim,pBrush;${NOISE}`)
-      // Each texture is hundreds of small scraps. From across the yard they blur
-      // into one another, so far away the point's own colour is drawn instead.
+      .replace('#include <common>',`#include <common>\nvarying vec3 pAt;varying vec4 pPaint;uniform vec3 pKey,pKeyColor,pRimColor;uniform float pKeyAmount,pRim,pLift,pDim,pBrush;${NOISE}`)
+      // Most textures are hundreds of small scraps. From across the yard they blur
+      // into one another, so far away the point's own colour is drawn instead. A
+      // body dressed from a drawing is one whole picture and keeps its ink (a = 0).
       .replace('#include <map_fragment>',`#include <map_fragment>
   vec2 pPx=vMapUv*vec2(textureSize(map,0));
   float pLod=.5*log2(max(1e-6,max(dot(dFdx(pPx),dFdx(pPx)),dot(dFdy(pPx),dFdy(pPx)))));
-  diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*pPaint,smoothstep(.1,1.4,pLod));
+  diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*pPaint.rgb,smoothstep(.1,1.4,pLod)*pPaint.a);
   diffuseColor.rgb=pow(diffuseColor.rgb,vec3(.80));`)
       .replace('#include <opaque_fragment>',`
   vec3 pN=normalize(normal),pL=normalize((viewMatrix*vec4(pKey,0.)).xyz);
@@ -51,7 +52,7 @@ export function personMaterial(map,side,dim){
   outgoingLight=mix(outgoingLight,outgoingLight*.12+vec3(.004,.008,.012),pDim);
 #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey=()=>'piritori-person-2';return m;
+  m.customProgramCacheKey=()=>'piritori-person-3';return m;
 }
 
 // The ink line: the same body drawn once more, turned inside out and pushed out

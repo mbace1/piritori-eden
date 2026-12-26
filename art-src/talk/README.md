@@ -18,6 +18,7 @@ The house style is a clean black ink outline, flat colour with a little paper gr
 | **Anne** at the exchange counter | No drawing | Tired, precise, behind glass |
 | **The clerk** at the bank | No drawing | |
 | **Mei Lan** of the Jade Lantern | No drawing | Runs a lunch queue first, a family's business second |
+| **A fixer and a local for the crew** | Leena and the dog owner wear the drawings the crew's fixer and local were made from, so those two have a double | Two new people in the house ink |
 | **The hooded lady** | A drawing, not yet in a meeting (TODO 33) | |
 
 For a drawing that talks well: from the head to the belt, facing us or a little to one side, **arms down**, mouth closed, eyes open, hair off the mouth, one flat background colour that is nowhere in the clothes, 1200 pixels tall or more. A second drawing of the same face, glad or angry, can be cut the same way.

@@ -11,7 +11,7 @@ extends NightActor
 ##   view.add_child(person)      # next to a NightPlace built with real_people
 ##   person.setup(unit)          # the stand-in's unit, and `body`: which one
 ##
-## The ten bodies share one 24-joint skeleton, so one set of whole-body poses
+## The bodies share one 24-joint skeleton, so one set of whole-body poses
 ## (`NightPoses`) drives every one: a pose says where the hips, chest, head, hands
 ## and feet are, and the arms and legs are solved to reach them. Feet stay where
 ## they are planted and a blow lands where the target is. No clips.
@@ -54,7 +54,7 @@ static var outline := true
 
 ## What is in their hands: "bat", "knife", "gun" or "fists".
 var kind := "fists"
-## Which of the ten they are, and how tall that one stands, in metres.
+## Which of them they are, and how tall that one stands, in metres.
 var look := ""
 var height := 1.8
 ## 0 is in the light; 1 is somebody who has no part in the blow being shown.

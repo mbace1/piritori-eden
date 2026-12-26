@@ -106,6 +106,8 @@ if (existsSync(artManifestPath)) {
     // Godot cannot open these as they are registered (KHR_mesh_quantization):
     // tools/build-night-people.mjs checks and converts them, into data/night/people.
     if (asset.role === 'fight-body') continue;
+    // What a fight body is built from, and nothing the game itself opens.
+    if (asset.role === 'fight-master') continue;
     if (asset.file) files.push([asset.id, asset.file]);
     for (const m of asset.members ?? []) if (m.file) files.push([m.id ?? asset.id, m.file]);
     for (const f of asset.frames ?? []) if (f.file) files.push([`${asset.id}:${f.pose}`, f.file]);

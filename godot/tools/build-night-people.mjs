@@ -3,7 +3,7 @@
  * build-night-people.mjs — the web's fight bodies, in a form Godot can open.
  *
  * The web is the original (PORTING.md §1). `web/tools/build-fight-people.mjs`
- * made the ten bodies in `art/v3/fight3d/`, and this only repacks them. Two
+ * made the bodies in `art/v3/fight3d/`, and this only repacks them. Two
  * things about those files stop Godot 4.7:
  *
  *   - they require KHR_mesh_quantization, which it does not have, for one

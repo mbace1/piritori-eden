@@ -152,7 +152,7 @@ The price numbers are a game's numbers. They are not prices of anything.
 
 | | Film | Size | Built from |
 |---|---|---|---|
-| 1 | **The arrival.** Rain on the tram window, the 3 pulls out, the square opens | chapter | ● tram inside and city · ● square painting · ○ tram from outside |
+| 1 | **The arrival.** Rain on the tram window, the 3 pulls out, the square opens | chapter | ● tram inside and city · ● the square, filmed in 3D · ○ tram from outside |
 | 1 | **The first sale.** Notes, a small bag, two men who do not look at each other | beat | ● staged deal in the 3D street |
 | 1 | **Toko's counter.** Steam, the sign, he leans in | scene | ● painting · ● paper Toko |
 | 1 | **Two pairs of boots.** Home, late. The light under a door | beat | ○ a hallway |

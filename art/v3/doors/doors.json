@@ -2,7 +2,7 @@
   "schema_version": 1,
   "status": "on-trial",
   "source": "web/tools/build-door-pictures.cjs, from the game's own 3D places",
-  "note": "Owner, 2026-12-25: tested as added visuals. Not approved final art. Aatami is played by a stand-in body.",
+  "note": "Owner, 2026-12-25: tested as added visuals. Not approved final art. The people are the ones you fight.",
   "width": 960,
   "height": 576,
   "seconds": 4,
@@ -10,82 +10,82 @@
     "pickup-fish-stall": {
       "loop": "pickup-fish-stall.mp4",
       "poster": "pickup-fish-stall.jpg",
-      "moves": 0.3,
+      "moves": 0.29,
       "sha256": {
-        "loop": "775362bc18f359e5c60e474124c9598b0cb5b26f6610792997cf57733a0c32eb",
-        "poster": "e129e7b66fc22ea13e98ebf5d4e0da26ddc43c3edce26a5fe5d35d65123e0da9"
+        "loop": "f78f9b4973e379ddaa96ef034ac18c0abef9d168b912dacbe84eb0d29bb6bd6f",
+        "poster": "57c981f353f1c64631bd7a5c43fbe63acaed636406f054558cb9e7583ab4b324"
       }
     },
     "pickup-yard-van": {
       "loop": "pickup-yard-van.mp4",
       "poster": "pickup-yard-van.jpg",
-      "moves": 0.3,
+      "moves": 0.34,
       "sha256": {
-        "loop": "93fc8c62015a1670bfefc41faba80af1283c01119f2367c812f6b06c2cce8186",
-        "poster": "c4f6344cc2099c71191d7368e51e1762c61385d03e45259db6fc2e02e1de055b"
+        "loop": "4287068247e02ff9fd65e88f69619e88099058e64c1206dd471aefb95698c0db",
+        "poster": "892b1a5c6cfa9f3a80a36698b097ca209a97d8a570ed9d0e008ee3be0be4d60d"
       }
     },
     "pickup-boiler-hall": {
       "loop": "pickup-boiler-hall.mp4",
       "poster": "pickup-boiler-hall.jpg",
-      "moves": 0.35,
+      "moves": 0.32,
       "sha256": {
-        "loop": "ca836d00d180d9a057c149a8aa65f8ff83404cecc078740185fc44315ea6a11c",
-        "poster": "be187157687d1d8e70902991b38eca252fea834cf3eab0b53bd53f0be32e3ceb"
+        "loop": "72f320a65706a9ff38c68889396bf84212d54d40037233cc5ce70c5c5546dc9b",
+        "poster": "0291fc4e5b6bb0666232ef39147b6cbc260fcf1a389b0884e80737301eeabb56"
       }
     },
     "sale-quay-shift": {
       "loop": "sale-quay-shift.mp4",
       "poster": "sale-quay-shift.jpg",
-      "moves": 0.63,
+      "moves": 0.62,
       "sha256": {
-        "loop": "5cbfa72db9ea5b5d9bae53cbb011191fa38fbe5dd3b07b1a4b3643fc7b554fd9",
-        "poster": "c6f0654198997b7be6b7e7d7929d92f64f55205c571297ce1b68570d047a9395"
+        "loop": "b9761c3dc943dc26cb28d2673ca49f1857c6345be82c5787cdd446e1d13b0b85",
+        "poster": "a06b0fde64333478b1ffc897f4fe3fba8b770c693633eee02ff2c775817ff44f"
       }
     },
     "sale-park-bench": {
       "loop": "sale-park-bench.mp4",
       "poster": "sale-park-bench.jpg",
-      "moves": 0.66,
+      "moves": 0.62,
       "sha256": {
-        "loop": "0f2853255e31df9001a32cc7ca14c9ac10217cafa6bf016753f686c324707adf",
-        "poster": "75cd034c6da285cf0ea527c281233f5a0853dba18721b81b286d571b1c22dd94"
+        "loop": "83d8f5abae97120d6979ff4918867bfb197e4e532a11ce15a9a02db12d6887df",
+        "poster": "cb76e8d8ca88e2b5879fbf6aad6d036d2773b961d54a0c2b0d450c58dbca1430"
       }
     },
     "favour-mccormick-name": {
       "loop": "favour-mccormick-name.mp4",
       "poster": "favour-mccormick-name.jpg",
-      "moves": 0.66,
+      "moves": 0.57,
       "sha256": {
-        "loop": "1b6fe828aef87bcea38a9c3b0c7f762db7b8f39e903e437fe3bb62afe050c89e",
-        "poster": "e17f1065a98cfd01260d44ee7f38fc9e098760ddb0dc146ced5ec39b6a97b887"
+        "loop": "991748504c021ded2cffef3b1775c7b962beb3651644084faf2dbc05460523b5",
+        "poster": "add73867923c5e824796eeb1980eac5d254bc20462cdca06630e82e24b980f3a"
       }
     },
     "watch-back-door": {
       "loop": "watch-back-door.mp4",
       "poster": "watch-back-door.jpg",
-      "moves": 0.63,
+      "moves": 0.59,
       "sha256": {
-        "loop": "d7be4992e9023f177b2fd1a8ca45bd19abcf9ce74bcce157c7dfa7babfa8fe82",
-        "poster": "4b1d8cdbc3ba94117730c223accbd28fcf62e0298503a6d6e621c1f4e74be7d6"
+        "loop": "9efa91113095871fa8171e79c480b198a34c5c1aee45090ac85269305b68f47a",
+        "poster": "f2d486ab36fa9f25a4e54ba1604933c878fb43f79fd3b10212312b0a62ae6490"
       }
     },
     "hit-bear-debt": {
       "loop": "hit-bear-debt.mp4",
       "poster": "hit-bear-debt.jpg",
-      "moves": 0.68,
+      "moves": 0.65,
       "sha256": {
-        "loop": "768f9aca883238dde6e0c9cdc69771d9163ce936b8340ffb477e79d82d81261a",
-        "poster": "f594408cbbb8b1d7554e093d502589b1409c6f63374d71334b5609337cc68c9e"
+        "loop": "51510f4f13054873d00abd4c46c1f2396fbba3210b6707ace70f60900a976cc2",
+        "poster": "f8a362b121a7de2335e1d1799e48e30b4c7395cd7172d5f6cd647d18c069490b"
       }
     },
     "hit-courtyard-ledger": {
       "loop": "hit-courtyard-ledger.mp4",
       "poster": "hit-courtyard-ledger.jpg",
-      "moves": 0.64,
+      "moves": 0.56,
       "sha256": {
-        "loop": "e3373d25679029ec21e2a2f1e7e47d0a9557c6386e364757231447e203fe7cfd",
-        "poster": "48b44277128b8618256553575ab4351867539a21a1559f4b9ed3c01324076064"
+        "loop": "55fb328ea8712468fb7a414a2e87a8648630d1fe66fccd6be3569463c18d3a22",
+        "poster": "4e60e4857114209d9ea917477abb8fa2aa79f4a4d216fd017b0b398ab3f13e54"
       }
     }
   }

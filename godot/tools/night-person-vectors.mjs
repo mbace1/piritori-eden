@@ -85,7 +85,7 @@ const V = () => new T.Vector3();
 // ---- every mode, at three moments -------------------------------------------
 
 const bodies = await loadBodies(Object.keys(BODIES));
-// Every weapon in two pairs of hands, and eight of the ten bodies. The other two
+// Every weapon in two pairs of hands, and eight of the bodies. Two more
 // are in the exchange below.
 const units = [
   { id: 'crew-0', side: 'player', equipment: 'baseball-bat', appearanceSeed: 1, body: 'hired' },

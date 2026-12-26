@@ -164,7 +164,7 @@ func _compare(person: NightPerson, web: Dictionary, joints: Array, label: String
 # ── What a wrong body fails on a screen ──────────────────────────────────────
 
 func _all_ten_bodies() -> void:
-	check("there are ten bodies", NightPeople.names().size() == 10, str(NightPeople.names()))
+	check("there are fifteen bodies", NightPeople.names().size() == 15, str(NightPeople.names()))
 	for look: String in NightPeople.names():
 		var person := _make(_unit(look))
 		var mesh := person._skin_node.mesh
@@ -402,7 +402,7 @@ func _the_rest_of_the_interface() -> void:
 	bare.free()
 	lined.free()
 	var nobody := _make({"id": "rust-1", "side": "opponent", "role": "muscle", "equipment": "baseball-bat"})
-	check("a unit that names no body is cast by the rules", nobody.look in ["bruiser", "enforcer"], nobody.look)
+	check("a unit that names no body is cast by the rules", nobody.look in ["heavy", "bruiser"], nobody.look)
 	nobody.free()
 
 

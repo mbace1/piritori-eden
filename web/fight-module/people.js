@@ -5,7 +5,8 @@
 /** Every body in art/v3/fight3d and how tall it stands, in metres
  *  (web/tools/build-fight-people.mjs builds them; web/test/fight-people.mjs
  *  holds the two lists together). */
-export const BODIES={'hired-b':1.80,hired:1.78,driver:1.80,runner:1.72,fixer:1.70,watcher:1.74,muscle:1.90,enforcer:1.92,bruiser:1.88,raver:1.82};
+export const BODIES={aatami:1.78,driver:1.80,runner:1.72,fixer:1.70,watcher:1.74,muscle:1.90,'hired-b':1.80,hired:1.78,
+  heavy:1.90,bruiser:1.88,lookout:1.80,lad:1.72,buyer:1.78,raver:1.82,enforcer:1.92};
 export const heightOf=name=>BODIES[name]??1.8;
 
 // ── The switch ──────────────────────────────────────────────────────────────
@@ -28,9 +29,13 @@ function storageOf(){try{return globalThis.localStorage??null;}catch{return null
 // draws its people by. Names, stats and gear never choose a body.
 const LOOK={runner:'runner',watcher:'watcher',fixer:'fixer',driver:'driver',muscle:'muscle',local:'hired',
   courier:'runner',spotter:'watcher',shooter:'fixer',anchor:'driver',bruiser:'muscle',blade:'hired-b'};
-const CREW=['hired','driver','runner','watcher','fixer','muscle','hired-b'],HEAVY=['bruiser','enforcer','muscle'],LIGHT=['raver','hired-b','hired'];
-// Aatami has no 3D body of his own yet. This one only stands in for him.
-const LEAD='hired';
+const CREW=['hired','driver','runner','watcher','fixer','muscle','hired-b'];
+// The other side wears the faces the street has when it talks (content/
+// talks-v1.json). Esa has a body too, `enforcer`, but he sells to Aatami, so
+// he is nobody's stranger: only a crowd that has run out of people gets him.
+const HEAVY=['heavy','bruiser','muscle'],LIGHT=['lookout','lad','buyer','raver'];
+// Aatami's own body, dressed from the owner's drawing of him (on trial).
+const LEAD='aatami';
 // A door's people keep their faces whatever block the door is on, so the one
 // you meet is the one you fight: opp-door-15-sale-park-bench-2 is the same man
 // on block 18.
@@ -47,7 +52,7 @@ export function castFight({crew=[],rivals=[],lead=null}){
   for(const p of later)give(p.id,turned(CREW,hash(p.id)));
   const heavy=r=>r.tough||['muscle','enforcer'].includes(r.role);
   // The heavies choose first, so a boss is never left with the last thin coat.
-  for(const r of [...rivals].sort((a,b)=>heavy(b)-heavy(a)))give(r.id,heavy(r)?[...turned(HEAVY.slice(0,2),hash(r.id)),...HEAVY.slice(2),...LIGHT]:[...turned(LIGHT.slice(0,2),hash(r.id)),...LIGHT.slice(2),...HEAVY,...CREW]);
+  for(const r of [...rivals].sort((a,b)=>heavy(b)-heavy(a)))give(r.id,heavy(r)?[...turned(HEAVY.slice(0,2),hash(r.id)),...HEAVY.slice(2),...LIGHT,...CREW,'enforcer']:[...turned(LIGHT.slice(0,3),hash(r.id)),...LIGHT.slice(3),...HEAVY,...CREW,'enforcer']);
   return cast;
 }
 // What somebody has in their hand, from the kit's name.

@@ -33,7 +33,7 @@ The roadmaps, plans, briefs, queues and decisions in this repository and the 23 
 - [ ] **11a. The trade is a game** (web, v4.117), after Drug Wars and Dope Wars: every place has its own prices, the map shows them, floods, tips, bad packs and finds. It also settles 6 below. *Left:* Godot; four more goods; the debt and the evening line of 11. *Yes (25 December), L*
 - [ ] **8a. More to do in a fight.** The shove is in (web, v4.118). *Left:* throw what is lying about, what the place itself does, hold somebody, tell him to go, throw the bag. [design/BATTLE_OPTIONS.md](design/BATTLE_OPTIONS.md) *Asked for (25 December); one question in it, L*
 - [ ] **8c. A conversation is a scene** (web, v4.119): drawn faces that talk, line by line, over the place they stand in. It settles 42 and most of 36. *Left:* drawings of Anne, the clerk and Mei Lan, Sean redrawn in the house ink ([art-src/talk/README.md](art-src/talk/README.md)); moods (glad, angry); the same talk in Godot (*M*). *Yes (25 December), L*
-- [ ] **8d. The fight's people, a second pass,** then the places. *Yes (25 December), L*
+- [ ] **8d. The fight's people, a second pass** (web, v4.120): eleven of them are made from the drawings, Aatami is himself ([art-src/people3d/README.md](art-src/people3d/README.md)). *Left:* you look at them on your phone; the last four (`hired`, `hired-b`, `bruiser`, `raver`); the crew cards, which still show the old paper heads; then the places. *Yes (25 December), L*
 - [ ] **8b. The first film:** Aatami arrives, from the story plan. [design/STORY_PLAN.md](design/STORY_PLAN.md) *Asked for (25 December); three questions in it, M*
 
 ## Next: chapter 1 is fair, clear and winnable (web, in this order)
@@ -124,7 +124,7 @@ These hold something up. One word each is enough.
 
 | | Question | Holds up |
 |---|---|---|
-| **A** | May the bearded man in the vest stand in for Aatami for now? (The new people and their look: yes, 24 December.) | a body of Aatami's own |
+| **A** | Aatami now has a fight body made from your own drawing of him (v4.120, on trial). Is that him? | the same body in Godot |
 | **B** | Fight sound: does anything sound wrong? Say which. | 1 |
 | **C** | Does the Godot fight open on your Pixel, and is it fun? | 22, 47 |
 | **D** | Chapter 2: the man in the camel coat who buys Kallio's debts. Yes or no? With it, the four suggested answers in [design/C19_SHOT_CALLER.md](design/C19_SHOT_CALLER.md). | 51, 52 |

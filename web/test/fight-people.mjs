@@ -29,7 +29,7 @@ const rivals=[{id:'rival-0',role:'runner'},{id:'rival-1',role:'muscle'},{id:'riv
   for(const body of cast.values())assert.ok(Object.hasOwn(BODIES,body),`${body} is a body we have`);
   assert.equal(new Set(cast.values()).size,10,'nobody shares a body while there is one left');
   assert.deepEqual(crew.map(p=>cast.get(p.id)),['hired-b','watcher','fixer','driver','muscle','runner'],'the first aptitude decides, as it does in Act I');
-  for(const id of ['rival-1','rival-3'])assert.ok(['bruiser','enforcer','muscle'].includes(cast.get(id)),'a heavy looks like one');
+  for(const id of ['rival-1','rival-3'])assert.ok(['heavy','bruiser','muscle'].includes(cast.get(id)),'a heavy looks like one');
   assert.deepEqual([...castFight({crew,rivals})],[...cast],'the same people every time');
   // Their name is not allowed to choose their body, nor what they carry.
   const renamed=castFight({crew:crew.map(p=>({...p,name:'Aino',equipment:'first-handgun'})),rivals});assert.deepEqual([...renamed],[...cast]);
@@ -37,8 +37,8 @@ const rivals=[{id:'rival-0',role:'runner'},{id:'rival-1',role:'muscle'},{id:'riv
   const alone=castFight({crew,rivals:[]});for(const p of crew)assert.equal(alone.get(p.id),cast.get(p.id));
 }
 {const twins=castFight({crew:[1,2,3,4].map(n=>({id:'c'+n,aptitudes:['shooter']})),rivals:[]});assert.equal(new Set(twins.values()).size,4,'four of a trade are still four people');assert.equal(twins.get('c1'),'fixer');}
-{const led=castFight({crew:[{id:'crew-9',aptitudes:['local']},{id:'aatami',aptitudes:['courier']}],rivals:[],lead:'aatami'});assert.equal(led.get('aatami'),'hired');assert.notEqual(led.get('crew-9'),'hired','the lead is cast first');}
-{const crowd=castFight({crew,rivals:Array.from({length:9},(_,i)=>({id:'r'+i,role:i%2?'runner':'enforcer'}))});assert.equal(crowd.size,15);for(const b of crowd.values())assert.ok(Object.hasOwn(BODIES,b),'a crowd is still cast');}
+{const led=castFight({crew:[{id:'crew-9',aptitudes:['local']},{id:'aatami',aptitudes:['courier']}],rivals:[],lead:'aatami'});assert.equal(led.get('aatami'),'aatami');assert.equal(led.get('crew-9'),'hired','nobody else wears his face');}
+{const crowd=castFight({crew,rivals:Array.from({length:9},(_,i)=>({id:'r'+i,role:i%2?'runner':'enforcer'}))});assert.equal(crowd.size,15);assert.ok(![...crowd.values()].includes('aatami'),'not even in a crowd');assert.ok(![...castFight({crew,rivals}).values()].includes('enforcer'),'Esa is not a stranger in a fight');for(const b of crowd.values())assert.ok(Object.hasOwn(BODIES,b),'a crowd is still cast');}
 
 // ── Sharpness ──
 {

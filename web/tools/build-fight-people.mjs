@@ -24,7 +24,7 @@
  *
  * `people.json` records each master's hash; `--check` proves the masters and
  * the built files are still the ones that were built together. Building also
- * writes the ten rows in the art register (art/v3/manifest.json); a derivative
+ * writes their rows in the art register (art/v3/manifest.json); a derivative
  * carries its master's own approval, never a better one.
  */
 import { createHash } from 'node:crypto';
@@ -40,17 +40,24 @@ const masters = join(repo, 'art/v3/cast3d'), out = join(repo, 'art/v3/fight3d'),
 export const PEOPLE = {
   'hired-b': { from: 'hired-b-v01', height: 1.80 },
   hired: { from: 'hired-v01', height: 1.78, plainTrousers: true },
-  driver: { from: 'driver-v01', height: 1.80 },
-  runner: { from: 'runner-v01', height: 1.72, plainTrousers: true },
-  fixer: { from: 'fixer-v01', height: 1.70 },
-  watcher: { from: 'watcher-v01', height: 1.74 },
-  muscle: { from: 'muscle-v01', height: 1.90 },
-  enforcer: { from: 'enforcer-v01', height: 1.92 },
+  // Dressed from the ink drawings that talk in the meetings (art-src/people3d):
+  // who you meet is who you fight. "drawn": one picture, not hundreds of scraps.
+  aatami: { from: 'drawn-aatami-v01', height: 1.78, drawn: true },
+  driver: { from: 'drawn-driver-v01', height: 1.80, drawn: true },
+  runner: { from: 'drawn-runner-v01', height: 1.72, drawn: true },
+  fixer: { from: 'drawn-fixer-v01', height: 1.70, drawn: true },
+  watcher: { from: 'drawn-watcher-v01', height: 1.74, drawn: true },
+  muscle: { from: 'drawn-muscle-v01', height: 1.90, drawn: true },
+  enforcer: { from: 'drawn-enforcer-v01', height: 1.92, drawn: true },
+  heavy: { from: 'drawn-heavy-v01', height: 1.90, drawn: true },
+  lad: { from: 'drawn-lad-v01', height: 1.72, drawn: true },
+  lookout: { from: 'drawn-lookout-v01', height: 1.80, drawn: true },
+  buyer: { from: 'drawn-buyer-v01', height: 1.78, drawn: true },
   bruiser: { from: 'f01-heavy-bruiser-v02', height: 1.88 },
   raver: { from: 'street-raver-v01', height: 1.82 },
 };
 const sha = file => createHash('sha256').update(readFileSync(file)).digest('hex');
-const RECIPE = 2;
+const RECIPE = 3;
 
 if (process.argv.includes('--check')) {
   const built = existsSync(index) ? JSON.parse(readFileSync(index, 'utf8')) : null, wrong = [];
@@ -79,7 +86,7 @@ function register(people) {
       id: `fight3d-${id}`, kind: 'mesh-3d', file: `fight3d/${row.file}`, source: row.master, source_version: master.source_version,
       approval_status: master.approval_status, production_status: 'playable-test-only', layer: 'unit-3d', era: '2003', role: 'fight-body',
       format: 'glb', triangle_count: row.triangles, bone_count: 24, baked_text: false, baked_ui: false, sha256: row.sha256, bytes: row.bytes,
-      note: 'Built from its master by web/tools/build-fight-people.mjs for Night Shift behind ?people=new. Stand-ins stay the default until the owner has seen these on a phone and said yes (ruling of 2026-10-02).',
+      note: 'Built from its master by web/tools/build-fight-people.mjs for Night Shift. On trial on the web since 2026-12-24; not approved final art.',
     };
     // Only these rows are touched: everybody else's keep their own layout.
     const block = JSON.stringify(entry, null, 2).replace(/^/gm, '    '), mine = new RegExp(`    \\{\\n      "id": "${entry.id}",[\\s\\S]*?\\n    \\}`);
@@ -89,7 +96,7 @@ function register(people) {
 }
 
 // Everything below runs in the page: it needs a real image decoder.
-async function prepare({ id, from, height, plainTrousers }) {
+async function prepare({ id, from, height, plainTrousers, drawn }) {
   const T = await import('three'), { GLTFLoader } = await import('/web/vendor/jsm/loaders/GLTFLoader.js');
   const gltf = await new GLTFLoader().loadAsync(`/art/v3/cast3d/${from}.glb`);
   let mesh; gltf.scene.traverse(n => { if (n.isSkinnedMesh) mesh = n; });
@@ -159,6 +166,8 @@ async function prepare({ id, from, height, plainTrousers }) {
     }
   }
   const near = i => [i % size ? i - 1 : -1, i % size < size - 1 ? i + 1 : -1, i - size, i + size < n ? i + size : -1].filter(j => j >= 0), luma = i => px[i * 4] * .30 + px[i * 4 + 1] * .59 + px[i * 4 + 2] * .11;
+  // A drawn body's sheet is full already, and its side columns are thinner than a texel's worth of cover.
+  if (drawn) cover.fill(1);
   let edge = []; for (let i = 0; i < n; i++) if (inside(i)) { owner[i] = i; edge.push(i); }
   for (const i of edge) { const round = near(i), out = round.filter(j => !inside(j)); if (!out.length) continue; const inner = round.find(j => inside(j) && near(j).every(inside)); if (inner !== undefined && luma(i) - luma(inner) > 40 && out.some(j => luma(j) > luma(i) - 12)) owner[i] = inner; }
   while (edge.length) { const next = []; for (const i of edge) for (const j of near(i)) if (owner[j] < 0) { owner[j] = owner[i]; next.push(j); } edge = next; }
@@ -171,7 +180,7 @@ async function prepare({ id, from, height, plainTrousers }) {
   if (count > 65535) throw Error(`${id}: ${count} points is more than a 16-bit index holds`);
   for (let i = 0; i < count; i++) {
     const m = sum[i * 3 + 2] || 1, u = uv.getX(i) * .35 + sum[i * 3] / m * .65, v = uv.getY(i) * .35 + sum[i * 3 + 1] / m * .65, o = (Math.min(size - 1, Math.max(0, v * size | 0)) * size + Math.min(size - 1, Math.max(0, u * size | 0))) * 4;
-    paint.set([px[o], px[o + 1], px[o + 2], 255], i * 4); P.set([pos.getX(i), pos.getY(i), pos.getZ(i)], i * 3);
+    paint.set([px[o], px[o + 1], px[o + 2], drawn ? 0 : 255], i * 4); P.set([pos.getX(i), pos.getY(i), pos.getZ(i)], i * 3);
     N.set([nor.getX(i), nor.getY(i), nor.getZ(i)].map(a => Math.round(Math.max(-1, Math.min(1, a)) * 127)), i * 4);
     U.set([uv.getX(i), uv.getY(i)].map(a => Math.round(Math.max(0, Math.min(1, a)) * 65535)), i * 2);
     // Weights in 255ths that still add up to exactly one.
