@@ -19,10 +19,10 @@
     "pickup-yard-van": {
       "loop": "pickup-yard-van.mp4",
       "poster": "pickup-yard-van.jpg",
-      "moves": 0.19,
+      "moves": 0.34,
       "sha256": {
-        "loop": "d6e5152af378f24a20e0f44f56f88bf547d29b62473444ce3d69c4d642b6a39b",
-        "poster": "a9ac685851d150228301bca0d4fe149297adbe01f109861882bb14bc04d5c13b"
+        "loop": "4287068247e02ff9fd65e88f69619e88099058e64c1206dd471aefb95698c0db",
+        "poster": "892b1a5c6cfa9f3a80a36698b097ca209a97d8a570ed9d0e008ee3be0be4d60d"
       }
     },
     "pickup-boiler-hall": {
