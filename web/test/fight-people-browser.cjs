@@ -19,7 +19,7 @@ const checks={
     assert.equal(await p.locator('#fight-pace,#people-old').count(),0);assert.equal(await p.locator('#people-new').count(),1,'and one button to the new one');assert.deepEqual(errors,[]);await ctx.close();
   },
   async 'a missing body never costs a fight'(browser){
-    const {p,ctx,errors,tap}=await open(browser,phone,'',{fail:'**/fight3d/{heavy,bruiser}.glb'});
+    const {p,ctx,errors,tap}=await open(browser,phone,'',{fail:'**/fight3d/{heavy,bruiser}.glb*'});
     assert.equal((await m(p)).characterProvider,'development stand-ins','the stand-ins play it');await tap(p.locator('#crew-deploy'));await idle(p);
     assert.equal(await p.evaluate(()=>crewRun.snapshot().phase),'battle');assert.deepEqual(errors,[]);await ctx.close();
   },
