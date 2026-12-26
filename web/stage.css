@@ -415,10 +415,11 @@
 /* The one that comes lies on top of the one that goes, so nothing shows through. */
 #game .story-picture { object-fit: cover; opacity: 0; transform: scale(var(--from)); transform-origin: var(--at); transition: opacity 0s .5s; }
 #game .story-picture.on { z-index: 1; opacity: 1; transition: opacity .5s ease; animation: story-in var(--long) linear both; } @keyframes story-in { to { transform: scale(var(--to)); } }
-#game .story-words { position: absolute; z-index: 2; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom)); max-width: 620px; margin: 0 auto; opacity: 0; }
+#game .story-film { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; } #game .story-film.on { opacity: 1; }
+#game .story-words { position: absolute; z-index: 3; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom)); max-width: 620px; margin: 0 auto; opacity: 0; }
 #game .story-words.said { opacity: 1; animation: story-line .5s ease-out .35s backwards; } @keyframes story-line { from { opacity: 0; transform: translateY(8px); } }
 #game .paper.story-paper p { font-size: 18px; line-height: 1.4; text-wrap: pretty; }
-#game .story-skip { position: absolute; z-index: 3; top: calc(12px + env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); min-width: 64px; min-height: 44px; color: var(--cream); background: rgba(13, 19, 27, .78); border: 0; border-radius: 4px; font: 700 15px/1 var(--body); letter-spacing: .04em; cursor: pointer; }
+#game .story-skip { position: absolute; z-index: 4; top: calc(12px + env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); min-width: 64px; min-height: 44px; color: var(--cream); background: rgba(13, 19, 27, .78); border: 0; border-radius: 4px; font: 700 15px/1 var(--body); letter-spacing: .04em; cursor: pointer; }
 #game .story-skip:focus-visible { outline: 3px solid var(--cyan); outline-offset: -3px; }
 #game .story.still *, #game .story.still { animation: none; transition: none; transform: none; }
 @media (max-height: 480px) { #game .story-words { bottom: calc(10px + env(safe-area-inset-bottom)); } #game .paper.story-paper { padding: 8px 14px 9px; } #game .paper.story-paper p { font-size: 16px; } }

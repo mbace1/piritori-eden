@@ -3,7 +3,7 @@ import numpy as np, os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from scipy import ndimage as N
 D=os.path.dirname(os.path.abspath(__file__))+'/tex/'
-F=__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/../../../godot/ui/fonts/'
+F=os.path.dirname(os.path.abspath(__file__))+'/../../../godot/ui/fonts/'
 r=np.random.default_rng(3)
 def save(n,a,g=False):
     a=np.clip(a,0,1); Image.fromarray((a*255+.5).astype('uint8')).save(D+n)

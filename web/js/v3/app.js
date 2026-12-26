@@ -24,8 +24,9 @@ import { wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } fro
 import { createPauseMenu } from './pause.js?v=8';
 import { createPlaylog, summarise, report as playReport } from './playlog.js?v=4';
 import { TESTS } from './testlist.js?v=5';
-import { playScene, scene } from './cinema.js?v=1';
-import { wake as wakeSound, bell, till, steps, sting, arrival, murmur, soundOn, setSound, soundState } from './sound.js?v=3';
+import { playScene, scene } from './cinema.js?v=2';
+import * as arrivalSound from './arrival-sound.js?v=1';
+import { wake as wakeSound, till, steps, sting, murmur, soundOn, setSound, soundState } from './sound.js?v=4';
 import { createFaces, beatsOf, onPicture } from './talk.js?v=1';
 import { whyLocked } from './locks.js?v=1';
 import { board, known, markSeen, INFO } from './board.js?v=7';
@@ -393,7 +394,7 @@ function presentAtLead() { const lead = storyLeadId(); return Boolean(lead) && s
  *  fixture are for looking at (training keeps its own button). */
 function canTravelTo(anchor) { return anchor?.sliceState === 'active'; }
 /**
- * The arrival (v4.122; the first one was v4.59, owner answer 8: "sure, setting
+ * The arrival (v4.123; the first one was v4.59, owner answer 8: "sure, setting
  * up"). A new campaign opens on Aatami's ride in, what he has on him and who
  * sees him come. It is told in design/STORY_PLAN.md §5 and played by cinema.js.
  * The money and the interest are read, never typed here: from the campaign that
@@ -403,15 +404,21 @@ function playArrival(from = state) {
   // Owner, answer 12: "Kallio Noir mystery and need to make some profits.
   // Dirty and dingy setting with some weird NPCs."
   const interest = data.content.campaign.settlement?.nightly_interest_eur;
+  const debt = `Aatami steps off the 3 at Piritori with €${Math.round(from.cash)}, ${Math.round(from.markka)} mk and a debt of €${Math.round(from.debt)}${interest ? ` that grows by €${interest} every night` : ''}.`;
   return playScene([
-    { picture: 'arrival-window', seconds: 4.8, line: 'Kallio, 2003. It has rained for a week and the gutters have given up.', at: '60% 45%' },
-    { picture: 'arrival-far', seconds: 2.2, sound: arrival, push: [1, 1.05], at: '45% 60%' },
-    { picture: 'arrival-comes', seconds: 2.6, push: [1, 1.12], at: '60% 55%' },
-    { picture: 'arrival-steps', seconds: 6, line: `Aatami steps off the 3 at Piritori with €${Math.round(from.cash)}, ${Math.round(from.markka)} mk and a debt of €${Math.round(from.debt)}${interest ? ` that grows by €${interest} every night` : ''}.`, sound: () => steps(7), at: '40% 45%' },
-    { picture: 'arrival-sign', seconds: 4, line: 'Up Vaasankatu the Tokon Ramen sign flickers.', at: '50% 40%' },
-    { picture: 'arrival-watched', seconds: 3.6, line: 'The man in the fur hat is at the tram stop again. He was there yesterday. Nobody gets on with him.', push: [1, 1.05], at: '40% 40%' },
-    { picture: 'arrival-sees', seconds: 3.2, keep: true, sound: () => bell(.4), push: [1.05, 1.14], at: '40% 40%' },
-  ], { inside: $('game'), label: 'Arrival', home: () => { const him = document.querySelector('.map-aatami circle')?.getBoundingClientRect(); return him?.width ? { x: him.left + him.width / 2, y: him.top + him.height / 2 } : null; } });
+    // The film's own cuts (web/tools/arrival-film/film.py, and arrival-sound.js hears them too).
+    { picture: 'arrival-window', seconds: 104 / 24, at: '65% 50%' },
+    { picture: 'arrival-comes', seconds: 108 / 24, push: [1, 1.08], at: '60% 45%' },
+    { picture: 'arrival-steps', seconds: 140 / 24, at: '50% 40%' },
+    { picture: 'arrival-sign', seconds: 96 / 24, push: [1, 1.05], at: '50% 60%' },
+    { picture: 'arrival-watched', seconds: 60 / 24, push: [1, 1.03], at: '40% 40%' },
+    { picture: 'arrival-sees', seconds: 96 / 24, push: [1.03, 1.08], at: '40% 40%' },
+  ], { inside: $('game'), label: 'Arrival', film: 'arrival', sound: arrivalSound, lines: [
+    { from: .5, to: 5.4, text: 'Kallio, 2003. It has rained for a week and the gutters have given up.' },
+    { from: 7.4, to: 14.4, text: debt },
+    { from: 15.1, to: 18.3, text: 'Up Vaasankatu the Tokon Ramen sign flickers.' },
+    { from: 18.8, to: 25.1, text: 'The man in the fur hat is at the tram stop again. He was there yesterday. Nobody gets on with him.' },
+  ], home: () => { const him = document.querySelector('.map-aatami circle')?.getBoundingClientRect(); return him?.width ? { x: him.left + him.width / 2, y: him.top + him.height / 2 } : null; } });
 }
 
 function logToast(message) {

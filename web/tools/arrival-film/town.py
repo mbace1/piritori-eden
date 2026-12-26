@@ -1,4 +1,5 @@
 # Piritori: Vaasankatu's end and the square. Track along x at y=0; the stop's side is +y, the square is -y.
+FONTS=__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/../../../godot/ui/fonts/'
 from kit import *
 import random
 def materials():
@@ -8,9 +9,14 @@ def materials():
         m=Mat(name);p=m.pos();v=m.scaled(p,1/scale);h=m.tex(hgt,v,True).outputs[0];c=m.tex(col,v).outputs[0]
         pu=m.tex('puddle.png',m.scaled(p,1/32,(.37,.11,0)),True).outputs[0];pu2=m.tex('puddle.png',m.scaled(p,1/7.3),True).outputs[0]
         water=m.math('ADD',m.math('MULTIPLY',m.math('SUBTRACT',pu,.5),2.6),m.math('MULTIPLY',m.math('SUBTRACT',pu2,.5),1.1))
-        sp=m.n('ShaderNodeVectorMath',props=dict(operation='DISTANCE'),_0=m.n('ShaderNodeVectorMath',props=dict(operation='MULTIPLY'),_0=p,_1=(.55,1.,1.)).outputs[0],_1=(11.0*.55,6.2,.15)).outputs[1];lev=m.math('ADD',m.math('ADD',water,level),m.ramp(sp,.35,1.15,1.5 if name=='slab' else 0.,0.));wet=m.ramp(m.math('SUBTRACT',lev,m.math('MULTIPLY',h,.55)),-.05,.05)
+        sp=m.n('ShaderNodeVectorMath',props=dict(operation='DISTANCE'),_0=m.n('ShaderNodeVectorMath',props=dict(operation='MULTIPLY'),_0=p,_1=(.55,1.,1.)).outputs[0],_1=(11.42*.55,6.2,.15)).outputs[1];lev=m.math('ADD',m.math('ADD',water,level),m.ramp(sp,.50,1.15,1.5 if name=='slab' else 0.,0.));wet=m.ramp(m.math('SUBTRACT',lev,m.math('MULTIPLY',h,.55)),-.05,.05)
         rip=m.tex('rip/r00.png',m.scaled(p,1/1.6),True);rip.name='ripples';rip2=m.tex('rip/r00.png',m.scaled(p,1/2.27,(.4,.7,0)),True);rip2.name='ripples2'
-        rh=m.math('ADD',rip.outputs[0],m.math('MULTIPLY',rip2.outputs[0],.6));nw=m.bump(rh,.0014*flow);ns=m.bump(h,dep)
+        rh=m.math('ADD',rip.outputs[0],m.math('MULTIPLY',rip2.outputs[0],.6))
+        if name=='slab':      # and the rings that go out from under a shoe
+            for i in range(4):
+                rc=m.n('ShaderNodeCombineXYZ',_0=0.,_1=-99.,_2=.15);rc.name=f'ringat{i}';fr=m.n('ShaderNodeValue');fr.name=f'ringr{i}';am=m.n('ShaderNodeValue');am.name=f'ringh{i}';fr.outputs[0].default_value=0;am.outputs[0].default_value=0
+                d=m.math('SUBTRACT',m.n('ShaderNodeVectorMath',props=dict(operation='DISTANCE'),_0=p,_1=rc.outputs[0]).outputs[1],fr.outputs[0]);env=m.math('POWER',2.718,m.math('MULTIPLY',m.math('MULTIPLY',d,d),-190.));rh=m.math('ADD',rh,m.math('MULTIPLY',m.math('MULTIPLY',m.math('SINE',m.math('MULTIPLY',d,135.)),env),am.outputs[0]))
+        nw=m.bump(rh,.0014*flow);ns=m.bump(h,dep)
         nm=m.n('ShaderNodeMix',props=dict(data_type='VECTOR'));V=[i for i in nm.inputs if i.type=='VECTOR'];m.t.links.new(wet,nm.inputs[0]);m.t.links.new(ns,V[-2]);m.t.links.new(nw,V[-1]);N=[o for o in nm.outputs if o.type=='VECTOR'][0]
         damp=m.ramp(water,-.9,.5);rough=m.math('ADD',m.math('MULTIPLY',m.math('SUBTRACT',1.,damp),dry),m.math('MULTIPLY',m.math('SUBTRACT',1.,h),.12));rough=m.math('MAXIMUM',m.math('ADD',rough,.07),.07)
         ro=m.n('ShaderNodeMix',_0=wet);F=[i for i in ro.inputs if i.type=='VALUE'];m.t.links.new(rough,F[1]);F[2].default_value=.018
@@ -26,7 +32,7 @@ def materials():
         return m.end(m.bsdf(Base_Color=m.mix(k,(.010,.009,.008),lin(c)),Roughness=m.ramp(z,.0,3.,.36,.72),Normal=m.bump(h.outputs[0],d)))
     for n,c in dict(ochre=0xb58a4e,rose=0xa8705c,grey=0x8d8b84,cream=0xb9a985,green=0x7d8a74,brick=0x7a3d2c,tan=0x9c7650).items():M[n]=wall(n,c)
     M['granite']=wall('granite',0x6d625b,'ashlar_h.png',1/2.2,.06);M['trim']=wall('trim',0xa79c86,d=.004)
-    M['wood']=plain('wood',0x3a2a1c,.45,bump=('stucco_h.png',.8,.004));M['white']=plain('white',0x9b9688,.42,dirt=.5);M['iron']=plain('iron',0x14171a,.35,.6);M['zinc']=plain('zinc',0x4d5559,.30,.9,dirt=.4);M['roof']=plain('roof',0x23211f,.38,.5,dirt=.3)
+    M['wood']=plain('wood',0x3a2a1c,.45,bump=('stucco_h.png',.8,.004));M['white']=plain('white',0x9b9688,.42,dirt=.5);M['iron']=plain('iron',0x14171a,.35,.6);M['cover']=plain('cover',(.075,.070,.066),.32,0,coat=.9,dirt=.3);M['zinc']=plain('zinc',0x4d5559,.30,.9,dirt=.4);M['roof']=plain('roof',0x23211f,.38,.5,dirt=.3)
     M['pane']=glass('pane');M['dark']=plain('dark',(.004,.005,.008),.08);M['black']=plain('black',(.006,.006,.007),.5)
     M['bark']=plain('bark',0x2b221b,.42,bump=('stucco_h.png',2.,.02));M['wire']=plain('wire',(.01,.01,.012),.4,.5)
     M['kgreen']=plain('kgreen',0x1f3f33,.26,0,coat=.5,dirt=.6);M['blue']=plain('blue',0x223a58,.28,0,coat=.4,dirt=.7);M['cream2']=plain('cream2',0xc6b68e,.3,dirt=.6);M['redp']=plain('redp',0x7d2016,.25,coat=.5,dirt=.5)
@@ -132,7 +138,7 @@ class Town:
                 c=(i+.5)*bay;p=X@Vector((c,-.05,1.9));light('AREA',p,[WARM,COOL,SODIUM][k],34,1.9,to=X@Vector((c,-3,.6)))
         return o
     def ground(s):
-        M=s.M;b=Build('ground');X0,X1=-70,130
+        M=s.M;b=Build('ground');X0,X1=-190,130
         def flat(x0,x1,y0,y1,z,m):b.quad((x0,y0,z),(x1,y0,z),(x1,y1,z),(x0,y1,z),m)
         # rails lie in setts; the lanes beside them are asphalt
         for a,c in((-.89,-.60),(-.54,.54),(.60,1.55)):flat(X0,X1,a,c,0,M['sett'])
@@ -149,13 +155,17 @@ class Town:
         k.obj()
         # a drain, a cover
         for x,y in((2.6,1.32),(-9.,1.32),(14.,1.32)):
-            g=Build('drain');g.box(x-.28,x+.28,y-.2,y+.2,-.02,.004,M['iron'])
+            g=Build('drain');g.box(x-.28,x+.28,y-.2,y+.2,-.02,.004,M['cover'])
             for i in range(9):g.box(x-.24+i*.055,x-.215+i*.055,y-.16,y+.16,.003,.0055,M['black'])
             g.obj(.003)
-        c=Build('cover');c.turned([(.34,0),(.34,.004),(.31,.006),(.30,.003),(0,.003)],(5.2,3.4,.15),M['iron'],40);c.obj()
+        c=Build('cover');c.turned([(.34,0),(.34,.004),(.31,.006),(.30,.003),(0,.003)],(5.2,3.4,.15),M['cover'],40)
+        for i in range(-5,6):
+            for j in range(-5,6):
+                if i*i+j*j<26:c.box(5.2+i*.05-.016,5.2+i*.05+.016,3.4+j*.05-.007,3.4+j*.05+.007,.1525,.1555,M['cover']) if (i+j)%2 else c.box(5.2+i*.05-.007,5.2+i*.05+.007,3.4+j*.05-.016,3.4+j*.05+.016,.1525,.1555,M['cover'])
+        c.obj()
         # leaves, where the water left them
         r=s.rnd;L=Build('leaves')
-        for i in range(1500):
+        for i in range(3400):
             near=r.random()<.6;x=r.uniform(-14,34);y=r.gauss(1.42,.12) if near else r.uniform(-7,7.8)
             if near and y>1.54:y=1.5
             z=.152 if y>1.85 else .003
@@ -165,15 +175,15 @@ class Town:
         L.obj()
     def wires(s):
         M=s.M;b=Build('wires')
-        for y in(0,-3.1):b.pipe([(x,y+.12*math.sin(x*.16),5.55) for x in np.linspace(-70,130,120)],.0065,M['wire'],5)
-        for k,x in enumerate(range(-50,130,16)):
+        for y in(0,-3.1):b.pipe([(x,y+.12*math.sin(x*.16),5.55) for x in np.linspace(-190,130,190)],.0065,M['wire'],5)
+        for k,x in enumerate(range(-146,130,16)):
             sag=lambda t:8.4-1.3*(1-(2*t-1)**2);P=[(x,7.9+(-7.9-9.6)*t,sag(t)) for t in np.linspace(0,1,24)];b.pipe(P,.007,M['wire'],5)
             for y in(0,-3.1):b.pipe([(x,y,sag((7.9-y)/17.5)),(x,y+.1,5.6)],.005,M['wire'],4)
             b.box(x-.10,x+.10,-9.75,-9.6,0,8.5,M['iron'])
             # the lamp that hangs over the middle of the street
-            y=-1.5;z=sag((7.9-y)/17.5)-.28;l=Build('lamp');l.turned([(0,.22),(.05,.22),(.07,.12),(.27,.02),(.30,-.03),(.28,-.03),(.06,.09),(0,.09)],(x,y,z),M['zinc'],28);l.turned([(0,-.09),(.06,-.08),(.10,-.03),(.10,.03),(0,.05)],(x,y,z),glow('sodium',SODIUM,90 if k!=4 else 60),16);l.obj()
+            y=-1.5;z=sag((7.9-y)/17.5)-.28;l=Build('lamp');l.turned([(0,.22),(.05,.22),(.07,.12),(.27,.02),(.30,-.03),(.28,-.03),(.06,.09),(0,.09)],(x,y,z),M['zinc'],28);l.turned([(0,-.09),(.06,-.08),(.10,-.03),(.10,.03),(0,.05)],(x,y,z),glow('sodium',SODIUM,90 if x!=14 else 60),16);l.obj()
             b.pipe([(x,y,z+.2),(x,y,z+.3)],.01,M['wire'],5)
-            light('SPOT',(x,y,z-.12),SODIUM,1150,.12,to=(x,y,0),spot_size=2.5,spot_blend=.9);s.lamps.append((x,y,z-.05,SODIUM,1.))
+            light('SPOT',(x,y,z-.12),SODIUM,1000,.12,to=(x,y,0),spot_size=2.5,spot_blend=.9);s.lamps.append((x,y,z-.05,SODIUM,.72))
         b.obj()
     def tree(s,x,y,seed,h=8.):
         r=random.Random(seed);b=Build('tree');bark=s.M['bark']
@@ -214,10 +224,10 @@ class Town:
             for q in(-w+.005,w-.045):b.box(-w,w,q,q+.04,z,z+.05,G);b.box(q,q+.04,-w,w,z,z+.05,G)
         for q in(-w+.02,w-.02):b.quad((-w,q,.66),(w,q,.66),(w,q,2.2),(-w,q,2.2),M['pane']);b.quad((q,-w,.66),(q,w,.66),(q,w,2.2),(q,-w,2.2),M['pane'])
         b.box(-w+.04,w-.04,-w+.015,-w+.03,.12,.62,G);b.box(w-.03,w-.015,-w,w,.12,.62,G);b.box(-w+.015,-w+.03,-w,w,.12,.62,G)
-        b.box(-.17,.17,.24,.40,1.02,1.55,M['iron']);b.box(-.13,.13,.22,.24,1.30,1.50,M['zinc'])
+        b.box(-.19,.19,.24,.42,1.00,1.62,plain('phone',0x7b868a,.32,.5));b.box(-.19,.19,.235,.241,1.56,1.62,plain('phonetop',0xc99a1c,.4));b.box(-.13,.13,.22,.24,1.30,1.50,M['zinc'])
         for i in range(12):b.box(-.055+(i%3)*.042,-.025+(i%3)*.042,.225,.24,1.20-(i//3)*.036,1.225-(i//3)*.036,M['zinc'])
         b.pipe([(-.21,.27,1.14),(-.22,.25,1.18),(-.22,.25,1.38),(-.21,.27,1.42)],[.03,.018,.018,.03],M['black'],10);b.pipe([(-.21,.27,1.12),(-.23,.2,.95),(-.12,.18,.86),(-.02,.24,1.0)],.007,M['zinc'],6);b.box(-.34,.34,.16,.41,.92,.95,M['zinc'])
-        b.quad((-w+.08,-w+.08,2.235),(-w+.08,w-.08,2.235),(w-.08,w-.08,2.235),(w-.08,-w+.08,2.235),glow('booth',(1,.80,.50),13));b.obj(.006);P=b.M@Vector((0,0,2.15));light('AREA',P,(1,.80,.50),42,.7,to=P-Vector((0,0,1)))
+        b.obj(.006);bl=Build('booth-lamp');bl.M=b.M;bl.quad((-w+.08,-w+.08,2.235),(-w+.08,w-.08,2.235),(w-.08,w-.08,2.235),(w-.08,-w+.08,2.235),glow('booth',(1,.80,.50),13));bo=bl.obj(0);bo.visible_diffuse=False;P=b.M@Vector((0,0,2.15));light('AREA',P,(1,.80,.50),42,.7,to=P-Vector((0,0,1)))
     def kiosk(s,x,y):
         # a grill: a light box in the rain
         M=s.M;b=Build('kiosk');b.M=Matrix.Translation((x,y,.15));w,d=1.55,.95;B=M['blue'];n=22
@@ -242,7 +252,7 @@ class Town:
         M=s.M;s.neonmat=Mat('neon');e=s.neonmat.n('ShaderNodeEmission',Color=(1.,.05,.13),Strength=34.);s.neonmat.end(e);s.neonpow=e.inputs[1];w2=Mat('neon2');e2=w2.n('ShaderNodeEmission',Color=(.10,.85,1.),Strength=14.);w2.end(e2);s.neon2pow=e2.inputs[1]
         s.neonat=(x,y,z)
         b=Build('neonbox');L=2.7;b.box(x-.11,x+.11,y-L,y,z-.52,z+.52,M['iron']);b.pipe([(x,y,z+.42),(x,y+.5,z+.42)],.03,M['iron']);b.pipe([(x,y,z-.42),(x,y+.5,z-.42)],.03,M['iron']);b.pipe([(x,y-L+.3,z+.5),(x,y+.45,z+1.7)],.008,M['wire'],5);b.obj(.012)
-        font=bpy.data.fonts.load(__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/../../../godot/ui/fonts/BarlowCondensed-SemiBold.ttf')
+        font=bpy.data.fonts.load(FONTS+'BarlowCondensed-SemiBold.ttf')
         for side in(-1,1):
             for txt,dz,size in(('TOKON',.20,.46),('RAMEN',-.24,.46)):
                 # single-stroke letters: a tube is bent, not printed
@@ -256,7 +266,7 @@ class Town:
         P=math.pi;s.ground();s.wires()
         # the stop's side, houses facing -y
         s.house((-31,8.2,.15),0,17,5,'grey',3,shops=[(1,None),(2,0)],door=4)
-        s.house((-14,8.2,.15),0,16.5,5,'ochre',8,shops=[(3,2),(4,2)],signs=[(9.6,3.52,3.0,.56,'pantti',(1,.72,.25),4.)],door=1)
+        s.house((-14,8.2,.15),0,16.5,5,'ochre',8,shops=[(2,2),(3,2),(4,None)],signs=[(9.6,3.52,3.0,.56,'pantti',(1,.72,.25),4.)],door=1)
         s.house((2.5,8.2,.15),0,19.5,6,'rose',5,shops=[(0,0),(1,None),(4,1),(5,1)],signs=[(13.4,3.55,3.6,.6,'apteekki',(.3,1,.6),3.2)],door=3)
         s.house((22,8.2,.15),0,17,5,'cream',10,shops=[(1,2),(2,2)],signs=[(5.7,3.5,2.6,.56,'baari',(1,.4,.12),3.4)],door=4)
         s.house((39,8.2,.15),0,21,6,'green',13,shops=[(2,0),(5,1)],door=0);s.house((60,8.2,.15),0,24,5,'tan',14,detail=False,shops=[(3,2)]);s.house((84,8.2,.15),0,30,6,'grey',15,detail=False)
@@ -264,16 +274,19 @@ class Town:
         for x,w,f,c,k in((44,18,5,'rose',21),(62,20,6,'ochre',22),(82,26,5,'cream',23)):s.house((x+w,-9.6,.13),P,w,f,c,k,shops=[(1,0),(3,2)] if x<60 else [(2,1)],detail=x<60)
         # round the square
         for x,w,f,c,k in((-46,20,6,'cream',31),(-26,17,5,'brick',32),(-9,19,6,'grey',33),(10,18,5,'rose',34),(28,18,6,'tan',35)):s.house((x+w,-42,.13),P,w,f,c,k,shops=[(1,0),(2,1),(4,2)],lit=.32)
-        for y,w,f,c,k in((-42,18,5,'green',41),(-24,17,6,'ochre',42),(-7,16,5,'grey',43),(9,20,6,'rose',44)):s.house((-52,y,.13),P/2,w,f,c,k,shops=[(1,0),(3,1)],lit=.32) if y!=-7 else s.house((-66,y,.1),P/2,w,f,c,k)
+        for y,w,f,c,k in((-42,16,5,'green',41),(-25.8,16,6,'ochre',42)):s.house((-52,y,.13),P/2,w,f,c,k,shops=[(1,0),(3,1)],lit=.32)
+        # the street itself runs on west, down to the hill
+        for x,w,f,c,k in((-48,17,6,'tan',45),(-66,18,5,'rose',46),(-86,20,6,'grey',47),(-108,22,5,'ochre',48),(-132,24,6,'brick',49)):s.house((x,8.2,.15),0,w,f,c,k,shops=[(1,2),(3,0)] if x>-90 else [(2,2)],detail=x>-60,lit=.17)
+        for x,w,f,c,k in((-69,16.6,6,'cream',55),(-90,20,5,'brick',56),(-114,24,6,'green',57),(-138,24,5,'tan',58)):s.house((x+w,-9.6,.13),P,w,f,c,k,shops=[(1,1),(4,2)] if x>-80 else [(2,0)],detail=x>-75,lit=.17)
         s.house((44,-10,.13),-P/2,16,5,'brick',51,shops=[(1,0),(2,0),(4,1)]);s.house((44,-26,.13),-P/2,16,6,'cream',52,shops=[(2,2)])
         # the street bends: a house closes it
         s.house((122,-16,.13),-P/2+P,1,1,'grey',70,detail=False) if 0 else s.house((118,14,.13),-P/2,30,6,'cream',71,shops=[(3,0),(5,1)],detail=False,lit=.34)
         for i,(x,y) in enumerate(((-14,-12),(-2,-12.6),(10,-12),(-20,-26),(22,-13),(4,-28),(18,-29))):s.tree(x,y,60+i,7.5+(i%3))
         for x,y in((-8,-11),(4,-11),(16,-11),(-15,-20),(0,-21),(14,-22),(-6,-33),(9,-34),(28,-20),(-28,-14)):s.lamp_post(x,y)
         s.metro(-4,-17);s.column(9.5,-9.3);s.bollards([(x,-8.1) for x in range(-20,36,2)]+[(x,2.15) for x in(-8.5,-7,-5.5)])
-        s.booth(-3.4,6.9,P);s.kiosk(-7.6,6.6);s.neon(3.6,7.7,3.75)
+        s.booth(-3.4,6.9,0);s.kiosk(-7.6,6.6);s.neon(3.6,7.7,3.75)
         # the night itself: a low cloud the city lights from below
-        w=bpy.data.worlds.new('w');bpy.context.scene.world=w;w.use_nodes=True;t=w.node_tree;bg=t.nodes['Background'];tc=t.nodes.new('ShaderNodeTexCoord');sx=t.nodes.new('ShaderNodeSeparateXYZ');t.links.new(tc.outputs['Generated'],sx.inputs[0]);cr=t.nodes.new('ShaderNodeValToRGB');t.links.new(sx.outputs[2],cr.inputs[0]);e=cr.color_ramp.elements;e[0].position=.0;e[0].color=(.050,.034,.030,1);e[1].position=.55;e[1].color=(.0065,.0105,.022,1);q=cr.color_ramp.elements.new(.18);q.color=(.024,.023,.032,1);t.links.new(cr.outputs[0],bg.inputs[0]);bg.inputs[1].default_value=.55
+        w=bpy.data.worlds.new('w');bpy.context.scene.world=w;w.use_nodes=True;t=w.node_tree;bg=t.nodes['Background'];tc=t.nodes.new('ShaderNodeTexCoord');sx=t.nodes.new('ShaderNodeSeparateXYZ');t.links.new(tc.outputs['Generated'],sx.inputs[0]);cr=t.nodes.new('ShaderNodeValToRGB');t.links.new(sx.outputs[2],cr.inputs[0]);e=cr.color_ramp.elements;e[0].position=.0;e[0].color=(.034,.034,.046,1);e[1].position=.55;e[1].color=(.005,.012,.030,1);q=cr.color_ramp.elements.new(.18);q.color=(.014,.023,.045,1);t.links.new(cr.outputs[0],bg.inputs[0]);bg.inputs[1].default_value=1.05
 # letters as bent tubes: strokes on a 0..1 grid
 ST={'T':[[(0,1),(1,1)],[(.5,1),(.5,0)]],'O':[[(.5+.5*math.sin(a)*.98,.5+.5*math.cos(a)) for a in np.linspace(.12,6.16,22)]],'K':[[(0,1),(0,0)],[(1,1),(.06,.46),(1,0)]],'N':[[(0,0),(0,1),(1,0),(1,1)]],'R':[[(0,0),(0,1),(.62,1),(.92,.90),(.98,.75),(.92,.60),(.62,.50),(.1,.50)],[(.52,.44),(1,0)]],'A':[[(0,0),(.5,1),(1,0)],[(.2,.34),(.8,.34)]],'M':[[(0,0),(0,1),(.5,.30),(1,1),(1,0)]],'E':[[(1,1),(0,1),(0,0),(1,0)],[(.1,.5),(.8,.5)]]}
 def strokes(text,X,size,r,mat,M,w=.56,gap=.26):

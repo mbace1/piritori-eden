@@ -9,9 +9,10 @@
 // reduced motion it is told in stills; after it the next step is lit. Sound
 // wakes on Begin, goes through one master gain, and the pause menu's SOUND
 // switch really stops it and is remembered.
-// v4.122: the arrival is seven pictures from the 3D places with one line at a
-// time (web/js/v3/cinema.js): no video, never a black screen, pictures fetched
-// two ahead, and it can be watched again from the book.
+// v4.123: the arrival is a film of the 3D streets with one line at a time
+// (web/js/v3/cinema.js), and it can be watched again from the book. Where the
+// film does not come, or stops, or less motion is asked for, the same story is
+// told in stills out of it: never a black screen, and it always ends.
 // v4.116: sellers and the ramen counter are in their place, one tap in from the
 // map, and a trip ends in the place it goes to.
 const { chromium } = require('playwright');
@@ -65,11 +66,12 @@ function watchErrors(page) {
 const ready = page => page.waitForFunction(() => Boolean(window.__ptv3?.data));
 // Every line of the arrival, in the order it is said, until it is over.
 const watch = page => page.evaluate(() => new Promise(done => {
-  const said = [], shots = []; let dark = 0; const go = () => {
-    const f = window.__ptv3.story_scene; if (!f) return done({ said, shots, dark });
+  const said = [], shots = [], told = []; let dark = 0, at = 0, from = null, begun = 0, long = 0; const go = () => {
+    const f = window.__ptv3.story_scene; if (!f) return done({ said, shots, told, dark, at, long: long / 1000, end: from });
     const line = document.querySelector('#story .story-words.said p')?.textContent; if (line && said.at(-1) !== line) said.push(line);
-    const all = [...document.querySelectorAll('#story .story-picture')], on = all.filter(img => img.classList.contains('on')), at = shots[f.shot] ??= { picture: f.picture, shown: 0, asked: 0, moves: false };
-    if (!on.length && f.shot) dark += 1; if (on[0] === all[f.shot]) at.shown = all[f.shot].naturalWidth; at.asked = Math.max(at.asked, all.filter(img => img.src).length); at.moves ||= getComputedStyle(all[f.shot]).animationName !== 'none'; setTimeout(go, 40);
+    if (told.at(-1) !== f.told) told.push(f.told); if (f.told !== 'waiting') { begun ||= performance.now(); long = performance.now() - begun; } from = f.end; at = f.at;
+    const all = [...document.querySelectorAll('#story .story-picture')], on = all.filter(img => img.classList.contains('on')), film = document.querySelector('#story .story-film.on'), one = shots[f.shot] ??= { picture: f.picture, shown: 0, asked: 0, moves: false };
+    if (!on.length && !film && begun && performance.now() - begun > 400) dark += 1; if (on[0] === all[f.shot]) one.shown = all[f.shot].naturalWidth; if (film) one.film = film.videoWidth; one.asked = Math.max(one.asked, all.filter(img => img.src).length); one.moves ||= getComputedStyle(all[f.shot]).animationName !== 'none'; setTimeout(go, 40);
   }; go();
 }));
 const gone = page => page.waitForSelector('#story', { state: 'detached', timeout: 6000 }).catch(() => {});
@@ -95,8 +97,8 @@ server.listen(0, '127.0.0.1', async () => {
       ok(`${name}: what is under it cannot be pressed`, await page.evaluate(() => [...document.querySelector('#game').children].every(el => el.id === 'story' || el.inert)));
       // Left alone it tells the whole story, one line at a time, and ends.
       const seen = await watch(page), text = seen.said.join(' '); await gone(page);
-      ok(`${name}: seven pictures, each one shown, never a black screen`, seen.shots.length === 7 && seen.shots.every(f => f?.shown >= 800) && new Set(seen.shots.map(f => f.picture)).size === 7 && !seen.dark, JSON.stringify(seen));
-      ok(`${name}: the camera moves, there is no video, and they are fetched two ahead`, seen.shots.every(f => f.moves) && seen.shots[0].asked === 3 && await page.locator('#story video').count() === 0, JSON.stringify(seen.shots));
+      ok(`${name}: the film is what is shown, all six cuts of it, never a black screen`, seen.told.includes('film') && !seen.told.includes('stills') && seen.shots.length === 6 && seen.shots.every(f => f?.film >= 700) && !seen.dark, JSON.stringify(seen));
+      ok(`${name}: the film and the cuts are the same length, and the stills are not fetched for nothing`, Math.abs(seen.at - seen.end) < .25 && seen.shots.every(f => f.asked === 1), JSON.stringify(seen));
       ok(`${name}: one line at a time`, seen.said.length === 4, JSON.stringify(seen.said));
       ok(`${name}: it names the place, the year and what Aatami carries`, /Kallio, 2003/.test(text) && /Piritori/.test(text) && /€160/.test(text), text);
       ok(`${name}: the arrival is noir: rain, the debt due, the ramen sign up Vaasankatu, the man in the fur hat`,
@@ -178,16 +180,25 @@ server.listen(0, '127.0.0.1', async () => {
       ok(`${name}: no page errors`, errors().length === 0, errors().join(' | '));
       await ctx.close();
     }
-    // Reduced motion: the same story, and nothing in it moves.
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
-    ctx.setDefaultNavigationTimeout(120000);
-    const page = await ctx.newPage();
-    await page.goto(`${base}/web/`); await ready(page);
-    await page.locator('#beginButton').click();
-    ok('reduced motion: the arrival stands still', await page.evaluate(() => window.__ptv3.story_scene.still && [...document.querySelectorAll('#story *')].every(el => { const c = getComputedStyle(el); return c.animationName === 'none' && parseFloat(c.transitionDuration) === 0; })));
-    const seen = await watch(page);
-    ok('reduced motion: the same lines, in pictures', seen.said.length === 4 && seen.shots.length === 7 && seen.shots.every(f => f.shown >= 800 && !f.moves), JSON.stringify(seen));
-    await ctx.close();
+    // Reduced motion: the same story, and nothing in it moves. And the film that
+    // never comes, and the one that stops on the way: told in stills to the end.
+    const parts = { still: async () => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }); ctx.setDefaultNavigationTimeout(120000); const page = await ctx.newPage();
+      await page.goto(`${base}/web/`); await ready(page); await page.locator('#beginButton').click();
+      ok('reduced motion: the arrival stands still', await page.evaluate(() => window.__ptv3.story_scene.still && !document.querySelector('#story video') && [...document.querySelectorAll('#story *')].every(el => { const c = getComputedStyle(el); return c.animationName === 'none' && parseFloat(c.transitionDuration) === 0; })));
+      const seen = await watch(page);
+      ok('reduced motion: the same lines, in stills', seen.said.length === 4 && seen.told.join() === 'stills' && seen.shots.length === 6 && seen.shots.every(f => f.shown >= 700 && !f.moves), JSON.stringify(seen)); await ctx.close();
+    }, missing: async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }); ctx.setDefaultNavigationTimeout(120000); const page = await ctx.newPage(); await page.route('**/*.mp4', r => r.abort());
+      await page.goto(`${base}/web/`); await ready(page); await page.locator('#beginButton').click(); const seen = await watch(page);
+      ok('no film: the same lines, in moving stills, fetched two ahead', seen.said.length === 4 && seen.told.at(-1) === 'stills' && !seen.told.includes('film') && seen.shots.length === 6 && seen.shots.every(f => f.shown >= 700 && f.moves) && seen.shots[0].asked === 3 && !seen.dark, JSON.stringify(seen)); await ctx.close();
+    }, stops: async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }); ctx.setDefaultNavigationTimeout(120000); const page = await ctx.newPage();
+      await page.goto(`${base}/web/`); await ready(page); await page.locator('#beginButton').click(); await page.waitForFunction(() => window.__ptv3.story_scene?.at > 6, null, { timeout: 60000 });
+      await page.evaluate(() => document.querySelector('#story video').pause()); const seen = await watch(page);
+      ok('a film that stops: the rest is told in stills, from where it was', seen.told.join() === 'film,stills' && seen.said.length === 3 && seen.at > 24 && !seen.dark, JSON.stringify(seen)); await ctx.close();
+    } };
+    if (!process.argv[2] || process.argv[2] === 'stills') await Promise.all(Object.values(parts).map(f => f()));
   } catch (error) {
     ok('unhandled opening gate error', false, error.stack || error.message);
   } finally {

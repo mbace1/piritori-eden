@@ -27,7 +27,7 @@ def air(rgb,dist,J,D,o,dens):
     for l in J['lamps']:
         p=np.array(l['p'])-o;b=Ds@p;h=np.sqrt(np.maximum(p@p-b*b,.05**2+0*b));a=(np.arctan((L-b)/h)+np.arctan(b/h))/h;add+=(a*l['k'])[...,None]*np.array(l['c'],'f4')
     add*=dens*.25;h_,w_=rgb.shape[:2];add=np.stack([N.zoom(add[...,c],(h_/add.shape[0],w_/add.shape[1]),order=1) for c in range(3)],-1) if s>1 else add
-    t=np.exp(-dist[...,None]*np.array([.0125,.0118,.0108])*.46);amb=np.array([.0058,.0078,.0125]);return rgb*t+amb*(1-t)+add
+    t=np.exp(-dist[...,None]*np.array([.0125,.0118,.0108])*.46);amb=np.array([.0046,.0086,.0165]);return rgb*t+amb*(1-t)+add
 def splat(img,x,y,c):
     h,w=img.shape[:2];xi=np.floor(x-.5).astype(int);yi=np.floor(y-.5).astype(int);fx=x-.5-xi;fy=y-.5-yi
     for dx,dy,k in((0,0,(1-fx)*(1-fy)),(1,0,fx*(1-fy)),(0,1,(1-fx)*fy),(1,1,fx*fy)):
@@ -44,13 +44,14 @@ def rain(rgb,dist,J,M,f,fr,seed,amount,inside=False):
     """Drops fall 8 m/s through the light. Each is a line as long as the shutter was open."""
     h,w=rgb.shape[:2];o=M[:3,3];R=M[:3,:3];g=np.random.default_rng(seed);V=np.array([-1.1,-.35,-8.2]);t=fr/24;near=[];layer=np.zeros_like(rgb);lay2=np.zeros_like(rgb)
     for box,n,wid in((np.array([7.,7.,7.]),2600,1.),(np.array([26.,26.,13.]),15000,.55),(np.array([64.,64.,22.]),26000,.3)):
-        n=int(n*amount);p0=g.uniform(0,1,(n,3))*box;sp=g.uniform(.86,1.14,n)[:,None];p=p0+V*sp*t;c=o+R@np.array([0,0,-1.])*box[0]*.42;c[2]=box[2]/2-.0;P=(p-c+box/2)%box+c-box/2;ok=P[:,2]>.05;P=P[ok];sp=sp[ok]
-        L=1/24*.42;a=P;b=P+V*sp*L;q=(a-o)@R;q2=(b-o)@R;ok=(q[:,2]<-.35)&(q2[:,2]<-.35);q,q2,a=q[ok],q2[ok],a[ok];X=lambda q:(w/2+f*q[:,0]/-q[:,2],h/2-f*q[:,1]/-q[:,2]);x0,y0=X(q);x1,y1=X(q2);on=(np.maximum(x0,x1)>-20)&(np.minimum(x0,x1)<w+20)&(np.maximum(y0,y1)>-20)&(np.minimum(y0,y1)<h+20);x0,y0,x1,y1,q,a=x0[on],y0[on],x1[on],y1[on],q[on],a[on];z=np.linalg.norm(q,axis=1)
-        mx,my=np.clip(((x0+x1)/2).astype(int),0,w-1),np.clip(((y0+y1)/2).astype(int),0,h-1);vis=z<dist[my,mx];x0,y0,x1,y1,z,a=x0[vis],y0[vis],x1[vis],y1[vis],z[vis],a[vis]
-        E=lit(a,J,o)+.004;ln=np.hypot(x1-x0,y1-y0);flux=.0021*f/z*.5;br=E*(np.minimum(flux,3.)[:,None]*(h/720 if h<w else w/720)**0)*1.0;coc=abs(1/z-1/J['focus'])*(J['lens']/1000)/J['fst']*J['lens']/J['sw']*w/1000*1000/1000*.5*J['focus']/max(.2,J['focus']-J['lens']/1000)*1.
-        soft=coc>2.2;k=int(max(3,min(170,np.percentile(ln,99.5)/.8 if len(ln) else 3)))
-        for sel,im in((~soft,layer),(soft,lay2)):
+        n=int(n*amount);p0=g.uniform(0,1,(n,3))*box;sp=g.uniform(.86,1.14,n)[:,None];dv=g.normal(0,[.20,.20,.0],(n,3));wt=np.exp(g.normal(-.12,.5,n))[:,None];p=p0+(V*sp+dv)*t;c=o+R@np.array([0,0,-1.])*box[0]*.42;c[2]=box[2]/2-.0;P=(p-c+box/2)%box+c-box/2;ok=P[:,2]>.05;P=P[ok];sp=sp[ok];dv=dv[ok];wt=wt[ok]
+        L=1/24*.42;a=P;b=P+(V*sp+dv)*L;q=(a-o)@R;q2=(b-o)@R;ok=(q[:,2]<-.35)&(q2[:,2]<-.35);q,q2,a,wt=q[ok],q2[ok],a[ok],wt[ok];X=lambda q:(w/2+f*q[:,0]/-q[:,2],h/2-f*q[:,1]/-q[:,2]);x0,y0=X(q);x1,y1=X(q2);on=(np.maximum(x0,x1)>-20)&(np.minimum(x0,x1)<w+20)&(np.maximum(y0,y1)>-20)&(np.minimum(y0,y1)<h+20);x0,y0,x1,y1,q,a,wt=x0[on],y0[on],x1[on],y1[on],q[on],a[on],wt[on];z=np.linalg.norm(q,axis=1)
+        mx,my=np.clip(((x0+x1)/2).astype(int),0,w-1),np.clip(((y0+y1)/2).astype(int),0,h-1);vis=z<dist[my,mx];x0,y0,x1,y1,z,a,wt=x0[vis],y0[vis],x1[vis],y1[vis],z[vis],a[vis],wt[vis]
+        E=(lit(a,J,o)+.004)*wt;ln=np.hypot(x1-x0,y1-y0);flux=.0021*f/z*.5;br=E*(np.minimum(flux,3.)[:,None]*(h/720 if h<w else w/720)**0)*1.0;coc=abs(1/z-1/J['focus'])*(J['lens']/1000)/J['fst']*J['lens']/J['sw']*w/1000*1000/1000*.5*J['focus']/max(.2,J['focus']-J['lens']/1000)*1.
+        soft=coc>2.2;far=ln<40;mid=(ln>=40)&(ln<130)
+        for sel,im in((~soft&far,layer),(~soft&mid,layer),(~soft&~far&~mid&(ln<900),layer),(soft&(ln<900),lay2)):
             if not sel.any():continue
+            k=int(max(3,ln[sel].max()/.7))
             for s in np.linspace(0,1,k):splat(im,x0[sel]+(x1-x0)[sel]*s,y0[sel]+(y1-y0)[sel]*s,br[sel]*math.sin(math.pi*(.12+.76*s))*1.3/max(1,1)*np.minimum(1,ln[sel]/k)[:,None]*(1/np.maximum(1,ln[sel]/k*1.))[:,None])
     return rgb+N.gaussian_filter(layer,(.45,.45,0))+N.gaussian_filter(lay2,(4.2*h/720 if h<w else 4.2*w/720,)*2+(0,))*.8
 def splashes(rgb,dist,J,M,f,fr,seed,amount):
@@ -68,20 +69,20 @@ def vnoise(x,y,z):
     return N.map_coordinates(_n,[np.mod(z,48)+0*x,np.mod(y,48),np.mod(x,48)],order=1,mode='grid-wrap')
 def breath(rgb,dist,J,M,f,fr,jb):
     if not J.get('mouth'):return rgb
-    h,w=rgb.shape[:2];o=M[:3,3];R=M[:3,:3];out=rgb;yy,xx=np.mgrid[0:h,0:w].astype('f4');per=74;S0=w/1280 if w>h else h/1280
+    h,w=rgb.shape[:2];o=M[:3,3];R=M[:3,:3];out=rgb;walks=len(jb)>2 and abs(jb[-1][0]-jb[0][0])>1;near=-((np.array(jb[min(len(jb)-1,fr)][:3])-o)@R)[2] if walks else 0;yy,xx=np.mgrid[0:h,0:w].astype('f4');per=74;S0=w/1280 if w>h else h/1280
     for b in range(-1,5):
         s0=b*per+16
         for e in range(0,20,2):
             age=(fr-(s0+e))/24
             if age<0 or age>2.3:continue
-            i=max(0,min(len(jb)-1,s0+e));m=np.array(jb[i]);p=m[:3]+m[3:]*(.05+.42*(1-math.exp(-age*2.0)))+np.array([-.05*age,.0,.055*age+.02*age*age]);c=(p-o)@R
+            i=max(0,min(len(jb)-1,s0+e));m=np.array(jb[i]);go=np.array([-1.14,0,0])*(1-math.exp(-age*1.1))/1.1*.95 if walks else 0;p=m[:3]+go+m[3:]*(.05+.42*(1-math.exp(-age*2.0)))+np.array([-.05*age,.0,.055*age+.02*age*age]);c=(p-o)@R
             if c[2]>-.2:continue
-            x=w/2+f*c[0]/-c[2];y=h/2-f*c[1]/-c[2];r=(.028+.13*(1-math.exp(-age*1.5)))*f/-c[2];a=min(1,age*9)*math.exp(-age*2.0)*.17*math.sin(math.pi*(e+2)/23)
+            x=w/2+f*c[0]/-c[2];y=h/2-f*c[1]/-c[2];r=(.028+.13*(1-math.exp(-age*1.5)))*f/-c[2];a=min(1,age*9)*math.exp(-age*2.0)*.17*min(1,max(0,(-c[2]-near)/.12))**(1 if walks else 0)*math.sin(math.pi*(e+2)/23)
             k=int(r*2.6);X0,X1,Y0,Y1=max(0,int(x)-k),min(w,int(x)+k),max(0,int(y)-k),min(h,int(y)+k)
             if X1<=X0 or Y1<=Y0:continue
             X,Y=xx[Y0:Y1,X0:X1],yy[Y0:Y1,X0:X1];n=vnoise((X-x)/r*2.2+b*9+e,(Y-y)/r*2.2,np.float32(age*2.2+e))+.6*vnoise((X-x)/r*5+b*9,(Y-y)/r*5+e,np.float32(age*3));d=np.exp(-(((X-x)/r)**2+((Y-y)/r)**2)*1.1)*np.clip(.55+.42*n,0,1.6)*a;d=d*(dist[Y0:Y1,X0:X1]>-c[2]-.05);E=lit(p[None],J,o)[0]*1.1+np.array([.16,.105,.062]);out[Y0:Y1,X0:X1]=out[Y0:Y1,X0:X1]*(1-d[...,None]*.7)+d[...,None]*E
     return out
-LOOK=dict(window=dict(ex=2.0,dens=.020,rain=0,spl=0),comes=dict(ex=1.55,dens=.034,rain=1.,spl=1.),steps=dict(ex=1.5,dens=.030,rain=.9,spl=1.),sign=dict(ex=2.0,dens=.028,rain=1.,spl=1.),watched=dict(ex=1.25,dens=.022,rain=.9,spl=0))
+LOOK=dict(window=dict(ex=2.0,dens=.020,rain=0,spl=0),comes=dict(ex=1.55,dens=.034,rain=1.,spl=1.),steps=dict(ex=1.5,dens=.030,rain=.9,spl=1.),sign=dict(ex=2.0,dens=.028,rain=1.,spl=.35),watched=dict(ex=1.25,dens=.022,rain=.9,spl=0))
 def bloom(c,w):
     s=w/1280;hot=np.minimum(np.maximum(c-.9,0),30);o=c*1.
     for sg,k in((2.2,.10),(7,.05),(22,.026),(64,.016)):
@@ -99,7 +100,7 @@ def one(a):
     c=breath(c,dist,J,M,f,fr,jb);c=bloom(c*K['ex'],max(w,h))
     yy,xx=np.mgrid[-1:1:h*1j,-1:1:w*1j];r2=xx**2*(1 if w>h else .5)+yy**2*(.5 if w>h else 1);c=c*(1-.30*np.clip(r2/1.5,0,1)**1.3)[...,None]
     # a hair of colour at the lens's edge
-    d=agx(c);l=d@np.array([.2126,.7152,.0722]);sh=np.clip(1-l*2.4,0,1)[...,None];d=d*(1+(np.array([.93,1.,1.10])-1)*sh)+np.array([.0035,.006,.0105])*sh
+    d=agx(c);l=d@np.array([.2126,.7152,.0722]);sh=np.clip(1-l*2.4,0,1)[...,None];d=d*(1+(np.array([.84,.985,1.20])-1)*sh)+np.array([.0035,.006,.0105])*sh
     g=np.random.default_rng(fr*13+S);gr=N.gaussian_filter(g.standard_normal((h,w)),.62)*1.9;gc=N.gaussian_filter(g.standard_normal((h,w,3)),(.8,.8,0))*1.2;d=d+(gr[...,None]*.0085+gc*.003)*(.45+1.5*np.clip(l,0,1)*(1-np.clip(l,0,1))*2)[...,None]
     Image.fromarray((np.clip(d,0,1)*255+np.random.default_rng(fr).uniform(0,1,d.shape)).clip(0,255).astype('uint8')).save(f'{out}/{fr:04d}.png',compress_level=2);return fr
 def run(ind,out,frames=None,n=4):

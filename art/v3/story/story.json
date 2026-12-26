@@ -1,78 +1,94 @@
 {
-  "schema_version": 1,
-  "status": "on-trial",
-  "source": "web/tools/build-story-pictures.cjs, from the game's own 3D places and people",
-  "note": "Owner, 2026-12-26: \"No more these. Can be done with 3d\". Not approved final art.",
-  "pictures": {
-    "arrival-window": {
-      "wide": {
-        "file": "arrival-window-wide.jpg",
-        "sha256": "dfe3ba7987bc056c641cf73dd61a6364c666856d79bfc0b8ed0b1c04ae27b777"
-      },
-      "tall": {
-        "file": "arrival-window-tall.jpg",
-        "sha256": "cf169cffc75fcd2e0fcbc0bc5a4854d411d25f57fc86281615e60587fdd6f0c4"
-      }
-    },
-    "arrival-far": {
-      "wide": {
-        "file": "arrival-far-wide.jpg",
-        "sha256": "cc747ade5345f5a1db141c9e1bd4180a1a6c9052b8c0e5852d7ab27fcea687a3"
-      },
-      "tall": {
-        "file": "arrival-far-tall.jpg",
-        "sha256": "7a21c3bd5932fde7baeeb97657d7169f0cc818b3b391c59347417de8ad6a977b"
-      }
-    },
-    "arrival-comes": {
-      "wide": {
-        "file": "arrival-comes-wide.jpg",
-        "sha256": "8deee80732c0c67dc6606562e9bbe80d598d6033972cf0e4a641205ebb297da6"
-      },
-      "tall": {
-        "file": "arrival-comes-tall.jpg",
-        "sha256": "69833da83519679d6214797addc0cb2513960ba7c8c72331788b78fb6116f5ef"
-      }
-    },
-    "arrival-sign": {
-      "wide": {
-        "file": "arrival-sign-wide.jpg",
-        "sha256": "4b50902a6f15d5b8ecd3f5c89e7102272866f2c8e4413cf1d89e74ba1657de54"
-      },
-      "tall": {
-        "file": "arrival-sign-tall.jpg",
-        "sha256": "c59ba54679831e347fb604e85b6601abdb391c9ee9346ea8b26b8522f173be31"
-      }
-    },
-    "arrival-watched": {
-      "wide": {
-        "file": "arrival-watched-wide.jpg",
-        "sha256": "3cb85f8ef7e2da36fb23abe91305b321e1bd85dfdd3b25aaa3e22c50cb0dc67b"
-      },
-      "tall": {
-        "file": "arrival-watched-tall.jpg",
-        "sha256": "409ead7478951810b311996c6845002904c052106eee0d2e1bded79c8b49092f"
-      }
-    },
-    "arrival-sees": {
-      "wide": {
-        "file": "arrival-sees-wide.jpg",
-        "sha256": "1252dd529e30442e0fdca92b617be0e76f28a34515c98436325201a36eb58b94"
-      },
-      "tall": {
-        "file": "arrival-sees-tall.jpg",
-        "sha256": "a0e844ed1c12c7ccdd75e23a272d4fdc34f90489da55679ae9c7df74e0d2e785"
-      }
-    },
-    "arrival-steps": {
-      "wide": {
-        "file": "arrival-steps-wide.jpg",
-        "sha256": "8f6cb5152994e23b2e3c50d7ce0bd4070856e51a179406c414cc97f6bdc51168"
-      },
-      "tall": {
-        "file": "arrival-steps-tall.jpg",
-        "sha256": "b1ddd02440b2b0c0f5ab472cb49fb58aa0e760754655148951dd8a7d61faa236"
-      }
+ "status": "on-trial",
+ "films": {
+  "arrival": {
+   "wide": {
+    "file": "arrival-wide.mp4",
+    "sha256": "d324274c6c59988f88b201637295d6c1d85439eb3ddc687a0797ffd252873d88",
+    "seconds": 25.167,
+    "cuts": {
+     "window": 104,
+     "comes": 108,
+     "steps": 140,
+     "sign": 96,
+     "watched": 156
     }
+   },
+   "tall": {
+    "file": "arrival-tall.mp4",
+    "sha256": "638fa3b56bb55ab65b1f111d34bb0c788d4784981f526e2673cda782c3b3c1d5",
+    "seconds": 25.167,
+    "cuts": {
+     "window": 104,
+     "comes": 108,
+     "steps": 140,
+     "sign": 96,
+     "watched": 156
+    }
+   }
   }
+ },
+ "pictures": {
+  "arrival-comes": {
+   "wide": {
+    "file": "arrival-comes-wide.jpg",
+    "sha256": "ea967f15f0ba010756e88ffebe0e117c2a5e3f16e42f3106a00f8f17a750aca1"
+   },
+   "tall": {
+    "file": "arrival-comes-tall.jpg",
+    "sha256": "3163ec0433f08bfd92dd7416771c3d9be1b73edc6588c5d4bb53d4d280b1a60a"
+   }
+  },
+  "arrival-sees": {
+   "wide": {
+    "file": "arrival-sees-wide.jpg",
+    "sha256": "19007db49842fbb6adfff444a190b1307e0b3a6bee58abeba06f019502554c17"
+   },
+   "tall": {
+    "file": "arrival-sees-tall.jpg",
+    "sha256": "03afd09c2cb84531de8607e2511c50d027b68cc99bdcc797cf3266dea26ed6ad"
+   }
+  },
+  "arrival-sign": {
+   "wide": {
+    "file": "arrival-sign-wide.jpg",
+    "sha256": "989e4f6a8d69688680ac01c231f623ae4c9912b511ee903a2366d829e36042ca"
+   },
+   "tall": {
+    "file": "arrival-sign-tall.jpg",
+    "sha256": "b691946497f02a0af9f452611701f7b9104ec60009be78a3e521d7fd6d0885d9"
+   }
+  },
+  "arrival-steps": {
+   "wide": {
+    "file": "arrival-steps-wide.jpg",
+    "sha256": "b4342e44e4788ad783c5e7c3550280a1662dbe0c70ac8bc524952b4f330a765b"
+   },
+   "tall": {
+    "file": "arrival-steps-tall.jpg",
+    "sha256": "5a98a9fcaad8b72c8aafe07f338c71eeb0c359f7c90aebc721dac9ae20ea1814"
+   }
+  },
+  "arrival-watched": {
+   "wide": {
+    "file": "arrival-watched-wide.jpg",
+    "sha256": "5cd81781175d1cfa4c4d126f5a4522c53c73de19486d39989e8e23ee5e75bdd1"
+   },
+   "tall": {
+    "file": "arrival-watched-tall.jpg",
+    "sha256": "fd6fbbc4a813758847bc8b9bb28921402d1de24d319199abfe8eab957a29ba48"
+   }
+  },
+  "arrival-window": {
+   "wide": {
+    "file": "arrival-window-wide.jpg",
+    "sha256": "87465e09406535a751283e83a75e3bf918823ced045a57e7644a964f79ef2868"
+   },
+   "tall": {
+    "file": "arrival-window-tall.jpg",
+    "sha256": "8bf7c68eba17127d79a9b1f2f93137bb3708ac16deb8708642f5fdb36ebe7117"
+   }
+  }
+ },
+ "made": "web/tools/arrival-film: modelled in code, rendered in Blender (Cycles), finished in finish.py; the people are the game's own"
 }
