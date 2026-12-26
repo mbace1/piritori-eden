@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "status": "on-trial",
+  "source": "web/tools/build-story-pictures.cjs, from the game's own 3D places and people",
+  "note": "Owner, 2026-12-26: \"No more these. Can be done with 3d\". Not approved final art.",
+  "pictures": {
+    "arrival-window": {
+      "wide": {
+        "file": "arrival-window-wide.jpg",
+        "sha256": "dfe3ba7987bc056c641cf73dd61a6364c666856d79bfc0b8ed0b1c04ae27b777"
+      },
+      "tall": {
+        "file": "arrival-window-tall.jpg",
+        "sha256": "cf169cffc75fcd2e0fcbc0bc5a4854d411d25f57fc86281615e60587fdd6f0c4"
+      }
+    },
+    "arrival-far": {
+      "wide": {
+        "file": "arrival-far-wide.jpg",
+        "sha256": "cc747ade5345f5a1db141c9e1bd4180a1a6c9052b8c0e5852d7ab27fcea687a3"
+      },
+      "tall": {
+        "file": "arrival-far-tall.jpg",
+        "sha256": "7a21c3bd5932fde7baeeb97657d7169f0cc818b3b391c59347417de8ad6a977b"
+      }
+    },
+    "arrival-comes": {
+      "wide": {
+        "file": "arrival-comes-wide.jpg",
+        "sha256": "8deee80732c0c67dc6606562e9bbe80d598d6033972cf0e4a641205ebb297da6"
+      },
+      "tall": {
+        "file": "arrival-comes-tall.jpg",
+        "sha256": "69833da83519679d6214797addc0cb2513960ba7c8c72331788b78fb6116f5ef"
+      }
+    },
+    "arrival-sign": {
+      "wide": {
+        "file": "arrival-sign-wide.jpg",
+        "sha256": "4b50902a6f15d5b8ecd3f5c89e7102272866f2c8e4413cf1d89e74ba1657de54"
+      },
+      "tall": {
+        "file": "arrival-sign-tall.jpg",
+        "sha256": "c59ba54679831e347fb604e85b6601abdb391c9ee9346ea8b26b8522f173be31"
+      }
+    },
+    "arrival-watched": {
+      "wide": {
+        "file": "arrival-watched-wide.jpg",
+        "sha256": "3cb85f8ef7e2da36fb23abe91305b321e1bd85dfdd3b25aaa3e22c50cb0dc67b"
+      },
+      "tall": {
+        "file": "arrival-watched-tall.jpg",
+        "sha256": "409ead7478951810b311996c6845002904c052106eee0d2e1bded79c8b49092f"
+      }
+    },
+    "arrival-sees": {
+      "wide": {
+        "file": "arrival-sees-wide.jpg",
+        "sha256": "1252dd529e30442e0fdca92b617be0e76f28a34515c98436325201a36eb58b94"
+      },
+      "tall": {
+        "file": "arrival-sees-tall.jpg",
+        "sha256": "a0e844ed1c12c7ccdd75e23a272d4fdc34f90489da55679ae9c7df74e0d2e785"
+      }
+    },
+    "arrival-steps": {
+      "wide": {
+        "file": "arrival-steps-wide.jpg",
+        "sha256": "8f6cb5152994e23b2e3c50d7ce0bd4070856e51a179406c414cc97f6bdc51168"
+      },
+      "tall": {
+        "file": "arrival-steps-tall.jpg",
+        "sha256": "b1ddd02440b2b0c0f5ab472cb49fb58aa0e760754655148951dd8a7d61faa236"
+      }
+    }
+  }
+}

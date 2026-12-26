@@ -156,7 +156,7 @@ export const TESTS = [
     build: 'js',
     title: 'The generic scene — Harju pitch',
     where: 'Day 2 · night · Harju',
-    note: 'JS_BUILD_CATCHUP §1: no scene art exists for this site — it falls back to genericScene(), a decorative silhouette (moon, blocks, a tram, a figure) rather than a photo of nothing. Check the fallback reads as intentional atmosphere rather than a broken image, and that the site label in the caption still names the place even with no art behind it.',
+    note: 'JS_BUILD_CATCHUP §1: no scene art exists for this site. Since v4.122 it shows the nearest of our 3D places instead of a flat drawing. Check that the site label in the caption still names the place.',
     jump: { kind: 'encounter', id: 'enc-runner-at-tram-stop' },
   },
   {

@@ -21,10 +21,10 @@ import {
   forecastEnding, recordFight, fightsToday, fighters, stepBackIfReady, forOneJob,
 } from './state.js?v=21';
 import { wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } from './shelf.js?v=2';
-import { createPauseMenu } from './pause.js?v=7';
+import { createPauseMenu } from './pause.js?v=8';
 import { createPlaylog, summarise, report as playReport } from './playlog.js?v=4';
-import { TESTS } from './testlist.js?v=4';
-import { playFilm, film } from './cinema.js?v=1';
+import { TESTS } from './testlist.js?v=5';
+import { playScene, scene } from './cinema.js?v=1';
 import { wake as wakeSound, bell, till, steps, sting, arrival, murmur, soundOn, setSound, soundState } from './sound.js?v=3';
 import { createFaces, beatsOf, onPicture } from './talk.js?v=1';
 import { whyLocked } from './locks.js?v=1';
@@ -403,12 +403,14 @@ function playArrival(from = state) {
   // Owner, answer 12: "Kallio Noir mystery and need to make some profits.
   // Dirty and dingy setting with some weird NPCs."
   const interest = data.content.campaign.settlement?.nightly_interest_eur;
-  return playFilm([
-    { film: 'arrival-window', seconds: 4.8, line: 'Kallio, 2003. It has rained for a week and the gutters have given up.', },
-    { film: 'arrival-comes', seconds: 4.4, sound: arrival },
-    { film: 'arrival-steps', seconds: 6, line: `Aatami steps off the 3 at Piritori with €${Math.round(from.cash)}, ${Math.round(from.markka)} mk and a debt of €${Math.round(from.debt)}${interest ? ` that grows by €${interest} every night` : ''}.`, sound: () => steps(7) },
-    { film: 'arrival-sign', seconds: 4, line: 'Up Vaasankatu the Tokon Ramen sign flickers.' },
-    { film: 'arrival-watched', seconds: 6, line: 'The man in the fur hat is at the tram stop again. He was there yesterday. Nobody gets on with him.', sound: () => bell(.4) },
+  return playScene([
+    { picture: 'arrival-window', seconds: 4.8, line: 'Kallio, 2003. It has rained for a week and the gutters have given up.', at: '60% 45%' },
+    { picture: 'arrival-far', seconds: 2.2, sound: arrival, push: [1, 1.05], at: '45% 60%' },
+    { picture: 'arrival-comes', seconds: 2.6, push: [1, 1.12], at: '60% 55%' },
+    { picture: 'arrival-steps', seconds: 6, line: `Aatami steps off the 3 at Piritori with €${Math.round(from.cash)}, ${Math.round(from.markka)} mk and a debt of €${Math.round(from.debt)}${interest ? ` that grows by €${interest} every night` : ''}.`, sound: () => steps(7), at: '40% 45%' },
+    { picture: 'arrival-sign', seconds: 4, line: 'Up Vaasankatu the Tokon Ramen sign flickers.', at: '50% 40%' },
+    { picture: 'arrival-watched', seconds: 3.6, line: 'The man in the fur hat is at the tram stop again. He was there yesterday. Nobody gets on with him.', push: [1, 1.05], at: '40% 40%' },
+    { picture: 'arrival-sees', seconds: 3.2, keep: true, sound: () => bell(.4), push: [1.05, 1.14], at: '40% 40%' },
   ], { inside: $('game'), label: 'Arrival', home: () => { const him = document.querySelector('.map-aatami circle')?.getBoundingClientRect(); return him?.width ? { x: him.left + him.width / 2, y: him.top + him.height / 2 } : null; } });
 }
 
@@ -1095,12 +1097,11 @@ function renderRoutePlanner(path) {
     <button class="option quiet" data-action="cancel-route"><strong>${tr('clear')}</strong></button>`;
 }
 
-function genericScene(siteId) {
-  return `<div class="generic-scene" data-site="${esc(siteId)}" aria-hidden="true">
-    <i class="moon"></i><i class="block b1"></i><i class="block b2"></i><i class="block b3"></i>
-    <i class="street"></i><i class="tram"></i><i class="figure"></i>
-  </div>`;
-}
+// Where something happens that has no picture of its own: the nearest of the
+// places we have in 3D. (Owner, 2026-12-26, of the flat drawing that stood here:
+// "No more these. Can be done with 3d".)
+const NEAR = { piritori_first_buy: 'piritori', jaska_studio: 'torkkelinmaki', staffed_bank: 'hakaniemi', harju_pitch: 'harju', karhupuisto_bench: 'karhupuisto', mccormick_yard: 'linjat_yard', jade_lantern_front: 'hakaniemi', sornainen_quay: 'sornainen_harbour', makelansilta: 'suvilahti', siltasaari: 'hakaniemi' };
+const nearby = (siteId, label = 'Kallio at night') => filmed(NEAR[siteId] ?? 'vaasankatu', label);
 
 /** The painting of a place, or nothing: some places have none. */
 const placeArt = id => doors.rules.scenes?.[id] ?? places.places?.find?.(p => p.id === id || p.anchor === id)?.plate ?? null;
@@ -1111,7 +1112,7 @@ function painted(sceneId, label, more = '') {
 }
 /** The place in 3D, filmed at night, or nothing. */
 const filmed = (id, label) => (placeFilms[id] ? movingPicture(placeFilms[id].loop, placeFilms[id].poster, label, 960 / 576, `place-${id}`) : '');
-const placePicture = id => filmed(id, place(id)) || painted(placeArt(id), place(id)) || genericScene(id);
+const placePicture = id => filmed(id, place(id)) || painted(placeArt(id), place(id)) || nearby(id);
 /** A film instead of a painting: a door's own loop, or the view from the tram. Still for whoever asked for less motion. */
 function movingPicture(src, poster, label, ratio, scene = '') {
   return pictureHtml(scene, reducedMotion && poster ? `<img class="scene-image" src="${esc(poster)}" alt="${esc(label)}">`
@@ -1121,7 +1122,7 @@ const sceneCard = (picture, film = '') => `<section class="scene-card"${film ? `
 // The people you are about to deal with, moving, in the 3D place itself.
 function scenePicture(encounter, label, more = '') {
   const moving = doorPictures[encounter.door];
-  return moving ? movingPicture(moving.loop, moving.poster, label, 960 / 576) : painted(encounter.scene_asset_id, label, more) || genericScene(encounter.site_id);
+  return moving ? movingPicture(moving.loop, moving.poster, label, 960 / 576) : painted(encounter.scene_asset_id, label, more) || nearby(encounter.site_id);
 }
 
 // Who is talking. A name where the story gives one; the people without a name are what they are.
@@ -1581,7 +1582,7 @@ function renderRamen() {
   const said = tokoSaid(state);
   const told = said.anchorId ? data.anchors.get(said.anchorId) : null;
   return `<div class="picture-screen ramen-layout">
-    ${sceneCard(painted('scene-toko-noodles-empty-v01', 'Tokon Ramen, the counter', TOKO_CANVAS) || genericScene('toko_slomo_noodles'))}
+    ${sceneCard(painted('scene-toko-noodles-empty-v01', 'Tokon Ramen, the counter', TOKO_CANVAS) || nearby('toko_slomo_noodles'))}
     ${sign('Tokon Ramen', { under: 'Toko Slomo' })}
     ${sheet('encounter-copy ramen-copy', `
       <div class="paper"><b class="who">Toko</b><blockquote class="toko-line">“${esc(line)}”</blockquote>
@@ -1719,7 +1720,7 @@ function renderCase() {
   if (!resolved && caseBlocker(state, story)) { state.mode = 'route'; return renderRoute(); }
   const choice = resolved ? c.choices.find(ch => ch.id === resolved) : null;
   return `<div class="picture-screen case-layout">
-    ${sceneCard(painted(c.scene_asset_id, 'Piritori on a Thursday night') || genericScene('piritori_first_buy'))}
+    ${sceneCard(painted(c.scene_asset_id, 'Piritori on a Thursday night') || nearby('piritori_first_buy'))}
     ${sign(place(c.anchor_id), { under: c.title })}
     ${sheet('encounter-copy', choice
       ? `<div class="outcome-card"><h3>${esc(choice.label)}</h3><div class="paper"><p>${esc(choice.detail)}</p></div>
@@ -2930,7 +2931,7 @@ async function boot() {
       get road() { return roadEvents; },
       get map() { return cityBoard(); },
       get passage() { return passage(); },
-      get film() { return film(); },
+      get story_scene() { return scene(); },
       get story() { return story; },
       get sound() { return soundState(); },
       get playlog() { return playlog; },

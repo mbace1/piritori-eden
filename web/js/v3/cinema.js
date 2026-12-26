@@ -1,59 +1,55 @@
-// The story's films: shots from the game's own places (art/v3/films/, made by
-// web/tools/build-scene-films.cjs), one line at a time on the paper strip
-// people talk on. Owner, 25 December 2026: "Even cinematic story telling
-// moments." The rules are in design/STORY_PLAN.md §5: any tap skips it, it
-// plays once by itself, it can be watched again, and it never touches the save.
+// The story's scenes: pictures taken in the game's own 3D places (art/v3/story/,
+// made by web/tools/build-story-pictures.cjs), a slow camera on each, one line at
+// a time on the paper strip people talk on. Owner, 25 December 2026: "Even
+// cinematic story telling moments"; 26 December, of the flat drawing this
+// replaces: "No more these. Can be done with 3d". The rules are in
+// design/STORY_PLAN.md §5: any tap skips it, it plays once by itself, it can be
+// watched again, and it never touches the save.
 //
-// Nothing is ever black. Every shot has its own still; a film that is ready when
-// its turn comes plays instead, and where it is not (no network, a phone saving
-// its battery, less motion asked for) the still stays and the story is the same.
-// Only the first shot, which has nobody before it to wait behind, may start
-// moving once it is on.
-const FILMS = new URL('../../../art/v3/films/', import.meta.url), FADE = 420, HOME = 620, EASE = 'cubic-bezier(.45, .05, .15, 1)';
+// Nothing is ever black: a picture that has not arrived when its turn comes lets
+// the one before it stay, and the lines go on. With less motion asked for, the
+// pictures stand still and change without a fade.
+const PICTURES = new URL('../../../art/v3/story/', import.meta.url), HOME = 620, FADE = 420, EASE = 'cubic-bezier(.45, .05, .15, 1)';
 let playing = null;
 
-/** For tests: what is on, and which shot of it. */
-export const film = () => playing;
+/** For tests: what is on, and which picture of it. */
+export const scene = () => playing;
 
 /**
- * @param shots  [{ film, seconds, line?, sound? }]: which film, how long it
- *               stays, what is written under it, what is heard as it comes.
+ * @param shots  [{ picture, seconds, line?, keep?, push?, at?, sound? }]: what is
+ *               seen and for how long, what is written under it (`keep`: the line
+ *               before stays), how far the camera goes in ([from, to]) and at what
+ *               (`at`, as CSS says a point), what is heard as it comes.
  * @param inside the element it covers (its colours and letters are used)
  * @param home   where it goes when it is over: () => a point on the screen, or null
  * @returns      a promise of 'end' or 'skipped'
  */
-export function playFilm(shots, { inside, label, home = () => null, still = matchMedia('(prefers-reduced-motion: reduce)').matches }) {
+export function playScene(shots, { inside, label, home = () => null, still = matchMedia('(prefers-reduced-motion: reduce)').matches }) {
   const tall = matchMedia('(max-aspect-ratio: 1/1)').matches ? 'tall' : 'wide', veil = document.createElement('div'), others = [...inside.children].filter(el => !el.inert), back = document.activeElement;
-  veil.className = `film${still ? ' still' : ''}`; veil.id = 'film'; veil.setAttribute('role', 'dialog'); veil.setAttribute('aria-label', label);
-  veil.innerHTML = '<div class="film-picture" aria-hidden="true"></div><div class="film-words" aria-live="polite"><div class="paper film-paper"><p></p></div></div><button class="film-skip" type="button">SKIP</button>';
-  const picture = veil.firstElementChild, words = veil.querySelector('.film-words'), text = veil.querySelector('p');
-  const frames = shots.map(shot => {
-    const box = document.createElement('div'), img = document.createElement('img'); box.className = 'film-shot'; img.alt = ''; img.src = new URL(`${shot.film}-${tall}.jpg`, FILMS); box.append(img); picture.append(box);
-    return { box, video: null, ready: false };
+  veil.className = `story${still ? ' still' : ''}`; veil.id = 'story'; veil.setAttribute('role', 'dialog'); veil.setAttribute('aria-label', label);
+  veil.innerHTML = '<div class="story-pictures" aria-hidden="true"></div><div class="story-words" aria-live="polite"><div class="paper story-paper"><p></p></div></div><button class="story-skip" type="button">SKIP</button>';
+  const words = veil.querySelector('.story-words'), text = veil.querySelector('p');
+  const frames = shots.map(({ seconds, push = [1.02, 1.09], at = '50% 50%' }) => {
+    const img = document.createElement('img'); img.className = 'story-picture'; img.alt = ''; img.style.cssText = `--from: ${push[0]}; --to: ${push[1]}; --at: ${at}; --long: ${seconds + .6}s`; veil.firstElementChild.append(img); return img;
   });
-  // The next film is fetched while this one plays, never all of them at once. A
-  // phone only fetches what it is asked to play, so it is played and stopped.
-  const fetchFilm = i => {
-    const f = frames[i]; if (still || !f || f.video) return; const v = f.video = document.createElement('video');
-    Object.assign(v, { muted: true, playsInline: true, preload: 'auto', src: new URL(`${shots[i].film}-${tall}.mp4`, FILMS) }); v.setAttribute('playsinline', ''); f.box.append(v);
-    v.play().then(() => { f.ready = true; if (playing?.shot === i) { if (i === 0) v.classList.add('on'); } else { v.pause(); v.currentTime = 0; } }, () => v.remove());
-  };
-  inside.append(veil); for (const el of others) el.inert = true; veil.querySelector('.film-skip').focus({ preventScroll: true });
+  // Two pictures ahead, not all of them at once.
+  const fetchTo = last => frames.slice(0, last + 1).forEach((img, i) => { if (!img.src) img.src = new URL(`${shots[i].picture}-${tall}.jpg`, PICTURES); });
+  inside.append(veil); for (const el of others) el.inert = true; veil.querySelector('.story-skip').focus({ preventScroll: true });
   return new Promise(resolve => {
     let timer = 0, over = false;
     const show = i => {
       if (over) return; if (i >= shots.length) return finish('end');
-      const shot = shots[i]; playing = { shot: i, of: shots.length, film: shot.film, still, get moving() { return Boolean(frames[i].video?.isConnected && frames[i].video.classList.contains('on') && !frames[i].video.paused); } }; if (!i) fetchFilm(0); fetchFilm(i + 1);
-      frames.forEach((f, n) => { f.box.classList.toggle('on', n === i); if (n < i - 1) f.video?.pause(); });
-      const f = frames[i]; if (f.ready) { f.video.classList.add('on'); f.video.play().catch(() => {}); } else if (i) f.video?.remove();
-      words.classList.remove('said'); if (shot.line) { text.textContent = shot.line; void words.offsetWidth; words.classList.add('said'); }
+      const shot = shots[i], img = frames[i]; fetchTo(i + 2); playing = { shot: i, of: shots.length, picture: shot.picture, still };
+      const put = () => { if (!over && playing.shot === i) frames.forEach((f, n) => f.classList.toggle('on', n === i)); };
+      if (img.complete && img.naturalWidth) put(); else img.addEventListener('load', put, { once: true });
+      if (!shot.keep) { words.classList.remove('said'); if (shot.line) { text.textContent = shot.line; void words.offsetWidth; words.classList.add('said'); } }
       shot.sound?.(); timer = setTimeout(show, shot.seconds * 1000, i + 1);
     };
     const finish = how => {
       if (over) return; over = true; clearTimeout(timer); playing = null; window.removeEventListener('keydown', key, true);
-      for (const el of others) el.inert = false; for (const f of frames) f.video?.pause();
-      let left = false; const gone = () => { if (left) return; left = true; veil.remove(); if (back?.isConnected && document.activeElement === document.body) back.focus({ preventScroll: true }); resolve(how); }, spot = still ? null : home(); veil.classList.add('leaving');
-      if (still) return gone();
+      for (const el of others) el.inert = false;
+      let left = false; const gone = () => { if (left) return; left = true; veil.remove(); if (back?.isConnected && document.activeElement === document.body) back.focus({ preventScroll: true }); resolve(how); }, spot = still ? null : home();
+      if (still) return gone(); veil.classList.add('leaving');
       // It goes into him where he stands on the map, the way a place does (passage.js).
       const r = veil.getBoundingClientRect(), full = Math.hypot(r.width, r.height), move = spot ? veil.animate([{ clipPath: `circle(${full}px at ${spot.x - r.left}px ${spot.y - r.top}px)` }, { clipPath: `circle(0px at ${spot.x - r.left}px ${spot.y - r.top}px)` }], { duration: HOME, easing: EASE, fill: 'forwards' }) : veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE, fill: 'forwards' });
       move.onfinish = move.oncancel = gone; setTimeout(gone, HOME + 400);

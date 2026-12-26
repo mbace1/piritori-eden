@@ -1,17 +1,17 @@
 ## v4.122 — 2026-12-26
 
-**The story opens on a film** (owner, 2026-12-25: *"Even cinematic story telling moments. Add 3d assets as needed, use current and expand"*). Begin used to play a drawing made of rectangles. Now it is five shots from the game's own places, about 25 seconds, with the lines you know. It is **on trial**, not approved final art.
+**The arrival is in 3D** (owner, 2026-12-26, of the flat drawing it opened on: *"No more these. Can be done with 3d"*). Begin used to play a street made of rectangles. Now it is seven pictures taken in the game's own 3D places, with a slow camera, the sounds and the lines you know. It is **on trial**, not approved final art. There is no video in it.
 
-- **The arrival:** rain on the tram window; the 3 comes in with its lamps on; Aatami steps off with his bag and walks up Vaasankatu; the Tokon Ramen sign flickers; the man in the fur hat has seen him. Then it closes on Aatami's own mark on the map, and you are there.
+- **The arrival:** rain on the tram window; the 3 comes in with its lamps on; Aatami walks off with his bag; the Tokon Ramen sign; the man in the fur hat looks up the street, and then at you. Then it closes on Aatami's own mark on the map, and you are there.
 - **It never holds you up.** Any tap or key skips it, from the first moment. It never touches your save. It plays once, for a new campaign.
 - **See it again** from the book: *What has happened* → *Watch the arrival again*.
-- **Your phone decides how much.** A still picture is always there first, and the film takes over when it has been fetched, one shot ahead. With *reduce motion* on, or a film that will not come, it is five pictures with the same lines.
-- **It is made both ways up,** one set for a phone held upright and one for everything else.
+- **Made both ways up,** for a phone held upright and for everything else, about a megabyte each. With *reduce motion* on, the pictures stand still.
+- **The other flat drawing is gone too.** Where something happened that had no picture of its own, a moon, blocks and a paper tram stood in. Now you see the nearest of our 3D places.
 - **The bag is a bag.** The sports bag in the deal scenes was a capsule with rings. It has canvas, webbing, a zip and two handles now, and it is the bag Aatami arrives with.
 
 ### Port
 
-- **PRESENTATION:** `web/js/v3/cinema.js` plays a list of shots (`film`, `seconds`, `line`, `sound`). The arrival's list is `playArrival` in `web/js/v3/app.js`; the money and the interest in the second line are read from the campaign. Godot has no opening film yet: the files are in `art/v3/films/` (`films.json` says how long each one is), and its `VideoStreamPlayer` needs them as Ogg Theora.
+- **PRESENTATION:** `web/js/v3/cinema.js` shows a list of shots (`picture`, `seconds`, `line`, `keep`, `push`, `at`, `sound`). The arrival's list is `playArrival` in `web/js/v3/app.js`; the money and the interest in its second line are read from the campaign. The pictures are in `art/v3/story/` (`story.json`); Godot can show the same ones. `NEAR` in `app.js` says which 3D place stands in for a site without a picture.
 - **RULES, DATA:** nothing.
 
 ## v4.121 — 2026-12-26

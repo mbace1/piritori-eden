@@ -440,38 +440,6 @@ html body .arcade-home { display: none; }
 .ambient-cutout.dog { right: 18%; bottom: 1%; width: 18%; height: 34%; animation: dogLook 4.2s steps(2, end) infinite; }
 @keyframes paperSway { 0%,100% { transform: rotate(-1deg); } 45% { transform: rotate(2deg); } 70% { transform: rotate(-2deg); } }
 @keyframes dogLook { 0%,65%,100% { transform: translateX(0) scaleX(1); } 70%,92% { transform: translateX(-4px) scaleX(-1); } }
-.generic-scene {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  background: linear-gradient(#101b28 0 55%, #22272b 55%);
-}
-.generic-scene .moon { position: absolute; right: 13%; top: 10%; width: 54px; height: 54px; border-radius: 50%; background: #d3b467; opacity: .62; }
-.generic-scene .block { position: absolute; bottom: 27%; background: #2d3034; border: 3px solid #13171c; box-shadow: 8px 5px 0 rgba(0,0,0,.35); }
-.generic-scene .block::before {
-  content: ""; position: absolute; inset: 12% 8%;
-  background: repeating-linear-gradient(90deg, transparent 0 9%, #b98542 9% 14%, transparent 14% 23%);
-  opacity: .55;
-}
-.generic-scene .b1 { left: -3%; width: 39%; height: 67%; clip-path: polygon(1% 4%, 97% 0, 100% 97%, 0 100%); }
-.generic-scene .b2 { left: 31%; width: 39%; height: 56%; background: #363436; }
-.generic-scene .b3 { right: -4%; width: 39%; height: 72%; background: #282e32; }
-.generic-scene .street { position: absolute; left: -5%; right: -5%; bottom: -10%; height: 43%; background: #292a29; transform: skewY(-4deg); border-top: 5px solid #80705c; }
-.generic-scene .tram {
-  position: absolute; left: 7%; bottom: 16%; width: 32%; height: 18%;
-  background: #315b55; border: 5px solid #1c2b2a; box-shadow: 7px 6px 0 #0d1115;
-  clip-path: polygon(3% 0, 95% 2%, 100% 84%, 91% 100%, 0 95%);
-}
-.generic-scene .tram::after { content: "8"; position: absolute; right: 7%; top: 12%; color: #e8c95e; font: 700 22px var(--mono); }
-.generic-scene .figure {
-  position: absolute; left: 48%; bottom: 13%; width: 9%; height: 32%; background: #b46c40;
-  border: 4px solid #151616; clip-path: polygon(36% 0, 72% 4%, 84% 25%, 99% 93%, 58% 100%, 0 93%, 20% 29%);
-}
-.generic-scene[data-site="jaska_studio"] { background: linear-gradient(#716a57 0 56%, #4b4036 56%); }
-.generic-scene[data-site="jaska_studio"] .tram { background: #b58c51; }
-.generic-scene[data-site="staffed_bank"] { background: linear-gradient(#b9b49c 0 58%, #726f63 58%); filter: saturate(.65); }
-.generic-scene[data-site="mccormick_yard"] { background: linear-gradient(#201817 0 52%, #322823 52%); }
-.generic-scene[data-site="jade_lantern_front"] { background: linear-gradient(#2a1718 0 54%, #392f28 54%); }
 .scene-caption {
   position: absolute;
   left: 18px;
