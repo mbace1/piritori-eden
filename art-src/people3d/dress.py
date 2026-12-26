@@ -291,7 +291,7 @@ def register(people):
     path = os.path.join(ROOT, 'art/v3/manifest.json'); text = open(path, newline='').read()
     for name, who in people.items():
         raw = open(os.path.join(CAST, who['file'] + '.glb'), 'rb').read(); parts = who['body'] + (f" with the head of {who['headFrom']}" if who.get('headFrom') else '')
-        row = {'id': 'cast3d-' + who['file'], 'kind': 'mesh-3d', 'file': f"cast3d/{who['file']}.glb", 'source': who['drawing'], 'source_version': 'v01', 'approval_status': 'unreviewed-prototype', 'production_status': 'playable-test-only', 'review_status': 'not-owner-approved', 'layer': 'unit-3d', 'era': '2003', 'role': 'fight-master', 'person': name, 'format': 'glb', 'bone_count': 24, 'baked_text': False, 'baked_ui': False,
+        row = {'id': 'cast3d-' + who['file'], 'kind': 'mesh-3d', 'file': f"cast3d/{who['file']}.glb", 'source': who['drawing'], 'source_version': 'v01', 'approval_status': 'semi-approved', 'production_status': 'playable-test-only', 'review_status': 'not-owner-approved', 'layer': 'unit-3d', 'era': '2003', 'role': 'fight-master', 'person': name, 'format': 'glb', 'bone_count': 24, 'baked_text': False, 'baked_ui': False,
                'sha256': hashlib.sha256(raw).hexdigest(), 'bytes': len(raw), 'note': f"The ink drawing laid on a body shaped to it, by art-src/people3d/dress.py. Built on {parts}. On trial."}
         block = re.sub('^', '    ', json.dumps(row, indent=2, ensure_ascii=False), flags=re.M); mine = re.compile(r'    \{\n      "id": "' + re.escape(row['id']) + r'",[\s\S]*?\n    \}')
         text = mine.sub(lambda _: block, text) if mine.search(text) else re.sub(r'\n    \}\n  \]\n\}\n$', lambda _: '\n    },\n' + block + '\n  ]\n}\n', text)

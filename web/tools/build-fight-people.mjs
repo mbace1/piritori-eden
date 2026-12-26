@@ -84,7 +84,7 @@ function register(people) {
     if (!master) throw new Error(`${row.master} is not in the art register`);
     const entry = {
       id: `fight3d-${id}`, kind: 'mesh-3d', file: `fight3d/${row.file}`, source: row.master, source_version: master.source_version,
-      approval_status: master.approval_status, production_status: 'playable-test-only', layer: 'unit-3d', era: '2003', role: 'fight-body',
+      approval_status: master.approval_status, production_status: 'playable-test-only', ...(master.review_status && { review_status: master.review_status }), layer: 'unit-3d', era: '2003', role: 'fight-body',
       format: 'glb', triangle_count: row.triangles, bone_count: 24, baked_text: false, baked_ui: false, sha256: row.sha256, bytes: row.bytes,
       note: 'Built from its master by web/tools/build-fight-people.mjs for Night Shift. On trial on the web since 2026-12-24; not approved final art.',
     };
