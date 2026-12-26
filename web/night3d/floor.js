@@ -16,7 +16,7 @@ function stoneMap(size){
   if(stones?.size===size)return stones.map;
   const map=new T.DataTexture(cobbles(size),size,size,T.RGBAFormat);map.wrapS=map.wrapT=T.RepeatWrapping;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true;map.anisotropy=8;map.needsUpdate=true;stones={size,map};return map;
 }
-const KINDS={cobbles:0,asphalt:1,slabs:2};
+const KINDS={cobbles:0,asphalt:1,slabs:2,water:3};
 export function wetFloor(renderer,world,{light=false,box=[-23,23,-25,25],surface='cobbles',map=null}={}){
   const size=light?320:512,target=new T.WebGLRenderTarget(size,size,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,depthBuffer:true});
   const matrix=new T.Matrix4(),bias=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
@@ -32,21 +32,29 @@ float wH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float wN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wH(i),wH(i+vec2(1,0)),f.x),mix(wH(i+vec2(0,1)),wH(i+vec2(1,1)),f.x),f.y);}
 // Rings where drops land in the puddles.
 vec2 wRing(vec2 p){vec2 o=vec2(0.);for(int k=0;k<2;k++){vec2 q=p*(1.7+float(k)*.9)+float(k)*7.3,c=floor(q),f=fract(q)-.5;float h=wH(c+float(k)*3.1),t=fract(wetTime*(.55+h*.4)+h);vec2 d=f-(vec2(wH(c+1.7),wH(c+4.2))-.5)*.5;float r=length(d),w=sin((r-t*.42)*70.)*exp(-pow((r-t*.42)*26.,2.))*(1.-t);o+=d/max(r,.001)*w;}return o;}
-vec4 wS;float wPool,wJoint;vec3 wNormal;`)
+// Short dry strokes, the way the drawings mark a ground: one in some of the
+// squares, each its own way round.
+float wMark(vec2 p){vec2 c=floor(p),f=fract(p)-.5;float r=wH(c+5.7),a=r*37.;if(r<.55)return 0.;f-=(vec2(wH(c+1.9),wH(c+8.3))-.5)*.5;vec2 d=vec2(cos(a),sin(a));float l=.05+.13*wH(c+3.3),u=clamp(dot(f,d),-l,l);return 1.-smoothstep(.006,.020,length(f-d*u-vec2(-d.y,d.x)*u*u*2.));}
+vec4 wS;float wPool,wJoint,wQuiet;vec3 wNormal;`)
       .replace('#include <map_fragment>',`
   wS=${kind?'vec4(.5,.5,1.,.5)':`texture2D(wetStones,wetAt.xz/${TILE.toFixed(2)})`};
   float broad=wN(wetAt.xz*${kind===1?'vec2(.20,.75)':'.42'}+3.)*.62+wN(wetAt.xz*1.35)*.28+wN(wetAt.xz*4.1)*.10;
   ${kind?'wS.rg+=(vec2(wN(wetAt.xz*31.),wN(wetAt.xz*31.+40.))-.5)*GRAIN;wS.a=wN(wetAt.xz*23.)*.55+wN(wetAt.xz*3.1)*.45;wS.b=1.;'.replace('GRAIN',kind===2?'.10':'.16'):''}
-  wPool=smoothstep(${kind?'.44,.60':'.50,.66'},broad+${kind?'0.':'(.5-wS.b)*.16'});wJoint=1.-smoothstep(.05,.42,wS.b);
+  // Stones show in patches, whole stones at a time; between them the ground is
+  // worn smooth and quiet, so what stands on it is what is seen.
+  ${kind?'wQuiet=0.;':`wQuiet=1.-smoothstep(.0,.05,wN(wetAt.xz*.47+17.)*.72+wN(wetAt.xz*1.7+5.)*.28+(wS.a-.5)*.16-.585);
+  vec2 fine=(vec2(wN(wetAt.xz*29.),wN(wetAt.xz*29.+40.))-.5)*.10+.5;wS=mix(wS,vec4(fine,1.,wN(wetAt.xz*2.3)*.4+wN(wetAt.xz*19.)*.16+.22),wQuiet);`}
+  wPool=${kind===3?'1.;float unused=':''}smoothstep(${kind?'.44,.60':'.50,.66'},broad+${kind?'0.':'(.5-wS.b)*.16'});wJoint=1.-smoothstep(.05,.42,wS.b);
   vec3 stone=mix(vec3(.020,.026,.036),vec3(.062,.066,.074),wS.a);
   stone=mix(stone,stone*vec3(1.18,.98,.78),wN(wetAt.xz*.9+9.)*.6);
   stone=mix(stone,vec3(.008,.009,.011),wJoint*.9);
-  ${kind===2?`#include <map_fragment>
+  ${kind?'':'stone=mix(stone,stone*1.55*(1.-.72*max(wMark(wetAt.xz*1.25),wMark(wetAt.zx*1.7+31.))),wQuiet);'}
+  ${kind===3?'stone=vec3(.006,.016,.024);':''}${kind===2?`#include <map_fragment>
   stone=pow(diffuseColor.rgb,vec3(1.25))*vec3(.40,.42,.45);`:kind===1?'stone=stone*1.35+.012;':''}
   diffuseColor.rgb=stone*mix(1.,.55,wPool);`)
       .replace('#include <roughnessmap_fragment>',`float roughnessFactor=mix(.50,.16,wPool);roughnessFactor=mix(roughnessFactor,.85,wJoint*(1.-wPool)*.7);`)
       .replace('#include <normal_fragment_maps>',`
-  vec2 lean=(wS.rg*2.-1.)*mix(1.,.26,wPool);
+  vec2 lean=${kind===3?'vec2(wN(vec2(wetAt.x*.9+wetTime*.35,wetAt.z*2.6-wetTime*.5))-.5,wN(vec2(wetAt.x*1.3-wetTime*.3+7.,wetAt.z*3.4+wetTime*.6))-.5)*.34':'(wS.rg*2.-1.)*mix(1.,.26,wPool)'};
   if(wetRain>.01)lean+=wRing(wetAt.xz)*.30*wPool*wetRain;
   wNormal=normalize(vec3(lean.x,1.,lean.y));
   normal=normalize((viewMatrix*vec4(wNormal,0.)).xyz);`)
@@ -71,7 +79,7 @@ vec4 wS;float wPool,wJoint;vec3 wNormal;`)
   outgoingLight=outgoingLight*(1.-min(.8,shine*.7))+mirrored*shine;
 #include <opaque_fragment>`);
   };
-  material.customProgramCacheKey=()=>'night-floor-2-'+name;return material;}
+  material.customProgramCacheKey=()=>'night-floor-4-'+name;return material;}
   const material=wetMaterial(surface,map);
   const [x0,x1,z0,z1]=box,mesh=new T.Mesh(new T.PlaneGeometry(x1-x0,z1-z0),material);mesh.name='wet-floor';mesh.rotation.x=-Math.PI/2;mesh.position.set((x0+x1)/2,0,(z0+z1)/2);mesh.receiveShadow=true;
   const eye=new T.PerspectiveCamera(),up=new T.Vector3(),way=new T.Vector3(),plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4();let frame=0;

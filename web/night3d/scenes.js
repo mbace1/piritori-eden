@@ -63,7 +63,7 @@ export function createScenes(at){
    *  one; in from the sides when they stand between you and the way out;
    *  otherwise back along the way they would run. First point first. */
   function arrive(a,i,cutOff,view,side){
-    const u=at.units().find(v=>v.id===a.id),[lanes,rows]=at.size(),from=a.group.position.clone(),sight=cutOff?null:at.sight?.(),along=cells=>[from,...cells.slice(1).map(at.position)];let points;
+    const u=at.units().find(v=>v.id===a.id),[lanes,rows]=at.size(),from=a.group.position.clone(),sight=cutOff?null:at.behind?.(),along=cells=>[from,...cells.slice(1).map(at.position)];let points;
     if(sight){
       const flank=from.clone().sub(sight).dot(side)>0?1:-1,by=(across,deep)=>sight.clone().addScaledVector(side,flank*across).addScaledVector(view,deep).setY(0),corner=by(1.45,-.3);
       let near=null,least=Infinity;for(let y=0;y<rows;y++)for(let x=0;x<lanes;x++){const c=`${x},${y}`,d=at.blocked(c)?Infinity:at.position(c).distanceTo(corner);if(d<least){least=d;near=c;}}

@@ -1,4 +1,6 @@
 import {EDGES} from '../fight-module/cover-edges.js?v=2';
+import {createThings} from '../crew-run/things.js?v=1';
+import {dress} from '../crew-run/layouts.js?v=9';
 import * as T from 'three';
 import {developmentLook} from './development-look.js?v=7';
 
@@ -133,9 +135,13 @@ export function buildKarhupuisto(world,renderer,cover,position,assets,initialSty
   bench(bb.x-.3,bb.z-.55);
   box('parcel',bb.x-.3,.64,bb.z-.51,.42,.28,.27);box('wood',bb.x-.3,.785,bb.z-.51,.035,.013,.28);box('wood',bb.x-.3,.65,bb.z-.365,.035,.27,.008);
   if(development)for(const [cell,v] of cover){const p=position(cell);
-    if(v.hardBlock){box('granite',p.x,.68,p.z,.91,1.36,.91);box('stone',p.x,1.38,p.z,1.0,.07,1.0);box('iron',p.x,.32,p.z+.46,.40,.08,.02);}
+    if(directed){}else if(v.hardBlock){box('granite',p.x,.68,p.z,.91,1.36,.91);box('stone',p.x,1.38,p.z,1.0,.07,1.0);box('iron',p.x,.32,p.z+.46,.40,.08,.02);}
     else{const [dx,dy]=EDGES[v.edge],x=p.x+dx*.585,z=p.z-dy*.585;box('granite',x,.34,z,dx?.22:1.17,.68,dx?1.17:.22);box('stone',x,.71,z,dx?.26:1.20,.06,dx?1.20:.26);}
   }
+  // v4.121: a fight in the park is fought round its benches and its brick
+  // blocks (crew-run/things.js, after the drawing of the square with the block).
+  const things=directed?createThings(T).stand(dress('park',cover).map(([name,cell,edge])=>{const p=position(cell),[dx,dy]=edge?EDGES[edge]:[0,0];return [name,p.x+dx*.585,0,p.z-dy*.585,edge&&dx?Math.PI/2:0];})):null;
+  if(things)group.add(things);
   // Graded cross-path edges, patched apron and drain stay outside actor cells.
   for(const side of [-1,1])for(let i=0;i<14;i++)box('stone',side*4.48,.027,-8+i*1.12,.14,.055,1.08);
   box('stone',.9,.02,6.15,3.25,.035,1.7);box('night',1.8,.045,6.04,.87,.035,.49);
@@ -234,7 +240,7 @@ export function buildKarhupuisto(world,renderer,cover,position,assets,initialSty
     for(const [k,m] of Object.entries(mats)){if(m.envMapIntensity!==undefined)m.envMapIntensity=.12;if(k.endsWith('Foliage'))m.emissiveIntensity=.03;}
     mats.lit.color.setHex(0x2a1a0c);mats.lit.emissive.setHex(0xff9136);mats.lit.emissiveIntensity=1.9;mats.glow.color.setHex(0xffd08a).multiplyScalar(4);mats.wet.visible=false;
     const shows=new Set([mats.lit,mats.glow,mats.plaster,mats.brick,mats.cream,mats.tram,mats.granite]),casts=new Set([mats.granite,mats.wood,mats.bark,mats.stone,mats.iron]);
-    group.traverse(o=>{if(!o.isMesh)return;if(shows.has(o.material))o.layers.enable(MIRROR);if(o.isInstancedMesh)o.castShadow=casts.has(o.material);});bear.traverse(o=>o.layers.enable(MIRROR));
+    group.traverse(o=>{if(!o.isMesh)return;if(shows.has(o.material))o.layers.enable(MIRROR);if(o.isInstancedMesh)o.castShadow=casts.has(o.material);});bear.traverse(o=>o.layers.enable(MIRROR));for(const m of things?.children??[]){m.layers.enable(MIRROR);m.material.envMapIntensity=.12;}
     const lit=nightLight(world,{lamps:posts,beams,power:.55,light}),air=nightAir(world,group,{lamps:posts,beams,light,still,seed:11});points.visible=false;
     return {update(){},recover(){},police:lit.police,beforeRender:camera=>wet.reflect(camera),tick(dt){wet.tick(dt);air.tick(dt);lit.tick(dt);},metrics:()=>({look:'lantern noir',floor:wet.metrics(),lights:lit.lights.length})};
   }
