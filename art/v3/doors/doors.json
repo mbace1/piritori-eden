@@ -10,55 +10,55 @@
     "pickup-fish-stall": {
       "loop": "pickup-fish-stall.mp4",
       "poster": "pickup-fish-stall.jpg",
-      "moves": 0.29,
+      "moves": 0.34,
       "sha256": {
-        "loop": "f78f9b4973e379ddaa96ef034ac18c0abef9d168b912dacbe84eb0d29bb6bd6f",
-        "poster": "57c981f353f1c64631bd7a5c43fbe63acaed636406f054558cb9e7583ab4b324"
+        "loop": "51073c7a9ba93625fae73c9db69bf5b571383bf34ceb1440fe3a017ba72350cf",
+        "poster": "13481eefa965033c27abd3c90f53fde86012121403cb5503d0073104d32d0f1e"
       }
     },
     "pickup-yard-van": {
       "loop": "pickup-yard-van.mp4",
       "poster": "pickup-yard-van.jpg",
-      "moves": 0.34,
+      "moves": 0.19,
       "sha256": {
-        "loop": "4287068247e02ff9fd65e88f69619e88099058e64c1206dd471aefb95698c0db",
-        "poster": "892b1a5c6cfa9f3a80a36698b097ca209a97d8a570ed9d0e008ee3be0be4d60d"
+        "loop": "d6e5152af378f24a20e0f44f56f88bf547d29b62473444ce3d69c4d642b6a39b",
+        "poster": "a9ac685851d150228301bca0d4fe149297adbe01f109861882bb14bc04d5c13b"
       }
     },
     "pickup-boiler-hall": {
       "loop": "pickup-boiler-hall.mp4",
       "poster": "pickup-boiler-hall.jpg",
-      "moves": 0.32,
+      "moves": 0.21,
       "sha256": {
-        "loop": "72f320a65706a9ff38c68889396bf84212d54d40037233cc5ce70c5c5546dc9b",
-        "poster": "0291fc4e5b6bb0666232ef39147b6cbc260fcf1a389b0884e80737301eeabb56"
+        "loop": "5b8d48126132443771a2c3a655219e142637457e0115aa2414c4a34893b391f0",
+        "poster": "1e84b92694053f56c6c0450743c508156bb86da0fea207e19fb7c10ff03be1c1"
       }
     },
     "sale-quay-shift": {
       "loop": "sale-quay-shift.mp4",
       "poster": "sale-quay-shift.jpg",
-      "moves": 0.62,
+      "moves": 0.59,
       "sha256": {
-        "loop": "b9761c3dc943dc26cb28d2673ca49f1857c6345be82c5787cdd446e1d13b0b85",
-        "poster": "a06b0fde64333478b1ffc897f4fe3fba8b770c693633eee02ff2c775817ff44f"
+        "loop": "6590f9e0ba037bda54627f8d1e2d836a4ba7f605da364a05c0bdc01515422f3f",
+        "poster": "7cc58d1922d6605a123d9ba87b65f24d9f22d80c27eec77c89cd52f48847e784"
       }
     },
     "sale-park-bench": {
       "loop": "sale-park-bench.mp4",
       "poster": "sale-park-bench.jpg",
-      "moves": 0.62,
+      "moves": 0.61,
       "sha256": {
-        "loop": "83d8f5abae97120d6979ff4918867bfb197e4e532a11ce15a9a02db12d6887df",
-        "poster": "cb76e8d8ca88e2b5879fbf6aad6d036d2773b961d54a0c2b0d450c58dbca1430"
+        "loop": "18b4be302edd1aff029d1c4a2737087460183736d105e7875c56824bf20d92a2",
+        "poster": "11835f45717ae4e3e655cb92862b8614eb878b300d812b14d2c435262d33af1d"
       }
     },
     "favour-mccormick-name": {
       "loop": "favour-mccormick-name.mp4",
       "poster": "favour-mccormick-name.jpg",
-      "moves": 0.57,
+      "moves": 0.53,
       "sha256": {
-        "loop": "991748504c021ded2cffef3b1775c7b962beb3651644084faf2dbc05460523b5",
-        "poster": "add73867923c5e824796eeb1980eac5d254bc20462cdca06630e82e24b980f3a"
+        "loop": "d3c3bb889aa2eb214aeb1b2de7ba043c68b642d222a9c83d6978c67ced394890",
+        "poster": "100f80bafbf297fa1be9b0e050633e0f2c791db78ad186b8d0aff4dd04085195"
       }
     },
     "watch-back-door": {
