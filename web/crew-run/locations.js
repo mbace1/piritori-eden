@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {GLTFLoader} from '../vendor/jsm/loaders/GLTFLoader.js?v=1';
-import {EDGES} from '../fight-module/cover-edges.js?v=2';
+import {EDGES} from '../fight-module/cover-edges.js?v=3';
 import {developmentLook} from '../bear-path/development-look.js?v=7';
 import {limitTextures} from '../fight-module/render-profile.js?v=4';
 import {weatheredMaterial} from './weathered-material.js?v=2';

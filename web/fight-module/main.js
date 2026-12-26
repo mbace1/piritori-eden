@@ -3,9 +3,9 @@ import {gunView,blendGunView} from './aim-camera.js?v=2';
 import {loadLocationAssets,buildLocation,locationId} from '../crew-run/locations.js?v=14';
 import {mountCrew} from '../crew-run/ui.js?v=47';
 import {portraitStudio} from '../crew-run/portraits.js?v=3';
-import {EDGES,coverEdges} from './cover-edges.js?v=2';
+import {EDGES,coverEdges} from './cover-edges.js?v=3';
 import * as T from 'three';
-import {createSession,checkpoint,restoreSession} from './session.js?v=31';
+import {createSession,checkpoint,restoreSession} from './session.js?v=32';
 import {makeActor,updateActor,disposeActor} from './actors.js?v=10';
 import {attackTargets,validMoveCells,coverStandingLine,policeAwaitingPosture} from './resolver.js?v=18';
 import {LANES,totalRows,parseSlotKey} from '../js/v3/grid.js?v=2';
@@ -17,8 +17,8 @@ import {loadParkAssets} from '../bear-path/assets.js?v=3';
 import {createEncounter} from '../bear-path/encounter.js?v=2';
 import {mountBearPath} from '../bear-path/presentation.js?v=6';
 import {fitBattleCamera,fitPeople,placeLabels} from './framing.js?v=4';
-import {tacticalUI} from './tactical-ui.js?v=19';
-import {routes,threats,forecast} from './tactics.js?v=12';
+import {tacticalUI} from './tactical-ui.js?v=20';
+import {routes,threats,forecast} from './tactics.js?v=13';
 import {createFrameClock,createPresentationClock} from './frame-clock.js?v=2';
 import {newPeople,castFight,heldKind} from './people.js?v=5';
 import {createQuality} from './quality.js?v=1';
@@ -372,7 +372,7 @@ async function impactEffect(at,kind,target,e){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,colors={body:0xe8b291,guard:0x99d9df,cover:0xc6b392,miss:0x8ea2ab,shove:0xd8c9a4},color=colors[kind];
   const geometry=new T.BoxGeometry(.045,.045,.045),material=new T.MeshBasicMaterial({color,transparent:true,depthWrite:false}),chips=new T.InstancedMesh(geometry,material,reduced?0:10),dummy=new T.Object3D();chips.frustumCulled=false;world.add(chips);
   const ring=target.real?null:new T.Mesh(new T.RingGeometry(.09,.12,24),new T.MeshBasicMaterial({color,transparent:true,depthWrite:false,side:T.DoubleSide}));if(ring){ring.position.copy(at);ring.quaternion.copy(camera.quaternion);world.add(ring);}
-  const label=document.createElement('div');label.className='combat-callout '+kind;label.textContent=kind==='body'?`−${e.forecast.hpDamage} HP${e.forecast.guardDamage?` / −${e.forecast.guardDamage} G`:''}`:kind==='guard'?`GUARD −${e.forecast.guardDamage}`:kind==='cover'?'WALL':kind==='shove'?'BACK':'MISS';label.style.opacity='0';area.append(label);
+  const label=document.createElement('div');label.className='combat-callout '+kind;label.textContent=kind==='body'?`−${e.forecast.hpDamage} HP${e.forecast.guardDamage?` / −${e.forecast.guardDamage} G`:''}`:kind==='guard'?`GUARD −${e.forecast.guardDamage}`:kind==='cover'?'COVER':kind==='shove'?'BACK':'MISS';label.style.opacity='0';area.append(label);
   try{await tween(reduced?.45:.6,t=>{
     const opacity=1-t*t;material.opacity=opacity;if(ring){ring.material.opacity=opacity;ring.scale.setScalar(reduced?1:1+t*(kind==='body'?3:2));}
     for(let i=0;i<chips.count;i++){const angle=i*2.399;dummy.position.copy(at).add(new T.Vector3(Math.cos(angle)*t*.48,Math.sin(angle)*t*.32+t*.22-t*t*.3,Math.sin(angle*1.7)*t*.32));dummy.rotation.set(t*i,t*3,0);dummy.scale.setScalar(1-t*.7);dummy.updateMatrix();chips.setMatrixAt(i,dummy.matrix);}chips.instanceMatrix.needsUpdate=true;

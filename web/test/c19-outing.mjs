@@ -18,9 +18,9 @@ const { createState, SAVE_KEY, fighters, recordFight, fightsToday } = await impo
 const { stageFight, doorFightStage, roadFightStage } = await import('../js/v3/places.js?v=1');
 const { doorFightEffects, templateOf } = await import('../js/v3/doors.js?v=15');
 const O = await import('../js/v3/outing.js?v=12');
-const R = await import('../crew-run/run.js?v=34');
+const R = await import('../crew-run/run.js?v=35');
 const { missionCue } = await import('../fight-module/readability.js?v=5');
-const { coordinate, routes, forecast, shoveView, threats, WEAPONS } = await import('../fight-module/tactics.js?v=12');
+const { coordinate, routes, forecast, shoveView, threats, WEAPONS } = await import('../fight-module/tactics.js?v=13');
 const { nameFrom } = await import('../../people/roster.mjs?v=1');
 
 // As content.js loads it: an authored slot is named by the generator.

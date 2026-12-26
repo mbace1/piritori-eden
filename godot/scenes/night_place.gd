@@ -462,6 +462,8 @@ func _place_ground() -> void:
 	var tile := _v2(floor_look["tile"])
 	bare.set_shader_parameter("tile", Vector4(f[0], f[3], 1.0 / tile.x, 1.0 / tile.y))
 	_sheet("floor", f, 0.0, bare, LAYER_GROUND)
+	for more: Array in _place.get("floor_more", []):
+		_sheet("floor-more", more, 0.0, bare, LAYER_GROUND)
 
 	_paving = _surface(["RECEIVES", "TILED", "PAVING"])
 	_paving.set_shader_parameter("colour", _v3(paving_look["colour"]))

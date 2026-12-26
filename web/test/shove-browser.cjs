@@ -8,9 +8,9 @@ const args=['--enable-unsafe-swiftshader',...(process.env.PIRITORI_SOFTWARE_REND
 const early=[['select','crew-0'],['move','1,3'],['end'],['end'],['select','crew-0']];
 const RUNS={
   back:{size:[390,844,true],route:[['end'],['select','crew-0'],['move','2,3']],on:'rival-1',words:/^Shove R2 back a step/,to:'4,3',hurt:{}},
-  wall:{size:[1280,800],route:[...early,['move','1,5']],on:'rival-0',words:/^Shove R1 into the wall: −1 HP/,hurt:{'rival-0':1}},
+  wall:{size:[1280,800],route:[...early,['move','1,5']],on:'rival-0',words:/^Shove R1 against something hard: −1 HP/,hurt:{'rival-0':1}},
   person:{size:[844,390,true],route:[...early,['move','3,3']],on:'rival-1',words:/^Shove R2 into .+: −1 HP each/,hurt:{'rival-1':1},other:1},
-  plain:{size:[390,844,true],query:'&people=old',route:[...early,['move','1,5']],on:'rival-0',words:/into the wall/,hurt:{'rival-0':1}},
+  plain:{size:[390,844,true],query:'&people=old',route:[...early,['move','1,5']],on:'rival-0',words:/against something hard/,hurt:{'rival-0':1}},
 };
 async function one(browser,name){
   const {size:[width,height,touch],query='',route,on,words,to,hurt,other}=RUNS[name],ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:dpr,hasTouch:!!touch,isMobile:!!touch}),p=await ctx.newPage(),errors=[];ctx.setDefaultTimeout(90000);

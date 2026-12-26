@@ -1,4 +1,4 @@
-import {coverEdges,coverProtection,crossesCoverEdge} from './cover-edges.js?v=2';
+import {coverEdges,coverProtection,crossesCoverEdge} from './cover-edges.js?v=3';
 // C laboratory rules. The C.17 campaign adapter supplies build fields, while
 // this resolver remains deterministic and separate from the authored resolver.
 export const WEAPONS={
@@ -127,7 +127,7 @@ export function createTacticalSession(battle,mode,scenario,data,options={}){
     const other=units(battle).find(v=>v.id===f.other);target.cell=f.to;
     for(const v of [target,other])if(v&&f.hpDamage){v.hp-=f.hpDamage;v.alive=v.hp>0;}
     events.push({type:'shove',id:u.id,target:target.id,view:f,down:!target.alive,otherDown:!!other&&!other.alive});
-    log(`${u.label} shoves ${target.label}${f.hits==='wall'?' into the wall: 1 HP':f.hits==='person'?` into ${other.label}: 1 HP each`:` back to ${coordinate(f.to)}`}.`);finish();return true;
+    log(`${u.label} shoves ${target.label}${f.hits==='wall'?' against something hard: 1 HP':f.hits==='person'?` into ${other.label}: 1 HP each`:` back to ${coordinate(f.to)}`}.`);finish();return true;
   }
   function move(u,path,events){if(!path.length||!legalPath(battle,u,path))return false;u.cell=path.at(-1);events.push({type:'move',id:u.id,to:u.cell,path:[...path]});return true;}
   function enemyTurn(events){

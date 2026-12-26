@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {newRun,launch,makeMission,missionCheckpoint,restoreMission,settle,continueRun,available,waitNight,loadRun,configure,callReserve} from '../crew-run/run.js?v=34';
-import {routes,threats} from '../fight-module/tactics.js?v=12';
+import {newRun,launch,makeMission,missionCheckpoint,restoreMission,settle,continueRun,available,waitNight,loadRun,configure,callReserve} from '../crew-run/run.js?v=35';
+import {routes,threats} from '../fight-module/tactics.js?v=13';
 const content=JSON.parse(fs.readFileSync(new URL('../../content/era1-slice-v1.json',import.meta.url)));
 const start=()=>{const state=newRun(),config=launch(state);return {state,config,s:makeMission(content,config)};};
 {

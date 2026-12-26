@@ -342,7 +342,7 @@ func _shove(u: Dictionary, target: Dictionary, events: Array) -> bool:
 	events.append({"type": "shove", "id": u["id"], "target": target["id"], "view": v,
 		"down": not target["alive"], "other_down": not other.is_empty() and not other["alive"]})
 	_log("%s shoves %s%s." % [u["label"], target["label"],
-		" into the wall: 1 HP" if v["hits"] == "wall" else
+		" against something hard: 1 HP" if v["hits"] == "wall" else
 		(" into %s: 1 HP each" % other["label"] if v["hits"] == "person"
 			else " back to %s" % NightRules.coordinate(v["to"]))])
 	_finish()

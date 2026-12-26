@@ -1,4 +1,4 @@
-import {EDGES} from '../fight-module/cover-edges.js?v=2';
+import {EDGES} from '../fight-module/cover-edges.js?v=3';
 import {createThings} from '../crew-run/things.js?v=1';
 import {dress} from '../crew-run/layouts.js?v=9';
 import * as T from 'three';

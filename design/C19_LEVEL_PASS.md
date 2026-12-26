@@ -79,4 +79,5 @@ Layers 1–5 are v4.76 (courtyard and yard). The street is v4.77 and the quay v4
 - **Layer 3 (coverage)** holds at the default and Oblique presets on 1280 and 1920 frames, checked by render. It is not computed by the gate yet.
 - **v4.77:** layer 6, the street. It is built from v4.76's runs and buildings plus the park's street dressing, and takes the four street fights off the courtyard.
 - **v4.78:** layer 7, the quay. It is the yard duplicated and cut off at the water: the ground, the wet paving and every wall stop at the edge, and the gate holds everything but the boat on land. Every one of Act I's eleven fight places now has a set of its own.
+- **v4.121:** the places in the drawings' hand. Every place has its own cover, dressing and landmark (`web/crew-run/things.js`, `COVER` in `layouts.js`), the quay is a corner of the harbour with a tug on it, and `things.mjs` holds each thing to the square the rules give it.
 - **Next:** layer 3 computed rather than checked by render (do the runs cover the 1280 and 1920 frames at each preset?), and the park, if the audit finds anything there.

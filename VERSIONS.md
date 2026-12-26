@@ -1,3 +1,20 @@
+## v4.121 — 2026-12-26
+
+**Every fight place is a place** (owner, 2026-12-25: *"the characters could use an upgrade pass. Maybe environments too"*, *"2d needs to be reference for 3d you make"*). The people became drawings in v4.120; now what they stand in is drawn too. The places are **on trial**, not approved final art.
+
+- **Everything has an ink line round it.** Walls, windows, bikes and bins are outlined like the people. The ground is quieter: worn, with stones only in patches, so people stand out from it.
+- **You hide behind what would be there.** It used to be the same green bin and the same low wall everywhere. Now: beer kegs, wooden crates and pallets in the service yard; a cable drum, crates and railway sleepers on the quay; brick blocks and benches in the park; a switch box full of posters, a sack of road sand and red-and-white barriers on the street; a dumped fridge with a television and a stack of firewood in the courtyard. They come from the project's own drawings of these places (`art/v3/scenes/`).
+- **Every place has something to know it by.** On the street a kiosk that is open when nothing else is, a phone box, and a tram that has come close. In the yard the repair shop has its shutter up and a car on the lift. On the quay the tug ONNI lies with its lights on and somebody in the wheelhouse, the water comes round the corner behind you, and the power station blinks on the far shore. The bear keeps the park.
+- **All the films are filmed again:** nine places, nine doors and the walk home at night.
+
+**Changed words:** the fight says *cover* where it said *wall*, because it seldom is one.
+
+### Port
+
+- **RULES:** words only. A shove goes *against something hard*, not *into the wall* (`tactics.js`, `night_fight.gd`; rules revision 4). Where cover stands is as it was.
+- **DATA:** `web/crew-run/layouts.js` says what stands where: `COVER` (what cover is made of in each place), `things`, and for the quay `back`, `side` and `floorMore`. Godot's `night-places.json` is made from it, so Godot's quay has the same corner of water and a plain version of the tug.
+- **PRESENTATION, not in Godot yet:** `web/crew-run/things.js` (20 things, plain shapes with a colour per corner, so they can be written to a `.glb`), `web/crew-run/painted.js` (the workshop, the far shore), and the ink line and the quiet ground in `web/night3d/grade.js` and `floor.js`. Godot still has the bin and the low wall.
+
 ## v4.120 — 2026-12-26
 
 **The people you talk to are the people you fight** (owner, 2026-12-25: *"the characters could use an upgrade pass"*, *"2d needs to be reference for 3d you make"*). The bodies are **on trial**, not approved final art.

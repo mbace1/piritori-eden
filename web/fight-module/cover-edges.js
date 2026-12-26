@@ -25,5 +25,5 @@ export function coverProtection(b,from,to){
   }return null;
 }
 export function coverDescription(b,cell){
-  const edges=coverEdges(b,cell);return edges.length?'Low wall: '+edges.map(v=>v.edge.toUpperCase()).join(' / ')+'. Flanks exposed.':'Exposed';
+  const edges=coverEdges(b,cell);return edges.length?'Low cover: '+edges.map(v=>v.edge.toUpperCase()).join(' / ')+'. Flanks exposed.':'Exposed';
 }

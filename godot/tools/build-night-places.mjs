@@ -250,7 +250,26 @@ function place(id) {
   if (layout.quay) {
     const q = layout.quay, on = { ground: true };
     flat('water', q.edge, q.edge + 80, q.z0 - 20, q.z1 + 20, -1.05);
-    box('stone', -1, q.edge - 0.15, q.edge + 0.15, -1.3, 0, q.z0, q.z1); box('stone', -1, q.edge - 0.35, q.edge + 0.2, 0, 0.16, q.z0, q.z1, on);
+    const qz0 = q.back ?? q.z0;
+    box('stone', -1, q.edge - 0.15, q.edge + 0.15, -1.3, 0, qz0, q.z1); box('stone', -1, q.edge - 0.35, q.edge + 0.2, 0, 0.16, qz0, q.z1, on);
+    if (q.back !== undefined) {
+      // The corner of water behind the board (web v4.121).
+      flat('water', q.side, q.edge, q.z0 - 20, q.back, -1.05);
+      box('stone', -1, q.side - 0.15, q.edge + 0.15, -1.3, 0, q.back - 0.15, q.back + 0.15); box('stone', -1, q.side - 0.2, q.edge - 0.35, 0, 0.16, q.back - 0.2, q.back + 0.35, on);
+      box('stone', -1, q.side - 0.15, q.side + 0.15, -1.3, 0, q.z0, q.back - 0.15); box('stone', -1, q.side - 0.35, q.side + 0.2, 0, 0.16, q.z0, q.back - 0.2, on);
+      for (const x of q.bollardsBack ?? []) cylinders.push({ mat: 'rail', at: [x, 0.39, q.back + 0.12], top: 0.15, bottom: 0.19, height: 0.46, sides: 10, shadow: true });
+    }
+    if (q.tug) {
+      // The tug, plainly: the web's own (crew-run/things.js) has a curved hull,
+      // tyres and a captain, and none of those are here yet.
+      const [x, z] = q.tug, r = 3.4 / Math.sqrt(3), bow = x - 3.4;
+      piece('hull', (bow + x + 5.4) / 2, -0.33, z, x + 5.4 - bow, 1.86, 3.4); piece('gunwale', (bow + x + 5.4) / 2, 0.62, z, x + 5.4 - bow, 0.1, 3.46); piece('deck', (bow + x + 5.4) / 2, 0.66, z, x + 5.2 - bow, 0.06, 3.1);
+      cylinders.push({ mat: 'hull', at: [bow - 0.4 * r, -0.27, z], top: r, bottom: r, height: 1.98, sides: 3, turn: [0, Math.PI * 1.5, 0], scale: [1, 1, 0.9] });
+      piece('house', x + 0.55, 1.25, z, 4.3, 1.1, 2.25); piece('tram_green', x + 0.55, 1.84, z, 4.5, 0.09, 2.45); piece('house', x - 0.45, 2.15, z, 1.9, 0.6, 1.85); piece('pane', x - 0.45, 2.71, z, 1.74, 0.52, 1.7); piece('house', x - 0.45, 3.02, z, 1.9, 0.12, 1.85); piece('tram_green', x - 0.45, 3.12, z, 2.2, 0.09, 2.15);
+      for (const dx of [-1.05, -0.15, 0.75, 1.65]) piece('pane', x + dx, 1.24, z + 1.13, 0.3, 0.3, 0.03);
+      for (const dx of [-0.76, -0.14]) piece('house', x + dx, 2.71, z + 0.86, 0.09, 0.54, 0.04);
+      cylinders.push({ mat: 'hull', at: [x + 1.55, 2.45, z], top: 0.36, bottom: 0.36, height: 1.15, sides: 14 }); piece('rail', x - 0.1, 4.05, z, 0.09, 1.8, 0.09);
+    }
     for (const z of q.bollards ?? []) cylinders.push({ mat: 'rail', at: [q.edge - 0.12, 0.39, z], top: 0.15, bottom: 0.19, height: 0.46, sides: 10, shadow: true });
     const fx0 = layout.floor?.[0] ?? -23;
     for (const zt of q.rails ?? []) for (const dz of [-0.72, 0.72]) piece('rail', (fx0 + q.edge) / 2, 0.03, zt + dz, q.edge - fx0, 0.035, 0.07, on);
@@ -298,9 +317,9 @@ function place(id) {
     kit, lifts, boxes, roofs, chimneys, pieces, flats, cylinders, streaks, plinths, lamps, signs,
     rear: layout.rear ?? [yard ? 1 : 0, 2.5, yard ? -7.1 : -8],
     wisps: [layout.rear?.[0] ?? (yard ? 1 : 0), 0.4, yard ? -6.8 : -6.5],
-    floor: [fx0, fx1, fz0, fz1],
+    floor: [fx0, fx1, fz0, fz1], floor_more: layout.floorMore ?? [],
     // The wet paving stops where the ground does.
-    paving: [px - pw / 2, layout.floor ? Math.min(px + pw / 2, layout.floor[1]) : px + pw / 2, pz - pd / 2, pz + pd / 2],
+    paving: [px - pw / 2, layout.floor ? Math.min(px + pw / 2, layout.floor[1]) : px + pw / 2, layout.floor ? Math.max(pz - pd / 2, layout.floor[2]) : pz - pd / 2, pz + pd / 2],
     probe: PROBE[id], probe_people: PROBE_PEOPLE[id], materials: materials(yard), aftermath: aftermath(layout, owner),
   };
 }

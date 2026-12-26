@@ -19,7 +19,7 @@ export const THINGS={
   podium:{hard:true,foot:[-.52,.52,-.52,.52],high:1.42},trough:{hard:true,foot:[-.52,.52,-.52,.52],high:1.40},
   logs:{low:true,foot:[-.60,.60,-.21,.21],high:.80},pallet:{low:true,foot:[-.60,.60,-.22,.22],high:.84},barrier:{low:true,foot:[-.60,.60,-.24,.24],high:1.12},sleepers:{low:true,foot:[-.61,.61,-.26,.26],high:.86},seat:{low:true,foot:[-.61,.61,-.32,.30],high:.90},
   tyres:{foot:[-.40,.45,-.40,.40],high:1.08},barrels:{foot:[-.62,.62,-.36,.36],high:.92},bollard:{foot:[-.13,.13,-.13,.13],high:.86},
-  tug:{foot:[-5.52,5.52,-1.9,1.9],high:5.0},car:{foot:[-1.95,1.95,-.84,.84],high:1.40},kiosk:{foot:[-1.25,1.25,-.80,.95],high:2.95},booth:{foot:[-.48,.48,-.48,.48],high:2.42},
+  tug:{foot:[-5.52,5.52,-1.9,1.9],high:5.0},car:{foot:[-1.98,1.98,-.82,.82],high:1.40},kiosk:{foot:[-1.27,1.27,-.84,1.00],high:2.80},booth:{foot:[-.48,.48,-.48,.48],high:2.42},
 };
 
 export function createThings(T){
@@ -139,9 +139,9 @@ export function createThings(T){
         box('dull','iron',-.44,2.55,.86,.30,.24,.012);can('dull','iron',-.44,2.75,.86,.088,.012,{turn:AWAY,seg:12});box('dull','iron',-.44,2.825,.86,.20,.05,.014);
         can('dull','red',1.55,2.35,0,.36,1.20,{seg:14});can('dull','iron',1.55,2.86,0,.375,.26,{seg:14});can('dull','cream',1.55,2.52,0,.37,.12,{seg:14});
         can('metal','iron',-.10,4.05,0,.045,1.8,{seg:7});box('metal','iron',-.10,4.35,0,.05,.05,1.1);can('metal','iron',3.9,1.35,0,.04,1.75,{seg:7});for(const z of [-.45,.45])can('lit',0xfff0d0,-.10,4.27,z,.07,.10,{seg:8});
-        // Towing bitts, rope, and the tyres down its side.
+        // Towing bitts, rope, and the tyres down the side it is moored by.
         for(const z of [-.35,.35])can('metal','iron',3.1,.72,z,.10,.55,{seg:9});box('metal','iron',3.1,.86,0,.10,.10,1.0);for(let i=0;i<3;i++)add('dull','sand',new T.TorusGeometry(.42-i*.05,.05,6,16),[4.4,.60+i*.07,-.3],[Math.PI/2,0,0]);
-        for(const x of [-3.6,-2.2,-.8,.6,2.0,3.4,4.7]){const k=at((x+5.5)/11*N);for(const s of [-1,1]){add('dull','rubber',new T.TorusGeometry(.25,.09,8,14),[x,.10,s*(k.b+.07)]);box('dull','sand',x,.46,s*(k.b+.05),.03,.30,.03);}}},
+        for(const x of [-3.6,-2.2,-.8,.6,2.0,3.4,4.7]){const k=at((x+5.5)/11*N);add('dull','rubber',new T.TorusGeometry(.25,.09,7,14),[x,.10,k.b+.07]);box('dull','sand',x,.46,k.b+.05,.03,.30,.03);}},
     })[name]();
     const out={};
     for(const [kind,list] of Object.entries(bins)){if(!list.length)continue;const g=new T.BufferGeometry();for(const a of ['position','normal','color']){const size=list.reduce((n,p)=>n+p.attributes[a].array.length,0),arr=new Float32Array(size);let o=0;for(const p of list){arr.set(p.attributes[a].array,o);o+=p.attributes[a].array.length;}g.setAttribute(a,new T.BufferAttribute(arr,3));}out[kind]=g;}

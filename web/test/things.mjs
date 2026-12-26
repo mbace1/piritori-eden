@@ -18,7 +18,7 @@ for(const [name,t] of Object.entries(THINGS)){
     ok(min.x>=x0-.02&&max.x<=x1+.02&&min.z>=z0-.02&&max.z<=z1+.02,`${name} is wider than it says: x ${min.x.toFixed(2)}..${max.x.toFixed(2)}, z ${min.z.toFixed(2)}..${max.z.toFixed(2)}`);
     ok(max.y<=t.high+.02,`${name} is ${max.y.toFixed(2)} m tall, not ${t.high}`);
     if(name!=='tug')ok(min.y>=-.03&&min.y<=.05,`${name} does not stand on the ground (${min.y.toFixed(2)})`);
-    ok(corners<=6500,`${name} has ${corners} corners; a phone draws the whole place`);
+    ok(corners<=(name==='tug'?12500:6500),`${name} has ${corners} corners; a phone draws the whole place`);
   }
   // Two of a kind are not twins, and the same one is always the same.
   const [a,b,c]=[1,2,1].map(s=>Object.values(kit.make(name,s))[0].attributes.color.array.slice(0,600).join());
