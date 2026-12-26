@@ -5,6 +5,8 @@
 - **Everything has an ink line round it.** Walls, windows, bikes and bins are outlined like the people. The ground is quieter: worn, with stones only in patches, so people stand out from it.
 - **You hide behind what would be there.** It used to be the same green bin and the same low wall everywhere. Now: beer kegs, wooden crates and pallets in the service yard; a cable drum, crates and railway sleepers on the quay; brick blocks and benches in the park; a switch box full of posters, a sack of road sand and red-and-white barriers on the street; a dumped fridge with a television and a stack of firewood in the courtyard. They come from the project's own drawings of these places (`art/v3/scenes/`).
 - **Every place has something to know it by.** On the street a kiosk that is open when nothing else is, a phone box, and a tram that has come close. In the yard the repair shop has its shutter up and a car on the lift. On the quay the tug ONNI lies with its lights on and somebody in the wheelhouse, the water comes round the corner behind you, and the power station blinks on the far shore. The bear keeps the park.
+- **The things hold up close, in the wet.** The first set was cut too coarse for lamps and puddles (owner, 2026-12-26: *"Please don't make too low poly assets that down grade the style"*, *"They are almost there"*). The things and their places stayed; each one is finished now. Edges are worn, kegs and tyres are round, crates are planks and rubbish sacks are tied and folded. The posters can be read. Old wood stays dull, a wet sack and a car shine, and dirt has run down everything.
+- **The 3 is a tram.** It was a two-metre-high box. Now it is the size of one, green and cream, with its lamps on, its number over the glass and people in the windows. One waits on the street, one stands behind the bear in the park.
 - **All the films are filmed again:** nine places, nine doors and the walk home at night.
 
 **Changed words:** the fight says *cover* where it said *wall*, because it seldom is one.
@@ -13,7 +15,7 @@
 
 - **RULES:** words only. A shove goes *against something hard*, not *into the wall* (`tactics.js`, `night_fight.gd`; rules revision 4). Where cover stands is as it was.
 - **DATA:** `web/crew-run/layouts.js` says what stands where: `COVER` (what cover is made of in each place), `things`, and for the quay `back`, `side` and `floorMore`. Godot's `night-places.json` is made from it, so Godot's quay has the same corner of water and a plain version of the tug.
-- **PRESENTATION, not in Godot yet:** `web/crew-run/things.js` (20 things, plain shapes with a colour per corner, so they can be written to a `.glb`), `web/crew-run/painted.js` (the workshop, the far shore), and the ink line and the quiet ground in `web/night3d/grade.js` and `floor.js`. Godot still has the bin and the low wall.
+- **PRESENTATION, not in Godot yet:** `web/crew-run/things.js` (22 things made of the parts in `shapes.js`; every corner carries its paint and its `feel`: how rough, how much like metal, how much weather. They can be written to a `.glb`), `things-material.js` (how that takes the light), `web/crew-run/painted.js` (the workshop, the far shore, the posters), and the ink line and the quiet ground in `web/night3d/grade.js` and `floor.js`. Godot still has the bin and the low wall.
 
 ## v4.120 — 2026-12-26
 

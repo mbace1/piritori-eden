@@ -63,7 +63,7 @@ function roomGlow(m){if(!m)return;
 
 /** Everything in the air and lying about: haloes, shafts, mist, rain, leaves. */
 export function nightAir(world,group,{lamps,arch,beams=[],shafts=true,light=false,still=false,seed=7,board=[4.2,5.2]}){
-  const rnd=random(seed*7919),halo=canvas(128,128,(x,w)=>{const g=x.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.12,'rgba(255,255,255,.42)');g.addColorStop(.4,'rgba(255,255,255,.10)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,w,w);});
+  const rnd=random(seed*7919),halo=canvas(128,128,(x,w)=>{const g=x.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);for(let k=0;k<=16;k++){const r=k/16;g.addColorStop(r,`rgba(255,255,255,${((1-r)**3.4*.72+(1-r)**14*.28).toFixed(4)})`);}x.fillStyle=g;x.fillRect(0,0,w,w);});
   const glow=(x,y,z,size,color,opacity)=>{const s=new T.Sprite(new T.SpriteMaterial({map:halo,color:new T.Color(color).multiplyScalar(2.2),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity,fog:false}));s.position.set(x,y,z);s.scale.setScalar(size);s.layers.enable(MIRROR);s.raycast=()=>{};group.add(s);return s;};
   for(const [x,y,z,r] of lamps)glow(x+Math.sin(r)*.42,y-.1,z+Math.cos(r)*.42,3.1,0xffa550,.55);
   // A lamp's light in wet air: two crossed sheets that fade downward.

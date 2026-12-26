@@ -146,7 +146,7 @@ export const LAYOUTS={
     things:[['kiosk',1.15,-6.15,0],['booth',-1.75,-6.2,0],['car',-7.25,-4.2,0],['bollard',-2.6,-5.45,0],['bollard',3.1,-5.45,0],['bollard',4.4,-5.45,0],['bollard',5.7,-5.45,0]],sight:[1.15,1.7,-5.6],
     // At night the passage is lit, and the waiting tram's headlamps lie across the road.
     arch:[-4.6,2.75,-10.4],archTo:[-.4,-.4,.4],
-    beams:[{at:[5.6,1.0,-1.35],to:[-5,0,-.4],color:0xffe0ad,power:150,angle:.52,shadow:true,halo:1.9},{at:[1.15,2.0,-5.1],to:[1.0,-.2,-1.2],color:0xffbe74,power:120,angle:.95,halo:2.6,haze:.3}],
+    beams:[{at:[5.70,.86,-1.24],to:[-5,0,-.4],color:0xffe0ad,power:150,angle:.52,shadow:true,halo:1.9},{at:[1.15,2.0,-5.1],to:[1.0,-.2,-1.2],color:0xffbe74,power:120,angle:.95,halo:2.6,haze:.3}],
     lamps:[[13.96,3.2,-7.1,0,'row'],[4.72,3.2,-7.1,0,'row'],[-7.76,3.2,-7.1,0,'row']],
     props:[['container',-9.4,0,-6.4,0],['container',-8.3,0,-6.4,0]],
     signs:[['PANTTI','row',-6.24,2.7,-6.39,Math.PI/2,'#ffcf4a',1.15,true,true],['TOKON RAMEN','row',3.2,2.7,-6.39,Math.PI/2,'#ff3b4e',1.15,true,false],

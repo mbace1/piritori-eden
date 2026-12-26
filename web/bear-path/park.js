@@ -12,8 +12,8 @@ export function buildKarhupuisto(world,renderer,cover,position,assets,initialSty
   world.background=new T.Color('#101d25');world.fog=new T.Fog('#172832',19,45);
   renderer.toneMappingExposure=1;
   const group=new T.Group();group.name='Karhupuisto';world.add(group);
-  const geometries={box:new T.BoxGeometry(1,1,1),round:new T.IcosahedronGeometry(1,1),
-    trunk:new T.CylinderGeometry(.7,1,1,7),rod:new T.CylinderGeometry(1,1,1,6),
+  const geometries={box:new T.BoxGeometry(1,1,1),round:new T.IcosahedronGeometry(1,2),
+    trunk:new T.CylinderGeometry(.7,1,1,12),rod:new T.CylinderGeometry(1,1,1,10),
     canopy:new T.PlaneGeometry(2,2),leaf:new T.IcosahedronGeometry(1,0)};
   const palette={stone:0x79796d,granite:0x594b4d,iron:0x293e3d,wood:0x644b32,
     soil:0x303b30,grass:0x4a5739,bark:0x483d30,gold:0x94753b,ochre:0x665d34,
@@ -92,12 +92,14 @@ export function buildKarhupuisto(world,renderer,cover,position,assets,initialSty
   }
   // A quiet static tram gives city context. No invented route or service claim.
   const tx=7.8,tz=-12.4;
+  if(!directed){
   box('tram',tx,.88,tz,7.1,1.55,1.6);box('cream',tx,1.9,tz,7.1,.35,1.6);box('iron',tx,2.13,tz,7.2,.12,1.7);
   for(let n=0;n<7;n++){const x=tx-2.9+n*.94;box('trim',x,1.53,tz+.82,.81,.92,.04);box(n===0||n===6?'window':'lit',x,1.53,tz+.845,.66,.74,.025);}
   box('cream',tx,.80,tz+.82,6.8,.055,.04);
   for(const x of [tx-2.4,tx+2.4])shape('round','night',x,.24,tz,.39,.26,.68);
   shape('rod','iron',tx,2.63,tz,.025,1.05,.025,.55);shape('rod','iron',tx+.48,2.63,tz,.025,1.05,.025,-.55);
-  box('iron',tx+.24,3.10,tz,1,.04,.1);box('iron',0,3.15,tz,38,.02,.025);
+  box('iron',tx+.24,3.10,tz,1,.04,.1);}
+  box('iron',0,directed?4.52:3.15,tz,38,.02,.025);
 
   function bed(x,z,w,d){
     box('soil',x,.08,z,w,.16,d);
@@ -140,7 +142,7 @@ export function buildKarhupuisto(world,renderer,cover,position,assets,initialSty
   }
   // v4.121: a fight in the park is fought round its benches and its brick
   // blocks (crew-run/things.js, after the drawing of the square with the block).
-  const things=directed?createThings(T).stand(dress('park',cover).map(([name,cell,edge])=>{const p=position(cell),[dx,dy]=edge?EDGES[edge]:[0,0];return [name,p.x+dx*.585,0,p.z-dy*.585,edge&&dx?Math.PI/2:0];})):null;
+  const things=directed?createThings(T).stand([['tram',tx-1.3,0,tz,0],...dress('park',cover).map(([name,cell,edge])=>{const p=position(cell),[dx,dy]=edge?EDGES[edge]:[0,0];return [name,p.x+dx*.585,0,p.z-dy*.585,edge&&dx?Math.PI/2:0];})]):null;
   if(things)group.add(things);
   // Graded cross-path edges, patched apron and drain stay outside actor cells.
   for(const side of [-1,1])for(let i=0;i<14;i++)box('stone',side*4.48,.027,-8+i*1.12,.14,.055,1.08);
@@ -175,7 +177,7 @@ export function buildKarhupuisto(world,renderer,cover,position,assets,initialSty
     shape('trunk','iron',x,3.78,z,.14,.23,.14);shape('rod','iron',x,3.94,z,.027,.17,.027);
     box('glow',x,3.46,z,.19,.28,.19);box('iron',x,3.3,z,.31,.075,.31);
     for(const dx of [-.12,.12])for(const dz of [-.12,.12])box('iron',x+dx,3.46,z+dz,.025,.30,.025);
-    const glow=new T.Sprite(glowMaterial);glow.position.set(x,3.47,z);glow.scale.set(directed?2.2:1.4,directed?2.2:1.4,1);group.add(glow);
+    const glow=new T.Sprite(glowMaterial);glow.visible=!night;glow.position.set(x,3.47,z);glow.scale.set(directed?2.2:1.4,directed?2.2:1.4,1);group.add(glow);
     if(i<2){const light=new T.SpotLight(development&&i===1?0x8bc5db:0xffd3a0,development?77:63,17,1.0,.86,1.45);light.position.set(x,3.65,z);light.target.position.set(x*.18,0,z*.3);
       light.castShadow=i===0;light.shadow.mapSize.set(1024,1024);light.shadow.normalBias=.04;world.add(light,light.target);lamps.push(light);}
     if(i===3)for(let n=0;n<4;n++){box(n%2?'poster':'cream',x,.65+n*.20,z+.06,.14,.16,.015);box('night',x,.65+n*.20,z+.072,.07,.013,.003);}

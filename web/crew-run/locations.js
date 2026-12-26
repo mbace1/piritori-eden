@@ -113,23 +113,17 @@ export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
  // standing on it beside the board. Plain materials, no vertex colour.
  if(layout.road){
   const plain=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.7,...extra});
-  const asphalt=plain(0x22292c,{roughness:.5}),iron=plain(0x2d3436,{metalness:.35,roughness:.45}),tramGreen=plain(0x315a4b,{name:'shows'}),cream=plain(0xd0b87e,{name:'shows'}),pane=plain(0x987848,{emissive:0xc08b43,emissiveIntensity:.8,roughness:1,name:'pane'}),dark=plain(0x152b32);
+  const asphalt=plain(0x22292c,{roughness:.5}),iron=plain(0x2d3436,{metalness:.35,roughness:.45});
   const piece=(mat,x,y,z,w,h,d,parent=group)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.receiveShadow=true;parent.add(m);return m;};
   const {z0,z1}=layout.road;
   const road=new T.Mesh(new T.PlaneGeometry(64,z1-z0),asphalt);road.rotation.x=-Math.PI/2;road.position.set(0,.012,(z0+z1)/2);road.receiveShadow=true;road.name='road';group.add(road);
   for(const z of [z0,z1])block(null,-32,32,z-.12,z+.12,0,.14,false,'stone');
   for(const zt of layout.rails??[])for(const dz of [-.72,.72])piece(iron,0,.03,zt+dz,64,.035,.07);
-  if(layout.tram){const {x:tx,z:tz}=layout.tram;
-   piece(tramGreen,tx,.88,tz,7.1,1.55,1.6);piece(cream,tx,1.9,tz,7.1,.35,1.6);piece(iron,tx,2.13,tz,7.2,.12,1.7);
-   for(let n=0;n<7;n++){const x=tx-2.9+n*.94;for(const side of [1,-1]){piece(dark,x,1.53,tz+side*.82,.81,.92,.04);piece(n===0||n===6?dark:pane,x,1.53,tz+side*.845,.66,.74,.025);}}
-   piece(cream,tx,.8,tz+.82,6.8,.055,.04);
-   for(const x of [tx-2.4,tx+2.4])piece(dark,x,.24,tz,.6,.4,1.2);
-   piece(iron,tx+.24,3.1,tz,1,.04,.1);piece(iron,tx,2.62,tz,.04,.95,.04);
-  }
  }
  // Layer 7: the quay's dressing, after the Sörnäinen docks plate. The ground
  // stops at the edge (layout.floor); a stone quay wall drops to the harbour, a
  // boat is tied up and the far pier lies across the water. Plain materials.
+ const moorings=[];
  if(layout.quay){
   const q=layout.quay,plain=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.7,...extra});
   const water=plain(0x16313b,{roughness:.32,name:'water'}),iron=plain(0x2d3436,{metalness:.35,roughness:.45}),hull=plain(0x3a2220,{roughness:.6}),gunwale=plain(0xc9bfa6),deck=plain(0x4b4136),house=plain(0xb8b2a2),pane=plain(0x987848,{emissive:0xc08b43,emissiveIntensity:.8,roughness:1,name:'pane'}),head=plain(0xffd59a,{emissive:0xffc070,emissiveIntensity:1.4,name:'shows'});
@@ -141,12 +135,12 @@ export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
   if(q.back!=null){
    block(null,q.side-.15,q.edge+.15,q.back-.15,q.back+.15,-1.3,0,false,'stone');block(null,q.side-.2,q.edge-.35,q.back-.2,q.back+.35,0,.16,false,'stone');
    block(null,q.side-.15,q.side+.15,q.z0,q.back-.15,-1.3,0,false,'stone');block(null,q.side-.35,q.side+.2,q.z0,q.back-.2,0,.16,false,'stone');
-   for(const x of q.bollardsBack??[]){const b=new T.Mesh(new T.CylinderGeometry(.15,.19,.46,10),iron);b.position.set(x,.39,q.back+.12);b.castShadow=true;group.add(b);}
+   moorings.push(...(q.bollardsBack??[]).map(x=>['mooring',x,.16,q.back+.12,0]));
    if(q.tug){const [tx,tz]=q.tug;for(const [a,b] of [[-3.9,-4.7],[4.3,3.1]]){const dx=tx+b-a,dz=tz+1.5-q.back,len=Math.hypot(dx,dz),l=piece(iron,a+dx/2,.62,q.back+.12+dz/2,len,.035,.035);l.rotation.y=-Math.atan2(dz,dx);}
     if(q.name)group.add(plate(T,q.name,tx-3.25,.40,tz+1.80,-.13));}
    if(q.sky)group.add(harbour(T,q.sky));
   }
-  for(const z of q.bollards??[]){const b=new T.Mesh(new T.CylinderGeometry(.15,.19,.46,10),iron);b.position.set(q.edge-.12,.39,z);b.castShadow=true;group.add(b);}
+  moorings.push(...(q.bollards??[]).map(z=>['mooring',q.edge-.12,.16,z,z]));
   const fx0=layout.floor?.[0]??-23;for(const zt of q.rails??[])for(const dz of [-.72,.72])piece(iron,(fx0+q.edge)/2,.03,zt+dz,q.edge-fx0,.035,.07);
   // A low hull with a pale gunwale and a pointed bow (a three-sided prism),
   // the wheelhouse aft, a mast, and two lines to the bollards.
@@ -168,10 +162,12 @@ export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
  }
  // What stands here (things.js): what people hide behind, exactly where the
  // rules have it, and what only stands about.
- const list=(layout.things??[]).map(([name,x,z,r])=>[name,x,0,z,r]);if(layout.quay?.tug)list.push(['tug',layout.quay.tug[0],0,layout.quay.tug[1],0]);
+ const list=[...(layout.things??[]).map(([name,x,z,r])=>[name,x,0,z,r]),...moorings];const tug=layout.quay?.tug?createThings(T).stand([['tug',layout.quay.tug[0],0,layout.quay.tug[1],0]],false):null;if(tug)group.add(tug);
  dress(id,cover).forEach(([name,cell,edge])=>{const p=position(cell),[dx,dy]=edge?EDGES[edge]:[0,0],x=p.x+dx*.585,z=p.z-dy*.585;
   if(name==='bin')put('container',x,0,z);else if(name==='wall')put('low_wall',x,0,z,dx?Math.PI/2:0);else list.push([name,x,0,z,edge&&dx?Math.PI/2:0]);});
  const things=createThings(T).stand(list);group.add(things);
+ // The 3, waiting. It stands apart from the rest, because it can drive (web/tools/build-scene-films.cjs).
+ const tram=layout.tram?createThings(T).stand([['tram',layout.tram.x,0,layout.tram.z,0]],false):null;if(tram){tram.name='tram';group.add(tram);}
  if(layout.bay)group.add(workshop(T,...layout.bay));
  const lamps=layout.lamps.map(([x,y,z,r])=>[x,y,z,r]),lampOwners=layout.lamps.map(l=>byId[l[4]]);
  lamps.forEach(([x,y,z,r],i)=>{into=lampOwners[i]??null;put('lamp',x,y,z,r);into=null;});
@@ -250,13 +246,13 @@ export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
  function nightPlace(){
   const light=!!opts.light,still=matchMedia?.('(prefers-reduced-motion: reduce)').matches,arch=layout.arch??null,beams=layout.beams??[];
   floorMat.dispose();group.remove(floor);const box=layout.floor??[-23,23,-25,25],ground=wetFloor(renderer,world,{light,box});group.add(ground.mesh);for(const m of more)m.material=ground.material;
-  nightMaterials(mats);group.traverse(o=>{const m=o.material;if(o.name==='road'){m.dispose();o.material=ground.wetMaterial('asphalt');}else if(m?.name==='pane'){m.color.setHex(0x2e1c0c);m.emissive.setHex(0xffa348);m.emissiveIntensity=2.4;o.layers.enable(MIRROR);}else if(m?.name==='water'){m.dispose();o.material=ground.wetMaterial('water');}else if(o.parent===things)o.layers.enable(MIRROR);else if(m?.name==='shows')o.layers.enable(MIRROR);});
+  nightMaterials(mats);group.traverse(o=>{const m=o.material;if(o.name==='road'){m.dispose();o.material=ground.wetMaterial('asphalt');}else if(m?.name==='pane'){m.color.setHex(0x2e1c0c);m.emissive.setHex(0xffa348);m.emissiveIntensity=2.4;o.layers.enable(MIRROR);}else if(m?.name==='water'){m.dispose();o.material=ground.wetMaterial('water');}else if([things,tram,tug].includes(o.parent))o.layers.enable(MIRROR);else if(m?.name==='shows')o.layers.enable(MIRROR);});
   // The waiting tram's two headlamps.
-  if(layout.tram)for(const dz of [-.55,.55]){const l=new T.Mesh(new T.CircleGeometry(.13,16),new T.MeshBasicMaterial({color:new T.Color(0xffe6b8).multiplyScalar(6)}));l.position.set(layout.tram.x-3.57,1,layout.tram.z+dz);l.rotation.y=-Math.PI/2;l.layers.enable(MIRROR);l.raycast=()=>{};group.add(l);}
+  if(tram)for(const dz of [-.66,.66]){const l=new T.Mesh(new T.CircleGeometry(.105,24),new T.MeshBasicMaterial({color:new T.Color(0xffe6b8).multiplyScalar(6)}));l.position.set(layout.tram.x-3.594,.86,layout.tram.z+dz);l.rotation.y=-Math.PI/2;l.layers.enable(MIRROR);l.raycast=()=>{};tram.add(l);}
   // The wet shows what is bright and what is big; only what stands in the yard,
   // and the passage the light comes out of, throws a shadow.
   const mirrored=new Set([mats.window_lit,mats.lit,mats.plaster,mats.curtain,mats.green,mats.stone]),casts=/^(container|low_wall|planter|pallets|bicycle|bike_rack|archway)/;
-  group.traverse(o=>{if(!o.isMesh||o===ground.mesh)return;if(mirrored.has(o.material)||o.material.isMeshBasicMaterial)o.layers.enable(MIRROR);if(o.isInstancedMesh)o.castShadow=o.castShadow&&casts.test(o.name);});for(const m of things.children)if(m.material.envMapIntensity!==undefined)m.material.envMapIntensity=.12;
+  group.traverse(o=>{if(!o.isMesh||o===ground.mesh)return;if(mirrored.has(o.material)||o.material.isMeshBasicMaterial)o.layers.enable(MIRROR);if(o.isInstancedMesh)o.castShadow=o.castShadow&&casts.test(o.name);});for(const m of [things,tram,tug].flatMap(g=>g?.children??[]))if(m.material.envMapIntensity!==undefined)m.material.envMapIntensity=.12;
   const lit=nightLight(world,{lamps,arch,archTo:layout.archTo,beams,light}),air=nightAir(world,group,{lamps,arch,beams,light,still,...(layout.leaves?{board:layout.leaves}:{})});
   return {police:lit.police,update(){},beforeRender:camera=>ground.reflect(camera),recover(){},tick(dt){ground.tick(dt);air.tick(dt);lit.tick(dt);},metrics:()=>({look:'lantern noir',floor:ground.metrics(),lights:lit.lights.length})};
  }

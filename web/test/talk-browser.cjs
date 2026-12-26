@@ -34,9 +34,11 @@ const on = '[data-action="talk-on"]', here = '.talk-figure.here:not(.gone)';
   for (const [name, viewport, pair] of [['phone', { width: 390, height: 844 }, false], ['small phone', { width: 360, height: 640 }, false], ['sideways', { width: 844, height: 390 }, true], ['wide', { width: 1280, height: 760 }, true], ['tablet', { width: 768, height: 1024 }, false]]) {
     const page = await open({ viewport }); await to(page, 'enc-first-purchase');
     assert.deepEqual(await faces(page), [], `${name}: the place first, and nobody in it`); assert(await page.locator('.sign').isVisible(), `${name}: with its name`);
+    // Every shape his mouth takes over the whole line, not the ones a slow machine's few pictures happen to show.
+    await page.evaluate(() => { window.__mouths = new Set(); new MutationObserver(list => { for (const m of list) if (m.target.dataset.face === 'esa') window.__mouths.add(m.target.dataset.mouth); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-mouth'] }); });
     await settled(page); await page.locator(on).click();
     assert.equal(await page.locator('.who').textContent(), 'Esa');
-    const talking = await page.evaluate(async () => { const f = document.querySelector('.talk-figure[data-face="esa"]'), set = new Set(), t = performance.now(); while (performance.now() - t < 700) { set.add(f.dataset.mouth ?? '0'); await new Promise(requestAnimationFrame); } return [...set]; });
+    await settled(page); const talking = await page.evaluate(() => [...window.__mouths]);
     assert(talking.length >= 3, `${name}: his mouth moves with the words (${talking})`);
     await settled(page); await page.waitForTimeout(500);
     assert.deepEqual(await faces(page), pair ? ['aatami', 'esa'] : ['esa'], `${name}: ${pair ? 'the two of them' : 'whoever speaks'}`);
