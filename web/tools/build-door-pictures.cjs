@@ -34,8 +34,8 @@ const server = http.createServer((req, res) => {
 // On foot, past the bar on the tram street: his own eyes, at a walking pace,
 // nobody in it, and none of the bins a fight has to have.
 const STREET = 'watch-back-door', PACE = 1.3, RIDES = path.join(ROOT, 'art/v3/rides');
-const step = s => { const k = Math.sin(s * Math.PI * 1.85), x = -8 + s * PACE; return { eye: [x, 1.64 + Math.abs(k) * .028, -3.1 + k * .014], look: [x + 6, 1.75 + Math.abs(k) * .010, -6.1 + .25 * Math.sin(s * .8)] }; };
-const EMPTY = [['locations.js', 'for(const [cell,v]of cover){', 'for(const [cell,v]of []){'], ['scenes.js', 'function meet(world,kind,frame={}){', `function meet(world,kind,frame={}){
+const step = s => { const k = Math.sin(s * Math.PI * 1.85), x = -4.9 + s * PACE; return { eye: [x, 1.64 + Math.abs(k) * .028, -2.95 + k * .014], look: [x + 6, 1.75 + Math.abs(k) * .010, -6.1 + .25 * Math.sin(s * .8)] }; };
+const EMPTY = [['locations.js', 'dress(id,cover).forEach(', 'dress(id,[]).forEach('], ['scenes.js', 'function meet(world,kind,frame={}){', `function meet(world,kind,frame={}){
     for(const u of at.units())hide(at.actor(u.id));const {width,height}=at.view(),h=12*Math.tan(Math.PI/9),view=f=>{const c=new T.PerspectiveCamera();c.position.set(...f.eye);c.lookAt(...f.look);return {position:c.position,quaternion:c.quaternion,left:-h*width/height/2,right:h*width/height/2,top:h/2,bottom:-h/2,depth:6};},token=at.focus.open({kind:'scene',shot:view(frame),strength:1});return f=>at.focus.shot(view(f),token);`]];
 
 // The places themselves (art/v3/places/), from where somebody would stand, with
@@ -45,14 +45,14 @@ const EMPTY = [['locations.js', 'for(const [cell,v]of cover){', 'for(const [cell
 const HERE = path.join(ROOT, 'art/v3/places');
 const PLACES = {
   piritori: { door: 'watch-back-door', eye: [5, 1.6, 1.5], look: [-1, 1.7, -6.4], by: [-.25, 0, 0] },
-  hakaniemi: { door: 'pickup-fish-stall', eye: [4.4, 1.5, -4.4], look: [12, 1.8, -5.6], by: [.35, 0, 0] },
+  hakaniemi: { door: 'pickup-fish-stall', eye: [-1.5, 1.5, .8], look: [8.5, 1.5, -2.6], by: [.3, 0, 0] },
   vaasankatu: { door: 'watch-back-door', eye: [-5, 1.6, 1.5], look: [1, 1.7, -6.4], by: [.25, 0, 0] },
-  linjat_yard: { door: 'pickup-yard-van', eye: [-5, 1.6, 1.5], look: [1, 1.7, -6.4], by: [.25, 0, 0] },
+  linjat_yard: { door: 'pickup-yard-van', eye: [3.6, 1.5, 1.2], look: [0, 1.6, -8], by: [-.3, 0, 0] },
   suvilahti: { door: 'pickup-boiler-hall', eye: [-1, .6, 1.5], look: [-6, 2.2, -6], by: [-.2, .05, 0] },
-  sornainen_harbour: { door: 'sale-quay-shift', eye: [-7, 1.5, -4.4], look: [6, 1.9, -6.2], by: [.35, 0, 0] },
+  sornainen_harbour: { door: 'sale-quay-shift', eye: [-3.5, 1.6, 1.5], look: [2.5, 1.9, -8], by: [.3, 0, 0] },
   karhupuisto: { door: 'sale-park-bench', eye: [-7, 1.5, -4.4], look: [6, 1.9, -6.2], by: [.35, 0, 0] },
   torkkelinmaki: { door: 'hit-courtyard-ledger', eye: [2, .5, 2.5], look: [-2, 1.6, -6.4], by: [-.25, .05, 0] },
-  harju: { door: 'hit-courtyard-ledger', eye: [-7, 1.5, -4.4], look: [6, 1.9, -6.2], by: [.35, 0, 0] },
+  harju: { door: 'hit-courtyard-ledger', eye: [-3.9, 1.5, -3.4], look: [6, 1.9, -6.6], by: [.3, 0, 0] },
 };
 const from = f => s => { const k = Math.sin(s / (SECONDS + BLEND) * Math.PI * 2) * .5 + .5; return { eye: f.eye.map((v, i) => v + (f.by?.[i] ?? 0) * k), look: f.look }; };
 

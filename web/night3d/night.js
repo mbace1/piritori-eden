@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {wetFloor,MIRROR} from './floor.js?v=1';
+import {wetFloor,MIRROR} from './floor.js?v=2';
 // A place at night: which lamps are on, what they do to the walls, the ground
 // and the air. locations.js builds the walls and what stands in the yard; this
 // lights it. The mark to hit is design/concepts/c16-stylized/03-lantern-noir.png.

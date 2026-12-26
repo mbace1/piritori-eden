@@ -50,4 +50,4 @@ if(!gl){
 }
 
 canvas.__piritoriGL=gl;
-await import('../fight-module/main.js?v=74');
+await import('../fight-module/main.js?v=75');

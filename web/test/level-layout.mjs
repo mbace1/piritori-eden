@@ -5,6 +5,7 @@
 // in a picture.
 import assert from 'node:assert/strict';
 import {LAYOUTS,lay,axis,facing,footprint,FACE,OVERLAP,VOLUME} from '../crew-run/layouts.js';
+import {THINGS} from '../crew-run/things.js';
 
 const CELL=1.17,BOARD=[-3*CELL,3*CELL,-4*CELL,4*CELL];// fight-module/main.js: 6 lanes × 8 rows about the origin
 const overlap=(a,b,gap=0)=>a[0]<b[1]-gap&&a[1]>b[0]+gap&&a[2]<b[3]-gap&&a[3]>b[2]+gap;
@@ -47,6 +48,8 @@ for(const [place,L] of Object.entries(LAYOUTS)){
     ...L.props.map(([n,x,,z,r])=>({n,box:footprint(n,x,z,r)})),
     ...L.common.map(([n,x,,z,r])=>({n,box:footprint(n,x,z,r)})),
     ...L.planters.map(([x,z,r])=>({n:'planter',box:footprint('planter',x,z,r)})),
+    // What stands about (things.js, v4.121): the box round it as it is turned.
+    ...(L.things??[]).map(([n,x,z,r])=>{const [x0,x1,z0,z1]=THINGS[n].foot,c=Math.cos(r),s=Math.sin(r),at=[[x0,z0],[x1,z0],[x0,z1],[x1,z1]].map(([a,b])=>[x+a*c+b*s,z-a*s+b*c]);return {n,box:[Math.min(...at.map(p=>p[0])),Math.max(...at.map(p=>p[0])),Math.min(...at.map(p=>p[1])),Math.max(...at.map(p=>p[1]))]};}),
   ];
   const masses=L.blocks.filter(b=>b.box[4]===0).map(b=>({run:b.run,box:b.box.slice(0,4)}));
   for(const t of things){
@@ -70,6 +73,18 @@ for(const [place,L] of Object.entries(LAYOUTS)){
     for(const m of masses)ok(m.box[1]<=q.edge,`${place}: ${m.run}'s building stands in the water`);
     for(const t of things)ok(t.box[1]<=q.edge-.1,`${place}: ${t.n} at ${t.box.map(v=>v.toFixed(2))} stands in the water`);
     for(const l of L.litter)ok(l[0]<q.edge-.3,`${place}: litter at x ${l[0]} lies in the water`);
+    // The corner of water behind the board: the ground stops there too, the
+    // land beside it goes on, nobody's way out is wet and the tug floats.
+    if(q.back!=null){
+      const wet=(box,gap=0)=>box[1]>q.side+gap&&box[2]<q.back-gap;
+      ok(L.floor[2]===q.back&&L.floorMore.some(f=>f[1]===q.side&&f[3]===q.back),`${place}: the ground does not follow the corner of the water`);
+      ok(BOARD[2]-q.back>=1,`${place}: the board is ${(BOARD[2]-q.back).toFixed(2)} m from the water behind it`);
+      for(const w of walls)ok(!wet(w.box),`${place}: ${w.run}'s ${w.name} stands in the water behind the board`);
+      for(const m of masses)ok(!wet(m.box),`${place}: ${m.run}'s building stands in the water behind the board`);
+      for(const t of things)ok(!wet(t.box),`${place}: ${t.n} at ${t.box.map(v=>v.toFixed(2))} stands in the water behind the board`);
+      for(const p of L.out??[])ok(!(p[0]>q.side-.2&&p[1]<q.back+.2),`${place}: the way out at ${p} goes into the water`);
+      if(q.tug){const [x0,x1,,z1]=THINGS.tug.foot;ok(q.tug[1]+z1<q.back-.15&&q.tug[0]+x0>q.side+.5&&q.tug[0]+x1<44,`${place}: the tug lies on the quay`);}
+    }
     if(q.boat)ok(q.boat.x-q.boat.beam/2>q.edge+.2,`${place}: the boat is moored inside the quay`);
     // A lamp post stands on the quay, clear of everything else on it.
     for(const [px,pz] of q.posts??[]){const post=[px-.12,px+.12,pz-.12,pz+.12];ok(post[1]<=q.edge-.1,`${place}: a lamp post stands in the water`);

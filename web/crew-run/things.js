@@ -4,7 +4,7 @@
 // service yard's, the kiosk, the telephone box and the bollards the square's,
 // the bench and the brick block the park's.
 //
-// `T` is three.js, lent by whoever calls, so test/places.mjs can build every
+// `T` is three.js, lent by whoever calls, so test/things.mjs can build every
 // one of them in bare node. Everything of one kind in a place is one mesh.
 const TINT={wood:0x8a6844,woodDark:0x66492f,tar:0x453628,steel:0xa3acae,steelDark:0x4d565a,iron:0x23292d,stone:0x8a8f8c,granite:0x8d7f76,brick:0x8a4a36,
   cream:0xd2c6a4,paper:0xc9bd98,red:0xb23a2c,white:0xd9d4c4,yellow:0xd8a02c,green:0x3f6b52,teal:0x35646a,blue:0x3a5878,grey:0x6d7570,sand:0x9a8156,sack:0x9c927c,rubber:0x1c1f22,glass:0x1d2c36,leaf:0x54603a,rust:0x7d4a2c,ochre:0xa8752a};
@@ -15,11 +15,11 @@ const seeded=s=>()=>(s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296;
  *  line between two squares, 1.2 m of it along x. */
 export const THINGS={
   kegs:{hard:true,foot:[-.45,.45,-.45,.45],high:1.16},crates:{hard:true,foot:[-.48,.48,-.48,.48],high:1.34},spool:{hard:true,foot:[-.45,.45,-.58,.58],high:1.16},
-  cabinet:{hard:true,foot:[-.50,.50,-.48,.52],high:1.50},sandbag:{hard:true,foot:[-.52,.52,-.52,.52],high:1.22},fridge:{hard:true,foot:[-.52,.56,-.40,.40],high:1.46},
+  cabinet:{hard:true,foot:[-.50,.50,-.48,.55],high:1.50},sandbag:{hard:true,foot:[-.52,.52,-.52,.52],high:1.22},fridge:{hard:true,foot:[-.52,.56,-.40,.40],high:1.46},
   podium:{hard:true,foot:[-.52,.52,-.52,.52],high:1.42},trough:{hard:true,foot:[-.52,.52,-.52,.52],high:1.40},
   logs:{low:true,foot:[-.60,.60,-.21,.21],high:.80},pallet:{low:true,foot:[-.60,.60,-.22,.22],high:.84},barrier:{low:true,foot:[-.60,.60,-.24,.24],high:1.12},sleepers:{low:true,foot:[-.61,.61,-.26,.26],high:.86},seat:{low:true,foot:[-.61,.61,-.32,.30],high:.90},
-  tyres:{foot:[-.36,.36,-.36,.36],high:1.05},barrels:{foot:[-.62,.62,-.36,.36],high:.92},bollard:{foot:[-.13,.13,-.13,.13],high:.86},
-  tug:{foot:[-5.5,5.5,-1.85,1.85],high:5.2},car:{foot:[-1.95,1.95,-.84,.84],high:1.40},kiosk:{foot:[-1.25,1.25,-.80,.95],high:2.95},booth:{foot:[-.48,.48,-.48,.48],high:2.42},
+  tyres:{foot:[-.40,.45,-.40,.40],high:1.08},barrels:{foot:[-.62,.62,-.36,.36],high:.92},bollard:{foot:[-.13,.13,-.13,.13],high:.86},
+  tug:{foot:[-5.52,5.52,-1.9,1.9],high:5.0},car:{foot:[-1.95,1.95,-.84,.84],high:1.40},kiosk:{foot:[-1.25,1.25,-.80,.95],high:2.95},booth:{foot:[-.48,.48,-.48,.48],high:2.42},
 };
 
 export function createThings(T){
@@ -35,8 +35,10 @@ export function createThings(T){
     const can=(kind,color,x,y,z,r,h,{top=r,seg=14,turn}={})=>add(kind,color,new T.CylinderGeometry(top,r,h,seg),[x,y,z],turn);
     const LIE=[0,0,Math.PI/2],AWAY=[Math.PI/2,0,0];
     const side=(kind,color,points,depth,x=0,y=0,z=0)=>{const s=new T.Shape();points.forEach(([a,b],i)=>i?s.lineTo(a,b):s.moveTo(a,b));const g=new T.ExtrudeGeometry(s,{depth,bevelEnabled:false});g.translate(0,0,-depth/2);add(kind,color,g,[x,y,z]);};
+    /** Light it as one soft skin instead of facet by facet. */
+    const round=g=>{g.computeVertexNormals();const p=g.attributes.position,n=g.attributes.normal,sum=new Map(),key=i=>[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(3)).join();for(let i=0;i<p.count;i++){const v=sum.get(key(i))??sum.set(key(i),new T.Vector3()).get(key(i));v.x+=n.getX(i);v.y+=n.getY(i);v.z+=n.getZ(i);}for(let i=0;i<p.count;i++){const v=sum.get(key(i)).clone().normalize();n.setXYZ(i,v.x,v.y,v.z);}};
     /** Something soft and lumpy: a ball nobody made round. */
-    const lump=(kind,color,x,y,z,r,{flat:low=1,rough=.3}={})=>{const g=new T.IcosahedronGeometry(r,1),p=g.attributes.position,by=new Map();for(let i=0;i<p.count;i++){const k=[0,1,2].map(a=>p.getComponent(i,a).toFixed(3)).join(),m=by.get(k)??by.set(k,1-rough/2+rnd()*rough).get(k);p.setXYZ(i,p.getX(i)*m,p.getY(i)*m*low,p.getZ(i)*m);}g.computeVertexNormals();add(kind,color,g,[x,y,z],[0,rnd()*3,0]);};
+    const lump=(kind,color,x,y,z,r,{flat:low=1,rough=.3}={})=>{const g=new T.IcosahedronGeometry(r,1),p=g.attributes.position,by=new Map();for(let i=0;i<p.count;i++){const k=[0,1,2].map(a=>p.getComponent(i,a).toFixed(3)).join(),m=by.get(k)??by.set(k,1-rough/2+rnd()*rough).get(k);p.setXYZ(i,p.getX(i)*m,p.getY(i)*m*low,p.getZ(i)*m);}round(g);add(kind,color,g,[x,y,z],[0,rnd()*3,0]);};
     const beer=(x,y,z,color,lying=false)=>can('metal',color,x,y+(lying?.033:.06),z,.033,.12,{seg:8,turn:lying?[Math.PI/2,0,rnd()*3]:undefined});
 
     const keg=(x,y,z)=>{can('metal','steel',x,y+.27,z,.195,.50);for(const h of [.17,.37])can('metal','steel',x,y+h,z,.212,.045);can('metal','steel',x,y+.545,z,.185,.05);can('metal','steelDark',x,y+.572,z,.150,.006);can('metal','steel',x,y+.58,z,.045,.03);};
@@ -78,7 +80,7 @@ export function createThings(T){
       trough(){can('dull','stone',0,.29,0,.44,.58,{top:.50,seg:10});can('dull','granite',0,.60,0,.52,.055,{seg:10});can('dull','iron',0,.625,0,.44,.03,{seg:10});
         // A small juniper, clipped by nobody.
         [[.40,.34,.70],[.33,.34,.88],[.25,.32,1.05],[.16,.32,1.24]].forEach(([w,h,y],i)=>add('dull',i%2?'leaf':0x3f4c34,new T.ConeGeometry(w,h,9),[(rnd()-.5)*.03,y,(rnd()-.5)*.03],[0,i*.7,0]));beer(.36,.64,.24,'steel',true);},
-      logs(){for(let r=0;r<5;r++)for(let i=0;i<8-(r%2);i++){const x=-.51+(r%2)*.073+i*.146,s=.066+rnd()*.010;add('dull',r%2?0x8a7355:0x6e5a44,new T.CylinderGeometry(s,s,.36+rnd()*.05,6),[x,.085+r*.132,0],[Math.PI/2,rnd()*2,0]);for(const z of [-1,1])add('dull',rnd()<.5?0xc9a472:0xb58c5c,new T.CylinderGeometry(s*.8,s*.8,.012,6),[x,.085+r*.132,z*.206],AWAY);}
+      logs(){for(let r=0;r<5;r++)for(let i=0;i<8-(r%2);i++){const x=-.51+(r%2)*.073+i*.146,s=.066+rnd()*.010;add('dull',r%2?0x8a7355:0x6e5a44,new T.CylinderGeometry(s,s,.40,6,1,true),[x,.085+r*.132,0],[Math.PI/2,rnd()*2,0]);for(const z of [-1,1]){add('dull',r%2?0x8a7355:0x6e5a44,new T.CircleGeometry(s,6),[x,.085+r*.132,z*.200],[0,z>0?0:Math.PI,0]);add('dull',rnd()<.5?0xc9a472:0xb58c5c,new T.CircleGeometry(s*.8,6),[x,.085+r*.132,z*.206],[0,z>0?0:Math.PI,0]);}}
         for(const x of [-.585,.585])for(const z of [-.13,.13])box('dull','woodDark',x,.40,z,.05,.80,.06);},
       pallet(){for(const [z,lean,blue] of [[-.09,-.05,false],[.10,.07,true]]){const m=(a,b,d,w,h,l,color='wood')=>box('dull',color,a,.02+b*Math.cos(lean)-d*Math.sin(lean),z+b*Math.sin(lean)*-1+d,w,h,l,[-lean,0,0]);
         for(const y of [.06,.23,.40,.57,.74])m(0,y,.058,1.18,.125,.022);for(const y of [.06,.40,.74])m(0,y,-.058,1.18,.10,.022);for(const x of [-.52,0,.52]){m(x,.40,.034,.13,.80,.022,'woodDark');for(const y of [.06,.40,.74])m(x,y,-.012,.13,.10,.078,blue?'blue':'woodDark');}}},
@@ -134,7 +136,7 @@ export function createThings(T){
         for(const x of [-1.37,-.76,-.14,.47])for(const z of [-.90,.90])box('dull','white',x,2.69,z,.09,.54,.06);for(const z of [-.32,.32])for(const x of [-1.38,.48])box('dull','white',x,2.69,z,.06,.54,.08);
         box('dull','teal',-.45,3.14,0,2.2,.09,2.15);
         // Whoever is up there.
-        can('dull','iron',-.75,2.62,.55,.13,.40,{top:.10,seg:8});add('dull','iron',new T.SphereGeometry(.105,8,6),[-.75,2.88,.55]);
+        box('dull','iron',-.44,2.55,.86,.30,.24,.012);can('dull','iron',-.44,2.75,.86,.088,.012,{turn:AWAY,seg:12});box('dull','iron',-.44,2.825,.86,.20,.05,.014);
         can('dull','red',1.55,2.35,0,.36,1.20,{seg:14});can('dull','iron',1.55,2.86,0,.375,.26,{seg:14});can('dull','cream',1.55,2.52,0,.37,.12,{seg:14});
         can('metal','iron',-.10,4.05,0,.045,1.8,{seg:7});box('metal','iron',-.10,4.35,0,.05,.05,1.1);can('metal','iron',3.9,1.35,0,.04,1.75,{seg:7});for(const z of [-.45,.45])can('lit',0xfff0d0,-.10,4.27,z,.07,.10,{seg:8});
         // Towing bitts, rope, and the tyres down its side.
