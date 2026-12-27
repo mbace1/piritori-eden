@@ -9,6 +9,16 @@ The roadmaps, plans, briefs, queues and decisions in this repository and the 23 
 - S, M and L are sizes. Tick a line only when it is live and somebody can play it.
 - Found something? Add one line here. Do not start another list.
 
+## The order now (owner, 28 December 2026)
+
+*"I mostly aim to play the game in portrait and test later at landscape. [...] this style needs to help the rest of the game visuals but we will do rest of cinematics later, maybe 4 per act. Next stages are getting the rest of the game to this polish level and optimizing, then it's making the chapters and narrative. All meetings and conversations will be in-game graphics in chosen styles but not pretenders [pre-rendered] videos like this."*
+
+1. **The rest of the game to the arrival film's level of polish, and fast.** Portrait on a phone is judged first; landscape has to work and is judged later.
+2. **Then the chapters and the story.**
+3. **The other films later,** about four per act. Meetings and conversations are always the game's own live graphics, never a filmed video.
+
+Where a list below says otherwise, this order wins.
+
 ## Just finished
 
 - [x] **1. Fights have sound** (web, v4.106). Live on the hub since 23 December. Nobody has listened to it on a phone yet (question B). *Yes, S*

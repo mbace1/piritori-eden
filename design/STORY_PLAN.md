@@ -128,6 +128,8 @@ The price numbers are a game's numbers. They are not prices of anything.
 
 *(You asked for them on 25 December. The design document already promises an opening or closing scene in every chapter.)*
 
+**Ruling, 28 December 2026.** *"I mostly aim to play the game in portrait and test later at landscape. [...] this style needs to help the rest of the game visuals but we will do rest of cinematics later, maybe 4 per act. Next stages are getting the rest of the game to this polish level and optimizing, then it's making the chapters and narrative. All meetings and conversations will be in-game graphics in chosen styles but not pretenders [pre-rendered] videos like this."* So: about **four** films per act, chosen from the list below when the time comes; everything else in it, and every meeting and conversation, is played in the game's own live graphics.
+
 **Three sizes.** A *beat* is 3–6 seconds with no words: coming into a place, money changing hands. A *scene* is 12–25 seconds with two to four lines. A *chapter film* is 40–70 seconds and opens or closes a chapter.
 
 **How they look.** Each material does what it is good at:
