@@ -12,10 +12,11 @@ def jaw():            # and the ink round his jaw tears into a black chip when h
         for d in range(4 if y<168 else 15,-5,-1):k=min(1,(15-d)/6)if y>=168 else min(1,(4-d)/3+.3);a[y,x+d]=a[y,x+d]*(1-k)+np.array([197,172,158])*(1+.03*np.random.default_rng(y*99+d).normal())*k
     # the edge the patch leaves is a staircase: scarf up to a clean line, one thin stroke of ink on it, and no crumbs of old ink on the throat
     from PIL import ImageDraw
-    a=a.astype(float);Z=8;x0,y0,w,h=120,130,100,80;C=[(141,154),(143,161),(147,170),(152.5,179),(158.5,188),(165,196),(171,200.5),(177,204)]
+    a=a.astype(float);Z=8;x0,y0,w,h=120,130,100,80;C=[(133,154),(135,161),(138,170),(142,179),(148,188),(157,196),(167,201),(177,204)]
     t=np.linspace(0,len(C)-1,80);k=np.arange(len(C));L=np.stack([N1(np.interp(t,k,[c[i] for c in C])) for i in(0,1)],1);px=[((x-x0)*Z,(y-y0)*Z) for x,y in L]
+    inn=Image.new('L',(w*Z,h*Z));ImageDraw.Draw(inn).polygon(px+[(x+17*Z,y-6*Z) for x,y in px[::-1]],fill=255);inn=np.asarray(inn.resize((w,h),Image.BOX)).astype(float)/255
     band=Image.new('L',(w*Z,h*Z));ImageDraw.Draw(band).polygon(px+[(x-7*Z,y+3*Z) for x,y in px[::-1]],fill=255);near=Image.new('L',(w*Z,h*Z));ImageDraw.Draw(near).polygon(px+[(x-5*Z,y+3.5*Z) for x,y in px[::-1]],fill=255);line=Image.new('L',(w*Z,h*Z));ImageDraw.Draw(line).line(px,fill=255,width=int(1.5*Z),joint='curve')
-    band,near,line=[np.asarray(i.resize((w,h),Image.BOX)).astype(float)/255 for i in(band,near,line)];q=a[y0:y0+h,x0:x0+w];dark=np.clip((112-q.mean(-1))/30,0,1);g=np.random.default_rng(4).normal(0,1,(h,w,1))
+    band,near,line=[np.asarray(i.resize((w,h),Image.BOX)).astype(float)/255 for i in(band,near,line)];q=a[y0:y0+h,x0:x0+w];ref=np.array([197,172,158]);off=np.clip((np.abs(q-ref).sum(-1)-36)/30,0,1);m=(inn*off)[...,None];q=q*(1-m)+(ref+2.5*np.random.default_rng(9).normal(0,1,(h,w,1)))*m;dark=np.clip((112-q.mean(-1))/30,0,1);g=np.random.default_rng(4).normal(0,1,(h,w,1))
     yy=np.arange(h)[:,None];m=(np.maximum(band*dark*np.clip((yy-20)/6,0,1),near*np.clip((yy-24)/5,0,1)))[...,None];q=q*(1-m)+(np.array([150,121,84])+3*g)*m;m=(line*.86*np.clip((yy-22)/14,0,1))[...,None];q=q*(1-m)+np.array([38,27,22])*m;a[y0:y0+h,x0:x0+w]=q
     for u0,v0,u1,v1 in((183,195,209,201),(139,140,148,161)):
         q=a[v0:v1,u0:u1];m=np.clip((168-q.mean(-1))/14,0,1);m=np.maximum(m,np.maximum(np.roll(m,1,0),np.roll(m,1,1)));good=q[q.mean(-1)>172];f=(good.mean(0) if len(good) else np.array([197,172,158])) ;m=m[...,None]*(1 if v0>190 else (np.arange(u0,u1)>141)[None,:,None]);a[v0:v1,u0:u1]=q*(1-m)+(f+2.5*np.random.default_rng(5).normal(0,1,q.shape[:2]+(1,)))*m

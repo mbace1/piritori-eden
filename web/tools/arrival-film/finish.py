@@ -42,7 +42,7 @@ def splat(img,x,y,c):
     h,w=img.shape[:2];xi=np.floor(x-.5).astype(int);yi=np.floor(y-.5).astype(int);fx=x-.5-xi;fy=y-.5-yi
     for dx,dy,k in((0,0,(1-fx)*(1-fy)),(1,0,fx*(1-fy)),(0,1,(1-fx)*fy),(1,1,fx*fy)):
         X,Y=xi+dx,yi+dy;ok=(X>=0)&(Y>=0)&(X<w)&(Y<h);i=Y[ok]*w+X[ok]
-        for q in range(3):img[...,q]+=np.bincount(i,(c[:,q]*k)[ok],minlength=w*h).reshape(h,w)
+        for q in range(3):np.add.at(img.reshape(-1),i*3+q,(c[:,q]*k)[ok].astype(img.dtype))
 def lit(P,J,o,back=True):
     e=np.zeros((len(P),3));v=P-o;v/=np.linalg.norm(v,axis=1)[:,None]
     for l in J['lamps']:
