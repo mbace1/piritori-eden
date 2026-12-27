@@ -4,7 +4,7 @@
   "arrival": {
    "wide": {
     "file": "arrival-wide.mp4",
-    "sha256": "d324274c6c59988f88b201637295d6c1d85439eb3ddc687a0797ffd252873d88",
+    "sha256": "7bc5268e962ca4a374c7a0adb9539b4d8a9a392e1da79bb4e321a99b3385e204",
     "seconds": 25.167,
     "cuts": {
      "window": 104,
@@ -32,7 +32,7 @@
   "arrival-comes": {
    "wide": {
     "file": "arrival-comes-wide.jpg",
-    "sha256": "ea967f15f0ba010756e88ffebe0e117c2a5e3f16e42f3106a00f8f17a750aca1"
+    "sha256": "44e3ebc4489418f97b1a0b8b4ea6954fb087ed85fe4284dbab33659f71d43644"
    },
    "tall": {
     "file": "arrival-comes-tall.jpg",
@@ -42,7 +42,7 @@
   "arrival-sees": {
    "wide": {
     "file": "arrival-sees-wide.jpg",
-    "sha256": "19007db49842fbb6adfff444a190b1307e0b3a6bee58abeba06f019502554c17"
+    "sha256": "73e201e014b4fe17d9ddd71b10461983666197807c761e7de73dd1fe8d4098dc"
    },
    "tall": {
     "file": "arrival-sees-tall.jpg",
@@ -52,7 +52,7 @@
   "arrival-sign": {
    "wide": {
     "file": "arrival-sign-wide.jpg",
-    "sha256": "989e4f6a8d69688680ac01c231f623ae4c9912b511ee903a2366d829e36042ca"
+    "sha256": "fab8c5db24044847be6ea79a5023046ecbd252f4b99f9f12373dd2e6ffa0072c"
    },
    "tall": {
     "file": "arrival-sign-tall.jpg",
@@ -62,7 +62,7 @@
   "arrival-steps": {
    "wide": {
     "file": "arrival-steps-wide.jpg",
-    "sha256": "b4342e44e4788ad783c5e7c3550280a1662dbe0c70ac8bc524952b4f330a765b"
+    "sha256": "f3f9bb0b6d294d590b6b822046e7359d2f6db930f441b3c3d39b3642b9104292"
    },
    "tall": {
     "file": "arrival-steps-tall.jpg",
@@ -72,7 +72,7 @@
   "arrival-watched": {
    "wide": {
     "file": "arrival-watched-wide.jpg",
-    "sha256": "5cd81781175d1cfa4c4d126f5a4522c53c73de19486d39989e8e23ee5e75bdd1"
+    "sha256": "3061f8150f05f0f91c5f54e454493e3567760301be095e4848aa8252c04b173c"
    },
    "tall": {
     "file": "arrival-watched-tall.jpg",
@@ -82,7 +82,7 @@
   "arrival-window": {
    "wide": {
     "file": "arrival-window-wide.jpg",
-    "sha256": "87465e09406535a751283e83a75e3bf918823ced045a57e7644a964f79ef2868"
+    "sha256": "d13ea27b15d164303559ce10bd30a0424301079e62046c7f55fc0f21e6cdc56f"
    },
    "tall": {
     "file": "arrival-window-tall.jpg",
