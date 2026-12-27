@@ -23,7 +23,7 @@ def dress(p,way):       # the hat was put on once, upright, and has kept its pla
     global HAT
     rig=lambda:Matrix.LocRotScale(p.bone('Head').translation,p.bone('Head').to_quaternion(),None)
     if HAT is None:
-        f,at=p.f,p.M.copy();p.f,p.M=150.,Matrix.Identity(4);HAT=rig().inverted()@Matrix.Translation((.006,-.036,1.683));p.f,p.M=f,at
+        f,at,nod=p.f,p.M.copy(),p.nod;p.f,p.M,p.nod=150.,Matrix.Identity(4),0.;HAT=rig().inverted()@Matrix.Translation((.006,-.036,1.683));p.f,p.M,p.nod=f,at,nod
     H.matrix_world=rig()@HAT
 def carry(p,f,side='RightHand'):
     h=p.bone(side).translation;v=Vector((0,0,0));sw=math.sin(f/FPS*2*math.pi*.92+.6)*.10;d=(p.M.to_3x3()@Vector((0,-1,0)));B.matrix_world=Matrix.Translation((h.x,h.y,h.z-.075))@Matrix.Rotation(math.atan2(d.y,d.x),4,'Z')@Matrix.Rotation(sw,4,'Y')@Matrix.Translation((.0,0,-.315))
@@ -41,6 +41,10 @@ if shot=='window':
     for o in tr.parts:
         if o.type=='LIGHT':o.data.energy*=.0022 if o.data.type=='AREA' else .05
     import drops;pane=drops.setup(Mat,Build,plain,tr.root);tr.ceil.inputs[1].default_value=.34;RIM=np.array(json.load(open(HERE+'/cache/rim.json')))[::-1];rims=[light('AREA',(0,0,0),(1,1,1),1,.55),light('AREA',(0,0,0),(1,1,1),1,.55)]
+    him=bpy.data.collections.new('him');him.objects.link(A.o);him.objects.link(HR.o)
+    for o in bpy.data.objects:
+        if o.parent in(HR.o,A.o):him.objects.link(o)
+    for l in rims:l.light_linking.receiver_collection=him;l.visible_transmission=False
 WALK=dict(steps=lambda f:((f+14)%(A.F-2),(18.6-1.14*f/FPS,3.35,.15),-math.pi/2),sign=lambda f:(f+SF,(SX-1.14*math.cos(WY)*f/FPS,SY-1.14*math.sin(WY)*f/FPS,.15),-math.pi/2+WY),window=lambda f:(40+f*.05,(70,0,0),0.)).get(shot)
 WY=.54;SF,SX,SY=48,12.50,6.72
 if shot in('steps','sign'):FT.plan(WALK,0,LEN)
@@ -74,7 +78,7 @@ def _pose(f):
         return look(c,to,40 if not TALL else 57,2.16-.33*k,1.8)
 if shot in('window','comes'):hide(B)
 if shot in('comes','watched'):hide(A.o);hide(B);HR.hide()
-if shot=='steps':O.pose(0,(-4.55,5.95,.15),1.15);dress(O,1.15);light('AREA',(-5.6,7.2,2.6),(1,.80,.50),34,.5,to=(-4.55,5.95,1.4))
+if shot=='steps':O.pose(0,(-4.55,5.95,.15),1.15);dress(O,1.15);H.matrix_world=H.matrix_world@Matrix.Scale(1.14,4);light('AREA',(-3.2,4.6,3.1),(1,.84,.60),26,.35,to=(-4.55,5.95,1.72));light('AREA',(-5.6,7.2,2.6),(1,.80,.50),34,.5,to=(-4.55,5.95,1.4))
 if shot not in('watched','steps'):hide(O.o);hide(H);[hide(c) for c in H.children]
 if shot!='window' and shot!='steps' and shot!='comes':
     for o in tr.parts|{driver.o,lad.o,*extra}:hide(o)
@@ -133,7 +137,7 @@ for f in range(f0,min(f1,LEN),st):
         for o in(*FT.shoe.values(),B):linear(o)
     cd.lens=lens;cd.dof.focus_distance=foc;cd.dof.aperture_fstop=fst
     p=flicker(f) if shot=='sign' else (.35 if shot=='steps' and 60<f<63 else 1.)
-    T.neonpow.default_value=34*p+.15;T.neon2pow.default_value=14*(.35+.65*p)
+    dead=shot=='sign' and p<.1;T.neonpow.default_value=.22 if dead else 34*p+.15;T.neon2pow.default_value=.10 if dead else 14*(.35+.65*p)
     for l in T.neonl:l.data.energy=62*p
     for a,b in(('r',0),('s',17)):
         pass
@@ -158,5 +162,5 @@ for f in range(f0,min(f1,LEN),st):
     cm=np.array(cam.matrix_world);mouth=None
     if shot=='watched':m=H.matrix_world;fw=(m.to_3x3()@Vector((0,-1,-.12))).normalized();mouth=[*(m@Vector((0,-.150,-.112))),*fw]
     if shot=='steps':m=HR.o.matrix_world;fw=(m.to_3x3()@Vector((0,-1,-.1))).normalized();mouth=[*(m@Vector((.03,-.10,1.535))),*fw]
-    json.dump(dict(cam=cm.tolist(),lens=lens,sw=36*(9/16 if TALL else 1),focus=foc,fst=fst,lamps=lamps,mouth=mouth,neon=p,tram=TRAMX(f)),open(out+f'{f:04d}.json','w'),default=float)
+    json.dump(dict(cam=cm.tolist(),lens=lens,sw=36*(9/16 if TALL else 1),focus=foc,fst=fst,lamps=lamps,mouth=mouth,neon=p,tram=TRAMX(f),falls=[[float(a),*map(float,b)] for a,_,b in FT.falls] if shot=='sign' else []),open(out+f'{f:04d}.json','w'),default=float)
     print(shot,shape,f,round(t1-t0,1),round(time.time()-t0,1),flush=True)

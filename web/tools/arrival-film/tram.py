@@ -78,6 +78,10 @@ class Tram:
             for y in(-.57,.57):b.turned([(0,-.05),(.33,-.05),(.33,.03),(.36,.05),(.36,.07),(0,.07)],(x,y,.335),steel,28,'y')
             b.box(x-.12,x+.12,-.9,.9,.27,.40,dark)
         for x in(3.45,10.05):b.box(x-1.35,x+1.35,-.80,-.70,.26,.46,dark);b.box(x-1.35,x+1.35,.70,.80,.26,.46,dark)
+        # what keeps a tram on the ground to the eye: an apron under the nose, nearly down to the rails, and skirts along the sides
+        ap=[(p[0]+.07,p[1]*.94) for p in H[:36]];ar=[(x,-y) for x,y in ap[::-1]]+ap[1:];b.grid([[(x+o,y,z) for x,y in ar] for z,o in((.36,.0),(.20,.02),(.115,.06),(.11,.10))],dark)
+        for sd in(-1,1):
+            for x0,x1 in((1.10,1.95),(4.95,8.55),(11.55,L-1.1)):b.box(x0,x1,sd*1.04-.012,sd*1.04+.012,.15,.36,dark)
         # the bumper follows the nose
         q=[(p[0]-.05,p[1]*.985) for p in H[:36]];ring=[(x,-y) for x,y in q[::-1]]+q[1:]
         G=[]

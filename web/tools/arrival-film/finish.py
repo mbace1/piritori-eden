@@ -72,6 +72,22 @@ def splashes(rgb,dist,J,M,f,fr,seed,amount):
         for j in range(5):
             th=g.uniform(0,6.28,n);sp=g.uniform(.25,.75,n);up=g.uniform(.7,1.5,n);q=P+np.stack([np.cos(th)*sp*t,np.sin(th)*sp*t,np.maximum(0,up*t-4.9*t*t)],1);c=(q-o)@R;ok=c[:,2]<-.4;c=c[ok];z=np.linalg.norm(c,axis=1);x=w/2+f*c[:,0]/-c[:,2];y=h/2-f*c[:,1]/-c[:,2];on=(x>1)&(y>1)&(x<w-2)&(y<h-2);x,y,z=x[on],y[on],z[on];Q=q[ok][on];v=z<dist[y.astype(int),x.astype(int)]+.10;E=lit(Q[v],J,o)+.004;splat(lay,x[v],y[v],E*np.minimum((.0030*f/z[v])**2*.6,2.2)[:,None]*(1-age/4.5)*1.5)
     return rgb+N.gaussian_filter(lay,(.5,.5,0))
+def thrown(rgb,dist,J,M,f,fr):
+    """A foot put down in a puddle: a low skirt of water, a few beads that go higher. Streaks as long as the shutter was open."""
+    h,w=rgb.shape[:2];o=M[:3,3];R=M[:3,:3];lay=np.zeros_like(rgb)
+    for i,(f0,x,y) in enumerate(J.get('falls') or []):
+        n=900;g=np.random.default_rng(71+i);a=g.uniform(0,6.283,n);hi=g.random(n)<.22;up=np.where(hi,g.uniform(.9,2.0,n),g.uniform(.25,.95,n));go=np.where(hi,g.uniform(.15,.7,n),g.uniform(.7,1.7,n));p0=np.stack([x-.05+np.cos(a)*.155*g.uniform(.85,1.1,n),y+np.sin(a)*.075*g.uniform(.85,1.1,n),np.full(n,.153)],1);v=np.stack([np.cos(a)*go-.25,np.sin(a)*go,up],1);t0=f0+1.+g.uniform(0,2.2,n);size=np.exp(g.normal(-.35,.6,n))
+        P=lambda t:p0+v*t[:,None]+np.array([0,0,-4.9])*(t*t)[:,None]
+        t1=(fr-.085-t0)/24;t2=(fr+.085-t0)/24;A,B=P(np.maximum(t1,0)),P(np.maximum(t2,1e-4));ok=(t2>0)&(B[:,2]>.152)&(A[:,2]>.151);A,B,z_=A[ok],B[ok],size[ok]
+        if not len(A):continue
+        q,r=(A-o)@R,(B-o)@R;z=-q[:,2];ok=(z>.3)&(r[:,2]<-.3);q,r,A,z,z_=q[ok],r[ok],A[ok],z[ok],z_[ok];X0,Y0=w/2-f*q[:,0]/q[:,2],h/2+f*q[:,1]/q[:,2];X1,Y1=w/2-f*r[:,0]/r[:,2],h/2+f*r[:,1]/r[:,2]
+        on=(np.minimum(X0,X1)>1)&(np.maximum(X0,X1)<w-2)&(np.minimum(Y0,Y1)>1)&(np.maximum(Y0,Y1)<h-2);X0,X1,Y0,Y1,A,z,z_=[k[on] for k in(X0,X1,Y0,Y1,A,z,z_)]
+        if not len(X0):continue
+        ok=np.linalg.norm(A-o,axis=1)<dist[Y0.astype(int),X0.astype(int)]+.05;X0,X1,Y0,Y1,A,z,z_=[k[ok] for k in(X0,X1,Y0,Y1,A,z,z_)]
+        if not len(X0):continue
+        E=lit(A,J,o);E=(E.mean(1)[:,None]*np.array([.80,.92,1.12])*.75+E*.25)*2.6+np.array([.010,.013,.018]);E=E*z_[:,None]**2*np.minimum((.0060*f/z)**2,26)[:,None];m=10
+        for s in np.linspace(0,1,m):splat(lay,X0+(X1-X0)*s,Y0+(Y1-Y0)*s,E/m)
+    return rgb+N.gaussian_filter(lay,(1.15*w/1280 if w>h else 1.25,)*2+(0,))
 _n=None
 def vnoise(x,y,z):
     global _n
@@ -118,6 +134,7 @@ def one(a):
     c=air(rgb,dist,J,D,o,K['dens'])
     if K['rain']:c=rain(c,dist,J,M,f,fr,S,K['rain'])
     if K['spl']:c=splashes(c,dist,J,M,f,fr,S,K['spl'])
+    if shot=='sign':c=thrown(c,dist,J,M,f,fr)
     c=breath(c,dist,J,M,f,fr,jb);c=bloom(c*K['ex'],max(w,h))
     yy,xx=np.mgrid[-1:1:h*1j,-1:1:w*1j];r2=xx**2*(1 if w>h else .5)+yy**2*(.5 if w>h else 1);c=c*(1-.30*np.clip(r2/1.5,0,1)**1.3)[...,None]
     # a hair of colour at the lens's edge

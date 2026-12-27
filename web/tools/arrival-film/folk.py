@@ -3,12 +3,22 @@ from kit import *
 def hem_of_shirt():   # the drawing's white shirt shows as a chip under the back of the jacket; under a jacket like this one it would not
     from PIL import Image
     p=TEX+'aatami.png';a=np.asarray(Image.open(p).convert('RGB')).copy();q=a[462:496,488:700].astype(int);w=(q.sum(-1)>270)&(q[...,0]>q[...,2]+18);q[w]=(47,50,58);a[462:496,488:700]=q;Image.fromarray(a).save(p)
+def N1(v):return np.convolve(np.pad(v,6,mode='edge'),np.ones(13)/13,'valid')
 def jaw():            # and the ink round his jaw tears into a black chip when he looks away
     from PIL import Image
     p=TEX+'oldman.png';a=np.asarray(Image.open(p).convert('RGB')).astype(int)
     for y in range(138,199):
         x=int(np.interp(y,(138,155,164,176,188,199),(140,142,146,152,160,168)))
         for d in range(4 if y<168 else 15,-5,-1):k=min(1,(15-d)/6)if y>=168 else min(1,(4-d)/3+.3);a[y,x+d]=a[y,x+d]*(1-k)+np.array([197,172,158])*(1+.03*np.random.default_rng(y*99+d).normal())*k
+    # the edge the patch leaves is a staircase: scarf up to a clean line, one thin stroke of ink on it, and no crumbs of old ink on the throat
+    from PIL import ImageDraw
+    a=a.astype(float);Z=8;x0,y0,w,h=120,130,100,80;C=[(141,154),(143,161),(147,170),(152.5,179),(158.5,188),(165,196),(171,200.5),(177,204)]
+    t=np.linspace(0,len(C)-1,80);k=np.arange(len(C));L=np.stack([N1(np.interp(t,k,[c[i] for c in C])) for i in(0,1)],1);px=[((x-x0)*Z,(y-y0)*Z) for x,y in L]
+    band=Image.new('L',(w*Z,h*Z));ImageDraw.Draw(band).polygon(px+[(x-7*Z,y+3*Z) for x,y in px[::-1]],fill=255);near=Image.new('L',(w*Z,h*Z));ImageDraw.Draw(near).polygon(px+[(x-5*Z,y+3.5*Z) for x,y in px[::-1]],fill=255);line=Image.new('L',(w*Z,h*Z));ImageDraw.Draw(line).line(px,fill=255,width=int(1.5*Z),joint='curve')
+    band,near,line=[np.asarray(i.resize((w,h),Image.BOX)).astype(float)/255 for i in(band,near,line)];q=a[y0:y0+h,x0:x0+w];dark=np.clip((112-q.mean(-1))/30,0,1);g=np.random.default_rng(4).normal(0,1,(h,w,1))
+    yy=np.arange(h)[:,None];m=(np.maximum(band*dark*np.clip((yy-20)/6,0,1),near*np.clip((yy-24)/5,0,1)))[...,None];q=q*(1-m)+(np.array([150,121,84])+3*g)*m;m=(line*.86*np.clip((yy-22)/14,0,1))[...,None];q=q*(1-m)+np.array([38,27,22])*m;a[y0:y0+h,x0:x0+w]=q
+    for u0,v0,u1,v1 in((183,195,209,201),(139,140,148,161)):
+        q=a[v0:v1,u0:u1];m=np.clip((168-q.mean(-1))/14,0,1);m=np.maximum(m,np.maximum(np.roll(m,1,0),np.roll(m,1,1)));good=q[q.mean(-1)>172];f=(good.mean(0) if len(good) else np.array([197,172,158])) ;m=m[...,None]*(1 if v0>190 else (np.arange(u0,u1)>141)[None,:,None]);a[v0:v1,u0:u1]=q*(1-m)+(f+2.5*np.random.default_rng(5).normal(0,1,q.shape[:2]+(1,)))*m
     Image.fromarray(a.astype('uint8')).save(p)
 class Person:
     def __init__(s,name,rough=.62):
@@ -23,9 +33,10 @@ class Person:
         re=me.attributes.new('rest','FLOAT_VECTOR','POINT');re.data.foreach_set('vector',s.pos[0][s.first].astype('f').ravel());P=m.n('ShaderNodeAttribute',props=dict(attribute_name='rest')).outputs['Vector'];X=m.n('ShaderNodeSeparateXYZ',Vector=P).outputs;below=m.ramp(X[2],1.47,1.40);arm=m.ramp(m.math('ABSOLUTE',X[0]),.17,.23)
         def ridge(k,d,off):
             q=m.n('ShaderNodeTexNoise',Vector=m.scaled(P,k,off),Scale=1.,Detail=DT,Roughness=.45,Distortion=d*(.35 if name=='oldman' else 1)).outputs[0];return m.math('POWER',m.math('SUBTRACT',1.,m.math('MULTIPLY',m.math('ABSOLUTE',m.math('SUBTRACT',q,.5)),3.4),clamp=True),1.5)
+        if name=='oldman':dk=m.ramp(X[2],.105,.075)
         body=ridge((6.5,5.,13.),.9,(3,1,2));sleeve=ridge((5.,5.,24.),.7,(7,2,5));fold=m.math('MULTIPLY',m.math('ADD',m.math('MULTIPLY',body,m.math('SUBTRACT',1.,arm)),m.math('MULTIPLY',sleeve,arm)),below)
         weave=m.bump(n.outputs[0],.0016);wet=m.math('MULTIPLY',m.math('MULTIPLY',m.ramp(X[2],1.16,1.40),below),m.ramp(m.n('ShaderNodeTexNoise',Vector=m.scaled(P,(9,9,5)),Scale=1.,Detail=4.).outputs[0],.36,.56))
-        col=m.mix(m.math('MULTIPLY',wet,.62),t.outputs[0],m.mul(t.outputs[0],(.34,.35,.38)));col=m.mix(m.math('MULTIPLY',m.ramp(X[2],.62,.30),.55 if name=='aatami' else 0.),col,m.mul(col,(.46,.48,.52)));col=m.mix(m.math('MULTIPLY',fold,.22),col,m.mul(col,(1.5,1.5,1.5)))
+        col=m.mix(m.math('MULTIPLY',wet,.62),t.outputs[0],m.mul(t.outputs[0],(.34,.35,.38)));col=m.mix(m.math('MULTIPLY',m.ramp(X[2],.62,.30),.55 if name=='aatami' else 0.),col,m.mul(col,(.46,.48,.52)));col=m.mix(dk,col,(.012,.010,.009)) if name=='oldman' else col;col=m.mix(m.math('MULTIPLY',fold,.22),col,m.mul(col,(1.5,1.5,1.5)))
         me.materials.append(m.end(m.bsdf(Base_Color=col,Roughness=m.math('SUBTRACT',rough+.06,m.math('MULTIPLY',wet,.30)),Normal=m.bump(fold,FK,1.,weave),Sheen_Weight=.15,Coat_Weight=m.math('MULTIPLY',wet,.35),Coat_Roughness=.24)));me.update();s.o=bpy.data.objects.new(name,me);bpy.context.scene.collection.objects.link(s.o);sb=s.o.modifiers.new('s','SUBSURF');sb.levels=sb.render_levels=1;s.mat=m
     nod=0.
     def tip(s):   # the head drops a little, from the neck
@@ -214,10 +225,10 @@ class Feet:
             for o in d.values():o.hide_render=v
 class Splash:
     """Water thrown up where a foot comes down: beads, each on its own arc."""
-    def __init__(s,falls,ground,n=150,seed=3):
+    def __init__(s,falls,ground,n=300,seed=3):
         r=np.random.default_rng(seed);s.fps=24;s.ev=[];a,b=6,9;th=np.linspace(0,np.pi,a);ph=np.linspace(0,2*np.pi,b,endpoint=False);s.ball=np.stack([np.outer(np.sin(th),np.cos(ph)),np.outer(np.sin(th),np.sin(ph)),np.outer(np.cos(th),np.ones(b))],-1).reshape(-1,3)
         for f,side,(x,y) in falls:
-            w=r.uniform(0,6.283,n);up=np.abs(r.normal(0,1,n))*.62+.25;out=r.uniform(.25,1.15,n)*np.where(r.random(n)<.5,1.,.6);p=np.stack([x+np.cos(w)*.115*r.uniform(.8,1.1,n),y+np.sin(w)*.055*r.uniform(.8,1.1,n),np.full(n,ground+.002)],1);v=np.stack([np.cos(w)*out-.25,np.sin(w)*out,up],1);R=.0008+.0024*r.random(n)**2.6;t0=f+1.2+r.uniform(0,2.4,n);s.ev.append((p,v,R,t0))
+            w=r.uniform(0,6.283,n);up=np.abs(r.normal(0,1,n))*.78+.30;out=r.uniform(.25,1.15,n)*np.where(r.random(n)<.5,1.,.6);p=np.stack([x+np.cos(w)*.115*r.uniform(.8,1.1,n),y+np.sin(w)*.055*r.uniform(.8,1.1,n),np.full(n,ground+.002)],1);v=np.stack([np.cos(w)*out-.25,np.sin(w)*out,up],1);R=.0010+.0044*r.random(n)**2.6;t0=f+1.2+r.uniform(0,2.4,n);s.ev.append((p,v,R,t0))
         s.p,s.v,s.R,s.t0=[np.concatenate(q) for q in zip(*s.ev)];N_=len(s.R);F=[]
         for i in range(a-1):
             for j in range(b):J=(j+1)%b;F.append((i*b+j,i*b+J,(i+1)*b+J,(i+1)*b+j))
