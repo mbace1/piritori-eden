@@ -229,7 +229,10 @@
 .splash::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 12, 20, .25), rgba(8, 12, 20, .2) 35%, rgba(8, 12, 20, .94) 82%); pointer-events: none; }
 .splash .splash-card { position: relative; z-index: 2; width: min(560px, 100%); box-sizing: border-box; margin: 0; padding: 20px 20px calc(20px + env(safe-area-inset-bottom, 0px)); background: none; border: 0; box-shadow: none; }
 .splash .splash-card .eyebrow { color: #f0dcae; font: 600 15px/1.3 var(--body); letter-spacing: 0; text-transform: none; } .splash .eyebrow small { margin-left: 8px; font: 500 12px/1 var(--body); color: #b8c4d3; }
-.splash .splash-card h2 { font: 700 clamp(40px, 12.4vw, 78px)/.95 var(--display); white-space: nowrap; } .splash .splash-card h2 span { color: var(--amber); }
+/* The name of the game is a drawing (tools/logo.py): tall blocks, TO level with their tops and EDEN with their feet, top right. The words stay for a screen reader. */
+.splash .game-logo { position: absolute; z-index: 2; top: calc(18px + env(safe-area-inset-top, 0px)); right: calc(18px + env(safe-area-inset-right, 0px)); width: clamp(236px, 68vw, 430px); height: auto; overflow: visible; } .splash .game-logo path { stroke: #14171c; stroke-width: 5; stroke-linejoin: round; paint-order: stroke; }
+.game-logo .logo-piri { fill: var(--cream); } .game-logo .logo-to { fill: #c3ccd8; } .game-logo .logo-eden { fill: var(--amber); }
+.splash .splash-card h2 { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .splash .splash-card p { color: #d5dce6; font: 500 15px/1.45 var(--body); } .splash .splash-card .splash-lede { color: var(--cream); font: 600 19px/1.35 var(--body); }
 #pause .pause-card { background: var(--sheet); border: 1px solid var(--edge); border-radius: 14px; box-shadow: 0 24px 70px rgba(0, 0, 0, .6); }
 :is(.splash, #pause, #game .sheet) .paper-button { min-height: 48px; padding: 0 18px; color: var(--cream); background: var(--slate); border: 0; border-image: none; border-radius: 4px; box-shadow: inset 0 1px 0 rgba(220, 232, 255, .1); clip-path: polygon(0 1px, calc(100% - 4px) 0, 100% calc(100% - 3px), 3px 100%); font: 700 16px/1.2 var(--body); letter-spacing: 0; text-transform: none; }
