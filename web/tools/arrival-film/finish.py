@@ -1,7 +1,7 @@
 # python finish.py <indir> <outdir> [frames...]  - light in, film out: air, rain, breath, lens, print.
 import sys,os,json,glob,math,numpy as np,OpenEXR
 from scipy import ndimage as N
-from PIL import Image
+from PIL import Image,ImageDraw
 from concurrent.futures import ProcessPoolExecutor
 def read(p):
     ch={}
@@ -16,11 +16,21 @@ def agx(c,punch=1.24,sat=1.22):
     c=np.clip(c,0,1)**punch;l=c@np.array([.2126,.7152,.0722]);c=l[...,None]+(c-l[...,None])*sat;return np.clip(c@OUT.T,0,1)        # display values
 def calm(d):
     # through glass the distance is a lottery: some rays stop at the pane, some do not. There, take the common answer.
+    # Some give no answer at all (nought): those take their nearest neighbour's first, or the haze has holes in it.
+    lost=d<.05
+    if lost.any():i=N.distance_transform_edt(lost,return_distances=False,return_indices=True);d=d[tuple(i)]
     m3=N.median_filter(d,3);noisy=N.gaussian_filter((np.abs(d-m3)>.04*m3+.05).astype('f4'),2.2)>.16
     if not noisy.any():return d
     m=N.gaussian_filter(N.median_filter(d,11),1.5);k=np.clip(N.gaussian_filter(noisy.astype('f4'),1.)*1.6,0,1);return d*(1-k)+m*k
 def rays(J,w,h):
     M=np.array(J['cam']);f=J['lens']/J['sw']*w;x=(np.arange(w)+.5-w/2)/f;y=(h/2-np.arange(h)-.5)/f;d=np.stack(np.broadcast_arrays(x[None],y[:,None],np.float64(-1)),-1);n=np.linalg.norm(d,axis=-1);return M,f,(d@M[:3,:3].T)/n[...,None],n
+def hull(J,D,o):
+    """How far it is to the tram's near side, glass or not. Between the panes the street's haze has no business."""
+    a=np.linspace(0,np.pi/2,14);e=2/2.75;q=np.stack([1.05*(1-np.cos(a)**e),1.15*np.sin(a)**e],1);q=np.concatenate([q,[[13.5-1.05,1.15]]])*[1,.93]+[J['tram']+.09,0];best=np.full(D.shape[:2],1e3)
+    for u,v in zip(q[:-1],q[1:]):
+        n=np.array([v[1]-u[1],u[0]-v[0]]);den=D[...,0]*n[0]+D[...,1]*n[1];t=((u-o[:2])@n)/np.where(np.abs(den)<1e-9,1e-9,den);s=((o[0]+t*D[...,0]-u[0])*(v[0]-u[0])+(o[1]+t*D[...,1]-u[1])*(v[1]-u[1]))/((v-u)@(v-u));z=o[2]+t*D[...,2]
+        best=np.where((t>.05)&(s>=-1e-6)&(s<=1+1e-6)&(z>.40)&(z<2.72)&(t<best),t,best)
+    return best
 def air(rgb,dist,J,D,o,dens):
     """Each lamp lights the air between us and what we see: the integral has an exact answer."""
     s=max(1,rgb.shape[1]//640);Ds=D[::s,::s];L=np.minimum(dist[::s,::s],160);add=np.zeros(Ds.shape,'f4')
@@ -93,7 +103,18 @@ def bloom(c,w):
         o+=b*k*np.array([1.06,1.,.94])
     return o
 def one(a):
-    p,out,shot,jb=a;fr=int(os.path.basename(p)[:4]);J=json.load(open(p[:-4]+'.json'));rgb,mist=read(p);h,w=rgb.shape[:2];M,f,D,nn=rays(J,w,h);o=M[:3,3];K=LOOK[shot];S={'window':1,'comes':2,'steps':3,'sign':4,'watched':5}[shot];mist=calm(mist);dist=np.where(mist>=197,400.,mist)*1.
+    p,out,shot,jb=a;fr=int(os.path.basename(p)[:4]);J=json.load(open(p[:-4]+'.json'));rgb,mist=read(p);h,w=rgb.shape[:2];M,f,D,nn=rays(J,w,h);o=M[:3,3];K=LOOK[shot];S={'window':1,'comes':2,'steps':3,'sign':4,'watched':5}[shot];mist=np.minimum(calm(mist),hull(J,D,o)) if shot=='steps' else calm(mist);dist=np.where(mist>=197,400.,mist)*1.
+    if shot=='window':      # between his jaw and his collar a little cheek is lit, one bright crumb in a dark shape: take it down
+        P=np.array([33.291-fr*13/60,.628,np.interp(fr,[0,24,102],[1.866,1.873,1.849])]);q=(P-o)@M[:3,:3];px,py=w/2-q[0]/q[2]*f,h/2+q[1]/q[2]*f;r=.016/-q[2]*f
+        Y,X=np.mgrid[:h,:w];k=np.exp(-(((X-px)**2+(Y-py)**2)/r**2)**2)*(dist<2.2);ring=(np.hypot(X-px,Y-py)<r*2)&(dist<2.2)
+        if ring.any():rgb=rgb+(np.minimum(rgb,np.median(rgb[ring],0)*1.3)-rgb)*N.gaussian_filter(k,1.)[...,None]
+    if shot=='comes' and w>h:   # the arms that hold the mirror on the far side: the model's was too thin to be seen, so the mirror hung in the air
+        def at(q):
+            q=(np.array(q)+[J['tram'],0,0]-o)@M[:3,:3];return w/2-q[0]/q[2]*f,h/2+q[1]/q[2]*f,-q[2]
+        sg=1 if at((.35,1.27,2.2))[0]>at((.35,-1.27,2.2))[0] else -1;im=Image.new('L',(w*4,h*4));dr=ImageDraw.Draw(im)
+        for line in([(.62,1.06,2.46),(.42,1.17,2.445),(.32,1.27,2.38),(.31,1.27,2.30)],[(.62,1.07,2.05),(.42,1.16,2.03),(.32,1.24,2.03)]):
+            u=[at((x,y*sg,z)) for x,y,z in line];dr.line([(a*4,b*4) for a,b,_ in u],fill=255,width=max(2,round(4*.03*f/u[1][2])),joint='curve')
+        k=N.gaussian_filter(np.asarray(im.resize((w,h),Image.BOX),'f4')/255,.6)[...,None];rgb=rgb*(1-k)+np.array([.0045,.0042,.004])*k;dist=dist*(1-k[...,0])+at((.4,1.1*sg,2.2))[2]*k[...,0]
     c=air(rgb,dist,J,D,o,K['dens'])
     if K['rain']:c=rain(c,dist,J,M,f,fr,S,K['rain'])
     if K['spl']:c=splashes(c,dist,J,M,f,fr,S,K['spl'])
