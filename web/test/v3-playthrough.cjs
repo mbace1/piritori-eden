@@ -232,7 +232,9 @@ server.listen(0, '127.0.0.1', async () => {
       /Arvo Linde/i.test(await page.locator('.news-lower-third').innerText()));
 
     // Portrait reflow: no clipped page, no undersized visible action, map remains usable.
-    await page.locator('[data-mode-target="route"]').click();
+    // The television has one way out: it is switched off.
+    await page.getByRole('button', { name: 'Switch it off' }).click();
+    if (!await inMode('route')) await page.locator('[data-mode-target="route"]').click();
     const wide = await shown();
     await page.setViewportSize({ width: 390, height: 844 });
     ok('portrait keeps every mode control the wide screen has', wide.length > 0 && await shown() === wide, `${wide} / ${await shown()}`);

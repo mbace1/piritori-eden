@@ -1384,9 +1384,9 @@ function renderBoard() {
     : `<span class="dim">${{ dear: 'Dear', cheap: 'Cheap' }[k.direction] ?? 'As usual'}</span>`;
   const when = row => row.here ? 'you are here' : row.shown.contact ? 'they ring you' : row.shown.age === null ? 'never been' : row.shown.age ? `${row.shown.age} half-day${row.shown.age === 1 ? '' : 's'} ago` : 'now';
   return `<section class="paper-panel">
-    <h2 class="section-title">Prices</h2>
+    <h2 class="section-title">Prices: ${nameOfGood(good)}</h2>
     ${bag()}
-    <p class="consequence-strip">What a pack costs you there, and what they pay you for one. You know a price from being there, for two half-days; then only about, then only cheap or dear. Somebody you know rings you with it.</p>
+    <p class="consequence-strip">What a pack of it costs you there, and what they pay you for one. You know a price from being there, for two half-days; then only about, then only cheap or dear. Somebody you know rings you with it.</p>
     <table class="offer-table board-table">
       <thead><tr><th>Place</th><th>They sell / buy</th></tr></thead>
       <tbody>${rows.map(row => `<tr class="${row.here ? 'board-here' : ''}${row.shown.level === INFO.NONE ? ' board-dark' : ''}">
@@ -1452,7 +1452,7 @@ function renderPeople() {
     <section class="paper-panel">
       <h2 class="section-title">With you</h2>
       <p class="dim">A fight takes Aatami and the first one or two of them.</p>
-      <div class="crew-grid">${[...data.content.crew.filter(onOffer).map(member => data.crew.get(member.id)), ...Object.values(state.hiredCrew)].map(renderCrewCard).join('')}</div>
+      <div class="crew-grid">${taken.clear() ?? ''}${[...data.content.crew.filter(onOffer).map(member => data.crew.get(member.id)), ...Object.values(state.hiredCrew)].map(renderCrewCard).join('')}</div>
     </section>
     ${renderHiringPool()}
     ${renderChapterPeople(state, data.content)}
@@ -1552,7 +1552,21 @@ function renderCrewCard(member) {
   </article>`;
 }
 /** A face in a ring. The coat and the legs of the old paper dolls stay in the drawer. */
-const face = member => `<div class="crew-portrait" aria-hidden="true"><img class="head" src="${assetUrl(data, member.portrait_asset_id)}" alt=""></div>`;
+/** The face on somebody's page. Whoever is signed off the street is made up of a
+ *  name, an age and a head drawn apart from each other; here the three have to fit,
+ *  and two people on one page never share a face. Looks only: nothing reads it. */
+const HER = new Set('Aino Hannele Kirsti Marja Pirjo Sanna Ulla Ayaan Hodan Idil Nasra Anh Hien Lan Thuy Ivana Milena Vesna Kadri Maarja Ülle Galina Ludmila Tatjana'.split(' '));
+const HEADS = { her: ['05', '08', '12', '03'], herOld: ['11', '03', '08'], him: ['01', '02', '09', '07'], himOld: ['04', '09', '02', '07'], herSo: ['06', '12'], himSo: ['10'], herVi: ['08', '12'], himVi: ['07'] };
+const FROM = { So: 'Abdi Ayaan Farah Hodan Idil Nasra Yusuf'.split(' '), Vi: 'Anh Bao Hien Lan Minh Quang Thuy'.split(' ') };
+const taken = new Map();   // head -> whose, on the page being drawn
+function headOf(member) {
+  if (!member.age || !member.name) return member.portrait_asset_id;
+  const first = member.name.split(' ')[0], who = HER.has(first) ? 'her' : 'him', from = Object.keys(FROM).find(k => FROM[k].includes(first)), own = HEADS[who + (from ?? (member.age >= 42 ? 'Old' : ''))];
+  const at = [...member.name].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 7) % own.length, row = [...own.slice(at), ...own.slice(0, at), ...HEADS[who], ...HEADS[who + 'Old']], free = h => !taken.has(h) || taken.get(h) === member.id;
+  const head = row.find(free) ?? row[0]; taken.set(head, member.id);
+  return `head-kallio-${head}-v03`;
+}
+const face = member => `<div class="crew-portrait" aria-hidden="true"><img class="head" src="${assetUrl(data, headOf(member))}" alt=""></div>`;
 
 /** Somebody who is or was with you, or whom a scene can bring: the content
  *  holds three more people nobody can hire yet, and they are not listed. */

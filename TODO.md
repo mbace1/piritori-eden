@@ -34,6 +34,7 @@ What was said about it since (all 28 December 2026):
 - [ ] **0b. The people, whole and in one hand.** Ordered in PR 140. Until they come, the shots keep the hands we drew out of the picture.
 - [ ] **0c. The start screen's decades.**
 - [x] **0d. The ground of the fight behind the talk before it.** v4.127, see 0a.
+- [x] **0e. Every place you arrive at is a live place, and the book is a book.** v4.128. Still to do: nobody walks about in them; no photographs of the time for Suvilahti, the yard, the quay; the roof sign of the market hall is hard to read.
 
 ## Just finished
 

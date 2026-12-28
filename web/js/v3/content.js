@@ -30,7 +30,7 @@ function flattenArt(manifest) {
         ...member,
         approval_status: group.approval_status,
         kind: group.kind,
-        url: `${ART_BASE}/${member.file}`,
+        url: `${ART_BASE}/${member.file}${group.redrawn ? `?v=${group.redrawn}` : ''}`,   // the same name, drawn or cut again
       });
     }
     for (const frame of group.frames ?? []) {
@@ -95,7 +95,7 @@ export async function loadFaces() {
 }
 
 /** A place to talk in that is alive (stage.js): the people who can stand in it, and where its pictures are. */
-export const STAGES = 4;   // one up whenever a picture or a person of a live place changes under the same name
+export const STAGES = 5;   // one up whenever a picture or a person of a live place changes under the same name
 export async function loadStage(faces, version = STAGES) {
   const base = new URL(FACES_URL.replace(/talk\/[^/]*$/, ''), import.meta.url), url = piece => new URL(`${piece}?v=${version}`, base).href, people = {};
   await Promise.all(faces.map(async face => { const f = await fetch(url(`stages/people/${face}/figure.json`)).then(r => (r.ok ? r.json() : null)).catch(() => null); if (f) people[face] = f; }));

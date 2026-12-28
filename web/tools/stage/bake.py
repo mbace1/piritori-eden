@@ -124,6 +124,7 @@ for n in VW:S['views'][n]=plate(n);S['views'][n]['marks']=MARKS[n];n in PLACE.ge
 if ARRIVE:S['views'][ARRIVE[3][1]]['shots']=dict(whole=dict(horizon=.64))
 for n in VW:   # a close look at a thing is held stiller than a look round a place
     if n in('env','envw','jcorner','jcornerw','jpas','jpasw'):S['views'][n]['sway']=.35
+    if n in('runner','stopw'):S['views'][n]['sway']=.6   # a pole at arm's length
 for n in[n for n in VW if os.path.exists(f'{src}/{n}-near.exr')]:cut(n+'-near',line=.8 if n in('bankw','jaskaw') else 1.2 if BK or RO else 1.7);S['views'][n]['near']=[1.0,0,.1] if RO else [.3,0,.1] if RA or n in('teller','client','bankw') else [-2.65,0,.05] if n=='hall' else [14.36,1] if n in('aat','kaat') else [3.3,0]   # the railing: a wall of air along y = 3.3
 src=HERE+'/px'
 for n in() if RA or BK or JA or YA or RO or CO or QY or(ARRIVE and 'tram' not in PLACE) else('tram-n','tram-front','tram-back'):S['sprites'][n]=dict(size=cut(n,'tram-mats',ex=1.25,line=1.5),px=112,x0=-.45,z0=0)

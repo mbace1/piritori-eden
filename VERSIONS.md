@@ -6,7 +6,9 @@
 - **Two new places.** *Hakaniemi*: the market square with the red-brick hall of 1914 and its sign, the stalls (bare frames at night), the grill kiosk, and Siltasaarenkatu climbing to Kallio church. *Suvilahti*: the gasworks yard, with the steel ring holder, the round brick one, the power plant and the chimneys of Hanasaari behind. The hall is built after photographs of 2008; the gasworks after its written history, as no photograph could be had.
 - **The other half of the day.** The bear park and the courtyard have their nights; the McCormicks' yard, the courtyard, the stop on Helsinginkatu and the quay have their days.
 - **The book is a squared exercise book.** Tabs of paper, sums written down the page, the debt underlined in red. The price list is a third as long: a place he has never been to is one line. The things you can buy lie on a light ground, so that you can see what they are.
-- **Your people have their names in the book.** The ones who joined by the story stood there without one.
+- **Your people have their names in the book, and a face each.** The heads had a pink edge and a slice of the next one's hair, and a man of 23 could be drawn as an old woman. All twelve heads of the sheet are cut again and used: the face fits the name and the age, and no two people on a page share one. The price list says which of the three goods it is about.
+- **Nothing leaves a second edge behind.** When the camera drifts, the strip that opens behind a pole or a post showed the edge of the pole again, as a white scrap with a thin line. It is filled with what stands beside it now, in every place.
+- **The map's card shows the whole place,** by day and by night, and the park has its lamps after dark.
 - **The television fills the place it has** (it kept the height of whatever screen came before it), and nothing hangs in front of it. The street seller's things lie on a light ground too.
 - **The two prices on the lit yellow label of the map can be read.** They were blue and green on yellow.
 
@@ -14,7 +16,7 @@
 
 - **RULES:** nothing.
 - **DATA:** nothing.
-- **PRESENTATION:** `SCENES` in `web/js/v3/app.js` says which live place each anchor is, by day and by night; `KEEPERS` who always stands there. New in `art/v3/stages/`: `hakaniemi`, `hakaniemi-night`, `suvilahti`, `suvilahti-night`, `karhupuisto-night`, `yard-day`, `courtyard-day`, `courtyard-night`, `helsinginkatu-day`, `quay-day`; each has one tall and one wide view and no marks for people. `shots.whole.horizon` says how far down the open part of the screen the horizon lies.
+- **PRESENTATION:** `SCENES` in `web/js/v3/app.js` says which live place each anchor is, by day and by night; `KEEPERS` who always stands there. New in `art/v3/stages/`: `hakaniemi`, `hakaniemi-night`, `suvilahti`, `suvilahti-night`, `karhupuisto-night`, `yard-day`, `courtyard-day`, `courtyard-night`, `helsinginkatu-day`, `quay-day`; each has one tall and one wide view and no marks for people. `shots.whole.horizon` says how far down the open part of the screen the horizon lies. `headOf` there picks a head for a generated person; `portrait_asset_id` is as it was. The heads come out of `web/tools/stage/heads.py`.
 
 ## v4.127 — 2026-12-28
 

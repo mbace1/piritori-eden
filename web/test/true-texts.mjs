@@ -102,7 +102,7 @@ for (const [name, text] of [['app.js', app], ['the road', JSON.stringify(roadEve
   ok(!hit, `${name} names a time as a price: ${hit?.[0]}`);
 }
 for (const e of roadEvents.events) for (const c of e.choices) ok(!/\b(minutes?|half an hour|an hour gone|an hour on)\b/i.test(c.detail) || c.id === 'true-time', `${e.id}/${c.id}: ${c.detail}`);
-ok(/What a pack costs you there, and what they pay you for one/.test(app), 'the board says whose prices these are: yours, there');
+ok(/What a pack of it costs you there, and what they pay you for one/.test(app), 'the board says whose prices these are: yours, there');
 ok(/OpenStreetMap contributors/.test(app) && /© HSL CC BY 4\.0/.test(app), 'the map names whose data it is');
 
 // ── nobody spends money they do not have ───────────────────────────────────

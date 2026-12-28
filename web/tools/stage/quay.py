@@ -128,7 +128,7 @@ class Quay(Yard):
         # Hanasaari over the water: the turbine hall and boiler house, the chimney of 150 metres, the older station beside it, coal under nets, and the town behind
         b=Build('hana');br=s.lit('hana1',0x4a3238,.42);b2=s.lit('hana2',0x34323e,.42);ch=s.m('hana3',0x8c8780,.9,dirt=.4,scale=.03);X,Y=52,330
         b.box(X-42,X+46,Y,Y+60,-1,42,br);b.box(X-6,X+30,Y+10,Y+60,42,66,b2);b.box(X-70,X-42,Y+10,Y+50,-1,24,b2);b.turned([(5.6,0),(4.2,60),(3.4,150),(0,150)],(X+44,Y+40,0),ch,20);b.turned([(3.6,0),(2.6,92),(0,92)],(X-56,Y+34,0),ch,16);b.turned([(3.6,0),(2.6,92),(0,92)],(X-76,Y+34,0),ch,16)
-        for z in(60,104,148):[b.turned([(0,-.9),(.9,0),(0,.9)],(X+44+dx*4,Y+36,z),s.lit('redlamp',0xff3a22,9.),8) for dx in(-1,1)]
+        for z in(60,104,148):[b.turned([(0,-.9),(.9,0),(0,.9)],(X+44+dx*(3.2+(150-z)*.012),Y+36,z),s.lit('redlamp',0xff3a22,9.),8) for dx in(-1,1)]
         for i in range(17):
             if i%4!=2:b.quad((X-38+i*5,Y-.2,16),(X-35.4+i*5,Y-.2,16),(X-35.4+i*5,Y-.2,30),(X-38+i*5,Y-.2,30),s.lit('hanawin',0xd89a4c,.42))
         b.poly([(X-140,Y-20,-1),(X-90,Y-20,-1),(X-112,Y,16),(X-126,Y,15)],[(0,1,2,3)],s.m('coal',0x16171a,.95));r=random.Random(3)

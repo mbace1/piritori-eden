@@ -470,7 +470,7 @@
 #game .book .board-table :is(td, th) { grid-column: auto; grid-row: auto; padding: 0; border: 0; font-size: 15px; } #game .book .board-table thead { display: table-header-group; } #game .book .board-table th { color: var(--ink-2); font: 600 13px/1.3 var(--body); letter-spacing: 0; }
 #game .book .board-table td b { display: block; font: 700 16px/1.3 var(--body); } #game .book .board-table .dim { font: 500 14px/1.3 var(--body); } #game .book .board-table .quote { align-self: center; text-align: right; font: 700 17px/1.2 var(--body); font-variant-numeric: tabular-nums; }
 #game .book .board-dark td:first-child { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; } #game .book .board-dark td b { font-weight: 500; } #game .book .board-dark .quote { display: none; }
-#game .book .bag .chip:not([aria-pressed="true"]) .icon { color: var(--ink-2); }
+#game .book .bag .chip:not([aria-pressed="true"]) .icon { color: var(--ink-2); } #game .book .demand-ladder i { color: var(--ink-2); }
 #game .book .status-dots i { width: 12px; height: 9px; background: none; border: 1.5px solid var(--ink-2); box-sizing: border-box; } #game .book .status-dots i.on { background: #1d6a45; border-color: #1d6a45; }
 #game :is(.book, .street-layout) :is(.option, .fact) > img { padding: 3px; box-sizing: border-box; width: 38px; height: 38px; margin: -3px 0 -3px -7px; background: #dccfb0; border-radius: 4px; }
 #game .book .family-card { padding: 10px 0; background: none; border: 0; border-radius: 0; box-shadow: 0 1px 0 rgba(74, 58, 36, .34); } #game .book .family-card h3 { font: 700 17px/1.25 var(--body); } #game .book .family-card .tag { color: var(--ink); background: none; border: 1.5px solid var(--ink-2); font: 600 14px/1.3 var(--body); }

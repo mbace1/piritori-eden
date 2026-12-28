@@ -39,7 +39,8 @@ const skip=async page=>{if(await page.locator('[data-action="talk-skip"]').count
  // The way out is the map after a reload. Look in the place again: only there can the visit still be offered.
  await page.locator('[data-action="open-place"]').tap();await page.locator('.place-layout').waitFor();
  assert.equal(await page.locator('[data-action="open-visit"]').count(),0,'The visit is over');
- assert.equal(await page.locator(drawn(person)).count(),0,'Speaker disposed on leaving');assert.equal(await page.locator('.talk-layer').count(),0,'and nobody is left talking');
+ // The place is live, so there is a stage; nobody stands on it, but Toko behind his own counter (v4.128).
+ const left=person==='toko'?1:0;assert.equal(await page.locator(drawn(person)).count(),left,'Speaker disposed on leaving');assert.equal(await page.locator('.talk-layer .staged').count(),left,'and nobody is left talking');
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('piritori-to-eden:v3')));
  assert.equal(saved.scheduleIndex,6);assert.equal(saved.cash,160);assert.equal(saved.intel,0);
  console.log('VISIT + RELOAD + LEAVE',person,width);

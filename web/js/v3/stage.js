@@ -48,12 +48,17 @@ void main() {
   float zp = uFocus; vec2 q = r, uv; vec4 d;
   if (uFront) { vec3 g = r.x * uR + r.y * uU + uW; float t = (uWall - uEye.y) / g.y; if (t < .05 || t > 60.) discard; zp = t + uD.z; q = (uD.xy + t * r) / zp; uv = plate(q); if (abs(uWhip) > .001) uv.x = 1. - abs(1. - abs(uv.x)); if (uv.x < -uFar || uv.x > 1. + uFar || uv.y > 1. + uFar) discard; }
   else {   // walk out along the look, nearest first, and stop at the first thing met; what is only passed behind is not a hit
-    float still = step(dot(uD, uD), 1e-6), a = .92, b = 0., hit = still, N = clamp(ceil(length(uD) * 62. + 5.), 7., 26.);
-    for (float i = 1.; i <= 26. && still < .5; i++) { if (i > N) break; float k = .92 * (1. - i / N), zl = 1. / max(k, .0012), w = 1. / max(near1(plate((uD.xy + zl * r) / (uD.z + zl))) - uD.z, .3) - k; if (w >= 0. && w < 1.47 / N) { b = k; hit = 1.; break; } a = k; }
+    float still = step(dot(uD, uD), 1e-6), a = .92, b = 0., free = .92, hit = still, N = clamp(ceil(length(uD) * 62. + 5.), 7., 26.);
+    for (float i = 1.; i <= 26. && still < .5; i++) { if (i > N) break; float k = .92 * (1. - i / N), zl = 1. / max(k, .0012), w = 1. / max(near1(plate((uD.xy + zl * r) / (uD.z + zl))) - uD.z, .3) - k; if (w >= 0. && w < 1.47 / N) { b = k; hit = 1.; break; } if (w < 0.) free = k; a = k; }
     if (still > .5) zp = depth(plate(r));
     else if (hit > .5) { for (int i = 0; i < 6; i++) { float k = (a + b) * .5, zl = 1. / max(k, .0012); if (1. / max(depth(plate((uD.xy + zl * r) / (uD.z + zl))) - uD.z, .3) >= k) b = k; else a = k; } zp = 1. / max(b, .0012) + uD.z; }
-    else { zp = 400.; for (int i = 0; i < 4; i++) zp = depth(plate((uD.xy + max(zp - uD.z, .3) * r) / max(zp, .3 + uD.z))); }
-    float zl = max(zp - uD.z, .25); q = (uD.xy + zl * r) / (uD.z + zl); uv = plate(q);
+    float zl; vec2 in_ = vec2(-9.);
+    if (hit < .5) {   // it looks past something near at what the picture never saw: what stands beside that is turned over the gap, not a second edge of the thing itself
+      a = free; b = max(free - .92 / N, 0.); for (int i = 0; i < 5; i++) { float k = (a + b) * .5; zl = 1. / max(k, .0012); if (1. / max(depth(plate((uD.xy + zl * r) / (uD.z + zl))) - uD.z, .3) < k) a = k; else b = k; }
+      zl = 1. / max(a, .0012); vec2 edge = plate((uD.xy + zl * r) / (uD.z + zl)), out_ = normalize(plate((uD.xy + r) / (uD.z + 1.)) - plate((uD.xy + 400. * r) / (uD.z + 400.)) + 1e-7) / uPlate * 9.;
+      zp = depth(edge + out_); zl = max(zp - uD.z, .25); float gap = max(dot(edge - plate((uD.xy + zl * r) / (uD.z + zl)), out_) / max(dot(out_, out_), 1e-12), 0.) + 1.; in_ = edge + out_ * gap; if (depth(in_) < zp * .6) in_ = edge + out_;
+    }
+    zl = max(zp - uD.z, .25); q = (uD.xy + zl * r) / (uD.z + zl); uv = in_.x > -8. ? in_ : plate(q);
     if (abs(uWhip) > .001) { uv.x = 1. - abs(1. - abs(uv.x)); uv.y = clamp(uv.y, 0., 1.); }   // a quick turn runs past the end of the picture: there is more of the same there, not a black wall
     d = texture(tData, uv); }
   float zl = max(zp - uD.z, .2); vec3 dir = r.x * uR + r.y * uU + uW, at = uEye + dir * zl;

@@ -309,6 +309,7 @@
     },
     {
       "id": "crew-heads-era1-v03",
+      "redrawn": 2,
       "kind": "modular-character-collection",
       "approval_status": "approved",
       "production_status": "prototype-ready",
@@ -328,9 +329,19 @@
           "source": "characters/modules/era1/head-kallio-01-v03.png"
         },
         {
+          "id": "head-kallio-02-v03",
+          "file": "characters/heads/head-kallio-02-v03.webp",
+          "source": "characters/modules/era1/head-kallio-02-v03.png"
+        },
+        {
           "id": "head-kallio-03-v03",
           "file": "characters/heads/head-kallio-03-v03.webp",
           "source": "characters/modules/era1/head-kallio-03-v03.png"
+        },
+        {
+          "id": "head-kallio-04-v03",
+          "file": "characters/heads/head-kallio-04-v03.webp",
+          "source": "characters/modules/era1/head-kallio-04-v03.png"
         },
         {
           "id": "head-kallio-05-v03",
@@ -338,9 +349,19 @@
           "source": "characters/modules/era1/head-kallio-05-v03.png"
         },
         {
+          "id": "head-kallio-06-v03",
+          "file": "characters/heads/head-kallio-06-v03.webp",
+          "source": "characters/modules/era1/head-kallio-06-v03.png"
+        },
+        {
           "id": "head-kallio-07-v03",
           "file": "characters/heads/head-kallio-07-v03.webp",
           "source": "characters/modules/era1/head-kallio-07-v03.png"
+        },
+        {
+          "id": "head-kallio-08-v03",
+          "file": "characters/heads/head-kallio-08-v03.webp",
+          "source": "characters/modules/era1/head-kallio-08-v03.png"
         },
         {
           "id": "head-kallio-09-v03",
@@ -348,9 +369,19 @@
           "source": "characters/modules/era1/head-kallio-09-v03.png"
         },
         {
+          "id": "head-kallio-10-v03",
+          "file": "characters/heads/head-kallio-10-v03.webp",
+          "source": "characters/modules/era1/head-kallio-10-v03.png"
+        },
+        {
           "id": "head-kallio-11-v03",
           "file": "characters/heads/head-kallio-11-v03.webp",
           "source": "characters/modules/era1/head-kallio-11-v03.png"
+        },
+        {
+          "id": "head-kallio-12-v03",
+          "file": "characters/heads/head-kallio-12-v03.webp",
+          "source": "characters/modules/era1/head-kallio-12-v03.png"
         }
       ],
       "note": "Faces and hair remain combined for the slice; later extraction separates hair and hats without changing the crooked marker character."
