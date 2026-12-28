@@ -103,6 +103,7 @@
       }
     },
     "enc-karhupuisto-watch": {
+      "stage": "karhupuisto",
       "beats": [
         { "tell": "Wind turns the lime leaves. Somebody on a bench watches one man, and pretends to watch the trees." },
         { "who": "crew-slot-watcher", "say": "Him. Third time across the park. He never arrives anywhere." },
@@ -130,6 +131,7 @@
       }
     },
     "enc-bear-path": {
+      "stage": "karhupuisto",
       "beats": [
         { "tell": "Two McCormick buyers wait on the wrong side of the granite bear. One keeps looking up the road." },
         { "who": "mccormick-buyer", "say": "We paid for a Thursday load. Have you seen a van?" },

@@ -41,7 +41,13 @@ void main() {
   vec2 r = vec2(s.x - uC.x, uC.y - s.y) / uF; r.x += uWhip * .55;
   float zp = uFocus; vec2 q = r, uv; vec4 d;
   if (uFront) { vec3 g = r.x * uR + r.y * uU + uW; float t = (uWall - uEye.y) / g.y; if (t < .05 || t > 60.) discard; zp = t + uD.z; q = (uD.xy + t * r) / zp; uv = plate(q); if (uv.x < 0. || uv.x > 1. || uv.y > 1.) discard; }
-  else { for (int i = 0; i < 6; i++) { float zl = max(zp - uD.z, .25); q = (uD.xy + zl * r) / (uD.z + zl); uv = plate(q); zp = mix(zp, i < 3 ? near1(uv) : depth(uv), i == 0 ? 1. : .85); } d = texture(tData, uv); }
+  else {   // walk out along the look, nearest first, and stop at the first thing met; what is only passed behind is not a hit
+    float still = step(dot(uD, uD), 1e-6), a = .92, b = 0., hit = still; const float N = 26.;
+    for (float i = 1.; i <= N && still < .5; i++) { float k = .92 * (1. - i / N), zl = 1. / max(k, .0012), w = 1. / max(near1(plate((uD.xy + zl * r) / (uD.z + zl))) - uD.z, .3) - k; if (w >= 0. && w < .056) { b = k; hit = 1.; break; } a = k; }
+    if (still > .5) zp = depth(plate(r));
+    else if (hit > .5) { for (int i = 0; i < 5; i++) { float k = (a + b) * .5, zl = 1. / max(k, .0012); if (1. / max(depth(plate((uD.xy + zl * r) / (uD.z + zl))) - uD.z, .3) >= k) b = k; else a = k; } zp = 1. / max(b, .0012) + uD.z; }
+    else { zp = 400.; for (int i = 0; i < 4; i++) zp = depth(plate((uD.xy + max(zp - uD.z, .3) * r) / max(zp, .3 + uD.z))); }
+    float zl = max(zp - uD.z, .25); q = (uD.xy + zl * r) / (uD.z + zl); uv = plate(q); d = texture(tData, uv); }
   float zl = max(zp - uD.z, .2); vec3 dir = r.x * uR + r.y * uU + uW, at = uEye + dir * zl;
   float near = uFront ? 0. : step(.75, d.b), sway = uFront ? 0. : step(.25, d.b) * (1. - near);
   if (sway > .02) uv.x += sway * sin(uT * 1.5 + at.x * 1.7 + at.y) * .0011 + sway * sin(uT * 3.7 + at.z * 3.) * .0005;
@@ -118,7 +124,7 @@ export async function createStage({ place, url, people, reducedMotion = false, m
     const s = (v.shots ?? spec.shots)[mark ? shot : 'whole'] ?? spec.shots.whole, out = { x: s.x ?? 0, y: s.y ?? 0, z: s.z ?? 0, f: base * (s.lens ?? 1), blur: s.blur ?? 0, focus: 5 };
     if (!mark || s.horizon) {   // both of them on a wide screen, or nobody yet
       out.cx = w / 2; out.cy = open * (s.horizon ?? .45) - Math.tan(rad(v.pitch)) * out.f; const on = [...figures.values()].filter(i => i.to > 0 && marks[i.face]); if (!on.length || shot === 'whole') { if (mark) out.cx -= (project(mark).x - w / 2) * .35; return hold(out); }
-      const p = spec.shots.pair, lead = marks[speaking], along = m => (m[0] - v.at[0]) * v.R[0] + (m[1] - v.at[1]) * v.R[1], away = m => (m[0] - v.at[0]) * v.W[0] + (m[1] - v.at[1]) * v.W[1]; Object.assign(out, { z: p.z, f: base * p.lens, blur: p.blur, x: lead ? clamp(along(lead) * .16, -.3, .3) : 0, focus: 1 });
+      const p = spec.shots.pair, lead = marks[speaking], along = m => (m[0] - v.at[0]) * v.R[0] + (m[1] - v.at[1]) * v.R[1], away = m => (m[0] - v.at[0]) * v.W[0] + (m[1] - v.at[1]) * v.W[1]; Object.assign(out, { z: p.z, f: base * p.lens, blur: p.blur, x: lead ? clamp(along(lead) * .07, -.14, .14) : 0, focus: 1 });
       const keep = { ...cam }; Object.assign(cam, out, { cx: 0, cy: 0 }); const tops = on.map(i => project([marks[i.face][0], marks[i.face][1], marks[i.face][2] + people[i.face].metres]).y); Object.assign(cam, keep);
       const bar = Math.min(58, h * .12); out.cy = bar + (open - bar) * p.air - Math.min(...tops); out.focus = lead ? away(lead) : 4; return hold(out);
     }

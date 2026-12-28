@@ -286,11 +286,11 @@ function talkOn(skip = false) {
 function closeTalk() { faces?.clear(); stage?.live?.clear(); stage = null; talk = line = null; delete $('game').dataset.talk; $('game').removeAttribute('data-stage'); }
 /** The place of this meeting, alive (stage.js), for a meeting that has one. Until it is here, and wherever it cannot be
  *  drawn, its picture stands still with the faces in front of it. */
-const STAGE_FACE = { piritori: 'esa', 'piritori-night': 'esa', 'piritori-bench': 'bench' };
-const stagePicture = (place, label) => pictureHtml(`stage-${place}`, `<img class="scene-image" src="${esc(new URL(`../../../art/v3/stages/${place}/${STAGE_FACE[place]}.webp?v=1`, import.meta.url).href)}" alt="${esc(label)}">`, { ratio: 460 / 820 });
+const STILL = { piritori: 'esa', 'piritori-night': 'esa', 'piritori-bench': 'bench', karhupuisto: 'bear', 'enc-karhupuisto-watch': 'pink' };   // the place before it comes alive, or where it cannot
+const stagePicture = (place, label, meeting) => pictureHtml(`stage-${place}`, `<img class="scene-image" src="${esc(new URL(`../../../art/v3/stages/${place}/${STILL[meeting] ?? STILL[place]}.webp?v=1`, import.meta.url).href)}" alt="${esc(label)}">`, { ratio: 460 / 820 });
 function openStage(words, encounter) {
   if (stage?.id === encounter.id) return; stage?.live?.clear(); const mine = stage = { id: encounter.id, live: null };
-  const who = ['aatami', ...encounter.participants ?? []].map(id => talks.people[id]?.face).filter(Boolean);
+  const who = [...new Set(['aatami', ...words.beats.map(b => b.who), ...Object.values(words.answers).map(a => a.who)])].map(id => talks.people[id]?.face).filter(Boolean);
   loadStage(who).then(({ people, url }) => createStage({ place: words.stage, url, people, reducedMotion, murmur, sound: { bell, tram: tramSound } })).then(live => {
     if (stage !== mine) { live?.clear(); return; } mine.live = live; if (!live) return; faces?.clear(); mountTalk(true);
   }).catch(() => {});
@@ -1171,7 +1171,7 @@ function renderEncounter() {
   const now = talkNow(encounter), standing = isToko ? TOKO_CANVAS : isJaska && !now ? '<i class="jaska-contact" aria-hidden="true"></i><div class="scene-speaker jaska-standing" data-speaker="jaska" data-asset="cast3d-jaska-v01" aria-label="Jaska"></div>' : '';
   return `
     <div class="picture-screen encounter-layout">
-      ${sceneCard(now?.words.stage ? stagePicture(now.words.stage, site?.label ?? anchor?.label) : scenePicture(encounter, site?.label ?? anchor?.label, standing))}
+      ${sceneCard(now?.words.stage ? stagePicture(now.words.stage, site?.label ?? anchor?.label, encounter.id) : scenePicture(encounter, site?.label ?? anchor?.label, standing))}
       ${sign(anchor?.label, { under: encounterTitle(encounter) })}
       ${sheet('encounter-copy', `
         ${encounter.source_status === 'fiction' || !encounter.source_status ? '' : '<p class="section-label">Mixed source</p>'}
