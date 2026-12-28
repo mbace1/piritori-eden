@@ -4,11 +4,12 @@ import bpy;bpy.ops.wm.read_factory_settings(use_empty=True)
 from piri import *
 WHERE=os.environ.get('PLACE','piri')
 if WHERE=='karhu':from karhu import *
+if WHERE=='ramen':from ramen import *
 NEARONLY={'all':None,'far':0,'near':1}[os.environ.get('PART','all')]
 out,spp,scale,names=sys.argv[1],int(sys.argv[2]),float(sys.argv[3]),sys.argv[4:]
-P=Karhu() if WHERE=='karhu' else Piri();P.build();sc=bpy.context.scene;cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam'));sc.collection.objects.link(cam);sc.camera=cam;cd=cam.data;cd.clip_end=500;cd.sensor_fit='HORIZONTAL'
+P=Karhu() if WHERE=='karhu' else Ramen() if WHERE=='ramen' else Piri();P.build();sc=bpy.context.scene;cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam'));sc.collection.objects.link(cam);sc.camera=cam;cd=cam.data;cd.clip_end=500;cd.sensor_fit='HORIZONTAL'
 for i,m in enumerate(bpy.data.materials):m.pass_index=i+1
-import json;json.dump({m.name:m.pass_index for m in bpy.data.materials},open(HD+('px/mats-n.json' if NIGHT else 'px/mats.json' if WHERE=='piri' else f'px/mats-{WHERE}.json'),'w'));sc.render.engine='CYCLES';c=sc.cycles;c.samples=spp;c.use_denoising=True;c.denoiser='OPENIMAGEDENOISE';c.max_bounces=4;c.diffuse_bounces=2;sc.render.use_persistent_data=True;sc.render.threads_mode='FIXED';sc.render.threads=int(os.environ.get('THREADS','3'))
+import json;json.dump({m.name:m.pass_index for m in bpy.data.materials},open(HD+('px/mats-n.json' if NIGHT and WHERE=='piri' else 'px/mats.json' if WHERE=='piri' else f'px/mats-{WHERE}.json'),'w'));sc.render.engine='CYCLES';c=sc.cycles;c.samples=spp;c.use_denoising=True;c.denoiser='OPENIMAGEDENOISE';c.max_bounces=4;c.diffuse_bounces=2;sc.render.use_persistent_data=True;sc.render.threads_mode='FIXED';sc.render.threads=int(os.environ.get('THREADS','3'))
 sc.view_settings.view_transform='Raw';im=sc.render.image_settings
 try:im.media_type='MULTI_LAYER_IMAGE'
 except Exception as e:print(e)

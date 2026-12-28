@@ -15,6 +15,7 @@ for (const [id, p] of people) {
   if (p.face) assert(index.faces[p.face], `${id}: the face ${p.face} is baked`);
 }
 for (const [face, f] of Object.entries(index.faces)) for (const piece of ['body', 'head', 'lid0', 'lid1', 'mouth1', 'mouth2', 'mouth3']) {
+  if (face === 'toko' && piece.startsWith('lid')) continue;   // a felt mask does not blink
   const file = new URL(`art/v3/talk/${face}/${piece}.webp`, root);
   assert(existsSync(file) && statSync(file).size > 100, `${face}/${piece}.webp`); assert.equal(f.pieces[piece].length, 4, `${face}: where ${piece} goes`);
 }

@@ -6,8 +6,11 @@ and looked at by a camera that moves. The people are 2D drawings that stand in i
 1. **Model.** `piri.py` is Piritori (Vaasanpuistikko) as it was about 2003; `karhu.py` is Karhupuisto, with the bear.
    Streets and buildings stand where `map/kallio-streets-v1.json` puts them (© OpenStreetMap contributors). The bear is
    `kw/bear.py`, which writes `kw/bear.npz`: run it first. Shop names are invented.
+   `ramen.py` is Toko's bar, after `art-src/scenes/toko-noodles-empty-v03.png`; `toko.py <drawing> <folder>` makes Toko out of
+   his first drawing (`art-src/concepts/people/toko-slomo-notext-v01.png`) and `tface.py` the copy for phones without WebGL.
 2. **Take the pictures.** `nfull.sh` runs `plate.py` (Blender's `bpy`, Cycles on the CPU) for every camera in `cams2.py`.
-   `PLACE=karhu` is the park, `NIGHT=1` the square at night. `FILM_KIT` is the folder with the film's `kit.py` and `tram.py`
+   `PLACE=karhu` is the park, `NIGHT=1` the square at night, `PLACE=ramen` the bar
+   (`CARD=counter`: once with `PART=far` and once with `PART=near`). `FILM_KIT` is the folder with the film's `kit.py` and `tram.py`
    (`web/tools/arrival-film`).
 3. **Draw them.** `bake.py <pictures> art/v3/stages/<place>` makes the drawing (`style.py`) and beside it a picture of how
    near everything is. `web/js/v3/stage.js` looks into the two of them together, so the camera can move, a tram can go

@@ -6,7 +6,7 @@
 // meeting is chosen, paid and remembered by state.js exactly as before.
 const PIECES = ['body', 'head', 'mouth1', 'mouth2', 'mouth3', 'lid0', 'lid1'];
 // Which way a drawing looks. The other person stands on the left and looks right; Aatami the other way about.
-const LOOKS = { sean: 'left', jaska: 'right', leena: 'right', dogowner: 'right', runner: 'right', watcher: 'right', aatami: 'right', esa: 'right', kello: 'right', muscle: 'left', buyer: 'left' };
+const LOOKS = { sean: 'left', toko: 'right', jaska: 'right', leena: 'right', dogowner: 'right', runner: 'right', watcher: 'right', aatami: 'right', esa: 'right', kello: 'right', muscle: 'left', buyer: 'left' };
 const OPEN = { a: 2, o: 3, u: 3, e: 1, i: 1, y: 1, l: 1, r: 1, t: 1, s: 1, n: 1, h: 1, k: 1, g: 1, d: 1 };   // everything else is a shut mouth
 const PER_LETTER = 26, STOP = 240, BREATH = 120;   // ms
 
@@ -55,7 +55,7 @@ export function createFaces({ index, url, reducedMotion = false, murmur = () => 
     const img = piece => { const i = new Image(); i.alt = ''; i.draggable = false; i.decoding = 'async'; i.className = piece; i.src = url(`${face}/${piece}.webp`); place(i, f.pieces[piece]); return i; };
     const turn = document.createElement('div'); turn.className = 'talk-turn'; if ((LOOKS[face] === 'left') === (side === 'left')) turn.classList.add('flip');
     const head = document.createElement('div'); head.className = 'talk-head'; head.style.transformOrigin = `${f.neck[0] * 100}% ${f.neck[1] * 100}%`;
-    for (const piece of PIECES) (piece === 'body' ? turn : head).append(img(piece));
+    for (const piece of PIECES) if (f.pieces[piece]) (piece === 'body' ? turn : head).append(img(piece));
     turn.append(head); el.append(turn); layer.append(el);
     const it = { el, head, f, side, blink: 0, ready: Promise.all([...turn.querySelectorAll('.body, .head')].map(i => i.decode().catch(() => {}))) };
     it.ready.then(() => el.classList.add('here')); figures.set(face, it);

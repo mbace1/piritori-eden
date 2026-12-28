@@ -172,21 +172,11 @@ server.listen(0, '127.0.0.1', async () => {
       window.__ptv3.debug.setState(next);
     });
     await enter.click();
-    // The picture is the empty counter with nothing baked into it (no Toko, no
-    // prototype UI, so nothing is left to crop), and Toko is drawn on it live.
-    // A soft wait, not page.waitForSelector: that throws on timeout, and an
-    // uncaught throw here skips the AUTO-battle, news and portrait checks.
-    const drawn = await page.waitForFunction(() => {
-      const canvas = document.querySelector('.scene-viewport canvas[data-toko-stage]');
-      if (!canvas?.checkVisibility() || !canvas.width) return false;
-      const copy = Object.assign(document.createElement('canvas'), { width: 64, height: 36 }), c = copy.getContext('2d');
-      c.drawImage(canvas, 0, 0, 64, 36);
-      const px = c.getImageData(0, 0, 64, 36).data; let n = 0;
-      for (let i = 3; i < px.length; i += 4) if (px[i] > 128) n += 1;
-      return n > 200;
-    }, null, { timeout: 15000 }).then(() => true).catch(() => false);
+    // He is in his bar and it is alive. A soft wait: an uncaught throw here skips the checks after it.
+    const drawn = await page.waitForFunction(() => document.querySelector('.stage-layer.here .talk-figure[data-face="toko"].here') != null, null, { timeout: 30000 }).then(() => true).catch(() => false);
     const plate = await page.locator('#modeRoot .scene-viewport img.scene-image').first().getAttribute('src').catch(() => '');
-    ok('Toko stands at a counter with no baked prototype UI', drawn && /toko-slomo-noodles-empty/.test(plate), `drawn ${drawn}, ${plate}`);
+    ok('Toko stands behind the counter of his bar', drawn && /stages\/toko-bar/.test(plate), `drawn ${drawn}, ${plate}`);
+    if (await page.locator('[data-action="talk-skip"]').count()) await page.locator('[data-action="talk-skip"]').click();
     const live = await page.locator('.encounter-copy [data-choice]:visible').count();
     ok('Toko receives live narrative choices', live === 4, String(live));
 

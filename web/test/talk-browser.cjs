@@ -20,7 +20,9 @@ const on = '[data-action="talk-on"]', here = '.talk-figure.here:not(.gone)';
     await page.reload(); await page.getByRole('button', { name: /^Go on/ }).click(); await page.locator('.talk-paper').waitFor();
   };
   const faces = page => page.locator(here).evaluateAll(list => list.map(f => f.dataset.face).sort());
-  const settled = page => page.waitForFunction(() => !document.querySelector('.unsaid')?.textContent);
+  // Said to the end, and the camera has come to rest: on a slow machine the swing from one to the other takes seconds.
+  const still = page => page.waitForFunction(() => !document.querySelector('.stage-layer.panning'));
+  const settled = async page => { await page.waitForFunction(() => !document.querySelector('.unsaid')?.textContent); await page.waitForTimeout(80); await still(page); };
   /** The whole face over the words, on the screen, and the words no taller than half of it and a bit. */
   const seen = page => page.evaluate(here => {
     const sheet = document.querySelector('.encounter-copy').getBoundingClientRect();
@@ -54,7 +56,7 @@ const on = '[data-action="talk-on"]', here = '.talk-figure.here:not(.gone)';
     const line = await page.evaluate(on => { const press = () => document.querySelector(on).click(); press(); const said = document.querySelector('.talk-line').textContent; press(); return said; }, on);   // both in one breath: a slow machine must not finish the line first
     assert.equal(await page.locator('.unsaid').count(), 0, `${name}: a press finishes the line`); assert.equal(await page.locator('.talk-line').textContent(), line, `${name}: and stays on it`);
     await read(page); await page.locator('.choice-card').first().waitFor(); assert.equal(await page.locator('.choice-card').count(), 3);
-    await page.waitForTimeout(500); look = await seen(page); for (const f of look.faces) assert(f.mouth && f.on, `${name}: still there while he thinks ${JSON.stringify(f)}`); assert(look.sheet < .6, `${name}: ${look.sheet.toFixed(2)} of the screen for the choices`);
+    await page.waitForTimeout(500); await still(page); look = await seen(page); for (const f of look.faces) assert(f.mouth && f.on, `${name}: still there while he thinks ${JSON.stringify(f)}`); assert(look.sheet < .6, `${name}: ${look.sheet.toFixed(2)} of the screen for the choices`);
     await page.locator('[data-choice]:not([disabled])').first().click(); assert.equal(await page.locator('.who').textContent(), 'Aatami', `${name}: he says it himself`);
     assert.equal(await page.evaluate(KEY => JSON.parse(localStorage.getItem(KEY)).cash, KEY), 855, `${name}: paid once, at the choice`);
     await settled(page); await page.locator(on).click(); assert.equal(await page.locator('.who').textContent(), 'Esa', `${name}: and is answered`);
@@ -80,14 +82,20 @@ const on = '[data-action="talk-on"]', here = '.talk-figure.here:not(.gone)';
   await page.keyboard.press('Tab'); await page.locator('[data-action="talk-skip"]').focus(); await page.keyboard.press('Enter'); await page.locator('.choice-card').first().waitFor();
   assert(await page.evaluate(() => document.activeElement?.closest('.sheet-in') != null), 'keys stay in the talk');
 
-  // Toko's counter is Toko's: on a phone nobody stands in front of him, whoever is speaking.
-  await to(page, 'enc-toko-quiet-voice');
-  while (await page.locator('[data-action="talk-skip"]').count()) { assert.deepEqual(await faces(page), [], 'only Toko at his counter'); await page.locator(on).click(); }
+  // Toko in his bar (v4.125): he is behind the counter before a word is said, and on a phone Aatami is seen from behind it.
+  await to(page, 'enc-toko-quiet-voice'); await page.locator('.stage-layer.here .staged.here').first().waitFor({ state: 'attached' });
+  while (await page.locator('[data-action="talk-skip"]').count()) { assert.deepEqual(await faces(page), [await page.locator('.who').count() && await page.locator('.who').textContent() === 'Aatami' ? 'aatami' : 'toko'], 'one of the two at the counter'); await page.locator(on).click(); }
+  // His own screen is the same room, and what he heard is said there.
+  const bar = await open({ viewport: { width: 411, height: 780 } }); await to(bar, 'enc-toko-quiet-voice');
+  await bar.evaluate(() => window.__ptv3.debug.setState({ ...window.__ptv3.state, mode: 'ramen', selectedAnchor: 'vaasankatu' }));
+  await bar.locator('.ramen-layout .stage-layer.here .staged.here').first().waitFor({ state: 'attached' }); assert.deepEqual(await faces(bar), ['toko']);
+  await bar.waitForFunction(() => document.querySelector('.ramen-layout [data-said="all"]')); await bar.locator('[data-action="buy-bowl"]').click(); await bar.locator('.toko-told').waitFor(); assert.deepEqual(await faces(bar), ['toko'], 'he is still there when you have eaten');
+  await bar.locator('[data-action="leave-shop"]').click(); await bar.waitForFunction(() => !document.querySelector('.talk-layer')); console.log('ok Toko'); await bar.context().close();
 
   // Every meeting of the chapter opens as a talk and comes to all its choices.
   const all = await page.evaluate(async () => { const c = await (await fetch('../content/era1-slice-v1.json')).json(); return c.schedule.filter(x => x.encounter_id).map(x => [x.encounter_id, c.encounters.find(e => e.id === x.encounter_id).choices.length]); });
   for (const [id, choices] of all) {
-    await to(page, id); await page.locator('[data-action="talk-skip"]').click(); await page.locator('.choice-card').first().waitFor();
+    await to(page, id); await page.locator('[data-action="talk-skip"]').click(); await page.locator('.choice-card').first().waitFor(); await page.waitForTimeout(80); await still(page);
     assert.equal(await page.locator('.choice-card').count(), choices, `${id}: every choice`); const look = await seen(page); assert(look.wide, id); for (const f of look.faces) assert(f.on && f.mouth, `${id}: ${JSON.stringify(f)}`);
   }
   assert.deepEqual(errors, []); await browser.close(); console.log(`TALK OK: five screens, ${all.length} meetings`);

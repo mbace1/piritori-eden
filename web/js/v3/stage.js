@@ -19,7 +19,7 @@ const PLACE = `#version 300 es
 precision highp float;
 in vec2 s; out vec4 o;
 uniform vec2 uC, uPlate; uniform float uF, uPF, uT, uBlur, uFocus, uNear, uRain, uWhip, uDpr; uniform vec3 uD, uEye, uR, uU, uW; uniform bool uFront; uniform float uWall;
-uniform sampler2D tPic, tSoft, tData, tTram, tNose; uniform vec4 uTram; uniform float uFar;
+uniform sampler2D tPic, tSoft, tData, tTram, tNose; uniform vec4 uTram, uSteam; uniform float uFar;
 float h1(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
 float close(vec4 d) { return (d.r * 65280. + d.g * 255.) / 65535.; }
@@ -45,7 +45,7 @@ vec4 tram(vec3 from, vec3 dir, float most, float lod, float own) {   // its side
 void main() {
   vec2 r = vec2(s.x - uC.x, uC.y - s.y) / uF; r.x += uWhip * .55;
   float zp = uFocus; vec2 q = r, uv; vec4 d;
-  if (uFront) { vec3 g = r.x * uR + r.y * uU + uW; float t = (uWall - uEye.y) / g.y; if (t < .05 || t > 60.) discard; zp = t + uD.z; q = (uD.xy + t * r) / zp; uv = plate(q); if (uv.x < 0. || uv.x > 1. || uv.y > 1.) discard; }
+  if (uFront) { vec3 g = r.x * uR + r.y * uU + uW; float t = (uWall - uEye.y) / g.y; if (t < .05 || t > 60.) discard; zp = t + uD.z; q = (uD.xy + t * r) / zp; uv = plate(q); if (uv.x < -uFar || uv.x > 1. + uFar || uv.y > 1. + uFar) discard; }
   else {   // walk out along the look, nearest first, and stop at the first thing met; what is only passed behind is not a hit
     float still = step(dot(uD, uD), 1e-6), a = .92, b = 0., hit = still, N = clamp(ceil(length(uD) * 62. + 5.), 7., 26.);
     for (float i = 1.; i <= 26. && still < .5; i++) { if (i > N) break; float k = .92 * (1. - i / N), zl = 1. / max(k, .0012), w = 1. / max(near1(plate((uD.xy + zl * r) / (uD.z + zl))) - uD.z, .3) - k; if (w >= 0. && w < 1.47 / N) { b = k; hit = 1.; break; } a = k; }
@@ -71,6 +71,9 @@ void main() {
     float edge = max(max(-uv.x, uv.x - 1.), max(-uv.y, uv.y - 1.)); c.rgb *= 1. - .8 * smoothstep(0., .12, edge);
     vec4 t = tram(uEye, dir, zl - .1, fine, 4.4); c.rgb = mix(c.rgb, t.rgb, t.a);
     if (near > .5 && t.a < .5) { vec3 up = vec3(dir.xy, -dir.z); up.z += (n2(at.xy * 6. + uT) - .5) * .05; vec4 m = tram(at, up, 90., 3.5, 0.); float wet = smoothstep(.32, .62, dot(c.rgb, vec3(.33)) + .35 * n2(at.xy * .8)); c.rgb = mix(c.rgb, m.rgb * .62, m.a * .42 * wet); }
+    if (uSteam.w > 0.) {   // what comes off a pot: two flat tones that rise and come apart
+      vec3 e = uSteam.xyz - uEye; float sz = dot(e, uW); vec2 m = (r - vec2(dot(e, uR), dot(e, uU)) / sz) * sz; float up = m.y / uSteam.w;
+      if (sz > .3 && up > -.05 && up < 1.) { float x = m.x + (n2(vec2(up * 3. - uT * .45, 4.)) - .5) * .34 * up, w = .07 + up * .19, f = smoothstep(w, w * .2, abs(x)) * smoothstep(-.05, .12, up) * smoothstep(1., .25, up) * (.35 + n2(vec2(x * 9., up * 5. - uT * .9)) * .75 + n2(vec2(x * 21. + 3., up * 11. - uT * 1.5)) * .35); c.rgb = mix(c.rgb, vec3(.93, .88, .78), smoothstep(.30, .40, f) * .17 + smoothstep(.56, .66, f) * .16); } }
     c.rgb += ring * vec3(.17, .18, .19) * (1. - coc * .6);
     if (zp > 390.) c.rgb *= .955 + .09 * n2(r * vec2(2.6, 5.) + vec2(uT * .02, 0.));
     if (uRain > 0.) for (int k = 0; k < 3; k++) {   // drawn rain: short strokes, three deep
@@ -117,7 +120,7 @@ export async function createStage({ place, url, people, reducedMotion = false, m
   function figure(face) {
     if (figures.has(face)) return figures.get(face);
     const f = people[face], el = document.createElement('i'); el.className = 'talk-figure staged'; el.dataset.face = face; el.innerHTML = '<i class="talk-head"><i></i></i><i class="mouth1"></i>'; layer.append(el);
-    const it = { face, f, el, mouth: 0, tilt: 0, turn: 0, shut: 0, blink: 1.2 + Math.random() * 2, on: 0, to: 0, step: 0, phase: Math.random() * 6 }; figures.set(face, it); facePictures(face); return it;
+    const it = { face, f, el, mouth: 0, tilt: 0, turn: 0, dip: 0, until: 0, shut: 0, blink: 1.2 + Math.random() * 2, on: 0, to: 0, step: 0, phase: Math.random() * 6 }; figures.set(face, it); facePictures(face); return it;
   }
   const wide = () => size.w >= size.h && size.w >= 560;
   /** Where a point of the place is on the glass, in CSS pixels, and how many of them a metre is there. */
@@ -153,7 +156,7 @@ export async function createStage({ place, url, people, reducedMotion = false, m
     const pass = front => { const { p, u } = placeP; gl.useProgram(p); const bind = (i, n, t) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.uniform1i(u[n], i); };
       gl.uniform2f(u.uSize, size.w, size.h); gl.uniform2f(u.uC, cam.cx, cam.cy); gl.uniform2f(u.uPlate, v.size[0], v.size[1]); gl.uniform1f(u.uF, cam.f); gl.uniform1f(u.uPF, v.f); gl.uniform1f(u.uT, still ? 3.2 : clock); gl.uniform1f(u.uBlur, cam.blur); gl.uniform1f(u.uFocus, cam.focus); gl.uniform1f(u.uNear, spec.near); gl.uniform1f(u.uRain, spec.rain ?? 0); gl.uniform1f(u.uWhip, whip); gl.uniform1f(u.uDpr, k);
       gl.uniform3f(u.uD, cam.x, cam.y, cam.z); gl.uniform3fv(u.uEye, eye); gl.uniform3fv(u.uR, v.R); gl.uniform3fv(u.uU, v.U); gl.uniform3fv(u.uW, v.W); gl.uniform1i(u.uFront, front ? 1 : 0); gl.uniform4f(u.uTram, tram.x, spec.tram?.side ?? 0, 13.5, tram.on && !front ? 1 : 0);
-      bind(0, 'tPic', texture(front ? `${f}-near.webp` : `${f}.webp`)); bind(1, 'tSoft', texture(`${f}-soft.webp`)); bind(2, 'tData', texture(`${f}-data.webp`)); gl.uniform1f(u.uWall, v.near?.[0] ?? 0); bind(3, 'tTram', texture(`stages/${place}/tram-n.webp`)); bind(4, 'tNose', texture(`stages/${place}/tram-back.webp`)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+      bind(0, 'tPic', texture(front ? `${f}-near.webp` : `${f}.webp`)); bind(1, 'tSoft', texture(`${f}-soft.webp`)); bind(2, 'tData', texture(`${f}-data.webp`)); gl.uniform1f(u.uWall, v.near?.[0] ?? 0); gl.uniform1f(u.uFar, v.near?.[2] ?? 0); bind(3, 'tTram', texture(spec.tram ? `stages/${place}/tram-n.webp` : `${f}.webp`)); bind(4, 'tNose', texture(spec.tram ? `stages/${place}/tram-back.webp` : `${f}.webp`)); gl.uniform4fv(u.uSteam, spec.steam ?? [0, 0, 0, 0]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
     pass(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const row = [...figures.values()].filter(i => i.on > .01 && v.marks?.[i.face]).sort((a, b) => far(b) - far(a)), inFront = i => v.marks[i.face][4] || v.near?.[1];
     for (const it of row) if (!inFront(it)) person(it);
@@ -171,9 +174,9 @@ export async function createStage({ place, url, people, reducedMotion = false, m
     // His feet on the wet ground: a soft dark, and the drawing upside down in it.
     if (texture(`stages/people/${it.face}/body.webp`).ok) {
       gl.uniform1f(u.uShade, 2); gl.uniform1f(u.uA, it.on * .8); quad('body', [f.feet[0] - f.w * .46, f.feet[1] - f.w * .10, f.w * .92, f.w * .20]);
-      const M = [...A]; M[3] = -A[3]; M[4] = -A[4]; M[7] = at.y + f.feet[1] * px; gl.uniform1f(u.uShade, .55); gl.uniform1f(u.uLod, 3.4); gl.uniform1f(u.uA, it.on * .26); quad('body', f.pieces.body, M); gl.uniform1f(u.uShade, listens ? .74 : 1); gl.uniform1f(u.uLod, Math.abs(whip) * 5); gl.uniform1f(u.uA, it.on);
+      const M = [...A]; M[3] = -A[3]; M[4] = -A[4]; M[7] = at.y + f.feet[1] * px; gl.uniform1f(u.uShade, .55); gl.uniform1f(u.uLod, 3.4); gl.uniform1f(u.uA, it.on * .26); if (spec.rain) quad('body', f.pieces.body, M); gl.uniform1f(u.uShade, listens ? .74 : 1); gl.uniform1f(u.uLod, Math.abs(whip) * 5); gl.uniform1f(u.uA, it.on);
     }
-    quad('body', f.pieces.body); const a = rad(it.turn), c = Math.cos(a), s = Math.sin(a), [nx, ny] = f.neck, mul = (P, Q) => [0, 1, 2].flatMap(col => [0, 1, 2].map(row => P[row] * Q[col * 3] + P[3 + row] * Q[col * 3 + 1] + P[6 + row] * Q[col * 3 + 2])), N = mul(A, [c, s, 0, -s, c, 0, nx - c * nx + s * ny, ny - s * nx - c * ny, 1]);
+    quad('body', f.pieces.body); const a = rad(it.turn), c = Math.cos(a), s = Math.sin(a), [nx, ny] = f.neck, mul = (P, Q) => [0, 1, 2].flatMap(col => [0, 1, 2].map(row => P[row] * Q[col * 3] + P[3 + row] * Q[col * 3 + 1] + P[6 + row] * Q[col * 3 + 2])), N = mul(A, [c, s, 0, -s, c, 0, nx - c * nx + s * ny, ny - s * nx - c * ny + it.dip, 1]);
     quad('head', f.pieces.head, N); if (it.mouth && f.pieces[`mouth${it.mouth}`]) quad(`mouth${it.mouth}`, f.pieces[`mouth${it.mouth}`], N); if (it.shut > 0) for (const l of ['lid0', 'lid1']) if (f.pieces[l]) quad(l, f.pieces[l], N); if (f.pieces.collar) quad('collar', f.pieces.collar);
     // What the rest of the page may ask: where he is on the glass.
     const top = at.y - (f.feet[1] - f.top) * px, tall = at.y - top; Object.assign(it.el.style, { left: `${x - (flip < 0 ? f.w - f.feet[0] : f.feet[0]) * px}px`, top: `${top}px`, width: `${f.w * px}px`, height: `${tall}px` }); for (const [q, b] of [[it.el.firstChild, f.pieces.head], [it.el.lastChild, f.pieces.mouth1]]) Object.assign(q.style, { position: 'absolute', inset: 'auto', left: `${(flip < 0 ? f.w - b[0] - b[2] : b[0]) * px}px`, top: `${(b[1] - f.top) * px}px`, width: `${b[2] * px}px`, height: `${b[3] * px}px` });
@@ -186,13 +189,14 @@ export async function createStage({ place, url, people, reducedMotion = false, m
     clock += dt;
     if (tram.on) { const wait = clock - tram.at; if (wait > (spec.tram.waits ?? 1.6)) { if (!tram.v) sound?.bell(.55); tram.v = Math.min(7.5, tram.v + dt * 1.15); } tram.x -= tram.v * dt; if (tram.x < -70) Object.assign(tram, { on: false, at: clock }); } else if (spec.tram && clock - tram.at > (spec.tram.every ?? 26)) Object.assign(tram, { on: true, x: 60, v: 7.5, at: clock - 99 });
     if (spec.tram) { const d = Math.max(0, -13.5 - (tram.x - view.at[0]), tram.x - view.at[0]); sound?.tram(tram.on ? .55 / (1 + d * .16) * (view.name === spec.tall.first || wide() ? 1 : .8) : 0, tram.v, clamp(-(tram.x + 7 - view.at[0]) * view.R[0] * -.08, -.7, .7)); }
-    if (next && ready(next)) { whip = Math.min(1, (whip || .001) + dt * 6.5); if (whip >= 1) { view = next; next = null; whip = -1; want = aim(); if (want) Object.assign(cam, want); } } else if (whip < 0) { whip = Math.min(0, whip + dt * 5.2); if (whip > -.02) whip = 0; }
+    if (next && ready(next)) { whip = Math.min(1, (whip || .001) + dt * 6.5); if (whip >= 1) { view = next; next = null; whip = -1; want = aim(); if (want) Object.assign(cam, want); } } else if (whip < 0) { whip = Math.min(0, whip + dt * 5.2); if (whip > -.02) whip = 0; } layer.classList.toggle('panning', Boolean(next || whip));
     if (want) { const e = 1 - Math.exp(-dt * 2.6); for (const k of Object.keys(want)) cam[k] += (want[k] - cam[k]) * e; const hx = Math.sin(clock * .43) * .045 + Math.sin(clock * .91 + 2) * .018, hy = Math.sin(clock * .37 + 1) * .02; const kx = cam.x, ky = cam.y; cam.x += hx; cam.y += hy; step(dt); draw(); cam.x = kx; cam.y = ky; } else { step(dt); draw(); }
   }
   function step(dt) {
-    for (const it of figures.values()) { const here = view.marks?.[it.face] ? it.to : 0, quick = next || whip ? 1 : 1 - Math.exp(-dt * 7); it.on += (here - it.on) * quick; it.step += ((speaking === it.face ? 1 : 0) - it.step) * (1 - Math.exp(-dt * 5)); it.turn += (it.tilt - it.turn) * (1 - Math.exp(-dt * 11)); it.shut -= dt; it.blink -= dt; if (it.blink < 0) { it.shut = .12; it.blink = 2 + Math.random() * 3.6; } }
+    for (const it of figures.values()) { const here = view.marks?.[it.face] ? it.to : 0, quick = next || whip ? 1 : 1 - Math.exp(-dt * 7); it.on += (here - it.on) * quick; it.step += ((speaking === it.face ? 1 : 0) - it.step) * (1 - Math.exp(-dt * 5)); it.turn += (it.tilt - it.turn) * (1 - Math.exp(-dt * 11)); it.nod = Math.max(0, (it.nod ?? 0) - dt); it.dip = Math.abs(Math.sin((it.nod ?? 0) / .42 * Math.PI)) * it.f.h * .011; if (it.f.brows && it.mouth && !it.word && clock > it.until) it.mouth = 0; it.shut -= dt; it.blink -= dt; if (it.blink < 0) { it.shut = .12; it.blink = 2 + Math.random() * 3.6; } }
   }
-  const mouth = (it, n) => { if (it) { it.mouth = n; it.el.dataset.mouth = n; } }, tilt = (it, deg) => { if (it) it.tilt = clamp(deg, -1.4, 1.4); };
+  // A felt mask cannot open its mouth: what is said shows in the brows, and they keep up with the words and not with the letters.
+  const mouth = (it, n) => { if (!it) return; it.el.dataset.mouth = n; if (!it.f.brows) { it.mouth = n; return; } it.word = n; if (n && clock > it.until) { it.mouth = it.mouth === n ? n % 3 + 1 : n; it.until = clock + .34; } }, tilt = (it, deg) => { if (it) it.tilt = clamp(deg, -1.4, 1.4); };
   let talking = null; const hush = () => { talking?.stop(); talking = null; const it = figures.get(speaking); mouth(it, 0); tilt(it, 0); };
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); dead = true; layer.classList.remove('here'); });
 
@@ -201,12 +205,15 @@ export async function createStage({ place, url, people, reducedMotion = false, m
     mount(host) { if (layer.parentNode !== host) host.prepend(layer); watch?.disconnect(); watch = new ResizeObserver(lay); watch.observe(layer); lay(); requestAnimationFrame(lay); if (!raf && !still) raf = requestAnimationFrame(tick); if (still) Promise.all([...pictures.values()].map(p => p.ready)).then(() => { layer.classList.add('here'); began ??= 0; lay(); }); },
     lay,
     show(faces, speaker, how) {
-      hush(); speaking = speaker; const wanted = new Set(faces.map(([f]) => f)); for (const f of wanted) if (people[f]) figure(f);
+      // Somebody who is only spoken of has no mark in this place, and is not drawn.
+      hush(); speaking = speaker; const wanted = new Set(faces.map(([f]) => f).filter(f => Object.values(spec.views).some(v => v.marks?.[f]))); for (const f of wanted) if (people[f]) figure(f);
       for (const it of figures.values()) { it.to = wanted.has(it.face) ? 1 : 0; if (still) it.on = it.to; it.el.classList.toggle('gone', !it.to); it.el.classList.toggle('here', Boolean(it.to)); it.el.classList.toggle('listens', Boolean(speaker) && it.face !== speaker); }
       shot = how ?? (speaker ? 'talk' : shot); lay(); if (still) Promise.all([...pictures.values()].map(p => p.ready)).then(lay);
     },
     say(line, voice, done) { hush(); const it = figures.get(speaking); talking = typeLine({ line, voice, murmur, reducedMotion, mouth: n => mouth(it, n), tilt: d => tilt(it, d), done }); return talking; },
     hush,
+    /** A nod: what somebody does who would rather not say it. */
+    nod(face) { const it = figures.get(face); if (it && !still) it.nod = .84; },
     clear() { hush(); sound?.tram(0); cancelAnimationFrame(raf); raf = 0; watch?.disconnect(); layer.remove(); dead = true; for (const p of pictures.values()) gl.deleteTexture(p.t); pictures.clear(); gl.getExtension('WEBGL_lose_context')?.loseContext(); },
     get debug() { return { size, speaking, shot, view: view?.name, frames, cam: { ...cam }, want, tram: { ...tram }, ready: view ? ready(view) : false, faces: [...figures.keys()], shown: [...figures.values()].filter(i => i.to).map(i => i.face), set(o) { Object.assign(cam, o); want = null; draw(); }, tick(t) { clock = t; draw(); } }; },
   };

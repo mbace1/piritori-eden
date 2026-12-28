@@ -11,7 +11,7 @@
     "crew-slot-runner": { "name": "At the stop", "face": "runner", "voice": 158 },
     "teller-anne": { "name": "Anne", "voice": 208 },
     "bank-clerk": { "name": "The clerk", "voice": 148 },
-    "toko": { "name": "Toko", "stage": "toko", "voice": 92 },
+    "toko": { "name": "Toko", "face": "toko", "voice": 92 },
     "crew-slot-watcher": { "name": "On the bench", "face": "watcher", "voice": 126 },
     "dog-owner": { "name": "The dog owner", "face": "dogowner", "voice": 188 },
     "sean-mccormick": { "name": "Sean McCormick", "face": "sean", "voice": 112 },
@@ -89,6 +89,7 @@
       }
     },
     "enc-toko-quiet-voice": {
+      "stage": "toko-bar",
       "beats": [
         { "tell": "Toko dries a bowl that is already dry, and lowers his voice." },
         { "who": "toko", "say": "Three delivery vans. Thursday. One of them is empty." },
@@ -261,6 +262,7 @@
       }
     },
     "visit-toko-after-service": {
+      "stage": "toko-bar",
       "beats": [
         { "tell": "Toko sets a dry bowl beside the others. The radio crackles, then finds its station." },
         { "who": "toko", "say": "Not every visit has to be business." }

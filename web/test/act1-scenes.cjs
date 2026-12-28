@@ -1,8 +1,8 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path');
-// Toko is the cut-card stage over the empty bar (owner, 2026-10-21). Jaska is the drawing of him, talking (v4.119,
+// Toko stands in his bar, live (v4.125). Jaska is the drawing of him, talking (v4.119,
 // talk.js; before that the waist-up cut-in). Arvo is still the 3D speaker.
-const ready=p=>p==='toko'?'[data-toko-stage][data-status="ready"]':p==='jaska'?'.talk-figure[data-face="jaska"].here':`[data-speaker="${p}"][data-status="ready"]`;
-const drawn=p=>p==='toko'?'canvas.toko-stage':p==='jaska'?'.talk-figure[data-face="jaska"]':'.scene-speaker canvas';
+const ready=p=>p==='toko'?'.talk-figure.staged[data-face="toko"].here':p==='jaska'?'.talk-figure[data-face="jaska"].here':`[data-speaker="${p}"][data-status="ready"]`;
+const drawn=p=>p==='toko'?'.talk-figure.staged[data-face="toko"]':p==='jaska'?'.talk-figure[data-face="jaska"]':'.scene-speaker canvas';
 const skip=async page=>{if(await page.locator('[data-action="talk-skip"]').count())await page.locator('[data-action="talk-skip"]').tap();};
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:process.platform==='win32'?{executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'}:{}),args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});

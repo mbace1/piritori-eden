@@ -2,7 +2,7 @@
 import sys,os,json,math,cv2,numpy as np
 from PIL import Image
 from style import draw,load,HERE
-src,out=sys.argv[1:3];os.makedirs(out,exist_ok=True);cams=eval(open(HERE+'/cams2.py').read());NIGHT=bool(os.environ.get('NIGHT'));KA='karhu' in sys.argv[2];MT='mats-n' if NIGHT else 'mats-karhu' if KA else 'mats';LV=json.load(open(HERE+f'/px/{MT}.json'));EX=3.2 if NIGHT else 1.9;ids=lambda *n:[i for k,i in LV.items() if k.startswith(n)]
+src,out=sys.argv[1:3];os.makedirs(out,exist_ok=True);cams=eval(open(HERE+'/cams2.py').read());NIGHT=bool(os.environ.get('NIGHT'));KA='karhu' in sys.argv[2];RA='toko-bar' in sys.argv[2];MT='mats-ramen' if RA else 'mats-n' if NIGHT else 'mats-karhu' if KA else 'mats';LV=json.load(open(HERE+f'/px/{MT}.json'));EX=3.0 if RA else 3.2 if NIGHT else 1.9;ids=lambda *n:[i for k,i in LV.items() if k.startswith(n)]
 ZN=1.2     # the nearest thing the depth picture can hold, metres
 def save(a,p,q=84,lossless=False):Image.fromarray((np.clip(a,0,1)*255+.5).astype('uint8')).save(f'{out}/{p}.webp',quality=q,method=6,lossless=lossless,exact=lossless)
 def pack(v,what):   # nearness in two bytes, and what it is: 1 wet ground, .5 leaves
@@ -64,16 +64,19 @@ PLACE=dict(rain=.55 if NIGHT else 1,**({'tone':[.80,.76,.84]} if NIGHT else {}),
 MARKS=dict(esa=dict(esa=[5.3,2.4,.17]),aat=dict(aatami=[10.45,8.8,0]),wide=dict(esa=[7.98,1.86,.17],aatami=[7.56,3.38,0,'left',1]),
   bench=dict(kello=[13.75,24.15,0]),kaat=dict(aatami=[13.2,20.1,0]),benchw=dict(kello=[12.7,23.3,0],aatami=[15.2,22.7,0,'left']),
   bear=dict(buyer=[-39.47,26.3,0]),pink=dict(watcher=[-34.37,23.8,0],dogowner=[-34.37,23.8,0]),linja=dict(aatami=[-35.63,25.67,0]),bearw=dict(**{k:[-37.33,24.13,0] for k in('buyer','watcher','dogowner')},aatami=[-38.84,26.37,0,'left']))
-SETS={'piritori':('esa','aat','wide'),'piritori-night':('esa','aat','wide'),'piritori-bench':('bench','kaat','benchw'),'karhupuisto':('bear','pink','linja','bearw')};PLNAME=os.path.basename(out.rstrip('/'));VIEWS=SETS[PLNAME]
+MARKS.update(bar=dict(toko=[2.9,1.05,0]),guest=dict(aatami=[2.6,-.5,0]),barw=dict(toko=[3.2,1.05,0],aatami=[1.98,-.22,0,'right',1]))   # Toko behind his counter, the guest in front of it
+SETS={'toko-bar':('bar','guest','barw'),'piritori':('esa','aat','wide'),'piritori-night':('esa','aat','wide'),'piritori-bench':('bench','kaat','benchw'),'karhupuisto':('bear','pink','linja','bearw')};PLNAME=os.path.basename(out.rstrip('/'));VIEWS=SETS[PLNAME]
 if PLNAME in('piritori-bench','karhupuisto'):PLACE['shots']['pair'].update(z=.05,slide=.3)   # a tree close by: the camera hardly steps
 if PLNAME=='piritori-bench':   # Kello stays by his bench, and the trams he counts go by behind Aatami
     PLACE.update(wide='benchw',tall=dict(first='bench',kello='bench',aatami='kaat'));PLACE['tram'].update(stands=26.,waits=0.,every=15,v=6.5)
 if KA:PLACE.update(rain=.4,wide='bearw',tall=dict(first='bear',buyer='bear',watcher='pink',dogowner='pink',aatami='linja'));PLACE['tram'].update(stands=26.,waits=0.,every=19,v=6.5)
+if RA:   # indoors: no rain and no tram, the steam of the pot, and the people in the light of the lamps
+    PLACE.update(rain=0,tone=[.96,.90,.82],wide='barw',tall=dict(first='bar',toko='bar',aatami='guest'),steam=[1.42,1.9,1.30,.95]);PLACE.pop('tram');PLACE['shots']['pair'].update(z=.05,slide=.4)
 S=dict(near=ZN,**PLACE,views={},sprites={})
 ONLY=os.environ.get('ONLY','').split(',') if os.environ.get('ONLY') else None
 VW=[v for v in VIEWS if not ONLY or v in ONLY]
 for n in VW:S['views'][n]=plate(n);S['views'][n]['marks']=MARKS[n]
-for n in[n for n in VW if os.path.exists(f'{src}/{n}-near.exr')]:cut(n+'-near');S['views'][n]['near']=[14.36,1] if n in('aat','kaat') else [3.3,0]   # the railing: a wall of air along y = 3.3
+for n in[n for n in VW if os.path.exists(f'{src}/{n}-near.exr')]:cut(n+'-near');S['views'][n]['near']=[.3,0,.1] if RA else [14.36,1] if n in('aat','kaat') else [3.3,0]   # the railing: a wall of air along y = 3.3
 src=HERE+'/px'
-for n in('tram-n','tram-front','tram-back'):S['sprites'][n]=dict(size=cut(n,'tram-mats',ex=1.25,line=1.5),px=112,x0=-.45,z0=0)
+for n in() if RA else('tram-n','tram-front','tram-back'):S['sprites'][n]=dict(size=cut(n,'tram-mats',ex=1.25,line=1.5),px=112,x0=-.45,z0=0)
 ONLY or json.dump(S,open(out+'/stage.json','w'),indent=1);ONLY or __import__('shots').stand(out);print({f:os.path.getsize(out+'/'+f)//1024 for f in sorted(os.listdir(out))})

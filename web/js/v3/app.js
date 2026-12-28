@@ -35,7 +35,6 @@ import { board, known, markSeen, INFO } from './board.js?v=7';
 import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=3';
 import { previewJourney, commitJourney } from './journey.js?v=11';
 import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=16';
-import { loadTokoStage } from './toko-stage.js?v=1';
 import { loadCutin, CUTINS, W as CUTIN_W, H as CUTIN_H } from './cutin-stage.js?v=5';
 import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=15';
 import { turnPlan, nextChapter } from './chapter.js?v=2';
@@ -146,31 +145,6 @@ let playlog = null, playlogEnded = false;
 const APP_VERSION = 'v4.124';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
-// Toko in cut card behind his counter (owner, 2026-10-21: "Approved, put it in the game"; placed in the empty bar in
-// place of the 3D speaker). One stage outlives every re-render; each render hands it the new canvas.
-let tokoStage = null, tokoStageLoad = null;
-const TOKO_CANVAS = '<canvas class="scene-image toko-stage" data-toko-stage width="1536" height="864" role="img" aria-label="Toko Slomo behind the counter"></canvas>';
-// What he does when you answer him. Anything unlisted gets a nod.
-const TOKO_CLIP = { 'buy-info': 'buy_info', 'risk-sabotage': 'sabotage', 'eat-and-listen': 'lean', leave: 'leave', 'toko-ordinary-evening': 'lean', 'toko-quiet-company': 'nod' };
-function tokoActs(clip, options) { tokoStage?.play(clip, options); }
-function mountTokoStage(root) {
-  const canvas = root.querySelector('[data-toko-stage]');
-  if (!canvas) return;
-  canvas.dataset.status = 'loading';
-  let context;
-  if (state.mode === 'ramen') context = { noteGone: state.tokoBowlAt === state.scheduleIndex };
-  else {
-    const encounter = state.mode === 'visit' ? activeVisit(state, data) : currentEncounter(state, data);
-    const resolved = encounter ? state.choices[encounter.id] : null;
-    context = { noteGone: resolved === 'buy-info', leanAfter: resolved ? null : 2.5 };   // he lowers his voice as you arrive
-  }
-  (tokoStageLoad ??= loadTokoStage(data, { reducedMotion })).then(stage => {
-    tokoStage = stage;
-    if (!canvas.isConnected) return;
-    if (!stage) { canvas.dataset.status = 'unavailable'; canvas.hidden = true; return; }   // the empty bar stays, as before the rig
-    stage.attach(canvas, context);
-  });
-}
 // Waist-up cut-ins (cutin-stage.js; owner, 2026-10-23: NPCs "zoomed from waist up layered over with a text bubble and
 // talk options", the level behind). For now a PREVIEW reached by ?cutin=<who> (CLAUDE.md rule 6, the phone debug rule):
 // the words come from the authored slice, a choice makes the speaker react and says what it would do, and nothing is
@@ -287,7 +261,7 @@ function talkOn(skip = false) {
 function closeTalk() { faces?.clear(); stage?.live?.clear(); stage = null; talk = line = null; delete $('game').dataset.talk; $('game').removeAttribute('data-stage'); }
 /** The place of this meeting, alive (stage.js), for a meeting that has one. Until it is here, and wherever it cannot be
  *  drawn, its picture stands still with the faces in front of it. */
-const STILL = { piritori: 'esa', 'piritori-night': 'esa', 'piritori-bench': 'bench', karhupuisto: 'bear', 'enc-karhupuisto-watch': 'pink' };   // the place before it comes alive, or where it cannot
+const STILL = { piritori: 'esa', 'piritori-night': 'esa', 'piritori-bench': 'bench', karhupuisto: 'bear', 'toko-bar': 'bar', 'enc-karhupuisto-watch': 'pink' };   // the place before it comes alive, or where it cannot
 const stagePicture = (place, label, meeting) => pictureHtml(`stage-${place}`, `<img class="scene-image" src="${esc(new URL(`../../../art/v3/stages/${place}/${STILL[meeting] ?? STILL[place]}.webp?v=1`, import.meta.url).href)}" alt="${esc(label)}">`, { ratio: 460 / 820 });
 function openStage(words, encounter) {
   if (stage?.id === encounter.id) return; stage?.live?.clear(); const mine = stage = { id: encounter.id, live: null };
@@ -298,6 +272,7 @@ function openStage(words, encounter) {
 }
 /** Put the people on the picture and let the one whose turn it is speak. */
 function mountTalk(changed = false) {
+  if (state?.mode === 'ramen' && $('splash').hidden) { mountBar(changed); return; }
   const root = $('modeRoot'), screen = root.querySelector('.encounter-layout'), encounter = screen && (state.mode === 'visit' ? activeVisit(state, data) : currentEncounter(state, data));
   const now = screen && $('splash').hidden && root.querySelector('.talk-paper') ? talkNow(encounter) : null;
   if (!now) { closeTalk(); return; }
@@ -310,15 +285,25 @@ function mountTalk(changed = false) {
   const cast = stage?.live ?? faces; $('game').toggleAttribute('data-stage', Boolean(words.stage));
   // On a live place he is there from the first line on: that is what the line is about.
   if (stage?.live && first && !speaks && other) here.push([face(other), 'left']);
-  // Toko is on his own stage in the middle: only a large screen has room for anybody else in front of his counter.
-  const room = !words.beats.some(b => b.who === 'toko') || (wide && innerHeight >= 560);
-  if (room && (speaks === 'aatami' || (wide && !first))) here.push([face('aatami'), 'right']);
+  if (speaks === 'aatami' || (wide && !first)) here.push([face('aatami'), 'right']);
   if (changed && line) { line.finish(); }
   cast?.mount(screen); cast?.show(here.filter(([f]) => cast.has(f)), talk.phase === 'ask' ? null : face(speaks) ?? null, talk.phase === 'ask' ? 'listen' : undefined);
-  tokoActs(speaks === 'toko' && talk.phase !== 'reply' ? 'lean' : 'idle', { then: speaks === 'toko' ? 'lean' : 'idle' });
+  if (speaks === 'toko' && talk.phase === 'reply') stage?.live?.nod('toko');
   const p = root.querySelector('.talk-line');
   if (talk.phase === 'ask' || talk.told === key || !cast) { cast?.hush(); line = null; return; }
   talk.told = key; line = cast.say(p, sayer(step.who).voice ?? 0, () => { line = null; });
+}
+
+/** Toko's own screen is his bar as well: he says the evening's line, and nods at whoever pays. */
+const BAR = { id: 'tokon-ramen', words: { stage: 'toko-bar', beats: [{ who: 'toko' }], answers: {} } };
+let barSaid = '';
+function mountBar(changed) {
+  const screen = $('modeRoot').querySelector('.ramen-layout'), lines = [...(screen?.querySelectorAll('.toko-line') ?? [])], p = lines.at(-1); if (!p) { closeTalk(); return; }
+  if (stage?.id !== BAR.id) { faces?.clear(); barSaid = ''; } openStage(BAR.words, BAR); $('game').toggleAttribute('data-stage', true); delete $('game').dataset.talk;
+  const cast = stage.live ?? faces; if (changed && line) line.finish(); cast?.mount(screen);
+  if (!cast?.has('toko')) return; const now = p.textContent, new_ = barSaid !== now; cast.show([['toko', 'left']], 'toko');
+  if (!new_) { cast.hush(); return; } barSaid = now; if (lines.length > 1) stage.live?.nod('toko');
+  line = cast.say(p, talks.people.toko?.voice ?? 0, () => { line = null; });
 }
 
 // ── The playtest links (ROADMAP.md G0) ────────────────────────────────────────────
@@ -575,7 +560,6 @@ function render() {
   if (root.dataset.shown !== mode) { root.scrollTop = 0; root.dataset.shown = mode; }
   const speakerHost = root.querySelector('[data-speaker]');
   if (speakerHost) mountSceneSpeaker(speakerHost, assetUrl(data, speakerHost.dataset.asset), speakerHost.dataset.speaker);
-  mountTokoStage(root);
   mountTalk();
 
   // DESIGN_AUTHORITY.md addendum 2026-08-28: real 3D, not just registered
@@ -1162,14 +1146,13 @@ function renderEncounter() {
   const site = data.sites.get(encounter.site_id);
   const anchorId = encounter.anchor_override_id ?? site?.anchorId ?? slot.anchor_id;
   const anchor = data.anchors.get(anchorId);
-  const isToko = encounter.participants?.includes('toko');
   const isJaska = encounter.participants?.includes('jaska');
   const resolved = state.choices[encounter.id];
   const choice = encounter.choices.find(item => item.id === resolved);
   const pendingBattle = state.battle?.status === 'active';
   if (state.mode === 'encounter' && !pendingBattle && !presentAtLead()) return renderAwayFromLead(slot);
   const who = (encounter.participants ?? []).map(nameOf).find(Boolean) ?? '';
-  const now = talkNow(encounter), standing = isToko ? TOKO_CANVAS : isJaska && !now ? '<i class="jaska-contact" aria-hidden="true"></i><div class="scene-speaker jaska-standing" data-speaker="jaska" data-asset="cast3d-jaska-v01" aria-label="Jaska"></div>' : '';
+  const now = talkNow(encounter), standing = isJaska && !now ? '<i class="jaska-contact" aria-hidden="true"></i><div class="scene-speaker jaska-standing" data-speaker="jaska" data-asset="cast3d-jaska-v01" aria-label="Jaska"></div>' : '';
   return `
     <div class="picture-screen encounter-layout">
       ${sceneCard(now?.words.stage ? stagePicture(now.words.stage, site?.label ?? anchor?.label, encounter.id) : scenePicture(encounter, site?.label ?? anchor?.label, standing))}
@@ -1607,7 +1590,7 @@ function renderRamen() {
   const said = tokoSaid(state);
   const told = said.anchorId ? data.anchors.get(said.anchorId) : null;
   return `<div class="picture-screen ramen-layout">
-    ${sceneCard(painted('scene-toko-noodles-empty-v01', 'Tokon Ramen, the counter', TOKO_CANVAS) || nearby('toko_slomo_noodles'))}
+    ${sceneCard(stagePicture('toko-bar', 'Tokon Ramen, the counter'))}
     ${sign('Tokon Ramen', { under: 'Toko Slomo' })}
     ${sheet('encounter-copy ramen-copy', `
       <div class="paper"><b class="who">Toko</b><blockquote class="toko-line">“${esc(line)}”</blockquote>
@@ -2455,10 +2438,6 @@ function handleRootClick(event) {
     }
     // v4.75: a choice that became a fight goes straight to it.
     if (openOuting(state) && openOuting(state).id !== outingBefore) { persist(); location.assign(outingUrl(state.outing)); return; }
-    if (result.ok && encounter.participants?.includes('toko')) {
-      const clip = TOKO_CLIP[choice?.id] ?? 'nod';
-      tokoActs(clip, { then: clip === 'lean' ? 'lean' : 'idle', till: 120 });
-    }
     persist(); render();
   } else if (action === 'take-door') {
     const result = takeDoor(state, data, doors, target.dataset.door);
@@ -2530,13 +2509,12 @@ function handleRootClick(event) {
   } else if (action === 'buy-toko-weapon') {
     const result = buyFromToko(state, data, target.dataset.equipment);
     logToast(result.ok ? `Bought from Toko for ${money(result.paid)}.` : ({ cash: 'Not enough cash.', 'not-here': 'Toko is on Vaasankatu.' }[result.reason] ?? 'He does not sell that.'));
-    if (result.ok) tokoActs('sell', { till: result.paid });
+    if (result.ok) stage?.live?.nod('toko');
     persist(); render();
   } else if (action === 'buy-bowl') {
     const result = buyBowl(state, data);
     if (!result.ok) logToast({ 'already-this-block': 'One bowl a block. He has other customers.', cash: `A bowl is ${money(BOWL_EUR)}.`, 'not-here': 'Toko is on Vaasankatu.' }[result.reason] ?? result.reason);
     else logToast(result.anchorId ? `Toko on ${data.anchors.get(result.anchorId)?.label}: a buyer, in the paper book.` : 'Toko has nothing new tonight. The broth is good.');
-    if (result.ok) tokoActs('buy_info', { till: BOWL_EUR, then: 'lean' });   // what he heard, passed across the counter
     persist(); render();
   } else if (action === 'buy-equipment') {
     const result = buyEquipment(state, data, target.dataset.equipment);

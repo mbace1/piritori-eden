@@ -19,15 +19,11 @@ const app=await read('../js/v3/app.js?v=86');
 for(const id of ['cast3d-jaska-v01','presenter-arvo-linde-v05']){
  assert(app.includes(id));assert(a.assets.some(x=>x.id===id),'Registered speaker');
 }
-// Toko is the paper rig over the empty bar (owner, 2026-10-21), not the 3D speaker: the app mounts it, the stage names
-// the registered rig, and the rig's plate is the empty bar every Toko scene points at.
-const stage=await read('../js/v3/toko-stage.js');
-assert(app.includes("from './toko-stage.js?v=1'")&&app.includes('data-toko-stage'),'Toko stage mounted by the app');
-const rig=a.assets.find(x=>x.id==='scene-toko-rig-v01');
-assert(rig&&stage.includes("'scene-toko-rig-v01'"),'Registered Toko rig');
-assert.equal(rig.plate_asset_id,'scene-toko-noodles-empty-v01','Rig drawn over the empty bar');
-assert(c.encounters.concat(c.optional_visits??[]).filter(e=>e.participants?.includes('toko')).every(e=>e.scene_asset_id===rig.plate_asset_id),'Every Toko scene is the empty bar');
-for(const part of ['torso','head','hood_bare','brow_l','brow_r','eye_l','eye_r','counter','fore_r','note','hand_l'])assert(rig.members.some(m=>m.part===part),`rig part ${part}`);
+// Toko is redrawn from his own first drawing and stands in his bar, live (owner, 2026-12-28: "Redraw Toko, but as
+// close to original as possible"; "Run it real time"). Every meeting with him is in that room, and so is his own screen.
+const talks=JSON.parse(await read('../../content/talks-v1.json'));
+assert.equal(talks.people.toko.face,'toko');assert(app.includes("stagePicture('toko-bar'")&&app.includes("stage: 'toko-bar'"),'his screen is his bar');
+assert(c.encounters.concat(c.optional_visits??[]).filter(e=>e.participants?.includes('toko')).every(e=>talks.talks[e.id].stage==='toko-bar'),'Every Toko scene is his bar');
 assert((await read('../index.html')).includes('ACT I · v4.124'));
 assert((await read('../js/v3/app.js')).includes("const APP_VERSION = 'v4.124';"), 'the playtest notes name the version being played');
 const fight=await read('../fight-module/main.js');
