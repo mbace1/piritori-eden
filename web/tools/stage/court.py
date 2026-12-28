@@ -99,7 +99,8 @@ class Court(Yard):
         for k,(x,y,h,e) in enumerate(((3.40,-.45,1.80,.0),(5.20,-.20,1.74,.0),(4.42,1.9,1.90,.0))):
             p=HD+f'kin/crew-{k}.png';im=Image.open(p);w=h*im.width/im.height;c.quad((x-w/2,y,.125),(x+w/2,y,.125),(x+w/2,y,.125+h),(x-w/2,y,.125+h),s.card(f'crew{k}',p))
         c.obj()
-        e=Build('envelope');pa=s.m('manila',0xe0bd80,.7,dirt=.12);wh=s.m('receipt',0xf2ecdc,.7,dirt=.08);EX,EY=4.28,.62;e.M=Matrix.Translation((EX,EY,.130))@Matrix.Rotation(R(-16),4,'Z')@Matrix.Rotation(R(9),4,'X');e.box(-.19,.19,-.135,.135,0,.035,pa);e.poly([(-.19,.135,.036),(.19,.135,.036),(0,-.01,.040)],[(0,1,2)],s.m('manila2',0xc89a58,.7,dirt=.1));e.quad((-.19,-.135,.0366),(.19,-.135,.0366),(.19,.135,.0366),(-.19,.135,.0366),s.picm('envtop',sign_tex('c_env',.38,.27,hand,3200),0.,.8))
+        e=Build('envelope');pa=s.m('manila',0xe0bd80,.7,dirt=.12);wh=s.m('receipt',0xf2ecdc,.7,dirt=.08);EX,EY=4.03,.30;e.M=Matrix.Translation((EX,EY,.128))@Matrix.Rotation(R(-9),4,'Z')@Matrix.Translation((0,-.135,0))@Matrix.Rotation(R(31),4,'X')@Matrix.Translation((0,.135,0));e.box(-.19,.19,-.135,.135,0,.035,pa);e.poly([(-.19,.135,.036),(.19,.135,.036),(0,-.01,.040)],[(0,1,2)],s.m('manila2',0xc89a58,.7,dirt=.1));e.quad((-.19,-.135,.0366),(.19,-.135,.0366),(.19,.135,.0366),(-.19,.135,.0366),s.picm('envtop',sign_tex('c_env',.38,.27,hand,3200),0.,.8))
+        e.M=Matrix.Translation((EX+.02,EY+.10,.125))@Matrix.Rotation(R(-14),4,'Z');e.box(-.125,.125,-.055,.055,0,.072,s.m('brick_',0x8a4a34,.9,dirt=.5));e.box(-.12,.13,-.05,.06,.072,.140,s.m('brick_',0x8a4a34,.9,dirt=.5))
         for i,(x,y,a) in enumerate(((.27,.02,15),(.34,-.14,-34),(.22,.20,8))):e.M=Matrix.Translation((EX+x,EY+y,.140))@Matrix.Rotation(R(a),4,'Z');e.box(-.04,.04,-.10,.10,0,.005,wh);e.quad((-.04,-.10,.0056),(.04,-.10,.0056),(.04,.10,.0056),(-.04,.10,.0056),s.picm('till%d'%i,sign_tex('c_till%d'%i,.08,.20,lambda q,k,im,i=i:till(q,im,i),5000),0.,.8))
         e.obj()
         z=.12;h=Build('rack');gm=s.m('gutter',0x6a6d6b,.5,.4)
@@ -116,4 +117,4 @@ class Court(Yard):
         for x in(5.2,6.9):w.box(x,x+.10,-15.2,-14.7,z,z+.42,s.m('c_iron',0x2c3032,.5,.5))
         w.obj()
     def build(s,trees=True):
-        s.floor();s.houses();s.things();s.lights=[(4.3,17.5,6.2)];s.sky();light('AREA',(4.3,-.4,3.2),(1.,.88,.66),26,.4,(4.28,.62,0)).visible_glossy=False;light('AREA',(4.3,-9,9),(.45,.58,1.),260,6.,(4.3,-3,0)).visible_glossy=False
+        s.floor();s.houses();s.things();s.lights=[(4.3,17.5,6.2)];s.sky();light('AREA',(4.3,-.4,3.2),(1.,.88,.66),26,.4,(4.03,.30,0)).visible_glossy=False;light('AREA',(4.3,-9,9),(.45,.58,1.),260,6.,(4.3,-3,0)).visible_glossy=False

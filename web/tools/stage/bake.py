@@ -101,7 +101,7 @@ if RO:   # indoors; the table with the town on it stands in front of him
 if QY:PLACE.update(rain=0,wet=True,wide='quayw',tall=dict(first='quay',aatami='quaya'),out=[2.6,1.4]);PLACE.pop('tram')
 if CO:   # who speaks here has no face: three strangers who belong to the picture
     PLACE['others']=dict(gate=dict(at=[4.4,-.4,.12],metres=1.9))
-if CO:PLACE.update(rain=.45,wide='courtw',tall=dict(first='gate',aatami='yarda'),dark=[6.4,3.0,5],opens=dict(tall='env',wide='envw',seconds=3.4));PLACE.pop('tram')
+if CO:PLACE.update(rain=.45,tone=[.68,.66,.76],wide='courtw',tall=dict(first='gate',aatami='yarda'),dark=[6.4,3.0,5],opens=dict(tall='env',wide='envw',seconds=3.4));PLACE.pop('tram')
 if YA:PLACE.update(rain=.6,wide='yardw',tall=dict(first='ydoor',sean='ydoor',muscle='yhatch',aatami='ygate'));PLACE.pop('tram')
 if JA:PLACE.update(rain=.35,wide='jadew',tall=dict(first='mei',meilan='mei',aatami='curb'));PLACE.pop('tram')
 if BK:   # indoors as well: no rain, no tram, the light of the tubes

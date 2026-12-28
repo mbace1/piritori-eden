@@ -33,7 +33,8 @@ def draw(p,line=1.7,ex=1.9,seed=1,parts=False,mats='mats'):
     gl=np.isin(np.round(D['m']),[i for n,i in LV.items() if n in('doorglass','gbrick','gsett','gasph','gslab','gslab2')]).astype('f4')
     k*=1-gl*cv2.dilate((dif(D['m'],1)>.5).astype('u1'),np.ones((3,3),'u1')).__eq__(0)*1.0
     # thickness by distance: near things get a fat pen
-    small=np.isin(np.round(D['m']),[i for n,i in LV.items() if n.startswith(('rec','card')) or n in('jbase','hallred','wirew','cardgreen')]).astype('u1');fine=k*small;k=k*(1-small)   # a model on a table is drawn with the thin pen
+    small=np.isin(np.round(D['m']),[i for n,i in LV.items() if n.startswith(('rec','card')) or n in('jbase','hallred','wirew','cardgreen','paperw')]).astype('u1')
+    small|=(np.isin(np.round(D['m']),[i for n,i in LV.items() if n.startswith(('manila','envtop','till'))])&(z>1.9)).astype('u1');fine=k*small;k=k*(1-small)   # a model on a table is drawn with the thin pen
     out=np.zeros_like(k);wob=noise(H,W,26*u,seed)*.16+.94
     for w0,lo,hi in((1.5,0,.30),(2.3,.30,.62),(3.4,.62,1.01)):
         r=w0*u*line/2.2;band=((far>=lo)&(far<hi)&~sky).astype('f4');kk=k*band;R=int(np.ceil(r))+1;y,x=np.mgrid[-R:R+1,-R:R+1];ker=np.clip(r/2+.5-np.sqrt(x*x+y*y),0,1).astype('f4')

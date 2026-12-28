@@ -9,7 +9,7 @@ STAND={'bear':{'buyer':(3.2,6.5,.66,1.12)},'pink':{'watcher':(3.2,-5,.36,1.12),'
   'runner':{'runner':(2.75,1.5,.54,1.12)},'rail':{'aatami':(3.1,-6,.38,1.12)},
   'mei':{'meilan':(3.0,4,.60,1.12)},'curb':{'aatami':(3.1,-4,.38,1.12)},
   'ydoor':{'sean':(3.1,3,.58,1.12)},'yhatch':{'muscle':(3.1,5,.60,1.12)},'ygate':{'aatami':(3.1,-7,.36,1.12)},
-  'quaya':{'aatami':(3.1,4,.62,1.12)},
+  'quaya':{'aatami':(3.65,4,.62,1.12)},
   'yarda':{'aatami':(3.1,5,.62,1.12)},
   'jwin':{'jaska':(3.78,3,.46,1.34)},'jdoor':{'aatami':(3.72,-2,.52,1.32)}}
 def stand(folder):

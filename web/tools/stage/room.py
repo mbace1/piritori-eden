@@ -4,7 +4,7 @@
 # x along the window wall, y towards it, metres.  He stands at the windows, the guest at the door.  Day 2 by day, day 7 by night.
 from karhu import *
 import piri
-TX,TY,TZ=1.55,0.,.76;SC=1/915.;LIFT=.030     # the table's near left corner; one metre of town is about a millimetre
+TX,TY,TZ=1.55,0.,.76;SC=1/915.;LIFT=.019     # the table's near left corner; one metre of town is about a millimetre
 class Room(Karhu):
     def city(s):
         before=set(bpy.data.objects);o=s.town();W,H=o[:2]      # one corner of the town is propped up, and all of it leans a little
@@ -95,7 +95,7 @@ class Room(Karhu):
             a=i*1.05;o.pipe([(TX+W*.30,TY+H*.985,TZ+.05),(TX+W*.30+math.cos(a)*.035,TY+H*.985+math.sin(a)*.03,TZ+.21+.012*(i%3))],.004,w2,5);o.turned([(.0,0),(.007,.004),(.005,.024),(0,.03)],(TX+W*.30+math.cos(a)*.035,TY+H*.985+math.sin(a)*.03,TZ+.205+.012*(i%3)),dk,8)
         # the corner it all rests on: the envelope by day; by night something of the same height
         if not NIGHT:
-            e=s.m('envel',0xe2cfa4,.85,dirt=.18,scale=.8);o.M=Matrix.Translation((TX+.045,TY+.035,TZ+.001))@Matrix.Rotation(R(-32),4,'Z');o.box(-.115,.115,-.060,.055,0,LIFT-.004,e);z1=LIFT-.0035;o.pipe([(-.113,-.059,z1),(0,-.006,z1+.001),(.113,-.059,z1)],.0009,s.m('envline',0x8a7850,.8),4);o.turned([(.011,0),(.011,.0025),(0,.0035)],(0,-.012,z1),s.m('seal',0x9a2f28,.5),16);o.M=Matrix.Identity(4)
+            e=s.m('envel',0xe2cfa4,.85,dirt=.18,scale=.8);o.M=Matrix.Translation((TX+.075,TY+.045,TZ+.001))@Matrix.Rotation(R(-14),4,'Z');o.box(-.115,.115,-.060,.055,0,LIFT-.004,e);z1=LIFT-.0035;o.pipe([(-.113,-.059,z1),(0,-.006,z1+.001),(.113,-.059,z1)],.0009,s.m('envline',0x8a7850,.8),4);o.turned([(.011,0),(.011,.0025),(0,.0035)],(0,-.012,z1),s.m('seal',0x9a2f28,.5),16);o.M=Matrix.Identity(4)
         else:
             for i,c in enumerate((0x7a2f2c,0x2f4a5c)):o.box(TX-.05+i*.01,TX+.13,TY-.04+i*.006,TY+.16,TZ+.001+i*.0135,TZ+.014+i*.0135,s.m('book%d'%i,c,.8,dirt=.3))
         o.obj()

@@ -37,7 +37,12 @@ class Quay(Yard):
         f(-400,-4.0,-200,700,-1.6,s.M['water']);f(-400,400,150,700,-1.6,s.M['water']);b.obj()
         q=Build('bollards');ir=s.m('c_iron',0x2c3032,.5,.5,dirt=.4)
         for y in(3.6,17,31,45,59):q.turned([(0,.0),(.24,.0),(.20,.10),(.17,.34),(.25,.44),(.25,.54),(.12,.60),(0,.60)],(-3.55,y,.16),ir,18)
-        for y0,y1,z in((3.6,14.5,4.6),(17,13.5,4.2)):q.pipe([(-3.55+(-1.6)*t,y0+(y1-y0)*t,.55+(z-.55)*t-.5*math.sin(math.pi*t)) for t in np.linspace(0,1,14)],.035,s.m('rope',0xa8977a,.9),7)
+        # two lines from her bow, each through an iron ring in the rail strake and on over the deck
+        for y0,y1 in((3.6,14.5),(17,12.2)):
+            t=(y1-8)/16;hx=-10.9+6.2*math.sin(t*math.pi/2)**.72+.07;hz=4.9+1.6*max(0,1-(y1-8)/14)**1.5-.02;ro=s.m('rope',0xa8977a,.9)
+            q.pipe([(-3.55+(hx+3.55)*t_,y0+(y1-y0)*t_,.55+(hz-.55)*t_-.5*math.sin(math.pi*t_)) for t_ in np.linspace(0,1,14)]+[(hx-.5,y1+.1,hz+.06)],.035,ro,7)
+            q.pipe([(hx,y1+.24*math.cos(a),hz+.24*math.sin(a)) for a in np.linspace(0,2*math.pi,17)],.07,ir,8)
+            for k in(0,.09,.18):q.turned([(.20,k),(.235,k+.045),(.20,k+.09)],(-3.55,y0,.42),ro,14)
         for y in range(-10,90,6):q.turned([(.34,-.16),(.46,-.16),(.52,0),(.46,.16),(.34,.16),(.28,0),(.34,-.16)],(-4.2,y,-.7),s.m('tyre',0x15161a,.85),14,'x')
         q.obj()
     def ship(s):
