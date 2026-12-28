@@ -1,0 +1,21 @@
+# The live places and the start screen
+
+A meeting happens in a real place: modelled in 3D from the street map and from photographs, drawn in the game's ink,
+and looked at by a camera that moves. The people are 2D drawings that stand in it.
+
+1. **Model.** `piri.py` is Piritori (Vaasanpuistikko) as it was about 2003; `karhu.py` is Karhupuisto, with the bear.
+   Streets and buildings stand where `map/kallio-streets-v1.json` puts them (© OpenStreetMap contributors). The bear is
+   `kw/bear.py`, which writes `kw/bear.npz`: run it first. Shop names are invented.
+2. **Take the pictures.** `nfull.sh` runs `plate.py` (Blender's `bpy`, Cycles on the CPU) for every camera in `cams2.py`.
+   `PLACE=karhu` is the park, `NIGHT=1` the square at night. `FILM_KIT` is the folder with the film's `kit.py` and `tram.py`
+   (`web/tools/arrival-film`).
+3. **Draw them.** `bake.py <pictures> art/v3/stages/<place>` makes the drawing (`style.py`) and beside it a picture of how
+   near everything is. `web/js/v3/stage.js` looks into the two of them together, so the camera can move, a tram can go
+   by behind things and the rain can fall in front. `people.py` cuts a drawn person into a head, a mouth, eyelids and a body.
+4. **The start screen.** `eras.py` is the same square eight times, 1968 to 2025: each a day and a night, and in the dark
+   it changes. `erun.sh` takes the 160 pictures and `dec.sh` draws them and cuts `art/v3/story/decades.mp4`.
+
+`REFERENCES.txt` lists the photographs that were looked at for the park. None of them is used as a picture in the game.
+What stood on the square and when follows a photograph of 1971 in the Helsinki City Museum's collection (the market hall
+and the petrol station), the metro station's opening in 1984 and the city's own pages on the renovation. The rest is a
+careful guess.

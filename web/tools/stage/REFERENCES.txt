@@ -1,0 +1,18 @@
+References only; nothing from these photographs is used as a picture in the game.
+plate, day-bear-lawn, day-beds, day-beds-tram, day-bench, day-square, dusk-church .jpg: photographs from the arcade repository, folder slaykallio/bg/ (see its README.md for where they came from).
+Text: https://fi.wikipedia.org/wiki/Karhupuisto  https://hamhelsinki.fi/?p=2586
+From Wikimedia Commons:
+bear2.jpg  Karhupuisto in Kallio.JPG
+   https://commons.wikimedia.org/wiki/File:Karhupuisto_in_Kallio.JPG  CC0  Ypsilon from Finland  2013-06-24 12:27:44
+park22.jpg  Karhupuisto 2022 (202249;+G71274).jpg
+   https://commons.wikimedia.org/wiki/File:Karhupuisto_2022_(202249;%2BG71274).jpg  CC BY 4.0  Pekka Vyhtinen  5 July 2022
+viides06.jpg  5linja.jpg
+   https://commons.wikimedia.org/wiki/File:5linja.jpg  CC BY-SA 2.5  Thermos at Finnish Wikipedia  2006-07-16
+agri11.jpg  Agricolankatu 11 - Marit Henriksson.jpg
+   https://commons.wikimedia.org/wiki/File:Agricolankatu_11_-_Marit_Henriksson.jpg  CC BY-SA 4.0  Marit Henriksson  2004-02-05 20:13:28
+banner.jpg  Helsinki Karhupuisto banner.jpg
+   https://commons.wikimedia.org/wiki/File:Helsinki_Karhupuisto_banner.jpg  CC0  Ypsilon from Finland  2013-06-26 23:10:25
+agri49.jpg  Agricolankatu 7, 9, 11 (=Fleminginkatu 2), 13. Taustalla Kallion kirkko, vasemmalla Karhupuisto - N159668a - hkm.HKMS000005-km0000ly43.jpg
+   https://commons.wikimedia.org/wiki/File:Agricolankatu_7,_9,_11_(%3DFleminginkatu_2),_13._Taustalla_Kallion_kirkko,_vasemmalla_Karhupuisto_-_N159668a_-_hkm.HKMS000005-km0000ly43.jpg  CC BY 4.0  Väinö Kannisto  1949date QS:P571,+19
+viides42.jpg  Karhupuisto - N150120 - hkm.HKMS000005-000003kz.jpg
+   https://commons.wikimedia.org/wiki/File:Karhupuisto_-_N150120_-_hkm.HKMS000005-000003kz.jpg  CC BY 4.0  Väinö Kannisto  1942date QS:P571,+19

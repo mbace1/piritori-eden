@@ -29,8 +29,8 @@ def draw(p,line=1.7,ex=1.9,seed=1,parts=False,mats='mats'):
     ed=np.clip((lap(iz,1)/iz-.035)/.05,0,1);en=np.clip((dif(n,1)-.35)/.3,0,1);la=cv2.cvtColor(np.clip(srgb(a),0,1).astype('f4'),cv2.COLOR_RGB2LAB);em=(dif(D['m'],1)>.5)*np.clip((dif(la,1)-9)/14,0,1)
     sky=z>390;far=np.clip(1-(np.log(zz)-np.log(7))/(np.log(150)-np.log(7)),.0,1)
     k=np.maximum(np.maximum(ed,en*.85),em*.75).astype('f4')
-    soft=np.isin(np.round(D['m']),[i for n,i in LV.items() if n.startswith(('leaf','oak')) or n in('rail','gap','wire','paint')]).astype('u1');k*=1-cv2.dilate(soft,np.ones((3,3),'u1'))*.93
-    gl=np.isin(np.round(D['m']),[i for n,i in LV.items() if n in('doorglass','gbrick','gsett','gasph','gslab')]).astype('f4')
+    soft=np.isin(np.round(D['m']),[i for n,i in LV.items() if n.startswith(('leaf','oak')) or n in('rail','gap','wire','paint','granit1','granit2','granit3')]).astype('u1');k*=1-cv2.dilate(soft,np.ones((3,3),'u1'))*.93
+    gl=np.isin(np.round(D['m']),[i for n,i in LV.items() if n in('doorglass','gbrick','gsett','gasph','gslab','gslab2')]).astype('f4')
     k*=1-gl*cv2.dilate((dif(D['m'],1)>.5).astype('u1'),np.ones((3,3),'u1')).__eq__(0)*1.0
     # thickness by distance: near things get a fat pen
     out=np.zeros_like(k);wob=noise(H,W,26*u,seed)*.16+.94

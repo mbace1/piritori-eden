@@ -29,12 +29,16 @@ float depth(vec2 uv) { vec2 n = vec2(textureSize(tData, 0)), p = uv * n - .5, i 
   float v = hi - lo < .18 * hi + .0004 ? mix(mix(c.x, c.y, f.x), mix(c.z, c.w, f.x), f.y) : hi; return v < .002 ? 400. : uNear / v; }
 float near1(vec2 uv) { float v = close(texture(tData, uv)); return v < .002 ? 400. : uNear / v; }   // the first steps only have to come close
 vec2 plate(vec2 q) { return .5 + vec2(q.x, -q.y) * uPF / uPlate; }
+vec4 soft(sampler2D t, vec2 q, float lod) {   // a blurred look at a small picture shows its squares; weighed over its neighbours it does not
+  if (lod < .4) return textureLod(t, q, lod);
+  float l = floor(lod + .5); vec2 n = max(vec2(textureSize(t, int(l))), 1.), p = q * n - .5, i = floor(p), f = p - i, g = 1. - f; vec2 a = g * g * g / 6., b = 2. / 3. - f * f * (2. - f) * .5, d = f * f * f / 6., c = 1. - a - b - d, lo = a + b, hi = c + d, u = (i - .5 + b / lo) / n, v = (i + 1.5 + d / hi) / n;
+  return lo.y * (lo.x * textureLod(t, u, l) + hi.x * textureLod(t, vec2(v.x, u.y), l)) + hi.y * (lo.x * textureLod(t, vec2(u.x, v.y), l) + hi.x * textureLod(t, v, l)); }
 vec4 tram(vec3 from, vec3 dir, float most, float lod) {   // its side towards us, and its nose or its back
   if (uTram.w < .5) return vec4(0.);
   vec4 c = vec4(0.); float side = uTram.y, t = (side - from.y) / dir.y;
-  if (t > 0. && t < most) { vec3 g = from + dir * t; vec2 q = vec2(uTram.x + uTram.z - g.x + .45, 4.6 - g.z) / vec2(14.4, 4.6); if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) c = textureLod(tTram, vec2(q.x, q.y), lod); }
+  if (t > 0. && t < most) { vec3 g = from + dir * t; vec2 q = vec2(uTram.x + uTram.z - g.x + .45, 4.6 - g.z) / vec2(14.4, 4.6); if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) c = soft(tTram, q, lod); }
   float end = dir.x < 0. ? uTram.x + uTram.z - .2 : uTram.x + .25; t = (end - from.x) / dir.x;
-  if (c.a < .5 && t > 0. && t < most) { vec3 g = from + dir * t; vec2 q = vec2((side - g.y) / 2.8 + .085, 1. - g.z / 4.6); if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) { vec4 e = textureLod(tNose, q, lod); e.rgb *= .92; c = mix(e, c, c.a); } }
+  if (c.a < .5 && t > 0. && t < most) { vec3 g = from + dir * t; vec2 q = vec2((side - g.y) / 2.8 + .085, 1. - g.z / 4.6); if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) { vec4 e = soft(tNose, q, lod); e.rgb *= .92; c = mix(e, c, c.a); } }
   return c;
 }
 void main() {
@@ -124,7 +128,7 @@ export async function createStage({ place, url, people, reducedMotion = false, m
     const s = (v.shots ?? spec.shots)[mark ? shot : 'whole'] ?? spec.shots.whole, out = { x: s.x ?? 0, y: s.y ?? 0, z: s.z ?? 0, f: base * (s.lens ?? 1), blur: s.blur ?? 0, focus: 5 };
     if (!mark || s.horizon) {   // both of them on a wide screen, or nobody yet
       out.cx = w / 2; out.cy = open * (s.horizon ?? .45) - Math.tan(rad(v.pitch)) * out.f; const on = [...figures.values()].filter(i => i.to > 0 && marks[i.face]); if (!on.length || shot === 'whole') { if (mark) out.cx -= (project(mark).x - w / 2) * .35; return hold(out); }
-      const p = spec.shots.pair, lead = marks[speaking], along = m => (m[0] - v.at[0]) * v.R[0] + (m[1] - v.at[1]) * v.R[1], away = m => (m[0] - v.at[0]) * v.W[0] + (m[1] - v.at[1]) * v.W[1]; Object.assign(out, { z: p.z, f: base * p.lens, blur: p.blur, x: lead ? clamp(along(lead) * .07, -.14, .14) : 0, focus: 1 });
+      const p = spec.shots.pair, lead = marks[speaking], along = m => (m[0] - v.at[0]) * v.R[0] + (m[1] - v.at[1]) * v.R[1], away = m => (m[0] - v.at[0]) * v.W[0] + (m[1] - v.at[1]) * v.W[1]; Object.assign(out, { z: p.z, f: base * p.lens, blur: p.blur, x: lead ? clamp(along(lead) * .07, -.14, .14) * (p.slide ?? 1) : 0, focus: 1 });
       const keep = { ...cam }; Object.assign(cam, out, { cx: 0, cy: 0 }); const tops = on.map(i => project([marks[i.face][0], marks[i.face][1], marks[i.face][2] + people[i.face].metres]).y); Object.assign(cam, keep);
       const bar = Math.min(58, h * .12); out.cy = bar + (open - bar) * p.air - Math.min(...tops); out.focus = lead ? away(lead) : 4; return hold(out);
     }

@@ -224,13 +224,18 @@
 #game .source-card { margin: 0 0 8px; padding: 10px 12px; background: var(--sheet-2); border: 0; border-radius: 4px; } #game .source-card h3 { margin: 0 0 3px; font: 700 14px/1.3 var(--body); color: var(--mute); } #game .source-card p { font: 500 14px/1.45 var(--body); color: #d9dfe8; }
 
 /* ── the first screen, the pause, the end ────────────────────────────────── */
-.splash { display: grid; align-items: end; justify-items: center; padding: 0; background: #0b1119; overflow: hidden auto; }
-.splash .scene-viewport { position: absolute; inset: 0; width: auto; aspect-ratio: auto; overflow: hidden; border: 0; margin: 0; height: auto; min-height: 0; max-height: none; background: #0b1119; }
-.splash::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 12, 20, .25), rgba(8, 12, 20, .2) 35%, rgba(8, 12, 20, .94) 82%); pointer-events: none; }
+.splash { --logo: clamp(210px, min(68vw, 62vh), 430px); display: grid; align-items: end; justify-items: center; padding: 0; background: #0b1119; overflow: hidden auto; }
+.splash #splashPicture { position: absolute; inset: 0; width: auto; aspect-ratio: auto; overflow: hidden; border: 0; margin: 0; height: auto; min-height: 0; max-height: none; background: #0b1119; }
+.splash::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 12, 20, .5), rgba(8, 12, 20, .12) 26%, rgba(8, 12, 20, 0) 50%); pointer-events: none; }
+.splash .splash-card::before { content: ""; position: absolute; z-index: -1; inset: -84px -100vw 0; background: linear-gradient(180deg, rgba(8, 12, 20, 0), rgba(8, 12, 20, .74) 84px, rgba(8, 12, 20, .9) 190px, #080c14); pointer-events: none; }   /* as tall as the words, whatever the screen */
+/* The square through the decades fills the screen, on a tall phone the middle of it. */
+.splash .decades > :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 46%; } @media (max-aspect-ratio: 1/1) { .splash .decades > :is(img, video) { height: 80%; object-position: 42% 50%; } }
+.splash .decades > video { opacity: 0; } .splash .decades > video.on { opacity: 1; }
+.splash .title-year { position: absolute; z-index: 2; top: calc(26px + env(safe-area-inset-top, 0px) + var(--logo) * .2984); right: calc(18px + env(safe-area-inset-right, 0px)); color: var(--cream); font: 700 clamp(26px, 7.4vw, 38px)/1 var(--display); letter-spacing: .02em; font-variant-numeric: tabular-nums; text-shadow: 0 1px 10px rgba(8, 12, 20, .8), 0 0 2px #14171c; }
 .splash .splash-card { position: relative; z-index: 2; width: min(560px, 100%); box-sizing: border-box; margin: 0; padding: 20px 20px calc(20px + env(safe-area-inset-bottom, 0px)); background: none; border: 0; box-shadow: none; }
 .splash .splash-card .eyebrow { color: #f0dcae; font: 600 15px/1.3 var(--body); letter-spacing: 0; text-transform: none; } .splash .eyebrow small { margin-left: 8px; font: 500 12px/1 var(--body); color: #b8c4d3; }
 /* The name of the game is a drawing (tools/logo.py): tall blocks, TO level with their tops and EDEN with their feet, top right. The words stay for a screen reader. */
-.splash .game-logo { position: absolute; z-index: 2; top: calc(18px + env(safe-area-inset-top, 0px)); right: calc(18px + env(safe-area-inset-right, 0px)); width: clamp(236px, 68vw, 430px); height: auto; overflow: visible; } .splash .game-logo path { stroke: #14171c; stroke-width: 5; stroke-linejoin: round; paint-order: stroke; }
+.splash .game-logo { position: absolute; z-index: 2; top: calc(18px + env(safe-area-inset-top, 0px)); right: calc(18px + env(safe-area-inset-right, 0px)); width: var(--logo); height: auto; overflow: visible; } .splash .game-logo path { stroke: #14171c; stroke-width: 5; stroke-linejoin: round; paint-order: stroke; }
 .game-logo .logo-piri { fill: var(--cream); } .game-logo .logo-to { fill: #c3ccd8; } .game-logo .logo-eden { fill: var(--amber); }
 .splash .splash-card h2 { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .splash .splash-card p { color: #d5dce6; font: 500 15px/1.45 var(--body); } .splash .splash-card .splash-lede { color: var(--cream); font: 600 19px/1.35 var(--body); }

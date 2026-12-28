@@ -1,3 +1,21 @@
+## v4.124 — 2026-12-28
+
+**Meetings happen in a place** (owner, 2026-12-26: *"2D faces in the 3D place, places and conversations first"*). Five meetings now play in a live drawing of the real place: the rain falls, trams go by with people in them, and the camera moves to whoever speaks. They are **on trial**, not approved final art.
+
+- **Piritori by day and by night, Kello's bench on it, and Karhupuisto with the bear.** Built in 3D from the street map and from photographs, then drawn in the same ink as the people. The shops' names are invented.
+- **Held upright, you see one person at a time** and the camera swings to the other. On a wide screen both stand there, and the one who listens is darker.
+- **People talk, blink and turn their heads.** They come close when it matters and stand back in the place when it does not.
+- **The start screen is Piritori through the decades** (owner, 2026-12-28: *"Things changing and getting built. Turning into a cesspool, trying to be made nice again"*). A day for each time from 1968 to 2025: the petrol station, the metro works, the new station, the bad years, the renovation, the planted square. The year stands under the name of the game. It fills a phone held upright.
+- **The game has its logo.** PIRITORI in tall blocks, TO and EDEN beside it.
+- **The arrival film is mended.** The bar's sign no longer shines on the side of the tram, and the hair under the fur hat holds still.
+- With *reduce motion* on, the places and the start screen stand still. Where a phone cannot draw a live place you get the scene as it was.
+
+### Port
+
+- **RULES:** nothing.
+- **DATA:** `content/talks-v1.json`: a meeting may name its `stage`.
+- **PRESENTATION:** `art/v3/stages/<place>/` has a picture, how near everything in it is, and `stage.json` with the cameras, where people stand and the tram; `web/js/v3/stage.js` draws it (WebGL2, no library). `art/v3/stages/people/<who>/` are people in pieces. `web/js/v3/title.js` and `art/v3/story/decades.mp4` are the start screen. How they are made: `web/tools/stage/README.md`.
+
 ## v4.123 — 2026-12-26
 
 **The arrival is a film** (owner, 2026-12-26: *"I want this to be at the level of quality where someone who does this for a living would be impressed"*). Twenty-five seconds in five shots, made for this and nothing else: a street in Kallio, the tram, the rain and the people, modelled, lit and filmed. It takes the place of v4.122's pictures. It is **on trial**, not approved final art.
