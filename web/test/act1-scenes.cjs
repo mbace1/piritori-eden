@@ -40,7 +40,8 @@ const skip=async page=>{if(await page.locator('[data-action="talk-skip"]').count
  await page.locator('[data-action="open-place"]').tap();await page.locator('.place-layout').waitFor();
  assert.equal(await page.locator('[data-action="open-visit"]').count(),0,'The visit is over');
  // The place is live, so there is a stage; nobody stands on it, but Toko behind his own counter (v4.128).
- const left=person==='toko'?1:0;assert.equal(await page.locator(drawn(person)).count(),left,'Speaker disposed on leaving');assert.equal(await page.locator('.talk-layer .staged').count(),left,'and nobody is left talking');
+ const left=person==='toko'?1:0;await page.waitForFunction(([q,n])=>document.querySelectorAll(q).length===n,['.talk-layer .staged',left],{timeout:15000}).catch(()=>{});   // he comes when his drawing has loaded
+ assert.equal(await page.locator(drawn(person)).count(),left,'Speaker disposed on leaving');assert.equal(await page.locator('.talk-layer .staged').count(),left,'and nobody is left talking');
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('piritori-to-eden:v3')));
  assert.equal(saved.scheduleIndex,6);assert.equal(saved.cash,160);assert.equal(saved.intel,0);
  console.log('VISIT + RELOAD + LEAVE',person,width);
