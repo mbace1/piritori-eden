@@ -136,7 +136,7 @@ export async function createStage({ place, url, people, reducedMotion = false, m
   function project(p, v = view) { const e = v.at, d = [p[0] - e[0], p[1] - e[1], p[2] - e[2]], dot = a => a[0] * d[0] + a[1] * d[1] + a[2] * d[2], z = dot(v.W) - cam.z; return { x: cam.cx + (dot(v.R) - cam.x) / z * cam.f, y: cam.cy - (dot(v.U) - cam.y) / z * cam.f, z, m: cam.f / z }; }
   /** The camera for a shot: how near, how long a lens, and where the person ends up on what the sheet leaves open. */
   function aim() {
-    if (!size.w || !view) return null; const { w, h, open } = size, v = view, base = Math.max(w * 1.07 / 2 / Math.tan(rad(v.hfov) / 2), (h * .72) / v.size[1] * v.f);
+    if (!size.w || !view) return null; const { w, h, open } = size, v = view, base = Math.max(w * 1.07 / 2 / Math.tan(rad(v.hfov) / 2), (wide() ? (Math.min(h, open + 24)) * 1.04 : h * .72) / v.size[1] * v.f);
     const who = wide() ? null : [...figures.values()].find(i => i.to > 0), marks = v.marks ?? {}, others = !who && !wide() && shot === 'others' && v.others, mark = others ? others.at : who && marks[who.face];   // `others`: strangers who are part of the picture
     const s = (v.shots ?? spec.shots)[mark ? shot : 'whole'] ?? spec.shots.whole, out = { x: s.x ?? 0, y: s.y ?? 0, z: s.z ?? 0, f: base * (s.lens ?? 1), blur: s.blur ?? 0, focus: 5 };
     if (!mark || s.horizon) {   // both of them on a wide screen, or nobody yet

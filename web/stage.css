@@ -336,7 +336,7 @@
 .map-node.gains .map-node-price .pays { fill: var(--mint); } .map-node.low .map-node-price .asks { fill: #8fd0ff; font-weight: 700; }
 .map-node.gains .map-node-dot { stroke: var(--mint); }
 .map-node.vague .map-node-price { fill: #a9b6c8; } .map-node.dark .map-node-price { fill: #93a2b7; }
-.map-node.current .map-node-price, .map-node.current .map-node-price tspan { fill: #3a2606; }
+.map-node.current .map-node-price, .map-node.current.current .map-node-price :is(.asks, .pays) { fill: #3a2606; }
 .map-node.unnamed .map-node-price { visibility: hidden; }
 /* His pockets. */
 #game .bag { display: flex; align-items: center; gap: 7px; }
@@ -374,7 +374,7 @@
 /* ── talking: the person who speaks, over the place (talk.js) ───────────────── */
 /* Toko's own screen is his bar: he keeps the upper half of it, and speaks the way everybody does. */
 #game .ramen-layout .toko-line { margin: 2px 0 0; padding: 0; border: 0; font: 500 18px/1.38 var(--body); }
-@media (max-width: 760px) and (min-height: 561px) { #game .ramen-layout .sheet { max-height: 54%; } } #game .ramen-layout .stage-layer { right: var(--side, 0px); } #game .ramen-layout:has(.stage-layer.here) .sign { display: none; }
+@media (max-width: 760px) and (min-height: 561px) { #game .ramen-layout .sheet { max-height: 54%; } } #game .picture-screen:not(.encounter-layout) .stage-layer { right: var(--side, 0px); } #game .ramen-layout:not(.street-layout):has(.stage-layer.here) .sign { display: none; }
 #game .talk-layer { position: absolute; z-index: 9; inset: 0 0 calc(var(--foot, 0px) - 16px); overflow: hidden; pointer-events: none; }
 /* A live place (stage.js): it fills the picture, and the people are drawn in it. */
 #game .stage-layer { inset: 0; z-index: 1; opacity: 0; transition: opacity .35s ease; } #game .stage-layer.here { opacity: 1; } #game[data-stage][data-talk]:not([data-talk="place"]) .sign { opacity: 0; } #game .stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -441,3 +441,44 @@
 #game .story-skip:focus-visible { outline: 3px solid var(--cyan); outline-offset: -3px; }
 #game .story.still *, #game .story.still { animation: none; transition: none; transform: none; }
 @media (max-height: 480px) { #game .story-words { bottom: calc(10px + env(safe-area-inset-bottom)); } #game .paper.story-paper { padding: 8px 14px 9px; } #game .paper.story-paper p { font-size: 16px; } }
+
+/* ── the book is a squared exercise book, and he keeps it himself (v4.128) ─── */
+#game .book { --ink: #2a2219; --ink-2: #5c4d3a; --pen: #a3301c; --line: rgba(74, 98, 138, .2); --cream: var(--ink); --mute: var(--ink-2); --sheet-2: transparent; --edge: rgba(74, 58, 36, .42); --mint: #1d6a45; --rust: var(--pen); --ink-dim: var(--ink-2);
+  overflow: visible; color: var(--ink); border: 0; border-radius: 0; box-shadow: none; background: none; }
+#game .book .sheet-in { background: var(--grain), linear-gradient(90deg, rgba(60, 40, 16, .2), transparent 14px), linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 18px 18px local, linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 18px 18px local, #eadfc6; background-blend-mode: multiply, normal, normal, normal, normal; box-shadow: 0 -14px 34px rgba(4, 8, 14, .5); }
+#game .book .sheet-in { scrollbar-color: #a08f70 transparent; }
+#game .book-head { padding: 0 10px 0 12px; gap: 8px; align-items: flex-end; }
+#game .book-tabs { gap: 3px; } #game .book-tabs button { min-height: 44px; margin-top: 6px; color: #d9ceb4; background: #4b4537; border: 0; border-radius: 7px 7px 0 0; }
+#game .book-tabs button[aria-selected="true"] { min-height: 50px; margin-top: 0; color: #2a2219; background: var(--grain), #eadfc6; }
+#game .book .round.close { margin-bottom: 6px; color: #f3ead6; background: #1d2a40; }
+#game .book .book-page { gap: 20px; } #game .book .book-page > p { color: var(--ink-2); }
+#game .book .paper-panel, #game .book .progression-card { padding: 0; background: none; border-radius: 0; } #game .book .progression-card::after { content: none; }
+#game .book .section-title, #game .book .paper-panel h2 { padding: 0 0 5px; border-bottom: 2px solid var(--ink); font: 700 19px/1.25 var(--body); } #game .book .section-label { color: var(--pen); }
+#game .book :is(p, li, h3) { color: var(--ink); } #game .book :is(.dim, .consequence-strip, .crew-card p) { color: var(--ink-2); }
+/* What he has and what he owes, written down the page; what he owes in red. */
+#game .book .ledger-summary { display: block; } #game .book .ledger-summary div { display: flex; align-items: baseline; gap: 8px; padding: 0; min-height: 27px; } #game .book .ledger-summary .dim { display: contents; font: 500 16px/27px var(--body); color: var(--ink); }
+#game .book .ledger-summary div::before { content: ""; order: 1; flex: 1; border-bottom: 2px dotted rgba(74, 58, 36, .45); } #game .book .ledger-summary b { order: 2; font: 700 18px/27px var(--body); font-variant-numeric: tabular-nums; }
+#game .book .ledger-summary .orange { text-decoration: underline double 1.5px; text-underline-offset: 3px; }
+#game .book .bag .chip { background: rgba(255, 250, 236, .6); box-shadow: inset 0 0 0 1px var(--edge); } #game .book .bag .chip[aria-pressed="true"] { color: #f3ead6; --cream: #fff; background: #26334a; }
+#game .book .offer-table :is(th, td, tr) { border-color: rgba(74, 58, 36, .34); } #game .book .offer-table .quote { color: var(--ink); } #game .book .board-here td:first-child b { color: var(--pen); }
+#game .book :is(.crew-card, .fact.ware, .mission-card) { padding: 10px 0; color: var(--ink); background: none; border: 0; border-radius: 0; box-shadow: 0 1px 0 rgba(74, 58, 36, .34); } #game .book .crew-portrait { border-color: var(--ink); background: #cdbf9f; }
+#game .book .goal { height: 12px; background: none; border: 1.5px solid var(--ink); border-radius: 2px; } #game .book .goal i { background: repeating-linear-gradient(115deg, #1d6a45 0 3px, #2f8259 3px 6px); }
+#game .book .log-list li { border-color: rgba(74, 58, 36, .34); }
+/* What can be pressed is the same button as everywhere. */
+#game .book :is(.option, .paper-button, .tag) { --cream: #f3ead6; --mute: #b3bfce; --mint: #7fe0ae; --edge: rgba(210, 225, 250, .2); } #game .book .option.quiet { --mute: var(--ink-2); --edge: rgba(74, 58, 36, .5); }
+#game .book .board-table { margin-top: 0; } #game .book .board-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 6px 0; border-bottom: 1px solid rgba(74, 58, 36, .3); } #game .book .board-table thead tr { padding: 0 0 4px; }
+#game .book .board-table :is(td, th) { grid-column: auto; grid-row: auto; padding: 0; border: 0; font-size: 15px; } #game .book .board-table thead { display: table-header-group; } #game .book .board-table th { color: var(--ink-2); font: 600 13px/1.3 var(--body); letter-spacing: 0; }
+#game .book .board-table td b { display: block; font: 700 16px/1.3 var(--body); } #game .book .board-table .dim { font: 500 14px/1.3 var(--body); } #game .book .board-table .quote { align-self: center; text-align: right; font: 700 17px/1.2 var(--body); font-variant-numeric: tabular-nums; }
+#game .book .board-dark td:first-child { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; } #game .book .board-dark td b { font-weight: 500; } #game .book .board-dark .quote { display: none; }
+#game .book .bag .chip:not([aria-pressed="true"]) .icon { color: var(--ink-2); }
+#game .book .status-dots i { width: 12px; height: 9px; background: none; border: 1.5px solid var(--ink-2); box-sizing: border-box; } #game .book .status-dots i.on { background: #1d6a45; border-color: #1d6a45; }
+#game :is(.book, .street-layout) :is(.option, .fact) > img { padding: 3px; box-sizing: border-box; width: 38px; height: 38px; margin: -3px 0 -3px -7px; background: #dccfb0; border-radius: 4px; }
+#game .book .family-card { padding: 10px 0; background: none; border: 0; border-radius: 0; box-shadow: 0 1px 0 rgba(74, 58, 36, .34); } #game .book .family-card h3 { font: 700 17px/1.25 var(--body); } #game .book .family-card .tag { color: var(--ink); background: none; border: 1.5px solid var(--ink-2); font: 600 14px/1.3 var(--body); }
+#game .book summary.paper-button { display: flex; align-items: center; } #game .book summary.paper-button::marker { content: ""; }
+#game .book .paper-panel > * + * { margin-top: 12px; } #game .book .paper-panel > .section-title + * { margin-top: 9px; } #game .book .board-table { margin-top: 14px; } #game .book .talk { color: var(--ink); }
+#game .book .mission-state { padding: 4px 7px; font: 600 13px/1.2 var(--body); letter-spacing: 0; color: var(--ink-2); } #game .book .mission-state.open { color: #8a3d10; } #game .book .mission-state.complete { color: #1d6a45; } #game .book .mission-state:is(.partial, .fail) { color: var(--pen); }
+#game .book :is(.mission-meta, .mission-stakes dt) { color: var(--ink-2); letter-spacing: 0; } #game .book .mission-steps b { color: var(--ink); letter-spacing: 0; } #game .book .mission-stakes dt { font-size: 14px; } #game .book .mission-plant { padding: 2px 0 2px 12px; background: none; border-left-color: var(--pen); }
+#game .book .clue { padding: 8px 0; border: 0; border-bottom: 1px solid rgba(74, 58, 36, .3); border-radius: 0; background: none; color: var(--ink); } #game .book .clue-list { gap: 0; } #game .book .clue.missing :is(b, span) { color: var(--ink-2); } #game .book .clue span { color: var(--ink-2); } #game .book .clue span.clue-key { font: 600 13px/1 var(--body); letter-spacing: 0; color: var(--pen); background: none; padding: 0; } #game .book .clue-key::before { content: "· "; }
+#game .book .paper-panel > .section-title:not(:first-child) { margin-top: 20px; }
+#pause .pause-actions + .paper-button, #pause .pause-card > .paper-button.ghost, #pause .pause-actions .paper-button { width: 100%; box-sizing: border-box; }
+#game[data-screen="news"] .mode-nav { display: none; }   /* nothing hangs over the television: it is switched off below */

@@ -2,7 +2,7 @@ import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from
 import { settleScreen, enterScreen } from './screens.js?v=6';
 import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
 import { renderChapterPeople } from './chapter-narrative.js?v=2';
-import { loadGameData, loadMarketNews, loadStreet, loadTalks, loadFaces, loadStage, STAGES, shortestPath, assetUrl } from './content.js?v=8';
+import { loadGameData, loadMarketNews, loadStreet, loadTalks, loadFaces, loadStage, STAGES, shortestPath, assetUrl } from './content.js?v=9';
 import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=3';
 import { mountTitle } from './title.js?v=1';
 import { pictureHtml, fitPicture, sceneClock, SQUARES } from './scenery.js?v=2';
@@ -30,11 +30,11 @@ import * as arrivalSound from './arrival-sound.js?v=2';
 import { wake as wakeSound, till, steps, sting, murmur, bell, spit, tram as tramSound, soundOn, setSound, soundState } from './sound.js?v=6';
 import { createFaces, beatsOf, onPicture } from './talk.js?v=4';
 import { warmFight } from './warm.js?v=1';
-import { createStage } from './stage.js?v=7';
+import { createStage } from './stage.js?v=8';
 import { whyLocked } from './locks.js?v=1';
 import { board, known, markSeen, INFO } from './board.js?v=7';
 import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=3';
-import { previewJourney, commitJourney } from './journey.js?v=13';
+import { previewJourney, commitJourney } from './journey.js?v=14';
 import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=16';
 import { loadCutin, CUTINS, W as CUTIN_W, H as CUTIN_H } from './cutin-stage.js?v=5';
 import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=15';
@@ -54,7 +54,7 @@ import {
 import { LANES, ROWS, totalRows, depthOf, parseSlotKey, slotKey, describeSlot } from './grid.js?v=2';
 import { boot as bootChrome } from './chrome.js?v=2';
 import { STANCE, STANCES } from './stance.js?v=2';
-import { mountBattleStage3D, disposeBattleStage3D, setBattleLights } from './render3d.js?v=18';
+import { mountBattleStage3D, disposeBattleStage3D, setBattleLights } from './render3d.js?v=19';
 import { positionBattleDOM } from './stage-camera.js?v=5';
 
 const $ = id => document.getElementById(id);
@@ -143,7 +143,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.127';
+const APP_VERSION = 'v4.128';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Waist-up cut-ins (cutin-stage.js; owner, 2026-10-23: NPCs "zoomed from waist up layered over with a text bubble and
@@ -262,8 +262,16 @@ function talkOn(skip = false) {
 function closeTalk() { faces?.clear(); stage?.live?.clear(); stage = null; talk = line = null; delete $('game').dataset.talk; $('game').removeAttribute('data-stage'); }
 /** The place of this meeting, alive (stage.js), for a meeting that has one. Until it is here, and wherever it cannot be
  *  drawn, its picture stands still with the faces in front of it. */
-const STILL = { piritori: 'esa', 'piritori-night': 'esa', 'piritori-bench': 'bench', karhupuisto: 'bear', 'toko-bar': 'bar', bank: 'teller', 'bank-evening': 'queue', helsinginkatu: 'runner', jade: 'mei', yard: 'ydoor', courtyard: 'gate', quay: 'quay', jaska: 'jwin', 'jaska-night': 'jwin', 'enc-karhupuisto-watch': 'pink' };   // the place before it comes alive, or where it cannot
+const STILL = { piritori: 'esa', 'piritori-night': 'esa', 'piritori-bench': 'bench', karhupuisto: 'bear', 'toko-bar': 'bar', bank: 'teller', 'bank-evening': 'queue', helsinginkatu: 'runner', jade: 'mei', yard: 'ydoor', courtyard: 'gate', quay: 'quay', jaska: 'jwin', 'jaska-night': 'jwin', 'enc-karhupuisto-watch': 'pink', hakaniemi: 'haka', 'hakaniemi-night': 'haka', suvilahti: 'suvi', 'suvilahti-night': 'suvi', 'karhupuisto-night': 'bear', 'yard-day': 'ydoor', 'courtyard-day': 'gate', 'courtyard-night': 'gate', 'helsinginkatu-day': 'runner', 'quay-day': 'quay' };   // the place before it comes alive, or where it cannot
 const stagePicture = (place, label, meeting) => pictureHtml(`stage-${place}`, `<img class="scene-image" src="${esc(new URL(`../../../art/v3/stages/${place}/${STILL[meeting] ?? STILL[place]}.webp?v=${STAGES}`, import.meta.url).href)}" alt="${esc(label)}">`, { ratio: 460 / 820 });
+// Every place he can stand in, by day and by night: the same live 3D place its meetings are held in (v4.128).
+const SCENES = { piritori: ['piritori', 'piritori-night'], siltasaari: ['bank', 'bank-evening'], vaasankatu: ['toko-bar', 'toko-bar'], makelansilta: ['jaska', 'jaska-night'], karhupuisto: ['karhupuisto', 'karhupuisto-night'], linjat_yard: ['yard-day', 'yard'], torkkelinmaki: ['courtyard-day', 'courtyard-night'], harju: ['helsinginkatu-day', 'helsinginkatu'], hakaniemi: ['hakaniemi', 'hakaniemi-night'], sornainen_harbour: ['quay-day', 'quay'], suvilahti: ['suvilahti', 'suvilahti-night'] };
+const KEEPERS = { 'toko-bar': 'toko' };   // who is always there
+// The wide look at each of them, for the card of a place on the map.
+const ACROSS = { piritori: 'wide', bank: 'bankw', 'bank-evening': 'queuew', 'toko-bar': 'barw', jaska: 'jaskaw', karhupuisto: 'bearw', yard: 'yardw', courtyard: 'courtw', helsinginkatu: 'stopw', hakaniemi: 'hakaw', quay: 'quayw', suvilahti: 'suviw' };
+const cardPicture = id => { const set = sceneOf(id), view = ACROSS[set] ?? ACROSS[set?.replace(/-(day|night)$/, '')]; return view ? pictureHtml(`across-${set}`, `<img class="scene-image" src="${esc(new URL(`../../../art/v3/stages/${set}/${view}.webp?v=${STAGES}`, import.meta.url).href)}" alt="${esc(place(id))}">`, { ratio: 1000 / 560 }) : placePicture(id); };
+const hourNow = () => (currentSchedule(state, data.content)?.block === 'day' ? 'day' : 'night');
+const sceneOf = id => SCENES[id]?.[hourNow() === 'day' ? 0 : 1] ?? null;
 function openStage(words, encounter) {
   if (stage?.id === encounter.id) return; stage?.live?.clear(); const mine = stage = { id: encounter.id, live: null };
   const who = [...new Set(['aatami', ...words.beats.map(b => b.who), ...Object.values(words.answers).map(a => a.who)])].map(id => talks.people[id]?.face).filter(Boolean);
@@ -277,7 +285,7 @@ function mountTalk(changed = false) {
   const root = $('modeRoot'), screen = root.querySelector('.encounter-layout'), encounter = screen && (state.mode === 'visit' ? activeVisit(state, data) : currentEncounter(state, data));
   if (encounter?.choices.some(c => c.escalates || (c.effects ?? []).some(fx => /^battle:/.test(fx)))) warmFight();
   const now = screen && $('splash').hidden && root.querySelector('.talk-paper') ? talkNow(encounter) : null;
-  if (!now) { closeTalk(); return; }
+  if (!now) { mountPlace(root); return; }
   const { step, key, words, beats } = now, face = id => talks.people[id]?.face, wide = matchMedia(WIDE).matches, first = talk.phase === 'lines' && talk.i === 0;
   const other = onPicture(talks, { beats }, step.who === 'aatami' ? null : step), speaks = step.who ?? null, here = [];
   $('game').dataset.talk = first && !speaks ? 'place' : talk.phase;
@@ -296,6 +304,15 @@ function mountTalk(changed = false) {
   if (talk.phase === 'ask' || talk.told === key || !cast) { cast?.hush(); line = null; return; }
   if (step.does) cast.act?.(face(step.who) ?? face(other), step.does);
   talk.told = key; line = cast.say(p, sayer(step.who).voice ?? 0, () => { line = null; });
+}
+
+/** Nobody is talking: the place he stands in, alive, with nobody in it but whoever is always there. */
+function mountPlace(root) {
+  const screen = root.querySelector('.picture-screen'), place = $('splash').hidden && screen?.querySelector('.scene-card [data-scene^="stage-"]')?.dataset.scene.slice(6), id = `place:${place}`;
+  if (!place || screen.classList.contains('encounter-layout')) { closeTalk(); return; }
+  if (stage?.id !== id) { closeTalk(); openStage({ stage: place, beats: KEEPERS[place] ? [{ who: KEEPERS[place] }] : [], answers: {} }, { id }); }
+  $('game').toggleAttribute('data-stage', true); if (!stage.live) return;
+  stage.live.mount(screen); stage.live.show(KEEPERS[place] ? [[KEEPERS[place], 'left']] : [], null, 'whole');
 }
 
 /** Toko's own screen is his bar as well: he says the evening's line, and nods at whoever pays. */
@@ -602,8 +619,8 @@ let pictureWatch = null;
 function layPicture(root) {
   pictureWatch?.disconnect(); pictureWatch = null;
   const views = [...root.querySelectorAll('.scene-viewport')], map = root.querySelector('.map-stage'), says = $('toast'), c = covered(root);
-  says.style.setProperty('--foot', `${c.bottom}px`); says.style.setProperty('--side', `${c.right}px`); if (!views.length && !map) return;
-  const lay = () => { faces?.lay(); const c = covered(root); for (const el of [root, $('toast')]) { el.style.setProperty('--foot', `${c.bottom}px`); el.style.setProperty('--side', `${c.right}px`); } for (const view of views) { const c = view.closest('.sheet') ? {} : covered(root); fitPicture(view, { right: c.right, bottom: Math.max(0, (c.bottom ?? 0) - 18) }); } };
+  says.style.setProperty('--foot', `${c.bottom}px`); says.style.setProperty('--side', `${c.right}px`); if (!views.length && !map && !root.querySelector('.tv-shell')) return;
+  const lay = () => { faces?.lay(); queueMicrotask(() => stage?.live?.lay()); const c = covered(root); for (const el of [root, $('toast')]) { el.style.setProperty('--foot', `${c.bottom}px`); el.style.setProperty('--side', `${c.right}px`); } for (const view of views) { const c = view.closest('.sheet') ? {} : covered(root); fitPicture(view, { right: c.right, bottom: Math.max(0, (c.bottom ?? 0) - 18) }); } };
   lay(); pictureWatch = new ResizeObserver(lay);
   for (const el of [...views, ...root.querySelectorAll('.sheet')]) pictureWatch.observe(el);
 }
@@ -994,10 +1011,10 @@ function renderTrade() {
 
 /** A place, seen from the map: large, painted, and everything you know about it. */
 function renderPlaceCard(selected, slot, journey) {
-  const lead = data.anchors.get(slot.anchor_id), sealed = ['locked', 'teaser'].includes(selected.sliceState), list = placeList(selected, slot, false), art = placeFilms[selected.id] || placeArt(selected.id);
+  const lead = data.anchors.get(slot.anchor_id), sealed = ['locked', 'teaser'].includes(selected.sliceState), list = placeList(selected, slot, false), art = sceneOf(selected.id) || placeFilms[selected.id] || placeArt(selected.id);
   return sheet('place-card inspect-panel', `
     <div class="place-head${art ? '' : ' bare'}">
-      ${art ? `<div class="scene-viewport">${placePicture(selected.id)}</div>` : ''}
+      ${art ? `<div class="scene-viewport">${cardPicture(selected.id)}</div>` : ''}
       ${sign(selected.label, { lines: linesAt(selected.id) })}
       <button class="round close" type="button" data-action="cancel-journey" aria-label="Back to the map">${icon('close')}</button>
     </div>
@@ -1125,7 +1142,7 @@ function painted(sceneId, label, more = '') {
 }
 /** The place in 3D, filmed at night, or nothing. */
 const filmed = (id, label) => (placeFilms[id] ? movingPicture(placeFilms[id].loop, placeFilms[id].poster, label, 960 / 576, `place-${id}`) : '');
-const placePicture = id => filmed(id, place(id)) || painted(placeArt(id), place(id)) || nearby(id);
+const placePicture = id => (sceneOf(id) ? stagePicture(sceneOf(id), place(id)) : '') || filmed(id, place(id)) || painted(placeArt(id), place(id)) || nearby(id);
 /** A film instead of a painting: a door's own loop, or the view from the tram. Still for whoever asked for less motion. */
 function movingPicture(src, poster, label, ratio, scene = '') {
   return pictureHtml(scene, reducedMotion && poster ? `<img class="scene-image" src="${esc(poster)}" alt="${esc(label)}">`
@@ -1371,11 +1388,10 @@ function renderBoard() {
     ${bag()}
     <p class="consequence-strip">What a pack costs you there, and what they pay you for one. You know a price from being there, for two half-days; then only about, then only cheap or dear. Somebody you know rings you with it.</p>
     <table class="offer-table board-table">
-      <thead><tr><th>Place</th><th>They sell / buy</th><th>Why</th></tr></thead>
+      <thead><tr><th>Place</th><th>They sell / buy</th></tr></thead>
       <tbody>${rows.map(row => `<tr class="${row.here ? 'board-here' : ''}${row.shown.level === INFO.NONE ? ' board-dark' : ''}">
-        <td><b>${esc(place(row.id))}</b><br><span class="dim">${when(row)}</span></td>
-        <td class="quote">${cell(row.shown)}</td>
-        <td><span class="dim">${row.shown.why ? esc(row.shown.why) : '—'}</span></td>
+        <td><b>${esc(place(row.id))}</b><span class="dim">${row.shown.why ? `${when(row)}: ${esc(row.shown.why)}` : when(row)}</span></td>
+        <td class="quote">${row.shown.level === INFO.NONE ? '' : cell(row.shown)}</td>
       </tr>`).join('')}</tbody>
     </table>
     ${news.length || heardNow(state).length ? `<h2 class="section-title">What they say</h2>${tips()}${cityTalk()}` : ''}
@@ -1396,6 +1412,8 @@ function renderLedger() {
   </div>`;
 }
 
+/** Who a favour is owed to, by the name they go by. */
+const owed = id => data.families?.families?.find(f => id.startsWith(f.id) || f.id.startsWith(id))?.name ?? NAMES[id] ?? cap(id.replaceAll('_', ' '));
 function renderMoney() {
   const critical = Object.values(state.crewStatus).filter(item => item.critical).length;
   return `
@@ -1409,7 +1427,7 @@ function renderMoney() {
     </div>
     <p>The debt grows by ${money(data.content.campaign.settlement.nightly_interest_eur)} every night. Crew wages are paid after each night, and what you cannot pay goes on the debt.</p>
     ${Object.keys(state.obligations).length || critical ? `<div class="route-steps">
-      ${Object.entries(state.obligations).map(([id, amount]) => `<span class="tag warning">You owe ${esc(cap(id))} · ${amount}</span>`).join('')}
+      ${Object.entries(state.obligations).map(([id, amount]) => `<span class="tag warning">You owe ${esc(owed(id))}${amount > 1 ? `, ${amount} times over` : ''}</span>`).join('')}
       ${critical ? `<span class="tag warning">${critical} critical wound${critical === 1 ? '' : 's'}</span>` : ''}
     </div>` : ''}
     ${progressionCard(currentSchedule(state, data.content) ?? {})}
@@ -1434,7 +1452,7 @@ function renderPeople() {
     <section class="paper-panel">
       <h2 class="section-title">With you</h2>
       <p class="dim">A fight takes Aatami and the first one or two of them.</p>
-      <div class="crew-grid">${[...data.content.crew.filter(onOffer), ...Object.values(state.hiredCrew)].map(renderCrewCard).join('')}</div>
+      <div class="crew-grid">${[...data.content.crew.filter(onOffer).map(member => data.crew.get(member.id)), ...Object.values(state.hiredCrew)].map(renderCrewCard).join('')}</div>
     </section>
     ${renderHiringPool()}
     ${renderChapterPeople(state, data.content)}
@@ -1737,7 +1755,7 @@ function renderCase() {
   if (!resolved && caseBlocker(state, story)) { state.mode = 'route'; return renderRoute(); }
   const choice = resolved ? c.choices.find(ch => ch.id === resolved) : null;
   return `<div class="picture-screen case-layout">
-    ${sceneCard(painted(c.scene_asset_id, 'Piritori on a Thursday night') || nearby('piritori_first_buy'))}
+    ${sceneCard(placePicture(c.anchor_id))}
     ${sign(place(c.anchor_id), { under: c.title })}
     ${sheet('encounter-copy', choice
       ? `<div class="outcome-card"><h3>${esc(choice.label)}</h3><div class="paper"><p>${esc(choice.detail)}</p></div>

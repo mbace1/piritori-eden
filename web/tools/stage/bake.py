@@ -3,12 +3,17 @@ import sys,os,json,math,cv2,numpy as np
 from PIL import Image
 from style import draw,load,HERE
 src,out=sys.argv[1:3];os.makedirs(out,exist_ok=True);cams=eval(open(HERE+'/cams2.py').read());NIGHT=bool(os.environ.get('NIGHT'));KA='karhu' in sys.argv[2];RA='toko-bar' in sys.argv[2];BK='/bank' in sys.argv[2];HE='helsinginkatu' in sys.argv[2];JA='/jade' in sys.argv[2];YA='/yard' in sys.argv[2];CO='/courtyard' in sys.argv[2];QY='/quay' in sys.argv[2];RO='/jaska' in sys.argv[2];MT='mats-ramen' if RA else 'mats-bank' if BK else 'mats-brahe' if HE else 'mats-jade' if JA else 'mats-yard' if YA else 'mats-court' if CO else 'mats-quay' if QY else ('mats-room-n' if NIGHT else 'mats-room') if RO else 'mats-n' if NIGHT else 'mats-karhu' if KA else 'mats';LV=json.load(open(HERE+f'/px/{MT}.json'));EX=3.0 if RA else 2.2 if BK else 3.2 if NIGHT else 1.9;ids=lambda *n:[i for k,i in LV.items() if k.startswith(n)]
+# A place one arrives at, with nobody in it: which set, which hour, how light the drawing is, where the horizon lies on what the sheet leaves open.
+ARRIVE={'hakaniemi':('haka','day',1.25,('haka','hakaw'),.80),'hakaniemi-night':('haka','night',2.5,('haka','hakaw'),.80),'suvilahti':('suvi','day',1.5,('suvi','suviw'),.86),'suvilahti-night':('suvi','night',2.5,('suvi','suviw'),.86),
+  'karhupuisto-night':('karhu','night',3.2,('bear','bearw'),.70),'yard-day':('yard','day',3.6,('ydoor','yardw'),.72),'courtyard-day':('court','day',2.3,('gate','courtw'),.86),'courtyard-night':('court','night',3.2,('gate','courtw'),.86),
+  'helsinginkatu-day':('brahe','day',1.5,('runner','stopw'),.62),'quay-day':('quay','day',1.6,('quay','quayw'),.84)}.get(os.path.basename(out.rstrip('/')))
+if ARRIVE:MT=f'mats-{ARRIVE[0]}-{ARRIVE[1]}';LV=json.load(open(HERE+f'/px/{MT}.json'));EX=ARRIVE[2];CO=QY=False
 ZN=1.2     # the nearest thing the depth picture can hold, metres
 def save(a,p,q=84,lossless=False):Image.fromarray((np.clip(a,0,1)*255+.5).astype('uint8')).save(f'{out}/{p}.webp',quality=q,method=6,lossless=lossless,exact=lossless)
 def pack(v,what):   # nearness in two bytes, and what it is: 1 wet ground, .5 leaves
     q=np.round(np.clip(v,0,1)*65535).astype('i4');return np.stack([(q>>8)/255.,(q&255)/255.,what],-1)
 def plate(name):
-    g,D=draw(f'{src}/{name}-far.exr',parts=True,mats=MT,ex=EX,line=.8 if name in('bankw','queuew','stopw','jadew','yardw','jaskaw','courtw','quayw') else 1.2 if BK or HE or JA or YA or RO or CO or QY else 1.7);g=halo(g,D);H,W=D['z'].shape;save(g,name,84)
+    g,D=draw(f'{src}/{name}-far.exr',parts=True,mats=MT,ex=EX,line=.8 if name in('bankw','queuew','stopw','jadew','yardw','jaskaw','courtw','quayw','hakaw','suviw') else 1.2 if BK or HE or JA or YA or RO or CO or QY or ARRIVE else 1.7);g=halo(g,D);H,W=D['z'].shape;save(g,name,84)
     if QY:   # the same place with the masts put out
         g2,D2=draw(f'{src}-off/{name}-far.exr',parts=True,mats='mats-quay-off',ex=EX,line=.8 if name=='quayw' else 1.2);save(halo(g2,D2),name+'-off',84)
     b=cv2.GaussianBlur(cv2.resize(g,(W//4,H//4),interpolation=cv2.INTER_AREA),(0,0),W/4*.009);save(b,name+'-soft',80)
@@ -87,7 +92,7 @@ MARKS.update(jwin=dict(jaska=[2.95,2.5,0]),jdoor=dict(aatami=[3.0,-.45,0]),jaska
 MARKS.update(gate={},yarda=dict(aatami=[4.1,-4.1,.12]),courtw=dict(aatami=[1.75,-9.6,.12,'right',1]))
 MARKS.update(jcorner={},jcornerw={},jpas={},jpasw={},env={},envw={})
 MARKS.update(quay={},quaya=dict(aatami=[1.4,0,.10]),quayw=dict(aatami=[2.65,-4.6,.10,'left',1]))
-SETS={'quay':('quay','quaya','quayw'),'courtyard':('gate','yarda','courtw','env','envw'),'jaska':('jwin','jdoor','jaskaw','jcorner','jcornerw'),'jaska-night':('jwin','jdoor','jaskaw','jpas','jpasw'),'yard':('ydoor','yhatch','ygate','yardw'),'jade':('mei','curb','jadew'),'helsinginkatu':('runner','rail','stopw'),'bank':('teller','client','bankw'),'bank-evening':('queue','hall','queuew'),'toko-bar':('bar','guest','barw'),'piritori':('esa','aat','wide'),'piritori-night':('esa','aat','wide'),'piritori-bench':('bench','kaat','benchw'),'karhupuisto':('bear','pink','linja','bearw')};PLNAME=os.path.basename(out.rstrip('/'));VIEWS=SETS[PLNAME]
+SETS={'quay':('quay','quaya','quayw'),'courtyard':('gate','yarda','courtw','env','envw'),'jaska':('jwin','jdoor','jaskaw','jcorner','jcornerw'),'jaska-night':('jwin','jdoor','jaskaw','jpas','jpasw'),'yard':('ydoor','yhatch','ygate','yardw'),'jade':('mei','curb','jadew'),'helsinginkatu':('runner','rail','stopw'),'bank':('teller','client','bankw'),'bank-evening':('queue','hall','queuew'),'toko-bar':('bar','guest','barw'),'piritori':('esa','aat','wide'),'piritori-night':('esa','aat','wide'),'piritori-bench':('bench','kaat','benchw'),'karhupuisto':('bear','pink','linja','bearw')};PLNAME=os.path.basename(out.rstrip('/'));VIEWS=ARRIVE[3] if ARRIVE else SETS[PLNAME]
 if PLNAME in('piritori-bench','karhupuisto'):PLACE['shots']['pair'].update(z=.05,slide=.3)   # a tree close by: the camera hardly steps
 if PLNAME=='piritori-bench':   # Kello stays by his bench, and the trams he counts go by behind Aatami
     PLACE.update(wide='benchw',tall=dict(first='bench',kello='bench',aatami='kaat'));PLACE['tram'].update(stands=26.,waits=0.,every=15,v=6.5)
@@ -107,13 +112,19 @@ if JA:PLACE.update(rain=.35,wide='jadew',tall=dict(first='mei',meilan='mei',aata
 if BK:   # indoors as well: no rain, no tram, the light of the tubes
     PLACE.update(rain=0,tone=[.95,.92,.84]);PLACE.pop('tram');PLACE['shots']['pair'].update(z=.05,slide=.35)
     PLACE.update(dict(wide='queuew',tall=dict(first='queue',leena='queue',aatami='hall')) if 'evening' in out else dict(wide='bankw',tall=dict(first='teller',anne='teller',clerk='teller',aatami='client')))
+if ARRIVE:
+    for k in('opens','others','dark','out'):PLACE.pop(k,None)
+    PLACE.update(tone=[1,1,1],wide=ARRIVE[3][1],tall=dict(first=ARRIVE[3][0]),shots=dict(whole=dict(horizon=ARRIVE[4])))
+    if ARRIVE[0]in('haka','suvi','quay','court','yard'):PLACE.pop('tram',None)
+    PLACE['rain']=dict(haka=.35,suvi=.3,quay=0,court=.4,yard=.4).get(ARRIVE[0],PLACE['rain']);PLACE['wet']=True;MARKS.update({v:{} for v in VIEWS})
 S=dict(near=ZN,**PLACE,views={},sprites={})
 ONLY=os.environ.get('ONLY','').split(',') if os.environ.get('ONLY') else None
 VW=[v for v in VIEWS if not ONLY or v in ONLY]
-for n in VW:S['views'][n]=plate(n);S['views'][n]['marks']=MARKS[n];n in PLACE.get('others',{}) and S['views'][n].update(others=PLACE['others'][n],shots=dict(whole=dict(horizon=.66),others=dict(z=.12,lens=1.5,blur=.16,air=.30)));n in('jcorner','jpas','jcornerw','jpasw') and S['views'][n].update(shots=dict(whole=dict(horizon=dict(jcornerw=-.12,jpasw=.30,jpas=.34).get(n,.16))));n=='jaskaw' and S['views'][n].update(shots=dict(whole=dict(horizon=.36)));QY and S['views'][n].update(rows=dict(quay=[86,71,56,41,26,.4],quayw=[86,71,56,41,26,.4],quaya=[90,60,50,40,22,.4])[n]);n=='quay' and S['views'][n].update(shots=dict(whole=dict(horizon=.70)));n=='courtw' and S['views'][n].update(shots=dict(whole=dict(horizon=.62)));n in('env','envw') and S['views'][n].update(shots=dict(whole=dict(horizon=.18 if n=='env' else -.20)));n=='quayw' and S['views'][n].update(shots=dict(whole=dict(horizon=.80)));n=='quaya' and S['views'][n].update(shots=dict(talk=dict(z=.10,lens=1.34,blur=.5,air=.15),listen=dict(z=.06,lens=1.16,blur=.4,air=.12)))
+for n in VW:S['views'][n]=plate(n);S['views'][n]['marks']=MARKS[n];n in PLACE.get('others',{}) and S['views'][n].update(others=PLACE['others'][n],shots=dict(whole=dict(horizon=.66),others=dict(z=.12,lens=1.5,blur=.16,air=.30)));n in('jcorner','jpas','jcornerw','jpasw') and S['views'][n].update(shots=dict(whole=dict(horizon=dict(jcornerw=-.12,jpasw=.30,jpas=.34).get(n,.16))));not ARRIVE and n=='jaskaw' and S['views'][n].update(shots=dict(whole=dict(horizon=.36)));QY and S['views'][n].update(rows=dict(quay=[86,71,56,41,26,.4],quayw=[86,71,56,41,26,.4],quaya=[90,60,50,40,22,.4])[n]);QY and n=='quay' and S['views'][n].update(shots=dict(whole=dict(horizon=.70)));CO and n=='courtw' and S['views'][n].update(shots=dict(whole=dict(horizon=.62)));n in('env','envw') and S['views'][n].update(shots=dict(whole=dict(horizon=.18 if n=='env' else -.20)));QY and n=='quayw' and S['views'][n].update(shots=dict(whole=dict(horizon=.80)));n=='quaya' and S['views'][n].update(shots=dict(talk=dict(z=.10,lens=1.34,blur=.5,air=.15),listen=dict(z=.06,lens=1.16,blur=.4,air=.12)))
+if ARRIVE:S['views'][ARRIVE[3][1]]['shots']=dict(whole=dict(horizon=.64))
 for n in VW:   # a close look at a thing is held stiller than a look round a place
     if n in('env','envw','jcorner','jcornerw','jpas','jpasw'):S['views'][n]['sway']=.35
 for n in[n for n in VW if os.path.exists(f'{src}/{n}-near.exr')]:cut(n+'-near',line=.8 if n in('bankw','jaskaw') else 1.2 if BK or RO else 1.7);S['views'][n]['near']=[1.0,0,.1] if RO else [.3,0,.1] if RA or n in('teller','client','bankw') else [-2.65,0,.05] if n=='hall' else [14.36,1] if n in('aat','kaat') else [3.3,0]   # the railing: a wall of air along y = 3.3
 src=HERE+'/px'
-for n in() if RA or BK or JA or YA or RO or CO or QY else('tram-n','tram-front','tram-back'):S['sprites'][n]=dict(size=cut(n,'tram-mats',ex=1.25,line=1.5),px=112,x0=-.45,z0=0)
-ONLY or json.dump(S,open(out+'/stage.json','w'),indent=1);ONLY or __import__('shots').stand(out);print({f:os.path.getsize(out+'/'+f)//1024 for f in sorted(os.listdir(out))})
+for n in() if RA or BK or JA or YA or RO or CO or QY or(ARRIVE and 'tram' not in PLACE) else('tram-n','tram-front','tram-back'):S['sprites'][n]=dict(size=cut(n,'tram-mats',ex=1.25,line=1.5),px=112,x0=-.45,z0=0)
+ONLY or json.dump(S,open(out+'/stage.json','w'),indent=1);ONLY or ARRIVE or __import__('shots').stand(out);print({f:os.path.getsize(out+'/'+f)//1024 for f in sorted(os.listdir(out))})

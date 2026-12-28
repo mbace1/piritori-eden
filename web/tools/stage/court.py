@@ -1,6 +1,7 @@
 # An inner yard in Torkkelinmäki, a wet night in October 2003.  The yard is an educated guess: rendered houses of the 1920s round it, a gateway (porttikongi) to the street, one lamp over a door.
 # After our own painting, art-library/locations/era1/location-kallio-courtyard-v05.png, and design/SCENARIO_ATLAS.md: the gateway one can go out by, the lit windows, the envelope of receipts.
 from piri import *
+import os
 from yard import Yard
 GX0,GX1=2.6,6.0
 def hand(q,k,im):   # the envelope from above: its flap, and what Kello wrote on it: KUITIT 10/2003 (receipts), underlined twice
@@ -93,7 +94,7 @@ class Court(Yard):
         g.turned([(0,3.55),(.16,3.55),(.17,3.44),(.10,3.36),(0,3.34)],((x0+x1)/2,6.6,0),s.lit('vlamp',0xffdca0,8.),18);g.obj();light('POINT',((x0+x1)/2,6.6,3.1),(1.,.70,.40),150,.12)
         P=s.plainhouse;P(-34,27,0,30,6,0xb79a62,0x4b4a48,shops=True,name='o1');P(-4,27,0,26,6,0xb5a184,0x55595c,shops=True,name='o2');P(22,27,0,30,6,0x9aa277,0x4b4a48,shops=True,name='o3');s.car(5.6,24.8,0,0x57302c,0) if 0 else None
         light('POINT',(3.6,17.5,5.6),(1.,.62,.28),1500,.18)
-    def things(s):
+    def meeting(s):
         # the three, and what lies between us
         c=Build('crew')
         for k,(x,y,h,e) in enumerate(((3.40,-.45,1.80,.0),(5.20,-.20,1.74,.0),(4.42,1.9,1.90,.0))):
@@ -103,6 +104,8 @@ class Court(Yard):
         e.M=Matrix.Translation((EX+.02,EY+.10,.125))@Matrix.Rotation(R(-14),4,'Z');e.box(-.125,.125,-.055,.055,0,.072,s.m('brick_',0x8a4a34,.9,dirt=.5));e.box(-.12,.13,-.05,.06,.072,.140,s.m('brick_',0x8a4a34,.9,dirt=.5))
         for i,(x,y,a) in enumerate(((.27,.02,15),(.34,-.14,-34),(.22,.20,8))):e.M=Matrix.Translation((EX+x,EY+y,.140))@Matrix.Rotation(R(a),4,'Z');e.box(-.04,.04,-.10,.10,0,.005,wh);e.quad((-.04,-.10,.0056),(.04,-.10,.0056),(.04,.10,.0056),(-.04,.10,.0056),s.picm('till%d'%i,sign_tex('c_till%d'%i,.08,.20,lambda q,k,im,i=i:till(q,im,i),5000),0.,.8))
         e.obj()
+    def things(s):
+        os.environ.get('EMPTY') or s.meeting()     # EMPTY=1: the same yard on any other evening
         z=.12;h=Build('rack');gm=s.m('gutter',0x6a6d6b,.5,.4)
         for x in(.2,2.4):h.pipe([(x,-4.1,z),(x,-4.1,z+1.65)],.032,gm,8);h.pipe([(x,-4.9,z),(x,-4.9,z+1.35)],.032,gm,8);h.pipe([(x,-4.1,z+1.1),(x,-4.9,z+1.1)],.024,gm,6)
         h.pipe([(.1,-4.1,z+1.65),(2.5,-4.1,z+1.65)],.032,gm,8);h.pipe([(.1,-4.9,z+1.35),(2.5,-4.9,z+1.35)],.032,gm,8);h.obj().location=(6.6,-5.6,0)

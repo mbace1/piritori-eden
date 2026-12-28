@@ -1,0 +1,57 @@
+{
+ "near": 1.2,
+ "rain": 0.3,
+ "tone": [
+  1,
+  1,
+  1
+ ],
+ "wide": "suviw",
+ "tall": {
+  "first": "suvi"
+ },
+ "shots": {
+  "whole": {
+   "horizon": 0.86
+  }
+ },
+ "wet": true,
+ "views": {
+  "suvi": {
+   "at": [
+    0,
+    0,
+    1.62
+   ],
+   "bearing": 0,
+   "pitch": 8,
+   "hfov": 40,
+   "size": [
+    1242,
+    2214
+   ],
+   "marks": {}
+  },
+  "suviw": {
+   "at": [
+    0,
+    -6,
+    1.62
+   ],
+   "bearing": -12,
+   "pitch": 8,
+   "hfov": 72,
+   "size": [
+    2100,
+    1176
+   ],
+   "marks": {},
+   "shots": {
+    "whole": {
+     "horizon": 0.64
+    }
+   }
+  }
+ },
+ "sprites": {}
+}

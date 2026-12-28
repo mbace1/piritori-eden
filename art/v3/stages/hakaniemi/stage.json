@@ -1,0 +1,57 @@
+{
+ "near": 1.2,
+ "rain": 0.35,
+ "wide": "hakaw",
+ "tall": {
+  "first": "haka"
+ },
+ "shots": {
+  "whole": {
+   "horizon": 0.8
+  }
+ },
+ "tone": [
+  1,
+  1,
+  1
+ ],
+ "wet": true,
+ "views": {
+  "haka": {
+   "at": [
+    0,
+    0,
+    1.62
+   ],
+   "bearing": 0,
+   "pitch": 6,
+   "hfov": 40,
+   "size": [
+    1242,
+    2214
+   ],
+   "marks": {}
+  },
+  "hakaw": {
+   "at": [
+    1.5,
+    -4,
+    1.62
+   ],
+   "bearing": -6,
+   "pitch": 5,
+   "hfov": 72,
+   "size": [
+    2100,
+    1176
+   ],
+   "marks": {},
+   "shots": {
+    "whole": {
+     "horizon": 0.64
+    }
+   }
+  }
+ },
+ "sprites": {}
+}

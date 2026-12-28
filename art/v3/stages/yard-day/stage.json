@@ -1,0 +1,57 @@
+{
+ "near": 1.2,
+ "rain": 0.4,
+ "wide": "yardw",
+ "tall": {
+  "first": "ydoor"
+ },
+ "shots": {
+  "whole": {
+   "horizon": 0.72
+  }
+ },
+ "tone": [
+  1,
+  1,
+  1
+ ],
+ "wet": true,
+ "views": {
+  "ydoor": {
+   "at": [
+    7.3,
+    -5.3,
+    1.5
+   ],
+   "bearing": 330,
+   "pitch": 5,
+   "hfov": 40,
+   "size": [
+    1242,
+    2214
+   ],
+   "marks": {}
+  },
+  "yardw": {
+   "at": [
+    5.2,
+    -7.6,
+    1.6
+   ],
+   "bearing": 18,
+   "pitch": 5,
+   "hfov": 70,
+   "size": [
+    2100,
+    1176
+   ],
+   "marks": {},
+   "shots": {
+    "whole": {
+     "horizon": 0.64
+    }
+   }
+  }
+ },
+ "sprites": {}
+}

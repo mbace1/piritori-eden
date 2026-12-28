@@ -1,3 +1,4 @@
+import os
 # Karhupuisto, the bear park in Kallio, as it was about 2003, in October. Laid out from the street map in this
 # repository (map/kallio-streets-v1.json, OpenStreetMap) and public photographs; shop names are ours.
 # x runs along Viides linja and its trams, y into the park, as in piri.py; L(e,n) turns metres east/north into that.
@@ -192,10 +193,17 @@ class Karhu(Piri):
         for i in range(12):
             if i in(2,7):continue
             s.car(58-i*6.0,-17.2+r.gauss(0,.06),180 if i%4 else 0,C[(i*3+1)%8],(i+1)%2)
+    def parklamps(s):
+        """By night: the lamps of the park's own paths, one by the bear and one behind it."""
+        if not os.environ.get('NIGHT'):return
+        bx,by=BEAR;ir=s.m('parkpost',0x23302c,.6);b=Build('parkpost')
+        for x,y in((bx+3.0,by+5.6),(bx-7.5,by+.6),(bx+13.,by-6.)):
+            b.turned([(.13,0),(.13,.5),(.06,.62),(.045,3.7),(.10,3.78),(.10,3.9)],(x,y,.12),ir,12);b.turned([(.30,4.36),(.05,4.56),(0,4.6)],(x,y,.12),ir,14);[b.pipe([(x+.09*math.cos(q),y+.09*math.sin(q),4.0),(x+.27*math.cos(q),y+.27*math.sin(q),4.5)],.018,ir,6) for q in(.5,2.07,3.64,5.21)];s.lights.append((x,y,4.30))
+        b.obj()
     def build(s,trees=True):
         import piri
         bx,by=BEAR;s.benches=[(bx+9.2,by-6.4,205),(bx+15.4,by-5.2,186),(bx+4.,by+8.2,28),(bx-3.6,by+7.2,40)];s.bins=[(bx+11.6,by-6.6),(bx+6.4,by+8.8)]
-        s.ground();s.church();s.wallwest();s.street();s.wires();s.bear();s.things();s.sky()
+        s.ground();s.church();s.wallwest();s.street();s.wires();s.bear();s.things();s.parklamps();s.sky()
         if trees:
             for i,(e,n) in enumerate(((20,-2.5),(37.5,2.6),(46,2.4),(55,2.4),(66,3.2),(76,3.6),(79,-8),(80.4,-20),(81.6,-33),(80,-45),(70,-46),(60,-38),(50,-30.2),(40,-22.6),(30,-14.6))):x,y=L(e,n);s.lime(x,y,300+i,11.+(i*7%5)*.7,1. if i<5 or i>10 else .8)
 def inside(P,x,y):

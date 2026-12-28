@@ -1,0 +1,57 @@
+{
+ "near": 1.2,
+ "rain": 0,
+ "wide": "quayw",
+ "tall": {
+  "first": "quay"
+ },
+ "shots": {
+  "whole": {
+   "horizon": 0.84
+  }
+ },
+ "tone": [
+  1,
+  1,
+  1
+ ],
+ "wet": true,
+ "views": {
+  "quay": {
+   "at": [
+    1.6,
+    -9.5,
+    1.65
+   ],
+   "bearing": -3,
+   "pitch": 10,
+   "hfov": 48,
+   "size": [
+    1242,
+    2214
+   ],
+   "marks": {}
+  },
+  "quayw": {
+   "at": [
+    1.4,
+    -9.5,
+    1.66
+   ],
+   "bearing": -2,
+   "pitch": 8,
+   "hfov": 66,
+   "size": [
+    2100,
+    1176
+   ],
+   "marks": {},
+   "shots": {
+    "whole": {
+     "horizon": 0.64
+    }
+   }
+  }
+ },
+ "sprites": {}
+}

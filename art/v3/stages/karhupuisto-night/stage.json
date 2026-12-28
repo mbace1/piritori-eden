@@ -1,0 +1,92 @@
+{
+ "near": 1.2,
+ "rain": 0.4,
+ "tone": [
+  1,
+  1,
+  1
+ ],
+ "wide": "bearw",
+ "tall": {
+  "first": "bear"
+ },
+ "tram": {
+  "side": 0.95,
+  "stands": 26.0,
+  "waits": 0.0,
+  "every": 19,
+  "v": 6.5
+ },
+ "shots": {
+  "whole": {
+   "horizon": 0.7
+  }
+ },
+ "wet": true,
+ "views": {
+  "bear": {
+   "at": [
+    -35.2,
+    27.9,
+    1.5
+   ],
+   "bearing": 240,
+   "pitch": 7.5,
+   "hfov": 40,
+   "size": [
+    1242,
+    2214
+   ],
+   "marks": {}
+  },
+  "bearw": {
+   "at": [
+    -34.6,
+    27.6,
+    1.5
+   ],
+   "bearing": 236,
+   "pitch": 4,
+   "hfov": 74,
+   "size": [
+    2100,
+    1176
+   ],
+   "marks": {},
+   "shots": {
+    "whole": {
+     "horizon": 0.64
+    }
+   }
+  }
+ },
+ "sprites": {
+  "tram-n": {
+   "size": [
+    1612,
+    515
+   ],
+   "px": 112,
+   "x0": -0.45,
+   "z0": 0
+  },
+  "tram-front": {
+   "size": [
+    313,
+    515
+   ],
+   "px": 112,
+   "x0": -0.45,
+   "z0": 0
+  },
+  "tram-back": {
+   "size": [
+    313,
+    515
+   ],
+   "px": 112,
+   "x0": -0.45,
+   "z0": 0
+  }
+ }
+}

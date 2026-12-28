@@ -1,3 +1,21 @@
+## v4.128 — 2026-12-28
+
+**Every place you arrive at is the same live 3D place as its meeting, by day and by night, and Aatami's book is a book.** On trial, not approved final art.
+
+- **You stand in the place.** Going to a place used to show a short blurred film of the square, whichever place it was nearest to. Now all eleven open places are the live 3D places of the meetings with nobody in them, at the hour it is: rain, trams and drifting camera included. At Toko's counter it is Toko who stands there. The same picture is behind the trade, the street seller, an unfinished fight and the Thursday case.
+- **Two new places.** *Hakaniemi*: the market square with the red-brick hall of 1914 and its sign, the stalls (bare frames at night), the grill kiosk, and Siltasaarenkatu climbing to Kallio church. *Suvilahti*: the gasworks yard, with the steel ring holder, the round brick one, the power plant and the chimneys of Hanasaari behind. The hall is built after photographs of 2008; the gasworks after its written history, as no photograph could be had.
+- **The other half of the day.** The bear park and the courtyard have their nights; the McCormicks' yard, the courtyard, the stop on Helsinginkatu and the quay have their days.
+- **The book is a squared exercise book.** Tabs of paper, sums written down the page, the debt underlined in red. The price list is a third as long: a place he has never been to is one line. The things you can buy lie on a light ground, so that you can see what they are.
+- **Your people have their names in the book.** The ones who joined by the story stood there without one.
+- **The television fills the place it has** (it kept the height of whatever screen came before it), and nothing hangs in front of it. The street seller's things lie on a light ground too.
+- **The two prices on the lit yellow label of the map can be read.** They were blue and green on yellow.
+
+### Port
+
+- **RULES:** nothing.
+- **DATA:** nothing.
+- **PRESENTATION:** `SCENES` in `web/js/v3/app.js` says which live place each anchor is, by day and by night; `KEEPERS` who always stands there. New in `art/v3/stages/`: `hakaniemi`, `hakaniemi-night`, `suvilahti`, `suvilahti-night`, `karhupuisto-night`, `yard-day`, `courtyard-day`, `courtyard-night`, `helsinginkatu-day`, `quay-day`; each has one tall and one wide view and no marks for people. `shots.whole.horizon` says how far down the open part of the screen the horizon lies.
+
 ## v4.127 — 2026-12-28
 
 **Every meeting is a live place now, and before a fight you see the ground from above while the two sides talk.** On trial, not approved final art.
