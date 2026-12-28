@@ -29,6 +29,7 @@ import { playScene, scene } from './cinema.js?v=2';
 import * as arrivalSound from './arrival-sound.js?v=2';
 import { wake as wakeSound, till, steps, sting, murmur, bell, spit, tram as tramSound, soundOn, setSound, soundState } from './sound.js?v=6';
 import { createFaces, beatsOf, onPicture } from './talk.js?v=4';
+import { warmFight } from './warm.js?v=1';
 import { createStage } from './stage.js?v=7';
 import { whyLocked } from './locks.js?v=1';
 import { board, known, markSeen, INFO } from './board.js?v=7';
@@ -274,6 +275,7 @@ function openStage(words, encounter) {
 function mountTalk(changed = false) {
   if (state?.mode === 'ramen' && $('splash').hidden) { mountBar(changed); return; }
   const root = $('modeRoot'), screen = root.querySelector('.encounter-layout'), encounter = screen && (state.mode === 'visit' ? activeVisit(state, data) : currentEncounter(state, data));
+  if (encounter?.choices.some(c => c.escalates || (c.effects ?? []).some(fx => /^battle:/.test(fx)))) warmFight();
   const now = screen && $('splash').hidden && root.querySelector('.talk-paper') ? talkNow(encounter) : null;
   if (!now) { closeTalk(); return; }
   const { step, key, words, beats } = now, face = id => talks.people[id]?.face, wide = matchMedia(WIDE).matches, first = talk.phase === 'lines' && talk.i === 0;

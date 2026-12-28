@@ -21,3 +21,7 @@ triangles, 3,586,560 bytes, with cavity vertex colours. It reuses the v01 painte
 textures. `kallio-kit-v02.manifest.json` pins its bytes/hashes. See
 `design/C16_ART_FINISH.md` and the generator under `tools/blender/`. Version 01
 is retained for rollback. Neither file name certifies final art approval.
+
+The web loads the packed twins: `kallio-kit-v02.glb.gz` (the same file,
+packed) and `painted-*-v01.webp` (1024 wide). After a change to an original run
+`node web/tools/pack-fight.mjs`; `web/test/pack-fight.mjs` fails until you do.

@@ -175,7 +175,9 @@ server.listen(0, '127.0.0.1', async () => {
       await fixture(page, quay('a.slice(0, 3)'), await page.evaluate(() => window.__ptv3.data.content.crew.map(c => c.id)));
       await takeDoor(page, 'sale-quay-shift');
       await page.locator(ENTER).click();
+      const ahead = page.waitForRequest(r => /kallio-kit-v02\.glb\.gz/.test(r.url()), { timeout: 20000 }).then(() => true, () => false);
       ok(`${name}: a bad deal says it can go bad`, /40% it goes bad/.test(await page.locator('[data-choice="sell-two"]').innerText()));
+      ok(`${name}: and the fight's scenery is fetched while it is read`, await ahead);
       await page.locator('[data-action="choose"][data-choice="sell-two"]').click();
       await page.waitForURL(/\/web\/crew-run\/\?campaign=1&outing=/);
       s = await saved(page);

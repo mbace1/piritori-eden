@@ -209,6 +209,7 @@ jobs:
           node web/test/trade.mjs
           node web/test/street.mjs
           node web/test/talks.mjs
+          node web/test/pack-fight.mjs
           node web/test/locks.mjs
           node web/test/one-copy.mjs
           node web/test/hub-cabinet.mjs

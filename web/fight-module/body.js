@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {GLTFLoader} from '../vendor/jsm/loaders/GLTFLoader.js?v=1';
+import {fetchPacked} from './packed.js?v=1';
 import {sample,mix} from './body-poses.js?v=4';
 import {loadMoves,recorded} from './moves.js?v=3';
 import {personMaterial,inkMaterial,hiddenMaterial} from './person-look.js?v=4';
@@ -20,7 +21,7 @@ export async function loadBodies(names){
   const loader=new GLTFLoader();
   // Recorded motion for all of them. Without it they fight in written poses.
   const motion=loadMoves(new URL('moves.json?v=1',ROOT).href).catch(e=>console.warn('No recorded moves; written poses play instead.',e));
-  await Promise.all([...new Set(names)].filter(n=>!loaded.has(n)).map(async name=>{const gltf=await loader.loadAsync(new URL(`${name}.glb?v=2`,ROOT).href);loaded.set(name,prepare(gltf,name));}));
+  await Promise.all([...new Set(names)].filter(n=>!loaded.has(n)).map(async name=>{const gltf=await loader.parseAsync(await fetchPacked(new URL(`${name}.glb?v=2`,ROOT)),ROOT.href);loaded.set(name,prepare(gltf,name));}));
   await motion;return loaded;
 }
 function prepare(gltf,name){

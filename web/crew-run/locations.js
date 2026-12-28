@@ -7,18 +7,19 @@ import {weatheredMaterial} from './weathered-material.js?v=2';
 import {LAYOUTS,dress,lay,facing,footprint} from './layouts.js?v=9';
 import {createThings} from './things.js?v=1';
 import {workshop,harbour,plate} from './painted.js?v=1';
+import {fetchPacked} from '../fight-module/packed.js?v=1';
 import {nightLight,nightMaterials,nightAir,wetFloor,MIRROR} from '../night3d/night.js?v=2';
 
 export const LOCATIONS={courtyard:'Porttikongi · rain courtyard',yard:'Linjat · service yard',street:'Kallio · tram street',quay:'Sörnäinen · quay',park:'Karhupuisto · park'};
 export function locationId(){const id=new URLSearchParams(location.search).get('arena');return Object.hasOwn(LOCATIONS,id)?id:'courtyard';}
 export async function loadLocationAssets(profile){
- const base=new URL('./assets/',import.meta.url),manifest=await fetch(new URL('kallio-kit-v02.manifest.json',base)).then(r=>{if(!r.ok)throw Error('Scenery register unavailable');return r.json();});
- async function bytes(file){const e=manifest.files.find(e=>e.file===file);if(!e)throw Error('Unregistered scenery');const r=await fetch(new URL(file,base));if(!r.ok)throw Error('Scenery download failed');const b=await r.arrayBuffer();if(b.byteLength!==e.bytes)throw Error('Scenery download incomplete');if(crypto.subtle){const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),n=>n.toString(16).padStart(2,'0')).join('');if(hash!==e.sha256)throw Error('Scenery version mismatch');}return b;}
- const [glb,png,paving]=await Promise.all([bytes('kallio-kit-v02.glb'),bytes('painted-plaster-v01.png'),bytes('painted-setts-v01.png')]);
- const model=await new GLTFLoader().parseAsync(glb,base.href),url=URL.createObjectURL(new Blob([png],{type:'image/png'}));let texture;
+ const base=new URL('./assets/',import.meta.url),manifest=await fetch(new URL('kallio-kit-v02.manifest.json?v=2',base)).then(r=>{if(!r.ok)throw Error('Scenery register unavailable');return r.json();});
+ async function bytes(file){const e=manifest.files.find(e=>e.file===file);if(!e)throw Error('Unregistered scenery');const b=await(file.endsWith('.glb')?fetchPacked(new URL(file,base)):fetch(new URL(file,base)).then(r=>{if(!r.ok)throw Error('Scenery download failed');return r.arrayBuffer();}));if(b.byteLength!==e.bytes)throw Error('Scenery download incomplete');if(crypto.subtle){const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),n=>n.toString(16).padStart(2,'0')).join('');if(hash!==e.sha256)throw Error('Scenery version mismatch');}return b;}
+ const [glb,png,paving]=await Promise.all([bytes('kallio-kit-v02.glb'),bytes('painted-plaster-v01.webp'),bytes('painted-setts-v01.webp')]);
+ const model=await new GLTFLoader().parseAsync(glb,base.href),url=URL.createObjectURL(new Blob([png],{type:'image/webp'}));let texture;
  try{texture=await new T.TextureLoader().loadAsync(url);}finally{URL.revokeObjectURL(url);}
  texture.colorSpace=T.SRGBColorSpace;texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.anisotropy=2;
- const pavingURL=URL.createObjectURL(new Blob([paving],{type:'image/png'}));let pavingTexture;try{pavingTexture=await new T.TextureLoader().loadAsync(pavingURL);}finally{URL.revokeObjectURL(pavingURL);}pavingTexture.colorSpace=T.SRGBColorSpace;pavingTexture.wrapS=pavingTexture.wrapT=T.RepeatWrapping;pavingTexture.repeat.set(4.2,5.6);pavingTexture.anisotropy=2;
+ const pavingURL=URL.createObjectURL(new Blob([paving],{type:'image/webp'}));let pavingTexture;try{pavingTexture=await new T.TextureLoader().loadAsync(pavingURL);}finally{URL.revokeObjectURL(pavingURL);}pavingTexture.colorSpace=T.SRGBColorSpace;pavingTexture.wrapS=pavingTexture.wrapT=T.RepeatWrapping;pavingTexture.repeat.set(4.2,5.6);pavingTexture.anisotropy=2;
  const proxy=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshStandardMaterial({map:texture,bumpMap:pavingTexture}));limitTextures(proxy,Math.min(1024,profile.textureSize));proxy.geometry.dispose();proxy.material.dispose();
  return {model:model.scene,texture,pavingTexture,bytes:glb.byteLength+png.byteLength+paving.byteLength,manifest};
 }

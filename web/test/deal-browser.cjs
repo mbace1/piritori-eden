@@ -63,7 +63,10 @@ async function one(browser, base, run) {
     if (!await page.locator('.face-off:not(.leaving)').count()) return; faced = true; const text = () => page.locator('.face-words').innerText();
     await go(50, 4); const first = await text(), clear = await page.evaluate(() => { const top = document.querySelector('.face-words').getBoundingClientRect().top; return fightModule.view().points.every(p => p.feet.y < top && p.head.y > 0); });
     assert.ok(await page.locator('.face-off .talk-figure').count() >= 1, `${name}: somebody has a face`); assert.ok(clear, `${name}: everybody on the ground is clear of the words`);
-    assert.equal(await page.locator('#panel').evaluate(e => getComputedStyle(e).opacity), '0', `${name}: nothing to press but the words`);
+    assert.equal(await page.locator('#panel').evaluate(e => getComputedStyle(e).pointerEvents), 'none', `${name}: nothing to press but the words`);
+    // It fades by the wall clock, a few frames on a slow machine.
+    for (let i = 0; i < 60 && +await page.locator('#panel').evaluate(e => getComputedStyle(e).opacity) > .02; i++) await page.waitForTimeout(250);
+    assert.ok(+await page.locator('#panel').evaluate(e => getComputedStyle(e).opacity) <= .02, `${name}: and the panel is out of sight`);
     if (out) await page.screenshot({ path: `${out}/${name}-faces.png` });
     for (let i = 0; i < 4 && await text() === first; i++) { await go(300); await page.keyboard.press('Enter'); await go(50, 2); } assert.notEqual(await text(), first, `${name}: a key goes on`);
     await page.locator('.face-skip').evaluate(b => b.click()); await go(50, 4); assert.equal(await page.locator('.face-off:not(.leaving)').count(), 0, `${name}: and Skip ends it`);

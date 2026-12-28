@@ -38,6 +38,16 @@
       "file": "painted-setts-v01.png",
       "bytes": 2781730,
       "sha256": "ba37ce50317a95803a54423a468eb0ffa013fc960d6636f555210d14bd89a8be"
+    },
+    {
+      "file": "painted-plaster-v01.webp",
+      "bytes": 277052,
+      "sha256": "794612b1aaffc9443d1952ab812eb68887e6e80225c448a8d12a0905b298b734"
+    },
+    {
+      "file": "painted-setts-v01.webp",
+      "bytes": 320168,
+      "sha256": "0cac869330637fc05248b08f4bf940b4a4b945647ec8023b9ef297536e48260c"
     }
   ]
 }
