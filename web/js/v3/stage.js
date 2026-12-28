@@ -19,7 +19,7 @@ const PLACE = `#version 300 es
 precision highp float;
 in vec2 s; out vec4 o;
 uniform vec2 uC, uPlate; uniform float uF, uPF, uT, uBlur, uFocus, uNear, uRain, uWhip, uDpr; uniform vec3 uD, uEye, uR, uU, uW; uniform bool uFront; uniform float uWall;
-uniform sampler2D tPic, tSoft, tData, tTram, tNose, tOff; uniform vec4 uTram, uSteam; uniform float uFar, uDark, uRow;
+uniform sampler2D tPic, tSoft, tData, tTram, tNose, tOff; uniform vec4 uTram, uSteam, uWalk[4]; uniform vec2 uGait[4]; uniform vec3 uFolk; uniform int uWalks; uniform sampler2D tFolk; uniform float uFar, uDark, uRow;
 float h1(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
 float close(vec4 d) { return (d.r * 65280. + d.g * 255.) / 65535.; }
@@ -42,6 +42,15 @@ vec4 tram(vec3 from, vec3 dir, float most, float lod, float own) {   // its side
   float end = dir.x < 0. ? uTram.x + uTram.z - .2 : uTram.x + .25; t = (end - from.x) / dir.x;
   if (c.a < .5 && t > 0. && t < most) { vec3 g = from + dir * t; vec2 q = vec2((side - g.y) / 2.8 + .085, 1. - g.z / 4.6); if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) { vec4 e = soft(tNose, q, lod + own * blur(max(t, .2))); e.rgb *= .92; c = mix(e, c, c.a); } }
   return c;
+}
+// Strangers going by: flat drawings that stand up straight in the place, nearest first; what stands before them hides them.
+vec4 folk(vec3 from, vec3 dir, float most, float lod, float own) {
+  vec4 c = vec4(0.); vec2 n = normalize(uW.xy);
+  for (int i = 0; i < 4; i++) { if (i >= uWalks) break; vec4 w = uWalk[i]; float t = dot(w.xy - from.xy, n) / dot(dir.xy, n); if (t < .1 || t > most) continue;
+    vec3 g = from + dir * t; vec2 q = vec2(dot(g.xy - w.xy, uR.xy) / uGait[i].x + .87, g.z - w.z + .06) / vec2(1.5, 2.5); if (q.x < 0. || q.x > 1. || q.y < 0. || q.y > 1.) continue;
+    float f = mod(w.w, 16.), who = floor(w.w / 16.); vec4 e = soft(tFolk, vec2((who * 4. + mod(f, 4.) + q.x) / 5. / 4., (floor(f / 4.) + 1. - q.y) / 4.), own > 0. ? max(0., log2(117. * t / (uF * uDpr))) + own * blur(t) : lod);
+    c.rgb += e.rgb * uFolk * e.a * (1. - c.a); c.a += e.a * (1. - c.a); }
+  return c;   // already weighed by how much of it is there
 }
 void main() {
   vec2 r = vec2(s.x - uC.x, uC.y - s.y) / uF; r.x += uWhip * .55;
@@ -79,8 +88,11 @@ void main() {
   if (!uFront) {
     float edge = max(max(-uv.x, uv.x - 1.), max(-uv.y, uv.y - 1.)); c.rgb *= 1. - .8 * smoothstep(0., .12, edge);
     if (d.b > .015 && d.b < .2) { float out_ = smoothstep(.0, .12, uDark - floor(d.b / .03 + .5) + 1.); c.rgb = mix(c.rgb, c.rgb * vec3(.10, .14, .24) + vec3(.004, .008, .02), out_); }   // somebody put out the light: windows are numbered, the first to go is 1
+    float stood = 0.; if (near > .5) for (int i = 0; i < 4; i++) { if (i >= uWalks) break; stood = max(stood, smoothstep(.42, .08, length((at.xy - uWalk[i].xy) * vec2(1., 1.)))); } c.rgb *= 1. - .42 * stood;
     vec4 t = tram(uEye, dir, zl - .1, fine, 4.4); c.rgb = mix(c.rgb, t.rgb, t.a);
-    if (near > .5 && t.a < .5) { vec3 up = vec3(dir.xy, -dir.z); up.z += (n2(at.xy * 6. + uT) - .5) * .05; vec4 m = tram(at, up, 90., 3.5, 0.); float wet = smoothstep(.32, .62, dot(c.rgb, vec3(.33)) + .35 * n2(at.xy * .8)); float lamp = smoothstep(.42, .8, dot(m.rgb, vec3(.33))); c.rgb = mix(c.rgb, m.rgb * (.62 + .5 * lamp), m.a * (.42 + .3 * lamp) * wet); }
+    if (uWalks > 0) { vec4 w = folk(uEye, dir, t.a > .5 ? min(zl, (uTram.y - uEye.y) / dir.y) : zl - .1, fine, 3.4); c.rgb = c.rgb * (1. - w.a) + w.rgb; }
+    if (near > .5 && t.a < .5) { vec3 up = vec3(dir.xy, -dir.z); up.z += (n2(at.xy * 6. + uT) - .5) * .05; vec4 m = tram(at, up, 90., 3.5, 0.); float wet = smoothstep(.32, .62, dot(c.rgb, vec3(.33)) + .35 * n2(at.xy * .8)); float lamp = smoothstep(.42, .8, dot(m.rgb, vec3(.33))); c.rgb = mix(c.rgb, m.rgb * (.62 + .5 * lamp), m.a * (.42 + .3 * lamp) * wet);
+      if (uWalks > 0) { vec4 w = folk(at, up, 90., 2.2, 0.); c.rgb = mix(c.rgb, w.rgb / max(w.a, .001) * .8, w.a * .5 * max(wet, .25)); } }
     if (uSteam.w > 0.) {   // what comes off a pot: two flat tones that rise and come apart
       vec3 e = uSteam.xyz - uEye; float sz = dot(e, uW); vec2 m = (r - vec2(dot(e, uR), dot(e, uU)) / sz) * sz; float up = m.y / uSteam.w;
       if (sz > .3 && up > -.05 && up < 1.) { float x = m.x + (n2(vec2(up * 3. - uT * .45, 4.)) - .5) * .34 * up, w = .07 + up * .19, f = smoothstep(w, w * .2, abs(x)) * smoothstep(-.05, .12, up) * smoothstep(1., .25, up) * (.35 + n2(vec2(x * 9., up * 5. - uT * .9)) * .75 + n2(vec2(x * 21. + 3., up * 11. - uT * 1.5)) * .35); c.rgb = mix(c.rgb, vec3(.93, .88, .78), smoothstep(.30, .40, f) * .17 + smoothstep(.56, .66, f) * .16); } }
@@ -124,12 +136,25 @@ export async function createStage({ place, url, people, reducedMotion = false, m
       if (mip) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, data ? gl.NEAREST : gl.LINEAR); it.ok = true; }).catch(() => { it.failed = true; });
     return it;
   }
-  const viewPictures = v => { const f = `stages/${place}/${v}`; const all = [texture(`${f}.webp`), texture(`${f}-soft.webp`, { mip: false }), texture(`${f}-data.webp`, { mip: false, data: true })]; if (spec.views[v].rows) all.push(texture(`${f}-off.webp`)); if (spec.views[v].near) all.push(texture(`${f}-near.webp`)); return all; };
+  const viewPictures = v => { const f = `stages/${place}/${v}`; if (spec.walk && !still) texture('stages/people/walkers.webp'); const all = [texture(`${f}.webp`), texture(`${f}-soft.webp`, { mip: false }), texture(`${f}-data.webp`, { mip: false, data: true })]; if (spec.views[v].rows) all.push(texture(`${f}-off.webp`)); if (spec.views[v].near) all.push(texture(`${f}-near.webp`)); return all; };
   const facePictures = face => PIECES.filter(k => people[face].pieces[k]).map(k => texture(`stages/people/${face}/${k}.webp`));
   const views = Object.fromEntries(Object.entries(spec.views).map(([name, v]) => { const b = rad(v.bearing), p = rad(v.pitch), W = [Math.sin(b) * Math.cos(p), Math.cos(b) * Math.cos(p), Math.sin(p)], R = [Math.cos(b), -Math.sin(b), 0], U = [R[1] * W[2] - R[2] * W[1], R[2] * W[0] - R[0] * W[2], R[0] * W[1] - R[1] * W[0]]; return [name, { ...v, name, W, R, U, f: v.size[0] / 2 / Math.tan(rad(v.hfov) / 2) }]; }));
   const figures = new Map(); let sharp = 1, pace = 33, speaking = null, watch = null, size = { w: 0, h: 0, open: 0 }, raf = 0, last = 0, clock = 0, view = null, next = null, whip = 0, dips = false, shot = 'whole', frames = 0, still = reducedMotion, began = null, dead = false;
   const cam = { x: 0, y: 0, z: 0, f: 1, cx: 0, cy: 0, blur: 0, focus: 4 }; let want = null;
   const tram = { x: 0, v: 0, on: false, at: 0 };
+  // Who goes by (`walk` in stage.json): a line on the ground, who takes it in turn, and how long nobody does. One way, then the other.
+  const FOLK = ['umbrella', 'hood', 'old', 'beanie', 'paper'], STEP = [.0913, .0971, .0825, .1020, .0940], PACE = 15.5;
+  const walkers = (still_ => (still_ ? [] : spec.walk ?? []))(reducedMotion).map(w => ({ ...w, t: w.off ?? 0, round: 0, len: Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) }));
+  function walk(dt) {
+    for (const w of walkers) {
+      const who = FOLK.indexOf(w.who[w.round % w.who.length]), [a, b] = w.round % 2 ? [w.b, w.a] : [w.a, w.b], step = STEP[who], all = Math.floor(w.len / step), at = k => { const d = Math.min(1, k * step / w.len); return [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * d); };
+      const n = Math.floor(w.t * PACE), here = at(n), soon = at(n + 9), rail = spec.tram?.side, over = p => rail !== undefined && Math.abs(p[1] - rail) < 1.9;
+      const waits = tram.on && over(soon) && !over(here) && tram.x + 14.5 > here[0] && tram.x - here[0] < 34;   // nobody walks in front of a tram
+      if (!waits) w.t += dt; else if (n % 8) w.t += dt;
+      const k = Math.floor(w.t * PACE); w.on = k <= all; w.at = at(k); w.go = [(b[0] - a[0]) / w.len, (b[1] - a[1]) / w.len]; w.code = who * 16 + k % 16;
+      if (k > all + (w.gap ?? 6) * PACE) { w.t = 0; w.round += 1; w.on = false; }
+    }
+  }
 
   function figure(face) {
     if (figures.has(face)) return figures.get(face);
@@ -183,7 +208,10 @@ export async function createStage({ place, url, people, reducedMotion = false, m
     const pass = front => { const { p, u } = placeP; gl.useProgram(p); const bind = (i, n, t) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.uniform1i(u[n], i); };
       gl.uniform2f(u.uSize, size.w, size.h); gl.uniform2f(u.uC, cam.cx, cam.cy); gl.uniform2f(u.uPlate, v.size[0], v.size[1]); gl.uniform1f(u.uF, cam.f); gl.uniform1f(u.uPF, v.f); gl.uniform1f(u.uT, still ? 3.2 : clock); gl.uniform1f(u.uBlur, cam.blur); gl.uniform1f(u.uFocus, cam.focus); gl.uniform1f(u.uNear, spec.near); gl.uniform1f(u.uRain, spec.rain ?? 0); gl.uniform1f(u.uWhip, pan()); gl.uniform1f(u.uDpr, front ? k : k * sharp);
       gl.uniform3f(u.uD, cam.x, cam.y, cam.z); gl.uniform3fv(u.uEye, eye); gl.uniform3fv(u.uR, v.R); gl.uniform3fv(u.uU, v.U); gl.uniform3fv(u.uW, v.W); gl.uniform1i(u.uFront, front ? 1 : 0); gl.uniform4f(u.uTram, tram.x, spec.tram?.side ?? 0, 13.5, tram.on && !front ? 1 : 0);
-      bind(0, 'tPic', texture(front ? `${f}-near.webp` : `${f}.webp`)); bind(1, 'tSoft', texture(`${f}-soft.webp`)); bind(2, 'tData', texture(`${f}-data.webp`)); gl.uniform1f(u.uWall, v.near?.[0] ?? 0); gl.uniform1f(u.uFar, v.near?.[2] ?? 0); bind(3, 'tTram', texture(spec.tram ? `stages/${place}/tram-n.webp` : `${f}.webp`)); bind(4, 'tNose', texture(spec.tram ? `stages/${place}/tram-${v.W[0] > 0 ? 'front' : 'back'}.webp` : `${f}.webp`)); const out = v.rows && spec.out ? (still ? 3 : Math.floor((clock - (began ?? clock) - spec.out[0]) / spec.out[1]) + 1) : 0; gl.uniform1f(u.uRow, out > 0 && !front ? v.rows[Math.min(out, v.rows.length) - 1] : 0); bind(5, 'tOff', texture(v.rows ? `${f}-off.webp` : `${f}.webp`)); gl.uniform1f(u.uDark, spec.dark ? still ? 2 : Math.max(0, Math.min(spec.dark[2], (clock - (began ?? clock) - spec.dark[0]) / spec.dark[1])) : 0); gl.uniform4fv(u.uSteam, spec.steam ?? [0, 0, 0, 0]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+      bind(0, 'tPic', texture(front ? `${f}-near.webp` : `${f}.webp`)); bind(1, 'tSoft', texture(`${f}-soft.webp`)); bind(2, 'tData', texture(`${f}-data.webp`)); gl.uniform1f(u.uWall, v.near?.[0] ?? 0); gl.uniform1f(u.uFar, v.near?.[2] ?? 0); bind(3, 'tTram', texture(spec.tram ? `stages/${place}/tram-n.webp` : `${f}.webp`)); bind(4, 'tNose', texture(spec.tram ? `stages/${place}/tram-${v.W[0] > 0 ? 'front' : 'back'}.webp` : `${f}.webp`)); const out = v.rows && spec.out ? (still ? 3 : Math.floor((clock - (began ?? clock) - spec.out[0]) / spec.out[1]) + 1) : 0; gl.uniform1f(u.uRow, out > 0 && !front ? v.rows[Math.min(out, v.rows.length) - 1] : 0); bind(5, 'tOff', texture(v.rows ? `${f}-off.webp` : `${f}.webp`)); gl.uniform1f(u.uDark, spec.dark ? still ? 2 : Math.max(0, Math.min(spec.dark[2], (clock - (began ?? clock) - spec.dark[0]) / spec.dark[1])) : 0); gl.uniform4fv(u.uSteam, spec.steam ?? [0, 0, 0, 0]);
+      const by = front || !spec.walk || still || !texture('stages/people/walkers.webp').ok ? [] : walkers.filter(w => w.on).map(w => ({ w, d: (w.at[0] - eye[0]) * v.W[0] + (w.at[1] - eye[1]) * v.W[1] })).filter(o => o.d > 1).sort((a, b) => a.d - b.d).slice(0, 4);
+      gl.uniform1i(u.uWalks, by.length); bind(6, 'tFolk', texture(by.length ? 'stages/people/walkers.webp' : `${f}.webp`)); gl.uniform3fv(u.uFolk, spec.folk ?? [1, 1, 1]); if (by.length) { gl.uniform4fv(u['uWalk[0]'], by.flatMap(({ w }) => [...w.at, w.code])); gl.uniform2fv(u['uGait[0]'], by.flatMap(({ w }) => { const along = w.go[0] * v.R[0] + w.go[1] * v.R[1]; return [(along > 0 ? -1 : 1) * Math.max(.5, Math.abs(along)), 0]; })); }
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
     if (sharp < 1) softer(W, H); pass(false); if (sharp < 1) put(W, H); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const row = [...figures.values()].filter(i => i.on > .01 && v.marks?.[i.face]).sort((a, b) => far(b) - far(a)), inFront = i => v.marks[i.face][4] || v.near?.[1];
     for (const it of row) if (!inFront(it)) person(it);
@@ -228,7 +256,7 @@ export async function createStage({ place, url, people, reducedMotion = false, m
     if (frames > 20) { pace += (Math.min(200, dt * 1000) - pace) * .06; if (pace > 46 && sharp > .4) { sharp = Math.max(.4, sharp * Math.max(.6, Math.sqrt(36 / pace))); pace = 33; frames = 2; lay(); } }
     clock += dt;
     if (shot === 'open' && spec.opens.seconds && clock - (began ?? clock) > spec.opens.seconds) { shot = 'whole'; lay(); }   // it began with a thing; now the place round it
-    ride(dt);
+    ride(dt); walk(dt);
     if (next && ready(next)) { whip = Math.min(1, (whip || .001) + dt * (dips ? 2.6 : 6.5)); if (whip >= 1) { view = next; next = null; whip = -1; want = aim(); if (want) Object.assign(cam, want); } } else if (whip < 0) { whip = Math.min(0, whip + dt * (dips ? 1.7 : 5.2)); if (whip > -.02) whip = 0; } layer.classList.toggle('panning', Boolean(next || whip)); if (dips) { canvas.style.filter = `brightness(${1 - Math.abs(whip)})`; if (!next && !whip) { dips = false; canvas.style.filter = ''; } }
     if (want) { const e = next && !whip ? 0 : 1 - Math.exp(-dt * 2.6);   // the next picture is still on its way: this one stays as it is until then
       for (const k of Object.keys(want)) cam[k] += (want[k] - cam[k]) * e; const sway = view.sway ?? 1, hx = sway * (Math.sin(clock * .43) * .045 + Math.sin(clock * .91 + 2) * .018), hy = sway * Math.sin(clock * .37 + 1) * .02; const kx = cam.x, ky = cam.y; cam.x += hx; cam.y += hy; step(dt); draw(); cam.x = kx; cam.y = ky; } else { step(dt); draw(); }
@@ -260,6 +288,6 @@ export async function createStage({ place, url, people, reducedMotion = false, m
     /** Something done and not said: she spits. */
     act(face, what) { const it = figures.get(face); if (it && !still && what === 'spit') Object.assign(it, { spat: clock, spits: true }); },
     clear() { hush(); sound?.tram(0); cancelAnimationFrame(raf); raf = 0; watch?.disconnect(); layer.remove(); dead = true; for (const p of pictures.values()) gl.deleteTexture(p.t); pictures.clear(); gl.getExtension('WEBGL_lose_context')?.loseContext(); },
-    get debug() { return { size, speaking, shot, view: view?.name, frames, cam: { ...cam }, want, tram: { ...tram }, ready: view ? ready(view) : false, faces: [...figures.keys()], shown: [...figures.values()].filter(i => i.to).map(i => i.face), set(o) { Object.assign(cam, o); want = null; draw(); }, tick(t) { clock = t; draw(); }, step(dt) { clock += dt; ride(dt); if (want) Object.assign(cam, want); step(dt); draw(); return canvas.toDataURL('image/png'); } }; },
+    get debug() { return { size, speaking, shot, view: view?.name, frames, cam: { ...cam }, want, tram: { ...tram }, ready: view ? ready(view) : false, faces: [...figures.keys()], shown: [...figures.values()].filter(i => i.to).map(i => i.face), set(o) { Object.assign(cam, o); want = null; draw(); }, tick(t) { clock = t; draw(); }, step(dt) { clock += dt; ride(dt); walk(dt); if (want) Object.assign(cam, want); step(dt); draw(); return canvas.toDataURL('image/png'); } }; },
   };
 }

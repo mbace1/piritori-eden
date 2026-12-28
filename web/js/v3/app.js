@@ -2,7 +2,7 @@ import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from
 import { settleScreen, enterScreen } from './screens.js?v=6';
 import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
 import { renderChapterPeople } from './chapter-narrative.js?v=2';
-import { loadGameData, loadMarketNews, loadStreet, loadTalks, loadFaces, loadStage, STAGES, shortestPath, assetUrl } from './content.js?v=9';
+import { loadGameData, loadMarketNews, loadStreet, loadTalks, loadFaces, loadStage, STAGES, shortestPath, assetUrl } from './content.js?v=10';
 import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=4';
 import { mountTitle } from './title.js?v=1';
 import { pictureHtml, fitPicture, sceneClock, SQUARES } from './scenery.js?v=2';
@@ -30,11 +30,11 @@ import * as arrivalSound from './arrival-sound.js?v=2';
 import { wake as wakeSound, till, steps, sting, murmur, bell, spit, tram as tramSound, soundOn, setSound, soundState } from './sound.js?v=6';
 import { createFaces, beatsOf, onPicture } from './talk.js?v=4';
 import { warmFight } from './warm.js?v=1';
-import { createStage } from './stage.js?v=8';
+import { createStage } from './stage.js?v=9';
 import { whyLocked } from './locks.js?v=1';
 import { board, known, markSeen, INFO } from './board.js?v=7';
 import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=3';
-import { previewJourney, commitJourney } from './journey.js?v=14';
+import { previewJourney, commitJourney } from './journey.js?v=15';
 import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=16';
 import { loadCutin, CUTINS, W as CUTIN_W, H as CUTIN_H } from './cutin-stage.js?v=5';
 import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=15';
@@ -54,7 +54,7 @@ import {
 import { LANES, ROWS, totalRows, depthOf, parseSlotKey, slotKey, describeSlot } from './grid.js?v=2';
 import { boot as bootChrome } from './chrome.js?v=2';
 import { STANCE, STANCES } from './stance.js?v=2';
-import { mountBattleStage3D, disposeBattleStage3D, setBattleLights } from './render3d.js?v=19';
+import { mountBattleStage3D, disposeBattleStage3D, setBattleLights } from './render3d.js?v=20';
 import { positionBattleDOM } from './stage-camera.js?v=5';
 
 const $ = id => document.getElementById(id);

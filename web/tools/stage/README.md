@@ -30,6 +30,9 @@ and looked at by a camera that moves. The people are 2D drawings that stand in i
    by behind things and the rain can fall in front. `cast.py` cuts a drawn person into a head, a mouth, eyelids and a body (`art-src/talk/README.md`); `rivals.py` first lets down the arms of the drawings the fight's bodies are dressed from.
    `film.cjs <place> <person> <whose mark> <frames> <seconds> [talk|spit]` steps a person through a place frame by frame and
    `sheet.py` lays the frames side by side: look at movement there before calling it done.
+   **Who goes by**: `walkers.py <art-library/cast3d> <folder>` dresses the repo's own walking bodies as strangers (umbrella, hood, carrier bag) and
+   takes sixteen moments of their walk from the side; `walkbake.py <folder> art/v3/stages/people` draws them on one sheet. `walks.py` says who takes
+   which line across which place (run it alone after a change); `passers.cjs <place> <lead> <frames> <seconds> [w h]` steps them through it.
 4. **The start screen.** `eras.py` is the same square eight times, 1968 to 2025: one picture each, and
    the tram by itself (`TRAMONLY=2.4`). `years.py` draws them into `art/v3/story/decades-*.webp`; `trampath.py` says how the
    tram moves along its rails. The game puts them together live (`web/js/v3/title.js`): no film.

@@ -128,4 +128,4 @@ for n in VW:   # a close look at a thing is held stiller than a look round a pla
 for n in[n for n in VW if os.path.exists(f'{src}/{n}-near.exr')]:cut(n+'-near',line=.8 if n in('bankw','jaskaw') else 1.2 if BK or RO else 1.7);S['views'][n]['near']=[1.0,0,.1] if RO else [.3,0,.1] if RA or n in('teller','client','bankw') else [-2.65,0,.05] if n=='hall' else [14.36,1] if n in('aat','kaat') else [3.3,0]   # the railing: a wall of air along y = 3.3
 src=HERE+'/px'
 for n in() if RA or BK or JA or YA or RO or CO or QY or(ARRIVE and 'tram' not in PLACE) else('tram-n','tram-front','tram-back'):S['sprites'][n]=dict(size=cut(n,'tram-mats',ex=1.25,line=1.5),px=112,x0=-.45,z0=0)
-ONLY or json.dump(S,open(out+'/stage.json','w'),indent=1);ONLY or ARRIVE or __import__('shots').stand(out);print({f:os.path.getsize(out+'/'+f)//1024 for f in sorted(os.listdir(out))})
+__import__('walks').add(os.path.basename(out.rstrip('/')),S);ONLY or json.dump(S,open(out+'/stage.json','w'),indent=1);ONLY or ARRIVE or __import__('shots').stand(out);print({f:os.path.getsize(out+'/'+f)//1024 for f in sorted(os.listdir(out))})
