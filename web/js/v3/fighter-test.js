@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../../vendor/jsm/loaders/GLTFLoader.js?v=1';
-import { assetUrl, loadGameData } from './content.js?v=6';
+import { assetUrl, loadGameData } from './content.js?v=7';
 
 const PILOTS = [
   {

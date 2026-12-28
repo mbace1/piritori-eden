@@ -50,6 +50,7 @@
       }
     },
     "enc-first-sale": {
+      "stage": "bank-evening",
       "beats": [
         { "tell": "She waits beside the bank queue, never in it." },
         { "who": "buyer-leena", "say": "You are early. I had not thought of a reason to be here yet." },
@@ -63,6 +64,7 @@
       }
     },
     "enc-runner-at-tram-stop": {
+      "stage": "helsinginkatu",
       "beats": [
         { "tell": "Somebody at the stop has already read the timetable, and now reads Aatami." },
         { "who": "crew-slot-runner", "say": "That says four minutes. You look like you say things too. Which one of you is more reliable?" },
@@ -76,9 +78,10 @@
       }
     },
     "enc-bank-counter": {
+      "stage": "bank",
       "beats": [
         { "tell": "A paper clock marks the queue. Its hands are drawn on." },
-        { "who": "teller-anne", "say": "Old marks. One hundred of them is sixteen euros and eighty-one cents. It was yesterday, too." },
+        { "who": "teller-anne", "say": "Old marks. One hundred of them is sixteen euros and eighty-two cents. It was yesterday, too." },
         { "who": "aatami", "say": "They used to be worth more." },
         { "who": "teller-anne", "say": "So did everything. Nostalgia has no exchange rate bonus." }
       ],
@@ -118,6 +121,7 @@
       }
     },
     "enc-mccormick-yard": {
+      "stage": "yard",
       "beats": [
         { "tell": "The public room closes. In the yard, three relatives disagree about the same invoice at full volume." },
         { "who": "sean-mccormick", "say": "Do not mind them. It is one invoice. They have been at it for weeks." },
@@ -161,17 +165,19 @@
       }
     },
     "enc-jade-window": {
+      "stage": "jade",
       "beats": [
-        { "tell": "Mei Lan serves the whole lunch queue before she looks up." },
-        { "who": "mei-lan", "say": "If you are eating, the queue is there. If you are not, you are standing in it." },
+        { "tell": "Mei Lan serves the whole lunch queue before she looks up. Then she looks for a long time." },
+        { "who": "mei-lan", "say": "Thin. I like thin. Thin men eat fast and come back. Are you eating, or did you come for me?" },
         { "who": "aatami", "say": "I came to ask about some paper." },
-        { "who": "mei-lan", "say": "This is a restaurant. The paper here is for wiping your hands." }
+        { "tell": "She spits past his shoe into the gutter, and never takes the cigarette out.", "does": "spit" },
+        { "who": "mei-lan", "say": "This is a restaurant. The paper here is for wiping your mouth. Shall I do it?" }
       ],
       "answers": {
-        "ask-invoice": { "say": "One invoice, sent twice. Did you know?", "who": "mei-lan", "reply": "Lower. There is a courtyard where such paper ends up. And somebody at Hakaniemi who buys." },
-        "buy-lunch": { "say": "The lunch, then. I can wait.", "who": "mei-lan", "reply": "Twelve. People who can wait hear more." },
-        "push-door": { "say": "I need the back room.", "who": "mei-lan", "reply": "You need manners. Go and look in the courtyard, if you must. Not through my kitchen." },
-        "leave": { "say": "Another time.", "who": "mei-lan", "reply": "Next, please." }
+        "ask-invoice": { "say": "One invoice, sent twice. Did you know?", "who": "mei-lan", "reply": "Closer. Closer. There is a courtyard where such paper ends up. And somebody at Hakaniemi who buys. See? I am nice." },
+        "buy-lunch": { "say": "The lunch, then. I can wait.", "who": "mei-lan", "reply": "Twelve. Sit where I can see you. A man who can wait hears more." },
+        "push-door": { "say": "I need the back room.", "who": "mei-lan", "reply": "On the first day? Buy me a drink before you ask for the back room. Go and look in the courtyard. Not through my kitchen." },
+        "leave": { "say": "Another time.", "who": "mei-lan", "reply": "They all leave. They all come back. Next!" }
       }
     },
     "enc-courtyard-last-call": {
@@ -188,15 +194,17 @@
       }
     },
     "enc-pasila-ledger": {
+      "stage": "bank",
       "beats": [
-        { "tell": "A brochure shows a clean flat in Pasila. The ledger beside it shows everything else." },
-        { "who": "bank-clerk", "say": "The flat is real. So is the other number. Which one are you here about?" }
+        { "tell": "A brochure on the counter shows a clean flat in Pasila. The clerk holds up another paradise: a family, a river, a lion lying down." },
+        { "who": "bank-clerk", "say": "I am one of Jehovah's Witnesses. That paradise is free. The one in Pasila takes a deposit." },
+        { "who": "bank-clerk", "say": "I know the man with the keys. I am the man with the keys. The flat is real, and so is what you owe. Which one are you here about?" }
       ],
       "answers": {
-        "pay-debt": { "say": "The debt first.", "who": "bank-clerk", "reply": "One hundred and fifty off. It still grows five a night." },
-        "fund-exit": { "say": "The flat.", "who": "bank-clerk", "reply": "One hundred and twenty, set aside. The debt does not set anything aside." },
-        "treat-crew": { "say": "Neither. Somebody I know needs a doctor.", "who": "bank-clerk", "reply": "That is not a number I have here. Go." },
-        "ask-jaska": { "say": "I should ask my brother what it costs.", "who": "bank-clerk", "reply": "There is no line for that on the form." }
+        "pay-debt": { "say": "The debt first.", "who": "bank-clerk", "reply": "One hundred and fifty off. It still grows five a night. I have prayed about interest. I was told to charge it." },
+        "fund-exit": { "say": "The flat.", "who": "bank-clerk", "reply": "One hundred and twenty, set aside. I show the flat on Saturdays. My wife thinks I go door to door." },
+        "treat-crew": { "say": "Neither. Somebody I know needs a doctor.", "who": "bank-clerk", "reply": "That is not a number I have here. Take the magazine. Nobody is ill in the pictures." },
+        "ask-jaska": { "say": "I should ask my brother what it costs.", "who": "bank-clerk", "reply": "There is no line for that on the form. Does your brother have a flat? Does he have savings?" }
       }
     },
     "enc-jaska-last-light": {
@@ -229,6 +237,7 @@
       }
     },
     "enc-family-calls": {
+      "stage": "yard",
       "beats": [
         { "tell": "The yard. The kettle is still empty, and somebody has opened the book." },
         { "who": "sean-mccormick", "say": "Page nine. That is you. Shall I read it, or do you know it by heart?" },

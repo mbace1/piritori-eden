@@ -1,3 +1,23 @@
+## v4.126 — 2026-12-28
+
+**Four new places to talk in: the bank, a tram stop, the McCormicks' yard and the front of the Jade Lantern.** On trial, not approved final art.
+
+- **Pitkäsillan pankki.** Three meetings play in it: Leena by the rope in the evening (day 1), Anne at the exchange counter (day 3) and the clerk with his ledger (day 7). It has its lockers, its two clocks, a red ticket machine, the queue number, and *1 € = 5,94573 markkaa* on the wall. Built after the game's own painting of the counter; the bank is invented.
+- **The tram stop on Helsinginkatu** (day 2, night). The runner waits between a lit poster and the timetable; behind them the Brahe field, the sports house and the wheel of the amusement park, over the street a long row of shops, and the tram that comes when it says. Streets from the map; the houses are a careful guess.
+- **A tram that comes towards you has a face now**: two lamps, *3B KALLIO* on the blind and a driver. Until today it came backwards, in every place that has a tram.
+- **The McCormicks' yard** (days 4 and 9, night). A lamp over the back door, the family of 1979 behind glass, kegs, the mended bat, a van with its back doors taped shut, and three relatives against the light with one invoice. The way out goes through the house opposite.
+- **The Jade Lantern** (day 6, noon). One plain lantern, a steamed window with the lunch queue behind it, crates by the door, and across the street the brick side of Hakaniemi market hall. The restaurant is invented and looks like our own painting of it.
+- **The clerk is a Jehovah's Witness with something to sell** (owner, 2026-12-28: *"I think he should also be a Jehovah's witness, sleazy guy"*). He holds up one paradise and takes a deposit on the other. The sleaze is his own. What his choices cost and do has not changed.
+- **A hundred marks is 16,82 euros,** as the rate on the wall says; the game was a cent short.
+- **Mei Lan flirts, smokes and spits** (owner, 2026-12-28: *"She is an gressive flirt. Spits and smokes"*). The cigarette goes up and down with her words, the smoke rises, and she spits past his shoe. Her choices cost and do what they did.
+
+### Port
+
+- **RULES:** nothing.
+- **DATA:** `content/talks-v1.json`: stages `bank`, `bank-evening`, `helsinginkatu`, `yard` and `jade`; 100 mk is €16.82 (also in `content/era1-slice-v1.json`); new lines in `enc-pasila-ledger` and `enc-jade-window`; a step may say what somebody `does` (`spit`).
+- **PRESENTATION:** `art/v3/stages/bank/`, `bank-evening/`, `helsinginkatu/` (with a tram), `yard/` and `jade/`; `tram-front.webp` in every place that has a tram; whoever listens on a wide screen is only a little darker; the clerk and Mei Lan are new drawings. A person may have a piece `cig`, and in `figure.json` a `cig` line from the lips to the ember: it turns about the lips by how far the mouth is open, and smoke rises from the ember.
+- **THE HUB:** the copy for the arcade rewrites every path now, in any kind of quote, and `web/test/hub-cabinet.mjs` follows them all.
+
 ## v4.125 — 2026-12-28
 
 **One cast, one hand**, and Toko's bar is a live place. On trial, not approved final art.

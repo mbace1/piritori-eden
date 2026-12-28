@@ -1,0 +1,165 @@
+{
+ "near": 1.2,
+ "rain": 0.35,
+ "wide": "jadew",
+ "tall": {
+  "first": "mei",
+  "meilan": "mei",
+  "aatami": "curb"
+ },
+ "shots": {
+  "whole": {
+   "horizon": 0.6
+  },
+  "pair": {
+   "z": 0.14,
+   "lens": 1.16,
+   "blur": 0.42,
+   "air": 0.12
+  },
+  "talk": {
+   "z": 0.26,
+   "lens": 1.76,
+   "blur": 0.62,
+   "air": 0.13
+  },
+  "listen": {
+   "z": 0.14,
+   "lens": 1.16,
+   "blur": 0.4,
+   "air": 0.1
+  }
+ },
+ "views": {
+  "mei": {
+   "at": [
+    9.0,
+    -2.9,
+    1.5
+   ],
+   "bearing": 306,
+   "pitch": 4,
+   "hfov": 40,
+   "size": [
+    1242,
+    2214
+   ],
+   "marks": {
+    "meilan": [
+     6.7,
+     -0.97,
+     0.12
+    ]
+   },
+   "shots": {
+    "whole": {
+     "horizon": 0.6
+    },
+    "pair": {
+     "z": 0.14,
+     "lens": 1.16,
+     "blur": 0.42,
+     "air": 0.12
+    },
+    "talk": {
+     "z": 0.07,
+     "lens": 1.1700000000000002,
+     "blur": 0.32,
+     "air": 0.19,
+     "across": {
+      "meilan": 0.6
+     }
+    },
+    "listen": {
+     "z": 0,
+     "lens": 1.02,
+     "blur": 0.2,
+     "air": 0.24,
+     "across": {
+      "meilan": 0.6
+     }
+    }
+   }
+  },
+  "curb": {
+   "at": [
+    3.6,
+    -0.75,
+    1.5
+   ],
+   "bearing": 124,
+   "pitch": 4,
+   "hfov": 40,
+   "size": [
+    1242,
+    2214
+   ],
+   "marks": {
+    "aatami": [
+     6.28,
+     -2.3,
+     0.12
+    ]
+   },
+   "shots": {
+    "whole": {
+     "horizon": 0.6
+    },
+    "pair": {
+     "z": 0.14,
+     "lens": 1.16,
+     "blur": 0.42,
+     "air": 0.12
+    },
+    "talk": {
+     "z": 0.07,
+     "lens": 1.1700000000000002,
+     "blur": 0.32,
+     "air": 0.19,
+     "across": {
+      "aatami": 0.38
+     }
+    },
+    "listen": {
+     "z": 0,
+     "lens": 1.02,
+     "blur": 0.2,
+     "air": 0.24,
+     "across": {
+      "aatami": 0.38
+     }
+    }
+   }
+  },
+  "jadew": {
+   "at": [
+    10.4,
+    -5.6,
+    1.55
+   ],
+   "bearing": 313,
+   "pitch": 4,
+   "hfov": 70,
+   "size": [
+    2100,
+    1176
+   ],
+   "marks": {
+    "meilan": [
+     7.9,
+     -1.7,
+     0.12,
+     "left"
+    ],
+    "aatami": [
+     7.55,
+     -3.9,
+     0,
+     "right",
+     1
+    ]
+   }
+  }
+ },
+ "sprites": {}
+}

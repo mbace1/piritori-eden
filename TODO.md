@@ -30,7 +30,7 @@ What was said about it since (all 28 December 2026):
 - **The start screen shows Piritori through the decades:** built, run down, and *"tryin to be made nice again"*.
 - He plays on a **Pixel 10 Pro**.
 
-- [ ] **0a. Every meeting is a live place** (web, v4.125). In: Piritori by day and by night (Esa, Kello), Karhupuisto (days 4 and 5) and Toko's bar with Toko redrawn from his first drawing. *Left, in this order:* the tram stop on Helsinginkatu (day 2), the exchange counter (days 1 and 3), the McCormicks' yard (day 4), Jaska's room, the Jade Lantern, the courtyard, the bank in Pasila.
+- [ ] **0a. Every meeting is a live place** (web, v4.125). In: Piritori by day and by night (Esa, Kello), Karhupuisto (days 4 and 5) Toko's bar with Toko redrawn from his first drawing, the bank (days 1, 3 and 7), the tram stop on Helsinginkatu (day 2), the McCormicks' yard (days 4 and 9) and the Jade Lantern's front (day 6), v4.126. *Left, in this order:* Jaska's room, the courtyard, the harbour.
 - [ ] **0b. The people, whole and in one hand.** Ordered in PR 140. Until they come, the shots keep the hands we drew out of the picture.
 - [ ] **0c. The start screen's decades.**
 - [ ] **0d. The ground of the fight behind the talk before it.**
@@ -58,7 +58,7 @@ What was said about it since (all 28 December 2026):
 
 - [ ] **11a. The trade is a game** (web, v4.117), after Drug Wars and Dope Wars: every place has its own prices, the map shows them, floods, tips, bad packs and finds. It also settles 6 below. *Left:* Godot; four more goods; the debt and the evening line of 11. *Yes (25 December), L*
 - [ ] **8a. More to do in a fight.** The shove is in (web, v4.118). *Left:* throw what is lying about, what the place itself does, hold somebody, tell him to go, throw the bag. [design/BATTLE_OPTIONS.md](design/BATTLE_OPTIONS.md) *Asked for (25 December); one question in it, L*
-- [ ] **8c. A conversation is a scene** (web, v4.119): drawn faces that talk, line by line, over the place they stand in. It settles 42 and most of 36. Everybody is drawn, in one style, since v4.125. Anne is chosen (28 December). *Left:* the owner's choice of the clerk and Mei Lan ([art-src/talk/README.md](art-src/talk/README.md)); moods (glad, angry); the same talk in Godot (*M*). *Yes (25 December), L*
+- [ ] **8c. A conversation is a scene** (web, v4.119): drawn faces that talk, line by line, over the place they stand in. It settles 42 and most of 36. Everybody is drawn, in one style, since v4.125. Anne, the clerk and Mei Lan are chosen (28 December, [art-src/talk/README.md](art-src/talk/README.md)). *Left:* moods (glad, angry); the same talk in Godot (*M*). *Yes (25 December), L*
 - [ ] **8d. The fight's people, a second pass** (web, v4.120): eleven of them are made from the drawings, Aatami is himself ([art-src/people3d/README.md](art-src/people3d/README.md)). *Left:* you look at them on your phone; the last four (`hired`, `hired-b`, `bruiser`, `raver`); the crew cards, which still show the old paper heads. *Yes (25 December), L*
 - [ ] **8e. The fight's places in the same hand** (web, v4.121): an ink line, things to hide behind that belong there, a landmark in each. *Left:* you look at them on your phone; the same things in Godot (`web/crew-run/things.js` written to a `.glb`, then the ink line). *Yes (25 December), L*
 - [x] **8b. The first story scene:** Aatami arrives, in a short 3D film (web, v4.123, on trial). The next scenes are listed in the story plan. [design/STORY_PLAN.md](design/STORY_PLAN.md) *Asked for (25 December); three questions in it, M*

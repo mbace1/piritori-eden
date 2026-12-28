@@ -8,6 +8,12 @@ and looked at by a camera that moves. The people are 2D drawings that stand in i
    `kw/bear.py`, which writes `kw/bear.npz`: run it first. Shop names are invented.
    `ramen.py` is Toko's bar, after `art-src/scenes/toko-noodles-empty-v03.png`; `toko.py <drawing> <folder>` makes Toko out of
    his first drawing (`art-src/concepts/people/toko-slomo-notext-v01.png`) and `tface.py` the copy for phones without WebGL.
+   `bank.py` is the bank by Pitkäsilta, after `art-src/scenes/bank-counter-v01.png` (an invented bank; no photograph of the real
+   hall was found), by day (`DAY=1`) and in the evening: `bfull.sh`.
+   `brahe.py` is the tram stop on Helsinginkatu by the Brahe field (streets from the map, houses an educated guess): `hfull.sh`.
+   `jade.py` is the front of the Jade Lantern, after `art-src/scenes/jade-lantern-front-v01.png`, with the side of Hakaniemi market
+   hall over the street: `jfull.sh`. `yard.py` is the McCormicks' yard, after `art-library/locations/era1/location-kallio-service-yard-v01.png` and
+   `design/CAMERA_AND_SCENES.md`: `yfull.sh`; the three relatives in it are drawings from PR 140 nobody wears (`kin/`). `nose.py <place folder> <BarlowCondensed-Bold.ttf>` lights the tram's front; run it once after every bake.
 2. **Take the pictures.** `nfull.sh` runs `plate.py` (Blender's `bpy`, Cycles on the CPU) for every camera in `cams2.py`.
    `PLACE=karhu` is the park, `NIGHT=1` the square at night, `PLACE=ramen` the bar
    (`CARD=counter`: once with `PART=far` and once with `PART=near`). `FILM_KIT` is the folder with the film's `kit.py` and `tram.py`
@@ -15,6 +21,8 @@ and looked at by a camera that moves. The people are 2D drawings that stand in i
 3. **Draw them.** `bake.py <pictures> art/v3/stages/<place>` makes the drawing (`style.py`) and beside it a picture of how
    near everything is. `web/js/v3/stage.js` looks into the two of them together, so the camera can move, a tram can go
    by behind things and the rain can fall in front. `cast.py` cuts a drawn person into a head, a mouth, eyelids and a body (`art-src/talk/README.md`).
+   `film.cjs <place> <person> <whose mark> <frames> <seconds> [talk|spit]` steps a person through a place frame by frame and
+   `sheet.py` lays the frames side by side: look at movement there before calling it done.
 4. **The start screen.** `eras.py` is the same square eight times, 1968 to 2025: one picture each, and
    the tram by itself (`TRAMONLY=2.4`). `years.py` draws them into `art/v3/story/decades-*.webp`; `trampath.py` says how the
    tram moves along its rails. The game puts them together live (`web/js/v3/title.js`): no film.

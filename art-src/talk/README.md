@@ -10,5 +10,8 @@ The people in the meetings (`content/talks-v1.json`). One whole drawing each, ma
 - Toko is made from his own first drawing by `web/tools/stage/toko.py` and `tface.py`.
 - `node web/test/talks.mjs` checks that every face has its pieces and every choice has an answer.
 
-Anne is `anne-2` (owner, 2026-12-28: *"Keep the grey-haired Anne"*). The others are **on trial**. Of the clerk and Mei Lan
-there are two candidates each in PR 140; the game wears `clerk-1` and `mei-lan-1` until the owner chooses.
+Anne is `anne-2` (owner, 2026-12-28: *"Keep the grey-haired Anne"*). The clerk is `clerk-2` (owner,
+2026-12-28: *"2. I think he should also be a Jehovah's witness, sleazy guy"*): his blank sheet is printed by `sheet()` in
+`cast.py` with a magazine of our own, PARATIISI. The sleaze is his and not his faith's. Mei Lan is `mei-lan-2` (owner,
+2026-12-28: *"2. She is an gressive flirt. Spits and smokes"*): her cigarette is a piece of its own (`cig` in `cast.py`),
+its smoke and the spit are drawn by `stage.js` (`"does": "spit"` on a step). The others are **on trial**.

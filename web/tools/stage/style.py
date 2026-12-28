@@ -33,10 +33,13 @@ def draw(p,line=1.7,ex=1.9,seed=1,parts=False,mats='mats'):
     gl=np.isin(np.round(D['m']),[i for n,i in LV.items() if n in('doorglass','gbrick','gsett','gasph','gslab','gslab2')]).astype('f4')
     k*=1-gl*cv2.dilate((dif(D['m'],1)>.5).astype('u1'),np.ones((3,3),'u1')).__eq__(0)*1.0
     # thickness by distance: near things get a fat pen
+    small=np.isin(np.round(D['m']),[i for n,i in LV.items() if n.startswith(('rec','card')) or n in('jbase','hallred','wirew','cardgreen')]).astype('u1');fine=k*small;k=k*(1-small)   # a model on a table is drawn with the thin pen
     out=np.zeros_like(k);wob=noise(H,W,26*u,seed)*.16+.94
     for w0,lo,hi in((1.5,0,.30),(2.3,.30,.62),(3.4,.62,1.01)):
         r=w0*u*line/2.2;band=((far>=lo)&(far<hi)&~sky).astype('f4');kk=k*band;R=int(np.ceil(r))+1;y,x=np.mgrid[-R:R+1,-R:R+1];ker=np.clip(r/2+.5-np.sqrt(x*x+y*y),0,1).astype('f4')
         dl=cv2.dilate(kk,(ker>.05).astype('u1')) if r<1.2 else np.clip(cv2.filter2D(kk,-1,ker/ker.max()),0,1);out=np.maximum(out,dl)
+    if small.any():
+        g_=np.array([[.35,.6,.35],[.6,1,.6],[.35,.6,.35]],'f4') if u>1.6 else np.array([[0,.25,0],[.25,1,.25],[0,.25,0]],'f4');near_=np.clip((2.9-zz)/1.7,.30,1.);out=np.maximum(out,np.clip(cv2.filter2D(fine,-1,g_),0,.95)*near_)
     ink=np.clip(cv2.GaussianBlur(out,(0,0),.45*u)*1.25*wob,0,1)*(.42+.58*far)
     ic=np.array([.055,.06,.075],'f4');g=f*(1-ink[...,None])+(f*.16+ic*.84)*ink[...,None]
     # air: the far end paler; then the paper

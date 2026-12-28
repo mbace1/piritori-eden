@@ -1,0 +1,207 @@
+{
+ "near": 1.2,
+ "rain": 0.55,
+ "tone": [
+  0.8,
+  0.76,
+  0.84
+ ],
+ "wide": "stopw",
+ "tall": {
+  "first": "runner",
+  "runner": "runner",
+  "aatami": "rail"
+ },
+ "tram": {
+  "side": 0.95,
+  "stands": 70.0,
+  "waits": 0.0,
+  "every": 16,
+  "v": 7.0
+ },
+ "shots": {
+  "whole": {
+   "horizon": 0.6
+  },
+  "pair": {
+   "z": 0.02,
+   "lens": 1.2,
+   "blur": 0.42,
+   "air": 0.12,
+   "slide": 0.12
+  },
+  "talk": {
+   "z": 0.26,
+   "lens": 1.76,
+   "blur": 0.62,
+   "air": 0.13
+  },
+  "listen": {
+   "z": 0.14,
+   "lens": 1.16,
+   "blur": 0.4,
+   "air": 0.1
+  }
+ },
+ "views": {
+  "runner": {
+   "at": [
+    10.6,
+    1.35,
+    1.5
+   ],
+   "bearing": 294,
+   "pitch": 6,
+   "hfov": 40,
+   "size": [
+    1242,
+    2214
+   ],
+   "marks": {
+    "runner": [
+     8.12,
+     2.53,
+     0.17
+    ]
+   },
+   "shots": {
+    "whole": {
+     "horizon": 0.6
+    },
+    "pair": {
+     "z": 0.02,
+     "lens": 1.2,
+     "blur": 0.42,
+     "air": 0.12,
+     "slide": 0.12
+    },
+    "talk": {
+     "z": 0.07,
+     "lens": 1.1700000000000002,
+     "blur": 0.32,
+     "air": 0.19,
+     "across": {
+      "runner": 0.54
+     }
+    },
+    "listen": {
+     "z": 0,
+     "lens": 1.02,
+     "blur": 0.2,
+     "air": 0.24,
+     "across": {
+      "runner": 0.54
+     }
+    }
+   }
+  },
+  "rail": {
+   "at": [
+    6.5,
+    2.75,
+    1.5
+   ],
+   "bearing": 108,
+   "pitch": 6,
+   "hfov": 40,
+   "size": [
+    1242,
+    2214
+   ],
+   "marks": {
+    "aatami": [
+     9.53,
+     2.11,
+     0.17
+    ]
+   },
+   "shots": {
+    "whole": {
+     "horizon": 0.6
+    },
+    "pair": {
+     "z": 0.02,
+     "lens": 1.2,
+     "blur": 0.42,
+     "air": 0.12,
+     "slide": 0.12
+    },
+    "talk": {
+     "z": 0.07,
+     "lens": 1.1700000000000002,
+     "blur": 0.32,
+     "air": 0.19,
+     "across": {
+      "aatami": 0.38
+     }
+    },
+    "listen": {
+     "z": 0,
+     "lens": 1.02,
+     "blur": 0.2,
+     "air": 0.24,
+     "across": {
+      "aatami": 0.38
+     }
+    }
+   }
+  },
+  "stopw": {
+   "at": [
+    12.4,
+    1.95,
+    1.55
+   ],
+   "bearing": 267,
+   "pitch": 4,
+   "hfov": 70,
+   "size": [
+    2100,
+    1176
+   ],
+   "marks": {
+    "runner": [
+     8.7,
+     1.4,
+     0.17
+    ],
+    "aatami": [
+     9.2,
+     3.0,
+     0.17,
+     "left",
+     1
+    ]
+   }
+  }
+ },
+ "sprites": {
+  "tram-n": {
+   "size": [
+    1612,
+    515
+   ],
+   "px": 112,
+   "x0": -0.45,
+   "z0": 0
+  },
+  "tram-front": {
+   "size": [
+    313,
+    515
+   ],
+   "px": 112,
+   "x0": -0.45,
+   "z0": 0
+  },
+  "tram-back": {
+   "size": [
+    313,
+    515
+   ],
+   "px": 112,
+   "x0": -0.45,
+   "z0": 0
+  }
+ }
+}

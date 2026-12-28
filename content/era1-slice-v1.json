@@ -1382,7 +1382,7 @@
           "requirements": [
             "markka>0"
           ],
-          "forecast": "All of it becomes euros at the fixed rate: 100 mk is €16.81.",
+          "forecast": "All of it becomes euros at the fixed rate: 100 mk is €16.82.",
           "effects": [
             "convert-markka:all",
             "flag:bank-visit-visible"

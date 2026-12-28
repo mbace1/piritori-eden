@@ -1,0 +1,200 @@
+{
+ "near": 1.2,
+ "rain": 0,
+ "tone": [
+  0.95,
+  0.92,
+  0.84
+ ],
+ "wide": "bankw",
+ "tall": {
+  "first": "teller",
+  "anne": "teller",
+  "clerk": "teller",
+  "aatami": "client"
+ },
+ "shots": {
+  "whole": {
+   "horizon": 0.6
+  },
+  "pair": {
+   "z": 0.05,
+   "lens": 1.16,
+   "blur": 0.42,
+   "air": 0.12,
+   "slide": 0.35
+  },
+  "talk": {
+   "z": 0.26,
+   "lens": 1.76,
+   "blur": 0.62,
+   "air": 0.13
+  },
+  "listen": {
+   "z": 0.14,
+   "lens": 1.16,
+   "blur": 0.4,
+   "air": 0.1
+  }
+ },
+ "views": {
+  "teller": {
+   "at": [
+    2.62,
+    -1.8,
+    1.58
+   ],
+   "bearing": -2,
+   "pitch": 1,
+   "hfov": 40,
+   "size": [
+    1242,
+    2214
+   ],
+   "marks": {
+    "anne": [
+     2.84,
+     0.99,
+     0
+    ],
+    "clerk": [
+     2.84,
+     0.99,
+     0
+    ]
+   },
+   "near": [
+    0.3,
+    0,
+    0.1
+   ],
+   "shots": {
+    "whole": {
+     "horizon": 0.6
+    },
+    "pair": {
+     "z": 0.05,
+     "lens": 1.16,
+     "blur": 0.42,
+     "air": 0.12,
+     "slide": 0.35
+    },
+    "talk": {
+     "z": 0.07,
+     "lens": 1.1700000000000002,
+     "blur": 0.32,
+     "air": 0.27,
+     "across": {
+      "anne": 0.6,
+      "clerk": 0.6
+     }
+    },
+    "listen": {
+     "z": 0,
+     "lens": 1.02,
+     "blur": 0.2,
+     "air": 0.34,
+     "across": {
+      "anne": 0.6,
+      "clerk": 0.6
+     }
+    }
+   }
+  },
+  "client": {
+   "at": [
+    2.75,
+    1.7,
+    1.46
+   ],
+   "bearing": 184,
+   "pitch": 3,
+   "hfov": 40,
+   "size": [
+    1242,
+    2214
+   ],
+   "marks": {
+    "aatami": [
+     2.46,
+     -0.63,
+     0
+    ]
+   },
+   "near": [
+    0.3,
+    0,
+    0.1
+   ],
+   "shots": {
+    "whole": {
+     "horizon": 0.6
+    },
+    "pair": {
+     "z": 0.05,
+     "lens": 1.16,
+     "blur": 0.42,
+     "air": 0.12,
+     "slide": 0.35
+    },
+    "talk": {
+     "z": 0.07,
+     "lens": 1.11,
+     "blur": 0.32,
+     "air": 0.19,
+     "across": {
+      "aatami": 0.56
+     }
+    },
+    "listen": {
+     "z": 0,
+     "lens": 0.9600000000000001,
+     "blur": 0.2,
+     "air": 0.24,
+     "across": {
+      "aatami": 0.56
+     }
+    }
+   }
+  },
+  "bankw": {
+   "at": [
+    2.75,
+    -2.75,
+    1.55
+   ],
+   "bearing": 2,
+   "pitch": 2,
+   "hfov": 70,
+   "size": [
+    2100,
+    1176
+   ],
+   "marks": {
+    "anne": [
+     3.0,
+     1.0,
+     0.09
+    ],
+    "clerk": [
+     3.0,
+     1.0,
+     0.11
+    ],
+    "aatami": [
+     2.02,
+     -0.18,
+     0,
+     "right",
+     1
+    ]
+   },
+   "near": [
+    0.3,
+    0,
+    0.1
+   ]
+  }
+ },
+ "sprites": {}
+}

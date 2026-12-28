@@ -137,6 +137,13 @@ export function sting() {
   burst(t, 0.3, 0.12, 300, 1200);
 }
 
+/** Somebody spits: lips, air, and a small wet end to it. */
+export function spit() {
+  if (!ctx || !on) return;
+  const t = ctx.currentTime + 0.005;
+  burst(t, 0.05, 0.20, 900, 3800); burst(t + 0.035, 0.07, 0.10, 2600, 6500); burst(t + 0.50, 0.05, 0.07, 500, 2200);
+}
+
 /** A syllable of somebody talking: no words, only how low the voice is. */
 export function murmur(hz, vowel = 'a') {
   if (!ctx || !on || !hz) return;

@@ -1,0 +1,176 @@
+{
+ "near": 1.2,
+ "rain": 0,
+ "tone": [
+  0.95,
+  0.92,
+  0.84
+ ],
+ "wide": "queuew",
+ "tall": {
+  "first": "queue",
+  "leena": "queue",
+  "aatami": "hall"
+ },
+ "shots": {
+  "whole": {
+   "horizon": 0.6
+  },
+  "pair": {
+   "z": 0.05,
+   "lens": 1.16,
+   "blur": 0.42,
+   "air": 0.12,
+   "slide": 0.35
+  },
+  "talk": {
+   "z": 0.26,
+   "lens": 1.76,
+   "blur": 0.62,
+   "air": 0.13
+  },
+  "listen": {
+   "z": 0.14,
+   "lens": 1.16,
+   "blur": 0.4,
+   "air": 0.1
+  }
+ },
+ "views": {
+  "queue": {
+   "at": [
+    4.6,
+    -1.05,
+    1.5
+   ],
+   "bearing": 247,
+   "pitch": 4,
+   "hfov": 40,
+   "size": [
+    1242,
+    2214
+   ],
+   "marks": {
+    "leena": [
+     1.86,
+     -2.51,
+     0
+    ]
+   },
+   "shots": {
+    "whole": {
+     "horizon": 0.6
+    },
+    "pair": {
+     "z": 0.05,
+     "lens": 1.16,
+     "blur": 0.42,
+     "air": 0.12,
+     "slide": 0.35
+    },
+    "talk": {
+     "z": 0.07,
+     "lens": 1.1700000000000002,
+     "blur": 0.32,
+     "air": 0.19,
+     "across": {
+      "leena": 0.4
+     }
+    },
+    "listen": {
+     "z": 0,
+     "lens": 1.02,
+     "blur": 0.2,
+     "air": 0.24,
+     "across": {
+      "leena": 0.4
+     }
+    }
+   }
+  },
+  "hall": {
+   "at": [
+    -0.9,
+    -3.6,
+    1.5
+   ],
+   "bearing": 52,
+   "pitch": 4,
+   "hfov": 40,
+   "size": [
+    1242,
+    2214
+   ],
+   "marks": {
+    "aatami": [
+     1.7,
+     -1.91,
+     0
+    ]
+   },
+   "near": [
+    -2.65,
+    0,
+    0.05
+   ],
+   "shots": {
+    "whole": {
+     "horizon": 0.6
+    },
+    "pair": {
+     "z": 0.05,
+     "lens": 1.16,
+     "blur": 0.42,
+     "air": 0.12,
+     "slide": 0.35
+    },
+    "talk": {
+     "z": 0.07,
+     "lens": 1.1700000000000002,
+     "blur": 0.32,
+     "air": 0.19,
+     "across": {
+      "aatami": 0.62
+     }
+    },
+    "listen": {
+     "z": 0,
+     "lens": 1.02,
+     "blur": 0.2,
+     "air": 0.24,
+     "across": {
+      "aatami": 0.62
+     }
+    }
+   }
+  },
+  "queuew": {
+   "at": [
+    5.6,
+    -3.9,
+    1.55
+   ],
+   "bearing": 303,
+   "pitch": 2,
+   "hfov": 70,
+   "size": [
+    2100,
+    1176
+   ],
+   "marks": {
+    "leena": [
+     2.2,
+     -2.3,
+     0
+    ],
+    "aatami": [
+     3.86,
+     -1.5,
+     0,
+     "left"
+    ]
+   }
+  }
+ },
+ "sprites": {}
+}

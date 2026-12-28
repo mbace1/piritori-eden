@@ -105,13 +105,13 @@ function jsFiles(dir) {
   return found;
 }
 
-const THREE_LEVEL = /'\.\.\/\.\.\/\.\.\//;
+const THREE_LEVEL = /(['"`])\.\.\/\.\.\/\.\.\//;   // in any kind of quote: v4.125's pictures stood in back-ticks and were missed
 const modules = jsFiles(join(out, 'js'));
 const rewritten = [];
 for (const abs of modules) {
   const before = readFileSync(abs, 'utf8');
   const src = before
-    .replaceAll("'../../../", "'../../")                          // fetches + imports
+    .replace(new RegExp(THREE_LEVEL.source, 'g'), '$1../../')       // fetches, imports, pictures
     .replaceAll("ART_BASE = '../art/v3'", "ART_BASE = 'art/v3'");  // page-, not module-relative
   if (src !== before) { writeFileSync(abs, src); rewritten.push(abs.slice(out.length + 1)); }
 }
@@ -192,7 +192,7 @@ for (const f of ['index.html', 'fighter-test.html', 'fighter-test.css', 'js/v3/a
   // The night look, the people and how they move: Night Shift asks for them by name.
   ...['night.js', 'floor.js', 'cobbles.js', 'lens.js', 'grade.js', 'scenes.js', 'night.css'].map(n => `night3d/${n}`),
   'fight-module/moves.js', 'fight-module/body-poses.js', 'art/v3/fight3d/moves.json',
-  'fight-module/body.js', 'fight-module/blow.js', 'fight-module/people.js', 'art/v3/fight3d/people.json', 'art/v3/doors/doors.json', 'art/v3/doors/sale-park-bench.mp4', 'art/v3/places/places.json', 'art/v3/places/karhupuisto.mp4', 'js/v3/cinema.js', 'js/v3/arrival-sound.js', 'art/v3/story/arrival-wide.mp4', 'art/v3/story/arrival-tall.mp4', 'art/v3/story/story.json', 'art/v3/story/arrival-window-tall.jpg', 'art/v3/story/arrival-sees-wide.jpg', 'content/street-events-v1.json', 'content/talks-v1.json', 'art/v3/talk/talk.json', 'art/v3/talk/aatami/head.webp',
+  'fight-module/body.js', 'fight-module/blow.js', 'fight-module/people.js', 'art/v3/fight3d/people.json', 'art/v3/doors/doors.json', 'art/v3/doors/sale-park-bench.mp4', 'art/v3/places/places.json', 'art/v3/places/karhupuisto.mp4', 'js/v3/cinema.js', 'js/v3/arrival-sound.js', 'art/v3/story/arrival-wide.mp4', 'art/v3/story/arrival-tall.mp4', 'art/v3/story/story.json', 'art/v3/story/arrival-window-tall.jpg', 'art/v3/story/arrival-sees-wide.jpg', 'content/street-events-v1.json', 'content/talks-v1.json', 'art/v3/talk/talk.json', 'art/v3/talk/aatami/head.webp', 'js/v3/stage.js', 'js/v3/title.js', 'art/v3/story/decades-2003.webp', 'art/v3/stages/people/aatami/figure.json', ...['piritori', 'piritori-night', 'piritori-bench', 'karhupuisto', 'toko-bar', 'bank', 'bank-evening', 'helsinginkatu', 'jade', 'yard'].map(n => `art/v3/stages/${n}/stage.json`),
   ...['aatami', 'bruiser', 'buyer', 'driver', 'enforcer', 'fixer', 'heavy', 'hired-b', 'hired', 'lad', 'lookout', 'muscle', 'raver', 'runner', 'watcher'].map(n => `art/v3/fight3d/${n}.glb`),
   'vendor/three.module.min.js',
   'art/v3/cast3d/clips/muscle-idle-v01.glb',
