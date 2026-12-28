@@ -49,7 +49,7 @@ export const PEOPLE = {
   watcher: { from: 'drawn-watcher-v01', height: 1.74, drawn: true },
   muscle: { from: 'drawn-muscle-v01', height: 1.90, drawn: true },
   enforcer: { from: 'drawn-enforcer-v01', height: 1.92, drawn: true },
-  heavy: { from: 'drawn-heavy-v01', height: 1.90, drawn: true },
+  heavy: { from: 'drawn-heavy-v01', height: 1.90, drawn: true, beard: [.12, .125, .25, .215] },
   lad: { from: 'drawn-lad-v01', height: 1.72, drawn: true },
   lookout: { from: 'drawn-lookout-v01', height: 1.80, drawn: true },
   buyer: { from: 'drawn-buyer-v01', height: 1.78, drawn: true },
@@ -96,7 +96,7 @@ function register(people) {
 }
 
 // Everything below runs in the page: it needs a real image decoder.
-async function prepare({ id, from, height, plainTrousers, drawn }) {
+async function prepare({ id, from, height, plainTrousers, drawn, beard }) {
   const T = await import('three'), { GLTFLoader } = await import('/web/vendor/jsm/loaders/GLTFLoader.js');
   const gltf = await new GLTFLoader().loadAsync(`/art/v3/cast3d/${from}.glb`);
   let mesh; gltf.scene.traverse(n => { if (n.isSkinnedMesh) mesh = n; });
@@ -172,6 +172,11 @@ async function prepare({ id, from, height, plainTrousers, drawn }) {
   for (const i of edge) { const round = near(i), out = round.filter(j => !inside(j)); if (!out.length) continue; const inner = round.find(j => inside(j) && near(j).every(inside)); if (inner !== undefined && luma(i) - luma(inner) > 40 && out.some(j => luma(j) > luma(i) - 12)) owner[i] = inner; }
   while (edge.length) { const next = []; for (const i of edge) for (const j of near(i)) if (owner[j] < 0) { owner[j] = owner[i]; next.push(j); } edge = next; }
   const src = px.slice(); for (let i = 0; i < n; i++) if (owner[i] >= 0) for (let k = 0; k < 3; k++) px[i * 4 + k] = src[owner[i] * 4 + k];
+  // A grey beard is as light as a face once a street lamp is on it, so for the fight it is painted darker: the grey in this box, not the skin.
+  if (beard) for (let v = Math.round(beard[1] * size); v < beard[3] * size; v++) for (let u = Math.round(beard[0] * size); u < beard[2] * size; u++) {
+    const o = (v * size + u) * 4, hi = Math.max(px[o], px[o + 1], px[o + 2]), lo = Math.min(px[o], px[o + 1], px[o + 2]);
+    if (hi - lo < 34) for (let c = 0; c < 3; c++) px[o + c] *= .42;
+  }
   x.putImageData(img, 0, 0);
 
   // Each point's own colour, sampled a little inside its scrap.

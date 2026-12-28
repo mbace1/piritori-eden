@@ -27,11 +27,9 @@ const three = pathToFileURL(join(repo, 'web/vendor/three.module.min.js')).href;
 // leaves the texture out.
 const LOADER = `
 import * as T from '${three}';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 export class GLTFLoader {
-  async loadAsync(url) {
-    const file = readFileSync(fileURLToPath(url)), length = file.readUInt32LE(12), gltf = JSON.parse(file.toString('utf8', 20, 20 + length)), bin = file.subarray(28 + length);
+  async parseAsync(file) {
+    const length = file.readUInt32LE(12), gltf = JSON.parse(file.toString('utf8', 20, 20 + length)), bin = file.subarray(28 + length);
     const kinds = { 5120: Int8Array, 5121: Uint8Array, 5123: Uint16Array, 5126: Float32Array }, sizes = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
     const read = (index) => {
       const a = gltf.accessors[index], v = gltf.bufferViews[a.bufferView], Kind = kinds[a.componentType], n = sizes[a.type], step = v.byteStride || n * Kind.BYTES_PER_ELEMENT, out = new Kind(a.count * n);
@@ -60,6 +58,8 @@ writeFileSync(join(dir, 'loader.mjs'), LOADER);
 // which leaves the written poses this port has. Both lines go when Godot gets the
 // new fight (TODO.md 3b).
 const PUT_AWAY = [["prop.visible=!a.bare&&!['item','talk','rise','stand','give']", "prop.visible=!a.bare&&!['item','talk','down','rise','stand','give']"], ["dropped=mode==='down'?", 'dropped=false?']];
+// The packed files are the browser's; the same models lie beside them, plain.
+writeFileSync(join(dir, 'web/fight-module/packed.mjs'), `import { readFileSync } from 'node:fs';\nexport const fetchPacked = async url => readFileSync(new URL(url.pathname, 'file://'));\n`);
 for (const name of ['body', 'body-poses', 'moves', 'person-look', 'people']) {
   writeFileSync(join(dir, 'web/fight-module', `${name}.mjs`), readFileSync(join(web, `${name}.js`), 'utf8')
     .replace("from 'three'", `from '${three}'`)

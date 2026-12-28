@@ -3051,8 +3051,8 @@
       "bone_count": 24,
       "baked_text": false,
       "baked_ui": false,
-      "sha256": "74bdf357714e189e851fd1674995e58ce5d5d67c7a0a309f09ffbc5e7d7d5562",
-      "bytes": 414804,
+      "sha256": "b6df10a3b4fec73d3eb188199ad06268b2d09cbc15b3f512662563ae2dc2a2ad",
+      "bytes": 414164,
       "note": "Built from its master by web/tools/build-fight-people.mjs for Night Shift. On trial on the web since 2026-12-24; not approved final art."
     },
     {

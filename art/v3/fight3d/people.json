@@ -107,8 +107,8 @@
    "triangles": 10354,
    "points": 5889,
    "texture": 1024,
-   "bytes": 414804,
-   "sha256": "74bdf357714e189e851fd1674995e58ce5d5d67c7a0a309f09ffbc5e7d7d5562",
+   "bytes": 414164,
+   "sha256": "b6df10a3b4fec73d3eb188199ad06268b2d09cbc15b3f512662563ae2dc2a2ad",
    "master": "cast3d/drawn-heavy-v01.glb",
    "master_sha256": "4200c213c92d460bc9997b16b304ba288063eb6840608ae6d57a049586da6822"
   },
