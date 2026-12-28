@@ -1,3 +1,21 @@
+## v4.127 — 2026-12-28
+
+**Every meeting is a live place now, and before a fight you see the ground from above while the two sides talk.** On trial, not approved final art.
+
+- **Faces over the ground** (owner, 2026-12-26: *"Also battles you should see the isometric view of the arena while the 2d faves talk"*). When a job goes wrong the picture stays the fight's own, from above, with everybody on it in sight, and one of theirs and Aatami say two or three lines before the first turn. The one who talks is somebody standing there, drawn as his body on the ground is dressed, with a mark over his head. They speak again when they take the way out. A tap goes on, *Skip* ends it, and it goes on by itself. Three people who were only bodies until now have faces: the one with the beard, the lad and the one with the camera.
+
+- **Jaska's room** (days 2 and 7, and when you visit him at work). On an old door over trestles stands Kallio, cut out of receipts and cardboard: 2,187 houses round 145 blocks, on the real streets, with the sea, the railway yard, the church and the market hall where they are. On day 2 half of it is still pencil lines and offcuts, and the envelope lies under the corner. On day 7 all of it stands, the wheel is up, and where Pasila should be there is a blank piece of card. Both talks begin close to that corner.
+- **The courtyard in Torkkelinmäki** (day 6, night). It begins on the envelope of receipts, wet on the stones in front of somebody's boots; then three strangers against the light in the gateway, and the warm windows go dark one by one while you talk.
+- **The container quay at Sörnäinen** (day 10, night). A ship, one crane, one box in the air and a lorry under it; the masts go out a row at a time, the far ones first. Behind Aatami are Kallio on its hill and the church. The port as it stood in 2003 is an educated guess; it left for Vuosaari in 2008.
+- **The camera moves closer when somebody without a name speaks.**
+- **The turn from one to the other is one sweep.** It ran past the edge of the picture into black; and when the next picture was still on its way, whoever stood there vanished. Now the old view stays as it is until the new one has come.
+
+### Port
+
+- **RULES:** nothing.
+- **DATA:** `content/talks-v1.json`: `fights`: what is said before a fight and at the way out, by door, road event or meeting, with `any` for the rest; `want` is the drawing that should say it if he is there; stages `jaska`, `jaska-night`, `courtyard`, `quay`; a line may be `close` (the camera is on the thing it is about). Every meeting must have a stage.
+- **PRESENTATION:** `web/crew-run/face-talk.js` is the talk over the ground: who talks (`whoTalks`), the frame (everybody above the words) and the order; `art/v3/talk/heavy/`, `lad/` and `lookout/`, also as figures. `stage.json` may have `opens` (a picture of a thing to begin with, and for how many `seconds`), `dark` (first, every, how many: windows numbered in the data picture go out), `out` with `rows` in a view (first, every; beyond that distance the `-off` picture is shown) `others` in a view (where strangers stand who are part of the picture), `sway` in a view (how much the camera drifts), and `wet` (a floor that holds people's reflection without rain).
+
 ## v4.126 — 2026-12-28
 
 **Four new places to talk in: the bank, a tram stop, the McCormicks' yard and the front of the Jade Lantern.** On trial, not approved final art.

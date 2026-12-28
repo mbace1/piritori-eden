@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "talks-v1",
   "authority": "Owner, 2026-12-25: \"Still looking for a conversation scene where 2d faces are talking like a jrpg (this was in the design)\"; one speaker on a phone, both at opposite sides on a wide screen (owner, 2026-10-24 and 2026-11-09). Faces are drawings of whole people made for the meetings after the order in PR 140 (owner, 2026-12-28: \"Have a unified style as much as possible\"), on trial.",
-  "rule": "What is said in a meeting of era1-slice-v1.json. The lines carry the facts of that meeting's opening and promise nothing its choice does not do; the outcome is still what the choice's own forecast says. `tell` is narration, `say` a spoken line. `needs` uses the campaign's requirement words. A meeting without an entry here is shown as it was: opening, then choices.",
+  "rule": "What is said in a meeting of era1-slice-v1.json. The lines carry the facts of that meeting's opening and promise nothing its choice does not do; the outcome is still what the choice's own forecast says. `tell` is narration, `say` a spoken line. `needs` uses the campaign's requirement words. A meeting without an entry here is shown as it was: opening, then choices. `fights` is said over the ground of a fight before its first turn (`lines`) and when they take the way out (`yes`), by one of the people standing there (`them`); it says nothing the fight does not know and promises nothing.",
   "people": {
     "aatami": { "name": "Aatami", "face": "aatami", "voice": 118 },
     "seller-esa": { "name": "Esa", "face": "esa", "voice": 132 },
@@ -21,6 +21,25 @@
     "across-the-yard": { "name": "Across the yard", "voice": 96 },
     "kello": { "name": "Kello", "face": "kello", "voice": 86 }
   },
+  "fights": {
+    "hit-courtyard-ledger": { "lines": [{"who": "them", "say": "The game is over. The book stays here."}, {"who": "aatami", "say": "I only came for the reading."}, {"who": "them", "say": "Then you have read enough."}], "yes": [{"who": "aatami", "say": "Leave the book. Take your friends."}, {"who": "them", "say": "It was never a good book."}] },
+    "hit-bear-debt": { "lines": [{"who": "them", "say": "He owes the McCormicks. He does not owe you."}, {"who": "aatami", "say": "Tonight that is the same thing."}, {"who": "them", "say": "Then the ducks can wait."}], "yes": [{"who": "aatami", "say": "Pick them up. Go home."}, {"who": "them", "say": "Somebody else can have this corner."}] },
+    "sale-park-bench": { "want": "buyer", "called": "The buyer", "lines": [{"who": "them", "say": "We will have the bag. You can keep the bench."}, {"who": "aatami", "say": "It was fifty a minute ago."}, {"who": "them", "say": "That was the price for customers."}], "yes": [{"who": "aatami", "say": "Is this worth it to you?"}, {"who": "them", "say": "No. Not any more."}] },
+    "sale-quay-shift": { "lines": [{"who": "them", "say": "You sold two. So you have a third."}, {"who": "aatami", "say": "I have a tram to catch."}, {"who": "them", "say": "Not from this side of the gate."}], "yes": [{"who": "aatami", "say": "That is enough. Take them and go."}, {"who": "them", "say": "You did not see us here."}] },
+    "pickup-fish-stall": { "lines": [{"who": "them", "say": "Three crates came in. Two went out."}, {"who": "aatami", "say": "Count them again."}, {"who": "them", "say": "We did. Twice."}], "yes": [{"who": "aatami", "say": "Pick them up. Go home."}, {"who": "them", "say": "Somebody else can have this corner."}] },
+    "pickup-yard-van": { "lines": [{"who": "them", "say": "That tape was straight when it left us."}, {"who": "aatami", "say": "It is an old van."}, {"who": "them", "say": "It is new tape."}], "yes": [{"who": "aatami", "say": "Is this worth it to you?"}, {"who": "them", "say": "No. Not any more."}] },
+    "pickup-boiler-hall": { "lines": [{"who": "them", "say": "You are looking for a bag. So were we. We looked faster."}, {"who": "aatami", "say": "It has somebody's name on it."}, {"who": "them", "say": "Not any more."}], "yes": [{"who": "aatami", "say": "That is enough. Take them and go."}, {"who": "them", "say": "You did not see us here."}] },
+    "favour-mccormick-name": { "lines": [{"who": "them", "say": "That name you sold us. Nobody answers to it."}, {"who": "aatami", "say": "Did you ask politely?"}, {"who": "them", "say": "We asked everybody."}], "yes": [{"who": "aatami", "say": "Pick them up. Go home."}, {"who": "them", "say": "Somebody else can have this corner."}] },
+    "watch-back-door": { "lines": [{"who": "them", "say": "Two evenings across the road, and never once came in to eat."}, {"who": "aatami", "say": "I was not hungry."}, {"who": "them", "say": "You had a notebook."}], "yes": [{"who": "aatami", "say": "Is this worth it to you?"}, {"who": "them", "say": "No. Not any more."}] },
+    "road-underpass": { "lines": [{"who": "them", "say": "Whose corner do you think you are working?"}, {"who": "aatami", "say": "It is an underpass. It has no corners."}, {"who": "them", "say": "It has now."}], "yes": [{"who": "aatami", "say": "That is enough. Take them and go."}, {"who": "them", "say": "You did not see us here."}] },
+    "road-cut-found-out": { "lines": [{"who": "them", "say": "Good watch, this. Runs fast. So did our Thursdays."}, {"who": "aatami", "say": "He will want it back."}, {"who": "them", "say": "Then come and wind it."}], "yes": [{"who": "aatami", "say": "Pick them up. Go home."}, {"who": "them", "say": "Somebody else can have this corner."}] },
+    "road-bad-pack": { "lines": [{"who": "them", "say": "I opened it under the lamp. You should have stayed in the dark."}, {"who": "aatami", "say": "I sold you what was sold to me."}, {"who": "them", "say": "Then we both feel stupid."}], "yes": [{"who": "aatami", "say": "Is this worth it to you?"}, {"who": "them", "say": "No. Not any more."}] },
+    "road-retaliation-mccormick": { "lines": [{"who": "them", "say": "You know what this is about."}, {"who": "aatami", "say": "I know what you think it is about."}, {"who": "them", "say": "That will do."}], "yes": [{"who": "aatami", "say": "That is enough. Take them and go."}, {"who": "them", "say": "You did not see us here."}] },
+    "road-retaliation-jade": { "lines": [{"who": "them", "tell": "Nobody says a word about the invoice."}, {"who": "aatami", "say": "I can read it myself."}, {"who": "them", "tell": "He leans the bicycle on the wall, so that it does not fall."}], "yes": [{"who": "aatami", "say": "That is enough. Take them home."}, {"who": "them", "tell": "He nods, once, and picks up the bicycle."}] },
+    "enc-bear-path": { "want": "buyer", "called": "The buyer", "lines": [{"who": "them", "say": "Last time. Have you seen a van?"}, {"who": "aatami", "say": "I see two people waiting."}, {"who": "them", "say": "Then stop looking."}], "yes": [{"who": "aatami", "say": "Is this worth it to you?"}, {"who": "them", "say": "No. Not any more."}] },
+    "enc-courtyard-last-call": { "lines": [{"who": "them", "say": "That was the last window. Nobody saw you come."}, {"who": "aatami", "say": "Nobody will see you leave."}, {"who": "them", "say": "Good. Then we agree on something."}], "yes": [{"who": "aatami", "say": "That is enough. Take them and go."}, {"who": "them", "say": "You did not see us here."}] },
+    "any": { "lines": [{"who": "them", "say": "Wrong street."}, {"who": "aatami", "say": "It is the only one that goes home."}, {"who": "them", "say": "Not tonight."}], "yes": [{"who": "aatami", "say": "Pick them up. Go home."}, {"who": "them", "say": "Somebody else can have this corner."}] }
+  },
   "talks": {
     "enc-first-purchase": {
       "stage": "piritori",
@@ -37,8 +56,9 @@
       }
     },
     "enc-jaska-receipt": {
+      "stage": "jaska",
       "beats": [
-        { "tell": "Jaska cuts old receipts into a city that refuses to line up. A sealed envelope props up one corner." },
+        { "close": true, "tell": "Jaska cuts old receipts into a city that refuses to line up. A sealed envelope props up one corner." },
         { "who": "jaska", "say": "Careful. That corner is holding up everything east of the bridge." },
         { "who": "aatami", "say": "What is in the envelope?" },
         { "who": "jaska", "say": "Three hundred marks. The bank still takes them. Nobody else does." }
@@ -181,8 +201,9 @@
       }
     },
     "enc-courtyard-last-call": {
+      "stage": "courtyard",
       "beats": [
-        { "tell": "The envelope of receipts lies inside the gateway, in Kello's handwriting. Warm windows go dark, one by one." },
+        { "close": true, "tell": "The envelope of receipts lies inside the gateway, in Kello's handwriting. Warm windows go dark, one by one." },
         { "who": "across-the-yard", "say": "One of us takes that home." },
         { "who": "aatami", "say": "People are trying to sleep here." },
         { "who": "across-the-yard", "say": "Then let us be quick." }
@@ -208,8 +229,9 @@
       }
     },
     "enc-jaska-last-light": {
+      "stage": "jaska-night",
       "beats": [
-        { "tell": "Every receipt is in the cardboard city now. Pasila is a blank shape, cut from the edge." },
+        { "close": true, "tell": "Every receipt is in the cardboard city now. Pasila is a blank shape, cut from the edge." },
         { "who": "jaska", "say": "I could not make that one. There is nothing to paste on it yet." },
         { "who": "aatami", "say": "There will be." },
         { "who": "jaska", "say": "What are you going to call it?" }
@@ -252,6 +274,7 @@
       }
     },
     "enc-shipment-night": {
+      "stage": "quay",
       "beats": [
         { "tell": "A container comes off a ship at Sörnäinen. The lights on the quay go out one row at a time." },
         { "who": "aatami", "say": "Pay for it. Move it. Be somewhere else by morning." }
@@ -261,6 +284,7 @@
       }
     },
     "visit-jaska-room-to-work": {
+      "stage": "jaska",
       "beats": [
         { "tell": "Jaska turns a scrap of cardboard over, looking for a side with nothing on it." },
         { "who": "jaska", "say": "You can sit for a minute. Just leave that pile where it is." }

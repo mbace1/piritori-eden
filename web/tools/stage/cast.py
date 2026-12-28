@@ -18,35 +18,19 @@ INK=np.array([20,20,23.]);CAST={
 'muscle':dict(src='muscle-a',m=1.92,looks='left',neck=(510,300),cut=[(340,240),(434,242),(440,262),(443,274),(455,290),(475,303),(495,310),(512,311),(530,307),(550,296),(568,280),(580,262),(583,240),(700,240)],eyes=[(453,183,495,200),(522,183,562,200)],mouth=(506,254,56,0)),
 'sean':dict(src='sean-a',m=1.88,looks='left',neck=(522,425),cut=[(300,300),(385,305),(390,380),(400,398),(412,405),(425,422),(450,435),(470,442),(500,449),(525,451),(550,448),(575,440),(600,430),(615,415),(632,405),(645,395),(655,370),(660,300),(760,300)],eyes=[(433,212,494,235),(555,212,618,235)],mouth=(522,336,70,0),beard=1),
 'anne':dict(src='anne-2',m=1.66,looks='right',neck=(512,335),cut=[(340,328),(440,328),(460,326),(472,326),(485,336),(500,341),(515,342),(530,340),(545,332),(556,325),(570,328),(600,328),(700,326)],eyes=[(454,206,497,228),(526,205,569,228)],mouth=(512,297,50,0)),
-'clerk':dict(lash=1,src='clerk-2',m=1.78,looks=None,neck=(512,335),cut=[(340,322),(400,318),(438,300),(444,312),(456,326),(470,336),(490,345),(515,349),(540,345),(560,335),(576,322),(584,308),(592,298),(620,318),(700,322)],eyes=[(456,209,501,234),(526,207,572,235)],mouth=(516,290,60,0),sheet=[(456,502),(569,491),(569,687),(456,687)]),
-'meilan':dict(lash=3,src='mei-lan-2',m=1.68,looks='right',neck=(495,318),cut=[(340,287),(425,287),(434,287),(441,296),(455,308),(472,319),(490,327),(505,328),(520,324),(535,312),(549,298),(556,290),(600,290),(700,290)],eyes=[(441,193,482,214),(508,192,549,213)],mouth=(493,272,50,0),cig=(520,275,44,20)),
+'clerk':dict(src='clerk-1',m=1.83,looks='right',neck=(515,315),cut=[(340,255),(445,272),(456,284),(468,300),(482,313),(497,323),(515,325),(535,323),(550,310),(563,293),(572,280),(578,270),(700,255)],eyes=[(459,193,502,211),(524,193,567,211)],mouth=(514,268,52,0)),
+'meilan':dict(src='mei-lan-1',m=1.65,looks='right',neck=(503,335),cut=[(330,330),(400,328),(425,322),(436,310),(442,306),(450,314),(465,328),(485,337),(505,343),(525,339),(540,329),(550,318),(560,312),(700,312)],eyes=[(441,203,486,223),(519,201,560,221)],mouth=(504,277,52,0)),
+# the other side of a fight (rivals.py)
+'heavy':dict(src='heavy-a',m=1.86,looks='right',neck=(510,350),cut=[(340,262),(425,268),(429,308),(444,340),(470,361),(510,372),(550,361),(575,336),(589,306),(594,266),(700,262)],eyes=[(457,210,485,234),(532,209,560,233)],mouth=(512,296,56,-4),beard=1),
+'lad':dict(reach=.5,src='lad-a',m=1.74,looks='right',neck=(520,345),cut=[(340,312),(440,316),(462,320),(472,308),(486,327),(505,344),(530,353),(553,346),(564,326),(574,300),(588,262),(700,255)],eyes=[(480,215,512,242),(543,215,577,240)],mouth=(530,303,50,0)),
+'lookout':dict(reach=.5,src='lookout-a',m=1.80,looks='right',neck=(512,350),cut=[(340,290),(430,290),(437,296),(443,322),(466,351),(495,376),(530,378),(556,361),(580,327),(587,296),(592,290),(700,290)],eyes=[(453,208,495,237),(532,208,576,237)],mouth=(522,315,58,3)),
 }
 SS=3;H=1240
-def sheet(rgb,q):   # the clerk's magazine: his drawing holds a blank sheet, and this is what is printed on it
-    from PIL import ImageDraw,ImageFont
-    W,Hh=460,780;im=Image.new('RGB',(W,Hh),(233,226,206));d=ImageDraw.Draw(im);ink=(24,24,27);L=lambda p,w=9:d.line(p,fill=ink,width=w,joint='curve')
-    ft=lambda n,z:ImageFont.truetype(os.environ.get('FONTS','godot/ui/fonts/')+n+'.ttf',z)
-    d.rectangle((0,0,W,170),fill=(118,44,40));d.text((W/2,88),'PARATIISI',font=ft('BarlowCondensed-Bold',122),fill=(240,226,190),anchor='mm')
-    d.rectangle((0,170,W,Hh),fill=(222,186,112));d.ellipse((250,215,390,355),fill=(244,226,164))
-    d.polygon([(0,400),(110,290),(210,380),(330,300),(W,410),(W,520),(0,520)],fill=(112,132,132));L([(0,400),(110,290),(210,380),(330,300),(W,410)],7)
-    d.rectangle((0,470,W,Hh),fill=(104,130,72));L([(0,470),(W,470)],7);d.polygon([(330,470),(400,470),(300,Hh),(170,Hh)],fill=(110,154,160))
-    for x,y,r in((52,392,78),(120,430,46)):d.ellipse((x-r,y-r,x+r,y+r),fill=(72,104,62),outline=ink,width=8);d.line((x,y+r*.6,x,y+r+44),fill=ink,width=16)
-    for x,h,c,k in((214,150,(170,72,52),(96,62,44)),(286,136,(84,104,140),(196,150,84)),(252,88,(206,170,80),(120,78,50))):   # a family, smiling at nothing
-        y=640;d.polygon([(x-30,y),(x-22,y-h*.62),(x+22,y-h*.62),(x+30,y)],fill=c,outline=ink,width=7);z=h*.19;d.ellipse((x-z,y-h*.62-z*2,x+z,y-h*.62),fill=(222,172,140),outline=ink,width=7);d.chord((x-z,y-h*.62-z*2,x+z,y-h*.62),180,360,fill=k,outline=ink,width=6)
-    d.rounded_rectangle((70,632,214,712),34,fill=(206,150,76),outline=ink,width=8);d.ellipse((24,574,132,690),fill=(142,84,44),outline=ink,width=8);d.ellipse((46,600,110,666),fill=(214,164,92),outline=ink,width=6)   # and the lion that lies down
-    for x in(66,90):d.ellipse((x-5,622,x+5,632),fill=ink)
-    L([(68,648),(78,654),(88,648)],6);L([(206,670),(250,690),(262,664)],10)
-    a=np.asarray(im.resize((W,Hh))).astype('f4');M=cv2.getPerspectiveTransform(np.float32([(0,0),(W,0),(W,Hh),(0,Hh)]),np.float32(q));o=(rgb.shape[1],rgb.shape[0]);S2=2;M2=np.diag([S2,S2,1.])@M
-    w=cv2.resize(cv2.warpPerspective(cv2.GaussianBlur(a,(0,0),.9),M2,(o[0]*S2,o[1]*S2),flags=cv2.INTER_LINEAR),o,interpolation=cv2.INTER_AREA)
-    m=poly(rgb.shape,q)>0;pap=(np.abs(rgb-np.array([205,197,186.])).max(2)<26)&m;pap=cv2.morphologyEx(pap.astype(np.uint8),cv2.MORPH_OPEN,np.ones((3,3)));n,lab,st,_=cv2.connectedComponentsWithStats(pap);pap=(lab==1+int(np.argmax(st[1:,4]))).astype(np.uint8);k=cv2.GaussianBlur(cv2.dilate(pap,np.ones((3,3))).astype('f4'),(0,0),.6)[...,None]
-    w=w*.84+w.mean(2,keepdims=True)*.12   # print, a little tired
-    return rgb*(1-k)+w*(rgb/np.array([205,197,186.])).clip(.5,1.08)*k
 def poly(shape,p,s=1):
     m=np.zeros(shape[:2],np.uint8);cv2.fillPoly(m,[np.round(np.array(p,float)*s).astype(int)],255);return m
 def cut(who):
     f=CAST[who];im=np.asarray(Image.open(f'{SRC}/{f["src"]}.png').convert('RGBA')).astype('f4');rgb,al=im[...,:3].copy(),im[...,3]/255
     solid=al>.5;ys,xs=np.where(solid);top,foot=ys.min(),ys.max();x0,x1=max(0,xs.min()-14),min(im.shape[1],xs.max()+15);y0,y1=top-14,foot+30
-    if 'sheet' in f:rgb=sheet(rgb,f['sheet']).astype('f4')
     # colour under the soft edge is ink, whatever the picture tool left there
     thin=(al<.98);near=cv2.inpaint(rgb.astype(np.uint8),((al<.6)&(cv2.dilate(solid.astype(np.uint8),np.ones((5,5)))>0)).astype(np.uint8),2,cv2.INPAINT_TELEA);rgb=np.where((thin&(al>.02))[...,None],near,rgb)
     h=(poly(al.shape,f['ring'],1) if 'ring' in f else poly(al.shape,[(f['cut'][0][0],0)]+f['cut']+[(f['cut'][-1][0],0)]))/255.;h=cv2.GaussianBlur(h.astype('f4'),(0,0),.7)
@@ -67,7 +51,6 @@ def cut(who):
     mx,my,w,deg=f['mouth'];a=np.radians(deg);u=np.array([np.cos(a),np.sin(a)]);v=np.array([-u[1],u[0]]);c=np.array([mx,my],float)
     band=poly(al.shape,[c+u*w*f.get('reach',.70)*p+v*w*q for p,q in((-1,-.26),(1,-.26),(1,.42),(-1,.42))])>0;med=cv2.medianBlur(b8,25).max(2).astype(int);line=((lum<med-22)&band).astype(np.uint8);line=cv2.dilate(line,np.ones((5,5),np.uint8));clean=rgb if f.get('beard') else cv2.inpaint(b8,line,5,cv2.INPAINT_TELEA).astype('f4')
     for name,wide,deep,drop in(('mouth1',.70,.22,-.02),('mouth2',.78,.46,-.05),('mouth3',.46,.40,-.04)):
-        c=np.array([mx,my],float)+(u*w*.22 if 'cig' in f and name=='mouth3' else 0)
         t=np.linspace(-1,1,41);W=w*wide/2;D=w*deep;rnd=2.6 if name!='mouth3' else 2.
         up=[c+u*W*s+v*(w*drop+D*.16*(1-(1-abs(s)**rnd)**(1/rnd))) for s in t] if name!='mouth3' else [c+u*W*np.cos(q)+v*(w*drop+D/2-D/2*np.sin(q)) for q in np.linspace(np.pi,0,41)]
         lo=[c+u*W*s+v*(w*drop+D*.16+D*.84*(1-abs(s)**rnd)**(1/rnd)) for s in t[::-1]] if name!='mouth3' else [c+u*W*np.cos(q)+v*(w*drop+D/2+D/2*np.sin(q)) for q in np.linspace(0,np.pi,41)]
@@ -78,10 +61,6 @@ def cut(who):
         lay=clean*(1-ho)+co*ho;lay=lay*(1-ri)+INK*ri;patch=np.maximum(ho[...,0],ri[...,0]);patch=np.maximum(patch,cv2.GaussianBlur(cv2.dilate((patch>.05).astype(np.uint8),np.ones((3,3),np.uint8)).astype('f4'),(0,0),.8))
         if not f.get('beard'):patch=np.maximum(patch,cv2.GaussianBlur(cv2.dilate(line,np.ones((3,3),np.uint8)).astype('f4'),(0,0),1.))
         P[name]=(lay,patch)
-    if 'cig' in f:   # a cigarette in the corner of the mouth, a piece of its own: it wags when she talks (stage.js)
-        cx,cy,l,deg2=f['cig'];big=np.zeros((al.shape[0]*SS,al.shape[1]*SS,4),np.uint8);e=np.array([np.cos(np.radians(deg2)),np.sin(np.radians(deg2))]);g=lambda t:tuple(np.round((np.array([cx,cy])+e*t)*SS).astype(int))
-        for a0,a1,w,c in((-3,l,12.5,(20,20,23,255)),(0,12,6.5,(196,140,82,255)),(12,l-9,6.5,(236,231,218,255)),(l-9,l-4,6.5,(214,86,38,255)),(l-4,l-1,6.,(128,122,118,255))):cv2.line(big,g(a0),g(a1),c,int(w*SS),cv2.LINE_AA) if w>10 else cv2.fillPoly(big,[np.array([np.array(g(q))+np.array([-e[1],e[0]])*z*w*SS/2 for q,z in((a0,-1),(a1,-1),(a1,1),(a0,1))]).round().astype(np.int32)],c,cv2.LINE_AA)
-        q=cv2.resize(big.astype('f4'),al.shape[::-1],interpolation=cv2.INTER_AREA);qa=q[...,3]/255;P['cig']=(q[...,:3]/np.maximum(qa,.01)[...,None],qa)
     k=H/(y1-y0);d=f'{OUT}/{who}';os.makedirs(d,exist_ok=True)
     for q in os.listdir(d):os.remove(f'{d}/{q}')
     pieces={};whole=None
@@ -89,7 +68,6 @@ def cut(who):
         a=np.clip(a,0,1);ys,xs=np.where(a>.004);bx=[max(xs.min()-2,0),max(ys.min()-2,0),min(xs.max()+3,a.shape[1]),min(ys.max()+3,a.shape[0])];c4=np.dstack([np.clip(col,0,255),a*255])[bx[1]:bx[3],bx[0]:bx[2]]
         i=Image.fromarray(c4.astype(np.uint8),'RGBA').convert('RGBa').resize((max(1,round((bx[2]-bx[0])*k)),max(1,round((bx[3]-bx[1])*k))),Image.LANCZOS).convert('RGBA');i.save(f'{d}/{n}.webp',quality=88,method=6);pieces[n]=[round(z*k,2) for z in(bx[0]-x0,bx[1]-y0,bx[2]-bx[0],bx[3]-bx[1])]
     ft=np.where(al[foot-40:foot+1]>.5)[1];J=dict(w=round((x1-x0)*k),h=H,feet=[round(((ft.min()+ft.max())/2-x0)*k,1),round((foot-6-y0)*k,1)],top=round((top-y0)*k,1),metres=f['m'],neck=[round((f['neck'][0]-x0)*k,1),round((f['neck'][1]-y0)*k,1)],looks=f['looks'],pieces=pieces)
-    if 'cig' in f:cx,cy,l,deg2=f['cig'];z=np.radians(deg2);J['cig']=[round(v*k,2) for v in(cx-x0,cy-y0,cx+l*np.cos(z)-x0,cy+l*np.sin(z)-y0)]   # where she holds it, and where it burns
     if 'hat' in f:a,b,c2,e=f['hat'];J['hat']=[round(z*k,2) for z in(a-x0,b-y0,c2-a,e-b)]   # as much of the head as the hood shows
     json.dump(J,open(f'{d}/figure.json','w'));print(who,J['w'],sum(os.path.getsize(f'{d}/{q}') for q in os.listdir(d))//1024,'KB')
 def flat(who):   # the same person from the waist up, for a telephone that cannot draw a live place (talk.js lays these over one another)
@@ -114,6 +92,6 @@ if __name__=='__main__':
     for w in who:
         r=[]
         for on,t in(((),0),(('mouth1',),1.4),(('mouth2',),-1.4),(('mouth3','lid0','lid1'),0)):
-            c,J=show(w,on+(('cig',) if 'cig' in CAST[w] else ()),t);x=J['neck'][0];c=c.crop((int(x-190),0,int(x+190),360));r.append(np.asarray(c))
+            c,J=show(w,on,t);x=J['neck'][0];c=c.crop((int(x-190),0,int(x+190),360));r.append(np.asarray(c))
         rows.append(np.hstack(r))
     for k in range(0,len(rows),4):Image.fromarray(np.vstack(rows[k:k+4])).save(f's/faces{k//4}.png')

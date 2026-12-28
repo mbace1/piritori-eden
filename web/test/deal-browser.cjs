@@ -31,7 +31,8 @@ async function one(browser, base, run) {
   context.setDefaultTimeout(120000); page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/404/.test(m.text())) errors.push(m.text()); });
   const missing = []; page.on('response', r => { if (r.status() === 404 && !new URL(r.url()).pathname.endsWith('/hub/shell.js') && !/favicon/.test(r.url())) missing.push(r.url()); });
   // Night Shift is played by this test's own clock, so a slow machine sees the same opening.
-  await page.addInitScript(() => { if (!/crew-run/.test(location.pathname)) return; let now = 0, waiting = [], id = 0; window.__go = ms => { now += ms; const due = waiting; waiting = []; for (const f of due) f.run(now); }; performance.now = () => now; window.requestAnimationFrame = run => { waiting.push({ run, id: ++id }); return id; }; window.cancelAnimationFrame = i => { waiting = waiting.filter(f => f.id !== i); }; });
+  // And the words wait to be read: on a slow machine they would have gone on by themselves before they are looked at.
+  await page.addInitScript(() => { if (!/crew-run/.test(location.pathname)) return; const wait = window.setTimeout; window.setTimeout = (f, ms, ...rest) => wait(f, ms > 1000 && /face-talk/.test(new Error().stack) ? 6e5 : ms, ...rest); let now = 0, waiting = [], id = 0; window.__go = ms => { now += ms; const due = waiting; waiting = []; for (const f of due) f.run(now); }; performance.now = () => now; window.requestAnimationFrame = run => { waiting.push({ run, id: ++id }); return id; }; window.cancelAnimationFrame = i => { waiting = waiting.filter(f => f.id !== i); }; });
   await page.goto(`${base}/web/?skip`); await page.evaluate(() => { localStorage.setItem('piritori-people', 'new'); localStorage.setItem('piritori-fight-sharpness', '1'); });
   await page.waitForFunction(() => Boolean(window.__ptv3?.data && window.__ptv3.story?.case)); await tap('#beginButton'); await page.waitForSelector('.city-map');
   assert.equal(await page.evaluate(() => window.__ptv3.state.dice), 0, `${name}: ?skip keeps the rolls every gate was written on`);
@@ -56,17 +57,28 @@ async function one(browser, base, run) {
   const outing = await page.evaluate(() => Object.keys(localStorage).map(k => localStorage.getItem(k)).join('')); assert.ok(outing.includes(`turned\\":\\"${kind}`) || outing.includes(`"turned":"${kind}"`), `${name}: the fight knows it was a ${kind}`);
   await tap('#crew-deploy'); await go(50, 3);
   const places = () => page.evaluate(() => { const v = fightModule.view(), all = fightModule.snapshot().units.filter(u => u.alive); return all.map(u => { const p = v.points.find(q => q.id === u.id), c = v.cells.find(q => q.cell === u.cell); return { id: u.id, off: p && c ? Math.hypot(p.feet.x - c.x, p.feet.y - c.y) : null }; }); });
-  if (still) assert.equal(await busy(), false, `${name}: with less motion the fight simply starts`);
+  // Then one of theirs and Aatami say it, with the ground under them (crew-run/face-talk.js, v4.127).
+  let faced = false;
+  const faces = async () => {
+    if (!await page.locator('.face-off:not(.leaving)').count()) return; faced = true; const text = () => page.locator('.face-words').innerText();
+    await go(50, 4); const first = await text(), clear = await page.evaluate(() => { const top = document.querySelector('.face-words').getBoundingClientRect().top; return fightModule.view().points.every(p => p.feet.y < top && p.head.y > 0); });
+    assert.ok(await page.locator('.face-off .talk-figure').count() >= 1, `${name}: somebody has a face`); assert.ok(clear, `${name}: everybody on the ground is clear of the words`);
+    assert.equal(await page.locator('#panel').evaluate(e => getComputedStyle(e).opacity), '0', `${name}: nothing to press but the words`);
+    if (out) await page.screenshot({ path: `${out}/${name}-faces.png` });
+    for (let i = 0; i < 4 && await text() === first; i++) { await go(300); await page.keyboard.press('Enter'); await go(50, 2); } assert.notEqual(await text(), first, `${name}: a key goes on`);
+    await page.locator('.face-skip').evaluate(b => b.click()); await go(50, 4); assert.equal(await page.locator('.face-off:not(.leaving)').count(), 0, `${name}: and Skip ends it`);
+  };
+  if (still) { for (let i = 0; i < 120 && !faced; i++) { await go(50); await page.waitForTimeout(20); await faces(); } assert.ok(faced, `${name}: with less motion there are still words`); await go(50, 4); assert.equal(await busy(), false, `${name}: and then the fight simply starts`); }
   else {
     assert.equal(await busy(), true, `${name}: it opens on the deal`); await go(50, 14);
     if (out) await page.screenshot({ path: `${out}/${name}-deal.png` });
     // Only the two who are dealing have come together; that is not where they fight.
     assert.ok((await places()).filter(u => u.off > 12).length >= 1, `${name}: somebody is at the deal, not on their square`);
     if (hurry) { const box = await page.locator('#arena').boundingBox(); await page.mouse.click(box.x + box.width / 2, box.y + box.height * .55); }
-    let steps = 0; while (await busy()) { steps += 1; assert.ok(steps < 260, `${name}: the opening ends`); await go(50); const through = await page.evaluate(() => fightModule.view().points.filter(p => p.within).map(p => p.id)); assert.deepEqual(through, [], `${name}: they walk round what is in the way (${steps * 50} ms)`); }
+    let steps = 0; while (await busy()) { steps += 1; assert.ok(steps < 260, `${name}: the opening ends`); await go(50); await faces(); const through = await page.evaluate(() => fightModule.view().points.filter(p => p.within).map(p => p.id)); assert.deepEqual(through, [], `${name}: they walk round what is in the way (${steps * 50} ms)`); }
     if (hurry) assert.ok(steps < 70, `${name}: a tap hurries it (${steps} steps)`); else assert.ok(steps > 40, `${name}: and it is long enough to see (${steps} steps)`);
   }
-  await go(50, 12); const home = await places(); assert.ok(home.length >= 4 && home.every(u => u.off !== null && u.off < 6), `${name}: everybody is on their own square ${JSON.stringify(home)}`);
+  assert.ok(faced, `${name}: they spoke before the first turn`); await go(50, 12); const home = await places(); assert.ok(home.length >= 4 && home.every(u => u.off !== null && u.off < 6), `${name}: everybody is on their own square ${JSON.stringify(home)}`);
   if (out) await page.screenshot({ path: `${out}/${name}-fight.png` });
   const m = await page.evaluate(() => fightModule.metrics()); assert.equal(m.renderError || '', '', name); assert.equal(m.characterProvider, 'fight bodies', name);
   if (size.width < 500) { const police = page.locator('#mission-pressure'); if (await police.isVisible()) { const box = await police.boundingBox(); assert.ok(box.height < 26, `${name}: POLICE stays on one line (${box.height} px)`); } }

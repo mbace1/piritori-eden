@@ -2,7 +2,7 @@ import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from
 import { settleScreen, enterScreen } from './screens.js?v=6';
 import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
 import { renderChapterPeople } from './chapter-narrative.js?v=2';
-import { loadGameData, loadMarketNews, loadStreet, loadTalks, loadFaces, loadStage, STAGES, shortestPath, assetUrl } from './content.js?v=7';
+import { loadGameData, loadMarketNews, loadStreet, loadTalks, loadFaces, loadStage, STAGES, shortestPath, assetUrl } from './content.js?v=8';
 import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=3';
 import { mountTitle } from './title.js?v=1';
 import { pictureHtml, fitPicture, sceneClock, SQUARES } from './scenery.js?v=2';
@@ -28,12 +28,12 @@ import { TESTS } from './testlist.js?v=5';
 import { playScene, scene } from './cinema.js?v=2';
 import * as arrivalSound from './arrival-sound.js?v=2';
 import { wake as wakeSound, till, steps, sting, murmur, bell, spit, tram as tramSound, soundOn, setSound, soundState } from './sound.js?v=6';
-import { createFaces, beatsOf, onPicture } from './talk.js?v=3';
-import { createStage } from './stage.js?v=6';
+import { createFaces, beatsOf, onPicture } from './talk.js?v=4';
+import { createStage } from './stage.js?v=7';
 import { whyLocked } from './locks.js?v=1';
 import { board, known, markSeen, INFO } from './board.js?v=7';
 import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=3';
-import { previewJourney, commitJourney } from './journey.js?v=12';
+import { previewJourney, commitJourney } from './journey.js?v=13';
 import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=16';
 import { loadCutin, CUTINS, W as CUTIN_W, H as CUTIN_H } from './cutin-stage.js?v=5';
 import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=15';
@@ -53,7 +53,7 @@ import {
 import { LANES, ROWS, totalRows, depthOf, parseSlotKey, slotKey, describeSlot } from './grid.js?v=2';
 import { boot as bootChrome } from './chrome.js?v=2';
 import { STANCE, STANCES } from './stance.js?v=2';
-import { mountBattleStage3D, disposeBattleStage3D, setBattleLights } from './render3d.js?v=17';
+import { mountBattleStage3D, disposeBattleStage3D, setBattleLights } from './render3d.js?v=18';
 import { positionBattleDOM } from './stage-camera.js?v=5';
 
 const $ = id => document.getElementById(id);
@@ -142,7 +142,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.126';
+const APP_VERSION = 'v4.127';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Waist-up cut-ins (cutin-stage.js; owner, 2026-10-23: NPCs "zoomed from waist up layered over with a text bubble and
@@ -261,7 +261,7 @@ function talkOn(skip = false) {
 function closeTalk() { faces?.clear(); stage?.live?.clear(); stage = null; talk = line = null; delete $('game').dataset.talk; $('game').removeAttribute('data-stage'); }
 /** The place of this meeting, alive (stage.js), for a meeting that has one. Until it is here, and wherever it cannot be
  *  drawn, its picture stands still with the faces in front of it. */
-const STILL = { piritori: 'esa', 'piritori-night': 'esa', 'piritori-bench': 'bench', karhupuisto: 'bear', 'toko-bar': 'bar', bank: 'teller', 'bank-evening': 'queue', helsinginkatu: 'runner', jade: 'mei', yard: 'ydoor', 'enc-karhupuisto-watch': 'pink' };   // the place before it comes alive, or where it cannot
+const STILL = { piritori: 'esa', 'piritori-night': 'esa', 'piritori-bench': 'bench', karhupuisto: 'bear', 'toko-bar': 'bar', bank: 'teller', 'bank-evening': 'queue', helsinginkatu: 'runner', jade: 'mei', yard: 'ydoor', courtyard: 'gate', quay: 'quay', jaska: 'jwin', 'jaska-night': 'jwin', 'enc-karhupuisto-watch': 'pink' };   // the place before it comes alive, or where it cannot
 const stagePicture = (place, label, meeting) => pictureHtml(`stage-${place}`, `<img class="scene-image" src="${esc(new URL(`../../../art/v3/stages/${place}/${STILL[meeting] ?? STILL[place]}.webp?v=${STAGES}`, import.meta.url).href)}" alt="${esc(label)}">`, { ratio: 460 / 820 });
 function openStage(words, encounter) {
   if (stage?.id === encounter.id) return; stage?.live?.clear(); const mine = stage = { id: encounter.id, live: null };
@@ -284,10 +284,11 @@ function mountTalk(changed = false) {
   if (words.stage) openStage(words, encounter);
   const cast = stage?.live ?? faces; $('game').toggleAttribute('data-stage', Boolean(words.stage));
   // On a live place he is there from the first line on: that is what the line is about.
-  if (stage?.live && first && !speaks && other) here.push([face(other), 'left']);
+  const opens = first && !speaks && step.close && stage?.live?.opens;   // the thing the line is about, close
+  if (stage?.live && first && !speaks && other && !opens) here.push([face(other), 'left']);
   if (speaks === 'aatami' || (wide && !first)) here.push([face('aatami'), 'right']);
   if (changed && line) { line.finish(); }
-  cast?.mount(screen); cast?.show(here.filter(([f]) => cast.has(f)), talk.phase === 'ask' ? null : face(speaks) ?? null, talk.phase === 'ask' ? 'listen' : undefined);
+  cast?.mount(screen); cast?.show(here.filter(([f]) => cast.has(f)), talk.phase === 'ask' ? null : face(speaks) ?? null, talk.phase === 'ask' ? 'listen' : opens ? 'open' : speaks && !face(speaks) ? 'others' : undefined);
   if (speaks === 'toko' && talk.phase === 'reply') stage?.live?.nod('toko');
   const p = root.querySelector('.talk-line');
   if (talk.phase === 'ask' || talk.told === key || !cast) { cast?.hush(); line = null; return; }

@@ -208,7 +208,11 @@ server.listen(0, '127.0.0.1', async () => {
         ok(`${name}: and it is big enough to press, inside the screen`, box.height >= 44 && box.width >= 44 && box.x >= 0 && box.x + box.width <= vp.width && box.y + box.height <= vp.height, JSON.stringify(box));
         await tap(button);
         ok(`${name}: it says what they will do before you agree`, /They leave, and take their own and their weapons with them/.test(await page.locator('#tactical-preview p').innerText()));
-        await tap(page.locator('#commit-preview')); await page.waitForTimeout(1200); await shot(page, `${view}-${kind}-offer`); await idle();
+        await tap(page.locator('#commit-preview'));
+        // v4.127: with the people in the fight he says it to somebody's face, over the ground.
+        if (process.env.OUTING_PEOPLE === 'new') { await page.waitForSelector('.face-off .talk-figure.here', { timeout: 60000 }); ok(`${name}: Aatami says it, and one of theirs answers`, /Aatami/.test(await page.locator('.face-words').innerText())); }
+        else await page.waitForTimeout(1200);
+        await shot(page, `${view}-${kind}-offer`); await idle();
         ok(`${name}: nobody of theirs is left behind`, await page.evaluate(() => fightModule.snapshot().units.filter(u => u.side === 'enemy' || /^opp-/.test(u.id)).every(u => u.evacuated && !u.alive)));
       } else {
         await play(WAIT);

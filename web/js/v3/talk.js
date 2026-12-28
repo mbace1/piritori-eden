@@ -6,7 +6,7 @@
 // meeting is chosen, paid and remembered by state.js exactly as before.
 const PIECES = ['body', 'head', 'mouth1', 'mouth2', 'mouth3', 'lid0', 'lid1', 'cig'];
 // Which way a drawing looks. The other person stands on the left and looks right; Aatami the other way about.
-const LOOKS = { sean: 'left', toko: 'right', jaska: 'right', leena: 'right', dogowner: 'right', runner: 'right', watcher: 'right', aatami: 'right', esa: 'right', kello: 'right', muscle: 'left', buyer: 'left', anne: 'right', clerk: 'right', meilan: 'right' };
+const LOOKS = { sean: 'left', toko: 'right', jaska: 'right', leena: 'right', dogowner: 'right', runner: 'right', watcher: 'right', aatami: 'right', heavy: 'right', lad: 'right', lookout: 'right', esa: 'right', kello: 'right', muscle: 'left', buyer: 'left', anne: 'right', clerk: 'right', meilan: 'right' };
 const OPEN = { a: 2, o: 3, u: 3, e: 1, i: 1, y: 1, l: 1, r: 1, t: 1, s: 1, n: 1, h: 1, k: 1, g: 1, d: 1 };   // everything else is a shut mouth
 const PER_LETTER = 26, STOP = 240, BREATH = 120;   // ms
 
@@ -43,7 +43,9 @@ export function typeLine({ line, voice, murmur = () => {}, reducedMotion = false
   return { finish: all, stop, get over() { return !timer; } };
 }
 
-export function createFaces({ index, url, reducedMotion = false, murmur = () => {} }) {
+/** `over`: the picture behind is the point (a fight's ground, seen from above), so the faces are smaller and stand low in
+ *  it, each to their own side. */
+export function createFaces({ index, url, reducedMotion = false, murmur = () => {}, over = false }) {
   const layer = document.createElement('div'); layer.className = 'talk-layer'; layer.setAttribute('aria-hidden', 'true');
   const figures = new Map(); let speaking = null, talking = null, watch = null, size = { w: 0, h: 0 };
   const has = face => Boolean(face && index?.faces?.[face]);
@@ -69,12 +71,12 @@ export function createFaces({ index, url, reducedMotion = false, murmur = () => 
     const w = layer.clientWidth, floor = layer.clientHeight, h = layer.parentNode?.clientHeight; if (!w || !h) return;
     size = { w, h }; const wide = w >= h && w >= 560, low = h < 560, bar = low ? 10 : 58;
     // However little of the picture is left, the whole face is on it: the mouth is what talks.
-    const headTall = Math.min(wide ? Math.min(h * .4, w * .2, 340) : Math.min(h * .235, w * .54, 250), (floor - bar) * .92);
+    const headTall = (over ? wide ? .8 : .74 : 1) * Math.min(wide ? Math.min(h * .4, w * .2, 340) : Math.min(h * .235, w * .54, 250), (floor - bar) * .92);
     layer.classList.toggle('wide', wide);
     for (const { el, f, side } of figures.values()) {
       const [hx, hy, hw, hh] = f.hat ?? f.pieces.head, tall = headTall / hh, broad = tall * f.size[0] / f.size[1], mid = (hx + hw / 2) * broad;
-      const at = wide ? w * (side === 'left' ? (low ? .24 : .21) : (low ? .7 : .79)) : w * (side === 'left' ? .47 : .53);
-      const top = Math.max(bar - hy * tall, floor + 2 - tall);
+      const at = wide ? w * (side === 'left' ? (low ? .24 : .21) : (low ? .7 : .79)) : w * (over ? side === 'left' ? .36 : .64 : side === 'left' ? .47 : .53);
+      const top = Math.max(bar - hy * tall, floor + 2 - tall, over ? floor - headTall * (wide ? 1.75 : 1.62) - hy * tall : 0);
       el.style.width = `${broad}px`; el.style.height = `${tall}px`; el.style.left = `${at - (el.querySelector('.flip') ? broad - mid : mid)}px`; el.style.top = `${top}px`;
     }
   }

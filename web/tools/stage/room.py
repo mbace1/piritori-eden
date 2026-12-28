@@ -4,9 +4,15 @@
 # x along the window wall, y towards it, metres.  He stands at the windows, the guest at the door.  Day 2 by day, day 7 by night.
 from karhu import *
 import piri
-TX,TY,TZ=1.55,0.,.76;SC=1/915.     # the table's near left corner; one metre of town is about a millimetre
+TX,TY,TZ=1.55,0.,.76;SC=1/915.;LIFT=.030     # the table's near left corner; one metre of town is about a millimetre
 class Room(Karhu):
     def city(s):
+        before=set(bpy.data.objects);o=s.town();W,H=o[:2]      # one corner of the town is propped up, and all of it leans a little
+        for q in set(bpy.data.objects)-before:
+            bpy.context.view_layer.update();M=q.matrix_world
+            for v in q.data.vertices:p=M@v.co;v.co.z+=LIFT*max(0,1-.72*(p.x-TX)/W-.42*(p.y-TY)/H)
+        return o
+    def town(s):
         z=np.load(HD+'px/city.npz');W,H=z['size']*SC;r=random.Random(11);night=NIGHT
         # receipts, tickets and brown board: what the houses are covered with
         def rec(q,k,im,c=(231,223,202),ink=(92,86,80),seed=1,red=False):
@@ -33,6 +39,12 @@ class Room(Karhu):
             if ys:y0=max(ys)+.004
             b.poly([(x0,y0,t),(x1,y0,t),(x1,H,t),(x0,H,t)],[(0,1,2,3)],base,[(x0/W,y0/H),(x1/W,y0/H),(x1/W,1),(x0/W,1)]);b.quad((x0,y0,-.012),(x1,y0,-.012),(x1,y0,t),(x0,y0,t),edge)
         b.quad((0,H,-.012),(0,0,-.012),(0,0,t),(0,H,t),edge);b.quad((W,H*.13,-.012),(W,H,-.012),(W,H,t),(W,H*.13,t),edge);b.quad((W,H,-.012),(0,H,-.012),(0,H,t),(W,H,t),edge)
+        # what he could not make: the piece itself, cut to its shape and blank
+        if night:
+            bl=s.m('blankc',0xe9e4d6,.95,dirt=.06);G=.010
+            for i in range(n):
+                x0,x1=W*i/n,W*(i+1)/n;ys=[y for y in np.linspace(0,H,200) if inside((x0+x1)/2,y)]
+                if ys and max(ys)>.03:b.quad((x0,-.012,t-.004),(x1,-.012,t-.004),(x1,max(ys)-G,t-.004),(x0,max(ys)-G,t-.004),bl)
         # the houses.  By day 2 the east side stands and the rest is still pencil; by day 7 he has set them all
         for x,y,tx,ty,l,d,hh,q in z['houses']:
             x,y,l,d=x*SC,y*SC,l*SC,d*SC;hh=hh*SC*1.75*r.uniform(.94,1.08)
@@ -47,7 +59,7 @@ class Room(Karhu):
         b2.box(-.030,.030,-.008,.055,0,.052,B[2]);b2.poly([(-.030,-.008,.052),(.030,-.008,.052),(.030,.055,.052),(-.030,.055,.052),(0,-.008,.080),(0,.055,.080)],[(0,1,4),(2,3,5),(1,2,5,4),(3,0,4,5)],B[1])
         b2.box(-.020,.020,-.046,-.008,0,.115,B[0]);b2.box(-.016,.016,-.043,-.011,.115,.150,P[0]);b2.turned([(.017,.150),(.013,.166),(.006,.180),(.002,.205),(0,.206)],(0,-.027,0),B[3],14);b2.obj()
         cx,cy=z['hall']*SC;b3=Build('hall_');b3.M=Matrix.Translation((TX+.06+cx,TY+.05+cy,TZ+.024));b3.box(-.028,.028,-.045,.045,0,.034,s.m('hallred',0x9c5a3c,.9));b3.box(-.018,.018,-.045,.045,.034,.050,B[1]);b3.obj()
-        cx,cy=z['wheel']*SC;b4=Build('wheel_');b4.M=Matrix.Translation((TX+.06+cx,TY+.05+cy,TZ+.024));wi=s.m('wirew',0x4a4c4e,.4,.8);c_=np.array((0,0,.072))
+        cx,cy=z['wheel']*SC;b4=Build('wheel_');b4.M=Matrix.Translation((TX+.06+cx,TY+.05+cy,TZ+.024));wi=s.m('wirew',0x8c8a84,.5,.5);c_=np.array((0,0,.072))
         if night:
             q=lambda a,k:c_+np.array((math.cos(a),.25*math.cos(a),math.sin(a)))*k
             b4.pipe([q(a,.055) for a in np.linspace(0,6.2832,29)],.0016,wi,6)
@@ -74,24 +86,22 @@ class Room(Karhu):
         def scrap(x,y,zz,k,m,a):
             c,e=math.cos(a)*k,math.sin(a)*k;o.poly([(x-c+e*.4,y-e-c*.4,zz),(x+c+e*.4,y+e-c*.4,zz+.004),(x+c-e*.4,y+e+c*.4,zz+.002),(x-c-e*.4,y-e+c*.4,zz+.005)],[(0,1,2,3),(3,2,1,0)],m,[(0,0),(.6,0),(.6,.3),(0,.3)])
         if not NIGHT:   # by day most of the west is a heap
-            for i in range(110):scrap(TX+W*.80+r.gauss(0,.20),TY+H*.52+r.gauss(0,.16),z+.030+i*.0006,r.uniform(.018,.040),r.choice(P+[paper]+B[:2]),r.random()*6.3)
-        for i in range(16):scrap(TX+.02+r.random()*.12-.1,TY+.55+r.random()*.5,z,.02,r.choice(P),r.random()*6.3)
+            for i in range(46):scrap(TX+W*.80+r.gauss(0,.20),TY+H*.52+r.gauss(0,.16),z+.036+i*.0012,r.uniform(.034,.060),r.choice(P+[paper]*3),r.random()*6.3)
+        for i in range(16):scrap(TX-.10-r.random()*.55,TY+.35+r.random()*1.1,.012,.028,r.choice(P),r.random()*6.3)
         def pot(x,y,q,h,m,lid=None):
             o.turned([(q*.94,0),(q,.006),(q,h),(q*.94,h+.002),(q*.9,h-.01),(0,h-.012)],(x,y,TZ+.026),m,20)
         pot(TX+W*.66,TY+H*.965,.034,.075,s.m('jarg',0xb8c0b4,.2));pot(TX+W*.30,TY+H*.985,.030,.09,s.m('jarb',0x4a6a7a,.4))
         for i in range(6):
             a=i*1.05;o.pipe([(TX+W*.30,TY+H*.985,TZ+.05),(TX+W*.30+math.cos(a)*.035,TY+H*.985+math.sin(a)*.03,TZ+.21+.012*(i%3))],.004,w2,5);o.turned([(.0,0),(.007,.004),(.005,.024),(0,.03)],(TX+W*.30+math.cos(a)*.035,TY+H*.985+math.sin(a)*.03,TZ+.205+.012*(i%3)),dk,8)
-        m=s.m('steelj',0x9aa0a4,.3,.9);x,y=TX+W*.955,TY+H*.40
-        o.pipe([(x-.05,y-.02,TZ+.030),(x+.07,y+.05,TZ+.030)],.005,m,4);o.pipe([(x-.03,y+.05,TZ+.031),(x+.06,y-.03,TZ+.031)],.005,m,4)
         # the corner it all rests on: the envelope by day; by night something of the same height
         if not NIGHT:
-            e=s.m('envel',0xd8c49a,.85,dirt=.25,scale=.8);o.box(TX-.055,TX+.20,TY-.045,TY+.13,TZ+.001,TZ+.022,e);o.pipe([(TX-.05,TY-.046,TZ+.023),(TX+.07,TY+.03,TZ+.0235),(TX+.195,TY-.044,TZ+.023)],.0014,s.m('envline',0x8a7850,.8),4);o.turned([(.016,0),(.016,.003),(0,.004)],(TX+.07,TY+.012,TZ+.0225),s.m('seal',0x8e2f28,.5),16)
+            e=s.m('envel',0xe2cfa4,.85,dirt=.18,scale=.8);o.M=Matrix.Translation((TX+.045,TY+.035,TZ+.001))@Matrix.Rotation(R(-32),4,'Z');o.box(-.115,.115,-.060,.055,0,LIFT-.004,e);z1=LIFT-.0035;o.pipe([(-.113,-.059,z1),(0,-.006,z1+.001),(.113,-.059,z1)],.0009,s.m('envline',0x8a7850,.8),4);o.turned([(.011,0),(.011,.0025),(0,.0035)],(0,-.012,z1),s.m('seal',0x9a2f28,.5),16);o.M=Matrix.Identity(4)
         else:
-            for i,c in enumerate((0x7a2f2c,0x2f4a5c)):o.box(TX-.05+i*.01,TX+.13,TY-.04+i*.006,TY+.16,TZ+.001+i*.0105,TZ+.011+i*.0105,s.m('book%d'%i,c,.8,dirt=.3))
+            for i,c in enumerate((0x7a2f2c,0x2f4a5c)):o.box(TX-.05+i*.01,TX+.13,TY-.04+i*.006,TY+.16,TZ+.001+i*.0135,TZ+.014+i*.0135,s.m('book%d'%i,c,.8,dirt=.3))
         o.obj()
     def shell(s):
         X0,X1,Y0,Y1,H=-.55,6.6,-3.0,4.05,3.05;b=Build('room');r=random.Random(8);night=NIGHT
-        bl=[s.m('board%d'%i,c,.55,dirt=.5,scale=.4,spec=.3) for i,c in enumerate((0x8b6440,0x7c5836,0x96704a))];w=s.m('plaster',0x8fa3a6 if not night else 0x8698a0,.95,dirt=.55,scale=.16);w2=s.m('plaster2',0xa59a84,.95,dirt=.6,scale=.2);pn=s.m('panel',0x8a7350,.7,dirt=.45,scale=.4);pn2=s.m('panel2',0x7b6646,.7,dirt=.45,scale=.4);wh=s.m('sash',0xd5cdb6,.6,dirt=.4,scale=.6);ra=s.m('radiator',0xc6bea6,.5,dirt=.4,scale=.6);dk=s.m('dkm',0x2c2a28,.6);jt=s.m('gap',0x4a3524,.8)
+        bl=[s.m('board%d'%i,c,.55,dirt=.5,scale=.4,spec=.3) for i,c in enumerate((0x8b6440,0x7c5836,0x96704a))];w=s.m('plaster',0x8fa3a6 if not night else 0x8698a0,.95,dirt=.55,scale=.16);w2=s.m('plaster2',0xb4ab99 if not night else 0xa39c8e,.95,dirt=.35,scale=.2);pn=s.m('panel',0x8a7350,.7,dirt=.45,scale=.4);pn2=s.m('panel2',0x7b6646,.7,dirt=.45,scale=.4);wh=s.m('sash',0xd5cdb6,.6,dirt=.4,scale=.6);ra=s.m('radiator',0xded8c8,.5,dirt=.2,scale=.6);dk=s.m('dkm',0x2c2a28,.6);jt=s.m('gap',0x4a3524,.8)
         for i in range(int((Y1-Y0)/.17)+1):
             y=Y0+i*.17;o=r.random()*2
             cut=[X0,X0+1.2+o,X0+3.6+o*.8,X1]
@@ -107,7 +117,7 @@ class Room(Karhu):
             for e,f in((a,a+.07),(c-.07,c)):b.box(e,f,Y1+.18,Y1+.26,z0,z1,wh)
             b.box(a+.07,c-.07,Y1+.18,Y1+.26,z0,z0+.07,wh);b.box(a+.07,c-.07,Y1+.18,Y1+.26,z1-.07,z1,wh);m=(a+c)/2;b.box(m-.045,m+.045,Y1+.17,Y1+.265,z0+.07,z1-.07,wh)
             for e,f in((a+.07,m-.045),(m+.045,c-.07)):b.box(e,f,Y1+.185,Y1+.25,z1-.62,z1-.55,wh)
-            for i in range(9):q=a+.10+i*(c-a-.2)/8;b.box(q-.042,q+.042,Y1-.115,Y1-.03,.13,.76,ra)
+            for i in range(13):q=a+.10+i*(c-a-.2)/12;b.turned([(0,.12),(.024,.125),(.033,.16),(.033,.72),(.024,.755),(0,.76)],(q,Y1-.075,0),ra,10)
             b.box(a+.05,c-.05,Y1-.095,Y1-.05,.20,.25,ra);b.box(a+.05,c-.05,Y1-.095,Y1-.05,.66,.71,ra)
         b.pipe([(1.62,Y1-.05,0),(1.62,Y1-.05,H)],.017,ra,8);b.pipe([(3.23,Y1-.05,0),(3.23,Y1-.05,H)],.017,ra,8)
         # the other walls: plaster above, boards below on the long ones
@@ -193,15 +203,15 @@ class Room(Karhu):
     def build(s,trees=True):
         W,H,P,B=s.city();s.table(W,H,P,B);s.shell();s.things(P,B)
         before=set(bpy.data.objects)      # what one sees out: the houses over the street, three floors down to it
-        s.plainhouse(-9,17,0,20,6,0xa9a38f,0x4e4c49,w=1.25,h=1.75,name='o1');s.plainhouse(11.3,17,0,22,6,0x9aa58a,0x5d4a42,w=1.25,h=1.75,name='o2');s.tree(1.6,11.5,77,9.5,.10);s.tree(5.2,12.5,91,9.8,.06)
+        s.plainhouse(-9,17,0,20,6,0x8d7f5e if not NIGHT else 0xa9a38f,0x4e4c49,w=1.25,h=1.75,name='o1');s.plainhouse(11.3,17,0,22,6,0x7f8a6c if not NIGHT else 0x9aa58a,0x5d4a42,w=1.25,h=1.75,name='o2');s.tree(1.6,11.5,77,9.5,.10);s.tree(5.2,12.5,91,9.8,.06)
         for o in set(bpy.data.objects)-before:o.location.z-=8.2
         s.lights=[];w=bpy.data.worlds.new('wj');bpy.context.scene.world=w;w.use_nodes=True;bg=w.node_tree.nodes['Background'];bg.inputs[0].default_value=(*[(.045,.070,.150),(.62,.68,.74)][not NIGHT],1);bg.inputs[1].default_value=[1.,1.35][not NIGHT]
         lx,ly=2.55,1.15
         if NIGHT:
-            light('POINT',(lx,ly,2.02),(1.,.76,.46),62,.045);light('POINT',(2.45,3.35,.36),(1.,.42,.14),16,.12);light('POINT',(1.0,14.2,-3.4),(1.,.60,.28),260,.2)      # the bulb, the heater, a street lamp below
+            light('POINT',(lx,ly,2.02),(1.,.76,.46),62,.045);light('AREA',(2.45,3.40,.36),(1.,.42,.14),14,.3,(2.45,1.4,.1));light('POINT',(1.0,14.2,-3.4),(1.,.60,.28),260,.2)      # the bulb, the heater, a street lamp below
         else:
             for a,c in((.35,1.50),(3.35,4.50)):q=light('AREA',((a+c)/2,4.35,1.95),(.90,.95,1.),150,1.3,to=((a+c)/2,0,.7));q.visible_camera=False;q.visible_glossy=False
-            light('POINT',(2.45,3.35,.36),(1.,.42,.14),7,.12);light('AREA',(3.0,-1.2,2.9),(.95,.93,.88),40,2.6,to=(3.0,-1.0,0)).visible_glossy=False;light('SUN',(0,0,30),(.92,.95,1.),.8,to=(6,14,0)).data.angle=R(30)
+            light('AREA',(2.45,3.40,.36),(1.,.42,.14),6,.3,(2.45,1.4,.1));light('AREA',(3.0,-1.2,2.9),(.95,.93,.88),40,2.6,to=(3.0,-1.0,0)).visible_glossy=False;light('SUN',(0,0,30),(.92,.95,1.),.8,to=(6,14,0)).data.angle=R(30)
 def _in(P,x,y):
     c=False;j=len(P)-1
     for i in range(len(P)):

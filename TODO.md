@@ -30,10 +30,10 @@ What was said about it since (all 28 December 2026):
 - **The start screen shows Piritori through the decades:** built, run down, and *"tryin to be made nice again"*.
 - He plays on a **Pixel 10 Pro**.
 
-- [ ] **0a. Every meeting is a live place** (web, v4.125). In: Piritori by day and by night (Esa, Kello), Karhupuisto (days 4 and 5) Toko's bar with Toko redrawn from his first drawing, the bank (days 1, 3 and 7), the tram stop on Helsinginkatu (day 2), the McCormicks' yard (days 4 and 9) and the Jade Lantern's front (day 6), v4.126. *Left, in this order:* Jaska's room, the courtyard, the harbour.
+- [x] **0a. Every meeting is a live place** (web, v4.125). In: Piritori by day and by night (Esa, Kello), Karhupuisto (days 4 and 5), Toko's bar with Toko redrawn from his first drawing, the bank (days 1, 3 and 7), the tram stop on Helsinginkatu (day 2), the McCormicks' yard (days 4 and 9) and the Jade Lantern's front (day 6), v4.126; Jaska's room (day 2, day 7 and the visit), the courtyard (day 6) and the harbour (day 10), v4.127. `web/test/talks.mjs` keeps it so. The ground of the fight seen from above behind the talk before it is in, v4.127 (`web/crew-run/face-talk.js`); *left:* a face for the one body that has none (`bruiser`), and words for the end of a fight.
 - [ ] **0b. The people, whole and in one hand.** Ordered in PR 140. Until they come, the shots keep the hands we drew out of the picture.
 - [ ] **0c. The start screen's decades.**
-- [ ] **0d. The ground of the fight behind the talk before it.**
+- [x] **0d. The ground of the fight behind the talk before it.** v4.127, see 0a.
 
 ## Just finished
 

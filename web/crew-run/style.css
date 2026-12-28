@@ -84,3 +84,41 @@ body.police-asking #mission-actions [data-police]{white-space:normal;line-height
 body:not(.outing) .outing-help,.outing .general-help{display:none}
 .outing header h1,.outing header small,.outing #crew-night,.outing #selected-unit .unit-portrait,.outing #selected-unit h2,.outing .enemy-plan{display:none}
 .threat-badge{display:block;margin-top:2px;padding:1px 5px;border-radius:3px;background:#b8483a;color:#fff4ee;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+
+/* Act I v4.127: faces over the ground (face-talk.js). The fight's own picture goes on behind them, seen from above. */
+.face-off{position:fixed;inset:0;z-index:12;overflow:hidden;touch-action:none;animation:face-off .3s both}
+.face-off.leaving{opacity:0;transition:opacity .22s;pointer-events:none}
+@keyframes face-off{from{opacity:0}}
+.face-off::before{content:'';position:absolute;inset:auto 0 0;height:52%;background:linear-gradient(#04070b00,#04070b8c 48%,#04070be6);pointer-events:none}
+.face-off .talk-layer{position:absolute;z-index:2;inset:0 0 calc(var(--foot,0px) - 14px);overflow:hidden;pointer-events:none}
+.face-off .talk-layer.wide{bottom:0}
+.face-off .talk-figure{position:absolute;opacity:0;transform:translateX(-26px);transition:opacity .22s ease,transform .3s cubic-bezier(.2,.7,.2,1)}
+.face-off .talk-figure[data-side=right],.face-off .talk-figure.gone[data-side=right]{transform:translateX(26px)}
+.face-off .talk-figure.here{opacity:1;transform:none}
+.face-off .talk-figure.gone{opacity:0;transform:translateX(-26px)}
+.face-off .talk-turn{position:absolute;inset:0;transform-origin:50% 100%;animation:face-breath 4.2s ease-in-out infinite}
+.face-off .talk-turn.flip{scale:-1 1}
+.face-off .talk-turn img{position:absolute;display:block;max-width:none;transition:filter .3s ease}
+.face-off .talk-head{position:absolute;inset:0;transform:rotate(var(--tilt,0deg));transition:transform .19s ease-out}
+.face-off .talk-head :is(.mouth1,.mouth2,.mouth3,.lid0,.lid1){visibility:hidden}
+.face-off .talk-figure[data-mouth="1"] .mouth1,.face-off .talk-figure[data-mouth="2"] .mouth2,.face-off .talk-figure[data-mouth="3"] .mouth3,.face-off .talk-figure.blink :is(.lid0,.lid1){visibility:visible}
+.face-off .talk-layer.wide .talk-figure.listens.here:not(.gone){transform:scale(.94);transform-origin:50% 100%}
+.face-off .talk-layer.wide .talk-figure.listens img{filter:brightness(.55) saturate(.75)}
+@keyframes face-breath{50%{transform:scaleY(1.006)}}
+/* The same paper and the same type Act I talks on (stage.css, lantern.css). */
+@font-face { font-family: "Barlow"; font-weight: 500; font-display: swap; src: url("../fonts/barlow-latin-500-normal.woff2?v=1") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Barlow"; font-weight: 700; font-display: swap; src: url("../fonts/barlow-latin-700-normal.woff2?v=1") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url("../fonts/barlow-latin-ext-400-normal.woff2?v=1") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+.face-off .face-words{position:absolute;z-index:3;left:50%;bottom:max(16px,env(safe-area-inset-bottom));width:min(620px,calc(100% - 24px));translate:-50% 0;min-height:104px;box-sizing:border-box;display:block;text-align:left;padding:13px 34px 14px 16px;border:0;border-radius:0;color:#211a10;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 -.07'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),#f1e6cc;background-blend-mode:multiply,normal;clip-path:polygon(0 3px,34% 0,71% 2px,100% 0,calc(100% - 2px) 62%,100% calc(100% - 3px),58% 100%,22% calc(100% - 2px),2px 100%,0 45%);font:500 18px/1.4 Barlow,Arial,sans-serif;text-shadow:none;cursor:pointer}
+.face-words .who{display:block;font:700 16px/1.2 Barlow,Arial,sans-serif;color:#8a3d10;margin-bottom:4px}.face-words .who:empty{display:none}
+.face-words .talk-line{display:block;text-wrap:pretty}.face-words[data-tells] .talk-line{color:#4b3b28;font-style:italic}.face-words .unsaid{opacity:0}
+.face-words .more{position:absolute;right:14px;bottom:14px;width:9px;height:9px;border:solid #8a3d10;border-width:0 2px 2px 0;rotate:45deg;animation:face-more 1.1s ease-in-out infinite}
+@keyframes face-more{50%{translate:0 4px}}
+.face-words:focus-visible{outline:0;box-shadow:inset 0 0 0 3px #d9862f}
+.face-off .face-skip{position:absolute;z-index:4;right:12px;top:max(12px,env(safe-area-inset-top));min-width:64px;min-height:44px;border:1px solid #ffffff2e;border-radius:10px;background:#0b1015b8;color:#f4ead6;font:600 16px/1 var(--display)}
+/* Which of the people on the ground is talking. */
+.face-off .face-mark{position:absolute;left:0;top:0;z-index:1;width:0;height:0;pointer-events:none}.face-mark[hidden]{display:none}
+.face-off .face-mark::before{content:'';position:absolute;left:-8px;top:-15px;border:8px solid #0000;border-top:12px solid #ffd28a;border-bottom:0;filter:drop-shadow(0 1px 3px #000);animation:face-more 1.1s ease-in-out infinite}
+body.facing header,body.facing #panel,body.facing #mission-bar,body.facing .actor-label,body.facing .label-leaders,body.facing .exit-marker{opacity:0!important;pointer-events:none}
+@media (min-width:560px) and (max-height:560px){.face-off .face-words{min-height:84px;padding:9px 34px 10px 14px;font-size:17px;bottom:10px}.face-off .face-skip{top:10px}}
+@media (prefers-reduced-motion:reduce){.face-off,.face-off *,.face-off *::before{animation:none!important;transition:none!important}}

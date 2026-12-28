@@ -1,0 +1,167 @@
+{
+ "near": 1.2,
+ "rain": 0,
+ "tone": [
+  0.8,
+  0.76,
+  0.84
+ ],
+ "wide": "quayw",
+ "tall": {
+  "first": "quay",
+  "aatami": "quaya"
+ },
+ "shots": {
+  "whole": {
+   "horizon": 0.6
+  },
+  "pair": {
+   "z": 0.14,
+   "lens": 1.16,
+   "blur": 0.42,
+   "air": 0.12
+  },
+  "talk": {
+   "z": 0.26,
+   "lens": 1.76,
+   "blur": 0.62,
+   "air": 0.13
+  },
+  "listen": {
+   "z": 0.14,
+   "lens": 1.16,
+   "blur": 0.4,
+   "air": 0.1
+  }
+ },
+ "wet": true,
+ "out": [
+  2.6,
+  1.4
+ ],
+ "views": {
+  "quay": {
+   "at": [
+    1.6,
+    -9.5,
+    1.65
+   ],
+   "bearing": -3,
+   "pitch": 10,
+   "hfov": 48,
+   "size": [
+    1242,
+    2214
+   ],
+   "marks": {},
+   "rows": [
+    86,
+    71,
+    56,
+    41,
+    26,
+    0.4
+   ],
+   "shots": {
+    "whole": {
+     "horizon": 0.7
+    }
+   }
+  },
+  "quaya": {
+   "at": [
+    1.4,
+    3.0,
+    1.6
+   ],
+   "bearing": 176,
+   "pitch": 7,
+   "hfov": 42,
+   "size": [
+    1242,
+    2214
+   ],
+   "marks": {
+    "aatami": [
+     1.4,
+     -0.1,
+     0.1
+    ]
+   },
+   "rows": [
+    90,
+    60,
+    50,
+    40,
+    22,
+    0.4
+   ],
+   "shots": {
+    "whole": {
+     "horizon": 0.6
+    },
+    "pair": {
+     "z": 0.14,
+     "lens": 1.16,
+     "blur": 0.42,
+     "air": 0.12
+    },
+    "talk": {
+     "z": 0.07,
+     "lens": 1.1700000000000002,
+     "blur": 0.32,
+     "air": 0.19,
+     "across": {
+      "aatami": 0.62
+     }
+    },
+    "listen": {
+     "z": 0,
+     "lens": 1.02,
+     "blur": 0.2,
+     "air": 0.24,
+     "across": {
+      "aatami": 0.62
+     }
+    }
+   }
+  },
+  "quayw": {
+   "at": [
+    1.4,
+    -9.5,
+    1.66
+   ],
+   "bearing": -2,
+   "pitch": 8,
+   "hfov": 66,
+   "size": [
+    2100,
+    1176
+   ],
+   "marks": {
+    "aatami": [
+     2.65,
+     -4.6,
+     0.1,
+     "left",
+     1
+    ]
+   },
+   "rows": [
+    86,
+    71,
+    56,
+    41,
+    26,
+    0.4
+   ],
+   "shots": {
+    "whole": {
+     "horizon": 0.8
+    }
+   }
+  }
+ },
+ "sprites": {}
+}

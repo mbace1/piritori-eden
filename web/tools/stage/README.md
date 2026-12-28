@@ -14,13 +14,18 @@ and looked at by a camera that moves. The people are 2D drawings that stand in i
    `jade.py` is the front of the Jade Lantern, after `art-src/scenes/jade-lantern-front-v01.png`, with the side of Hakaniemi market
    hall over the street: `jfull.sh`. `yard.py` is the McCormicks' yard, after `art-library/locations/era1/location-kallio-service-yard-v01.png` and
    `design/CAMERA_AND_SCENES.md`: `yfull.sh`; the three relatives in it are drawings from PR 140 nobody wears (`kin/`). `nose.py <place folder> <BarlowCondensed-Bold.ttf>` lights the tram's front; run it once after every bake.
+   `room.py` is Jaska's room, after `art-src/scenes/jaska-studio-A-v01.png` and `-B-v01.png`: run `city.py map` first, which writes the town on his table
+   from the repo's own map data (`px/city.npz`), then `rfull.sh` (day and night, with the table as a card in front). `court.py` is the courtyard, after
+   `art-library/locations/era1/location-kallio-courtyard-v05.png`: `crew.py` makes the three shapes in the gateway out of three PR 140 drawings, then
+   `cfull.sh`; windows called `last1` to `last6` can be put out by the game. `quay.py` is the harbour, after `location-sornainen-docks-v01.png`: `qfull.sh`
+   takes it twice, with the masts lit and with them out (`OFF=1`).
 2. **Take the pictures.** `nfull.sh` runs `plate.py` (Blender's `bpy`, Cycles on the CPU) for every camera in `cams2.py`.
    `PLACE=karhu` is the park, `NIGHT=1` the square at night, `PLACE=ramen` the bar
    (`CARD=counter`: once with `PART=far` and once with `PART=near`). `FILM_KIT` is the folder with the film's `kit.py` and `tram.py`
    (`web/tools/arrival-film`).
 3. **Draw them.** `bake.py <pictures> art/v3/stages/<place>` makes the drawing (`style.py`) and beside it a picture of how
    near everything is. `web/js/v3/stage.js` looks into the two of them together, so the camera can move, a tram can go
-   by behind things and the rain can fall in front. `cast.py` cuts a drawn person into a head, a mouth, eyelids and a body (`art-src/talk/README.md`).
+   by behind things and the rain can fall in front. `cast.py` cuts a drawn person into a head, a mouth, eyelids and a body (`art-src/talk/README.md`); `rivals.py` first lets down the arms of the drawings the fight's bodies are dressed from.
    `film.cjs <place> <person> <whose mark> <frames> <seconds> [talk|spit]` steps a person through a place frame by frame and
    `sheet.py` lays the frames side by side: look at movement there before calling it done.
 4. **The start screen.** `eras.py` is the same square eight times, 1968 to 2025: one picture each, and

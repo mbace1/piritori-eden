@@ -7,7 +7,7 @@
 // Where there is none, or less motion is asked for, the same picture stands still.
 //
 // createStage() has the same doors as createFaces() (talk.js), so a meeting does not know which of the two it is on.
-import { typeLine } from './talk.js?v=3';
+import { typeLine } from './talk.js?v=4';
 
 const rad = d => d * Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const PIECES = ['body', 'head', 'mouth1', 'mouth2', 'mouth3', 'lid0', 'lid1', 'collar', 'cig'];
@@ -19,7 +19,7 @@ const PLACE = `#version 300 es
 precision highp float;
 in vec2 s; out vec4 o;
 uniform vec2 uC, uPlate; uniform float uF, uPF, uT, uBlur, uFocus, uNear, uRain, uWhip, uDpr; uniform vec3 uD, uEye, uR, uU, uW; uniform bool uFront; uniform float uWall;
-uniform sampler2D tPic, tSoft, tData, tTram, tNose; uniform vec4 uTram, uSteam; uniform float uFar;
+uniform sampler2D tPic, tSoft, tData, tTram, tNose, tOff; uniform vec4 uTram, uSteam; uniform float uFar, uDark, uRow;
 float h1(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
 float close(vec4 d) { return (d.r * 65280. + d.g * 255.) / 65535.; }
@@ -46,14 +46,16 @@ vec4 tram(vec3 from, vec3 dir, float most, float lod, float own) {   // its side
 void main() {
   vec2 r = vec2(s.x - uC.x, uC.y - s.y) / uF; r.x += uWhip * .55;
   float zp = uFocus; vec2 q = r, uv; vec4 d;
-  if (uFront) { vec3 g = r.x * uR + r.y * uU + uW; float t = (uWall - uEye.y) / g.y; if (t < .05 || t > 60.) discard; zp = t + uD.z; q = (uD.xy + t * r) / zp; uv = plate(q); if (uv.x < -uFar || uv.x > 1. + uFar || uv.y > 1. + uFar) discard; }
+  if (uFront) { vec3 g = r.x * uR + r.y * uU + uW; float t = (uWall - uEye.y) / g.y; if (t < .05 || t > 60.) discard; zp = t + uD.z; q = (uD.xy + t * r) / zp; uv = plate(q); if (abs(uWhip) > .001) uv.x = 1. - abs(1. - abs(uv.x)); if (uv.x < -uFar || uv.x > 1. + uFar || uv.y > 1. + uFar) discard; }
   else {   // walk out along the look, nearest first, and stop at the first thing met; what is only passed behind is not a hit
     float still = step(dot(uD, uD), 1e-6), a = .92, b = 0., hit = still, N = clamp(ceil(length(uD) * 62. + 5.), 7., 26.);
     for (float i = 1.; i <= 26. && still < .5; i++) { if (i > N) break; float k = .92 * (1. - i / N), zl = 1. / max(k, .0012), w = 1. / max(near1(plate((uD.xy + zl * r) / (uD.z + zl))) - uD.z, .3) - k; if (w >= 0. && w < 1.47 / N) { b = k; hit = 1.; break; } a = k; }
     if (still > .5) zp = depth(plate(r));
     else if (hit > .5) { for (int i = 0; i < 6; i++) { float k = (a + b) * .5, zl = 1. / max(k, .0012); if (1. / max(depth(plate((uD.xy + zl * r) / (uD.z + zl))) - uD.z, .3) >= k) b = k; else a = k; } zp = 1. / max(b, .0012) + uD.z; }
     else { zp = 400.; for (int i = 0; i < 4; i++) zp = depth(plate((uD.xy + max(zp - uD.z, .3) * r) / max(zp, .3 + uD.z))); }
-    float zl = max(zp - uD.z, .25); q = (uD.xy + zl * r) / (uD.z + zl); uv = plate(q); d = texture(tData, uv); }
+    float zl = max(zp - uD.z, .25); q = (uD.xy + zl * r) / (uD.z + zl); uv = plate(q);
+    if (abs(uWhip) > .001) { uv.x = 1. - abs(1. - abs(uv.x)); uv.y = clamp(uv.y, 0., 1.); }   // a quick turn runs past the end of the picture: there is more of the same there, not a black wall
+    d = texture(tData, uv); }
   float zl = max(zp - uD.z, .2); vec3 dir = r.x * uR + r.y * uU + uW, at = uEye + dir * zl;
   float near = uFront ? 0. : step(.75, d.b), sway = uFront ? 0. : step(.25, d.b) * (1. - near);
   if (sway > .02) uv.x += sway * sin(uT * 1.5 + at.x * 1.7 + at.y) * .0011 + sway * sin(uT * 3.7 + at.z * 3.) * .0005;
@@ -68,8 +70,10 @@ void main() {
     vec2 rad2 = vec2(uPF / uF) / uPlate * coc * 7.5; float rot = h1(floor(s * uDpr)) * 1.05; for (int k = 0; k < 10; k++) { float a = float(k) * 2.39996 + rot, l = sqrt((float(k) + .7) / 10.); c += textureLod(tPic, uv + vec2(cos(a), sin(a)) * l * rad2, max(0., lod - .8)); } c /= 11.;
     if (!uFront) c = mix(c, texture(tSoft, uv), smoothstep(.75, 1.3, coc) * .6);
   }
+  if (!uFront && uRow > 0.) c.rgb = mix(c.rgb, textureLod(tOff, uv, max(0., lod - .6)).rgb, smoothstep(uRow - 1.5, uRow + 1.5, zl));   // the lamps go out a row at a time, the far ones first
   if (!uFront) {
     float edge = max(max(-uv.x, uv.x - 1.), max(-uv.y, uv.y - 1.)); c.rgb *= 1. - .8 * smoothstep(0., .12, edge);
+    if (d.b > .015 && d.b < .2) { float out_ = smoothstep(.0, .12, uDark - floor(d.b / .03 + .5) + 1.); c.rgb = mix(c.rgb, c.rgb * vec3(.10, .14, .24) + vec3(.004, .008, .02), out_); }   // somebody put out the light: windows are numbered, the first to go is 1
     vec4 t = tram(uEye, dir, zl - .1, fine, 4.4); c.rgb = mix(c.rgb, t.rgb, t.a);
     if (near > .5 && t.a < .5) { vec3 up = vec3(dir.xy, -dir.z); up.z += (n2(at.xy * 6. + uT) - .5) * .05; vec4 m = tram(at, up, 90., 3.5, 0.); float wet = smoothstep(.32, .62, dot(c.rgb, vec3(.33)) + .35 * n2(at.xy * .8)); float lamp = smoothstep(.42, .8, dot(m.rgb, vec3(.33))); c.rgb = mix(c.rgb, m.rgb * (.62 + .5 * lamp), m.a * (.42 + .3 * lamp) * wet); }
     if (uSteam.w > 0.) {   // what comes off a pot: two flat tones that rise and come apart
@@ -115,10 +119,10 @@ export async function createStage({ place, url, people, reducedMotion = false, m
       if (mip) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, data ? gl.NEAREST : gl.LINEAR); it.ok = true; }).catch(() => { it.failed = true; });
     return it;
   }
-  const viewPictures = v => { const f = `stages/${place}/${v}`; const all = [texture(`${f}.webp`), texture(`${f}-soft.webp`, { mip: false }), texture(`${f}-data.webp`, { mip: false, data: true })]; if (spec.views[v].near) all.push(texture(`${f}-near.webp`)); return all; };
+  const viewPictures = v => { const f = `stages/${place}/${v}`; const all = [texture(`${f}.webp`), texture(`${f}-soft.webp`, { mip: false }), texture(`${f}-data.webp`, { mip: false, data: true })]; if (spec.views[v].rows) all.push(texture(`${f}-off.webp`)); if (spec.views[v].near) all.push(texture(`${f}-near.webp`)); return all; };
   const facePictures = face => PIECES.filter(k => people[face].pieces[k]).map(k => texture(`stages/people/${face}/${k}.webp`));
   const views = Object.fromEntries(Object.entries(spec.views).map(([name, v]) => { const b = rad(v.bearing), p = rad(v.pitch), W = [Math.sin(b) * Math.cos(p), Math.cos(b) * Math.cos(p), Math.sin(p)], R = [Math.cos(b), -Math.sin(b), 0], U = [R[1] * W[2] - R[2] * W[1], R[2] * W[0] - R[0] * W[2], R[0] * W[1] - R[1] * W[0]]; return [name, { ...v, name, W, R, U, f: v.size[0] / 2 / Math.tan(rad(v.hfov) / 2) }]; }));
-  const figures = new Map(); let sharp = 1, pace = 33, speaking = null, watch = null, size = { w: 0, h: 0, open: 0 }, raf = 0, last = 0, clock = 0, view = null, next = null, whip = 0, shot = 'whole', frames = 0, still = reducedMotion, began = null, dead = false;
+  const figures = new Map(); let sharp = 1, pace = 33, speaking = null, watch = null, size = { w: 0, h: 0, open: 0 }, raf = 0, last = 0, clock = 0, view = null, next = null, whip = 0, dips = false, shot = 'whole', frames = 0, still = reducedMotion, began = null, dead = false;
   const cam = { x: 0, y: 0, z: 0, f: 1, cx: 0, cy: 0, blur: 0, focus: 4 }; let want = null;
   const tram = { x: 0, v: 0, on: false, at: 0 };
 
@@ -133,7 +137,7 @@ export async function createStage({ place, url, people, reducedMotion = false, m
   /** The camera for a shot: how near, how long a lens, and where the person ends up on what the sheet leaves open. */
   function aim() {
     if (!size.w || !view) return null; const { w, h, open } = size, v = view, base = Math.max(w * 1.07 / 2 / Math.tan(rad(v.hfov) / 2), (h * .72) / v.size[1] * v.f);
-    const who = wide() ? null : [...figures.values()].find(i => i.to > 0), marks = v.marks ?? {}, mark = who && marks[who.face];
+    const who = wide() ? null : [...figures.values()].find(i => i.to > 0), marks = v.marks ?? {}, others = !who && !wide() && shot === 'others' && v.others, mark = others ? others.at : who && marks[who.face];   // `others`: strangers who are part of the picture
     const s = (v.shots ?? spec.shots)[mark ? shot : 'whole'] ?? spec.shots.whole, out = { x: s.x ?? 0, y: s.y ?? 0, z: s.z ?? 0, f: base * (s.lens ?? 1), blur: s.blur ?? 0, focus: 5 };
     if (!mark || s.horizon) {   // both of them on a wide screen, or nobody yet
       out.cx = w / 2; out.cy = open * (s.horizon ?? .45) - Math.tan(rad(v.pitch)) * out.f; const on = [...figures.values()].filter(i => i.to > 0 && marks[i.face]); if (!on.length || shot === 'whole') { if (mark) out.cx -= (project(mark).x - w / 2) * .35; return hold(out); }
@@ -142,7 +146,7 @@ export async function createStage({ place, url, people, reducedMotion = false, m
       const bar = Math.min(58, h * .12); out.cy = bar + (open - bar) * p.air - Math.min(...tops); out.focus = lead ? away(lead) : 4; return hold(out);
     }
     out.focus = 0; const bar = Math.min(62, h * .1), at = (m, f, y) => { const keep = { ...cam }; Object.assign(cam, out, { cx: 0, cy: 0 }); const p = project([m[0], m[1], m[2] + y]); Object.assign(cam, keep); return p; };
-    const head = at(mark, 0, people[who.face].metres), foot = at(mark, 0, 0); out.focus = foot.z; out.cy = bar + (open - bar) * (s.air ?? .06) - head.y; out.cx = w * (s.across?.[who.face] ?? .5) - foot.x; return hold(out);
+    const head = at(mark, 0, others ? others.metres : people[who.face].metres), foot = at(mark, 0, 0); out.focus = foot.z; out.cy = bar + (open - bar) * (s.air ?? .06) - head.y; out.cx = w * (s.across?.[who?.face] ?? .5) - foot.x; return hold(out);
   }
   /** The camera never shows what the picture does not have. */
   function hold(o) { const k = o.f / view.f, half = view.size[1] / 2 * k, side = view.size[0] / 2 * k; o.cy = clamp(o.cy, Math.min(half, Math.min(size.h, size.open + 24) - half), half); o.cx = clamp(o.cx, Math.min(side, size.w - side), Math.max(side, size.w - side)); return o; }
@@ -152,7 +156,9 @@ export async function createStage({ place, url, people, reducedMotion = false, m
     pick(); want = aim(); if (want && frames < 2) Object.assign(cam, want); if (still) { Object.assign(cam, want ?? {}); draw(); }
   }
   /** Which picture of the place: a wide screen has both people on one, a tall one has a picture for each of them. */
-  function pick() { const face = [...figures.values()].find(i => i.to > 0)?.face, name = wide() ? spec.wide : spec.tall[face] ?? spec.tall.first; const v = views[name]; if (!view) { view = v; viewPictures(name); return; } if (v !== view && next !== v) { next = v; viewPictures(name); if (still) { view = next; next = null; } } }
+  // From one side of a place to the other the camera swings; out of the thing it began with it goes dark for a moment instead.
+  const pan = () => (dips ? 0 : whip);
+  function pick() { const face = [...figures.values()].find(i => i.to > 0)?.face, name = shot === 'open' ? spec.opens[wide() ? 'wide' : 'tall'] : wide() ? spec.wide : spec.tall[face] ?? spec.tall.first; const v = views[name]; if (!view || !frames) { view = v; viewPictures(name); return; } if (v !== view && next !== v) { next = v; dips = Boolean(spec.opens) && Object.values(spec.opens).some(n => views[n] === view); viewPictures(name); if (still) { view = next; next = null; } } }
   // A telephone that cannot keep up draws the place a little softer; the people and the words stay sharp.
   const back = { fb: gl.createFramebuffer(), t: gl.createTexture(), w: 0, h: 0 };
   function softer(W, H) {
@@ -170,9 +176,9 @@ export async function createStage({ place, url, people, reducedMotion = false, m
     if (dead || !view || !size.w) return; const W = canvas.width, H = canvas.height, k = W / size.w, v = view; gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.clearColor(.62, .65, .68, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     const f = `stages/${place}/${v.name}`, eye = [0, 1, 2].map(i => v.at[i] + v.R[i] * cam.x + v.U[i] * cam.y + v.W[i] * cam.z);
     const pass = front => { const { p, u } = placeP; gl.useProgram(p); const bind = (i, n, t) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.uniform1i(u[n], i); };
-      gl.uniform2f(u.uSize, size.w, size.h); gl.uniform2f(u.uC, cam.cx, cam.cy); gl.uniform2f(u.uPlate, v.size[0], v.size[1]); gl.uniform1f(u.uF, cam.f); gl.uniform1f(u.uPF, v.f); gl.uniform1f(u.uT, still ? 3.2 : clock); gl.uniform1f(u.uBlur, cam.blur); gl.uniform1f(u.uFocus, cam.focus); gl.uniform1f(u.uNear, spec.near); gl.uniform1f(u.uRain, spec.rain ?? 0); gl.uniform1f(u.uWhip, whip); gl.uniform1f(u.uDpr, front ? k : k * sharp);
+      gl.uniform2f(u.uSize, size.w, size.h); gl.uniform2f(u.uC, cam.cx, cam.cy); gl.uniform2f(u.uPlate, v.size[0], v.size[1]); gl.uniform1f(u.uF, cam.f); gl.uniform1f(u.uPF, v.f); gl.uniform1f(u.uT, still ? 3.2 : clock); gl.uniform1f(u.uBlur, cam.blur); gl.uniform1f(u.uFocus, cam.focus); gl.uniform1f(u.uNear, spec.near); gl.uniform1f(u.uRain, spec.rain ?? 0); gl.uniform1f(u.uWhip, pan()); gl.uniform1f(u.uDpr, front ? k : k * sharp);
       gl.uniform3f(u.uD, cam.x, cam.y, cam.z); gl.uniform3fv(u.uEye, eye); gl.uniform3fv(u.uR, v.R); gl.uniform3fv(u.uU, v.U); gl.uniform3fv(u.uW, v.W); gl.uniform1i(u.uFront, front ? 1 : 0); gl.uniform4f(u.uTram, tram.x, spec.tram?.side ?? 0, 13.5, tram.on && !front ? 1 : 0);
-      bind(0, 'tPic', texture(front ? `${f}-near.webp` : `${f}.webp`)); bind(1, 'tSoft', texture(`${f}-soft.webp`)); bind(2, 'tData', texture(`${f}-data.webp`)); gl.uniform1f(u.uWall, v.near?.[0] ?? 0); gl.uniform1f(u.uFar, v.near?.[2] ?? 0); bind(3, 'tTram', texture(spec.tram ? `stages/${place}/tram-n.webp` : `${f}.webp`)); bind(4, 'tNose', texture(spec.tram ? `stages/${place}/tram-${v.W[0] > 0 ? 'front' : 'back'}.webp` : `${f}.webp`)); gl.uniform4fv(u.uSteam, spec.steam ?? [0, 0, 0, 0]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+      bind(0, 'tPic', texture(front ? `${f}-near.webp` : `${f}.webp`)); bind(1, 'tSoft', texture(`${f}-soft.webp`)); bind(2, 'tData', texture(`${f}-data.webp`)); gl.uniform1f(u.uWall, v.near?.[0] ?? 0); gl.uniform1f(u.uFar, v.near?.[2] ?? 0); bind(3, 'tTram', texture(spec.tram ? `stages/${place}/tram-n.webp` : `${f}.webp`)); bind(4, 'tNose', texture(spec.tram ? `stages/${place}/tram-${v.W[0] > 0 ? 'front' : 'back'}.webp` : `${f}.webp`)); const out = v.rows && spec.out ? (still ? 3 : Math.floor((clock - (began ?? clock) - spec.out[0]) / spec.out[1]) + 1) : 0; gl.uniform1f(u.uRow, out > 0 && !front ? v.rows[Math.min(out, v.rows.length) - 1] : 0); bind(5, 'tOff', texture(v.rows ? `${f}-off.webp` : `${f}.webp`)); gl.uniform1f(u.uDark, spec.dark ? still ? 2 : Math.max(0, Math.min(spec.dark[2], (clock - (began ?? clock) - spec.dark[0]) / spec.dark[1])) : 0); gl.uniform4fv(u.uSteam, spec.steam ?? [0, 0, 0, 0]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
     if (sharp < 1) softer(W, H); pass(false); if (sharp < 1) put(W, H); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const row = [...figures.values()].filter(i => i.on > .01 && v.marks?.[i.face]).sort((a, b) => far(b) - far(a)), inFront = i => v.marks[i.face][4] || v.near?.[1];
     for (const it of row) if (!inFront(it)) person(it);
@@ -183,14 +189,14 @@ export async function createStage({ place, url, people, reducedMotion = false, m
   const far = it => { const m = view.marks?.[it.face]; return m ? project(m).z : 0; };
   function person(it) {
     const { p, u } = personP, m = view.marks[it.face], f = it.f, lean = it.step * (wide() ? .34 : 0), g = [m[0] - view.W[0] * lean, m[1] - view.W[1] * lean, m[2]], at = project(g), px = at.m * f.metres / (f.feet[1] - f.top), listens = wide() && speaking && speaking !== it.face;
-    const side = m[0] ? (it.on - 1) * (wide() ? 60 : 0) : 0, x = at.x + side - whip * cam.f * .55, breath = still ? 0 : Math.sin(clock * 1.5 + it.phase) * .0035, flip = f.looks && m[3] && m[3] !== f.looks ? -1 : 1, sway = still ? 0 : Math.sin(clock * .55 + it.phase) * .004;
+    const side = m[0] ? (it.on - 1) * (wide() ? 60 : 0) : 0, x = at.x + side - pan() * cam.f * .55, breath = still ? 0 : Math.sin(clock * 1.5 + it.phase) * .0035, flip = f.looks && m[3] && m[3] !== f.looks ? -1 : 1, sway = still ? 0 : Math.sin(clock * .55 + it.phase) * .004;
     const A = [px * flip, 0, 0, sway * px * -flip, px * (1 + breath), 0, x - f.feet[0] * px * flip + sway * px * flip * f.feet[1], at.y - f.feet[1] * px * (1 + breath), 1];
-    gl.useProgram(p); gl.uniform2f(u.uSize, size.w, size.h); gl.uniform1i(u.t, 0); gl.uniform3fv(u.uTone, spec.tone ?? [1, 1, 1]); gl.activeTexture(gl.TEXTURE0); gl.uniform1f(u.uLod, Math.abs(whip) * 5); gl.uniform1f(u.uA, it.on); gl.uniform1f(u.uShade, listens ? .86 : 1); gl.uniform2f(u.uFade, 0, 0);
+    gl.useProgram(p); gl.uniform2f(u.uSize, size.w, size.h); gl.uniform1i(u.t, 0); gl.uniform3fv(u.uTone, spec.tone ?? [1, 1, 1]); gl.activeTexture(gl.TEXTURE0); gl.uniform1f(u.uLod, Math.abs(pan()) * 5); gl.uniform1f(u.uA, it.on); gl.uniform1f(u.uShade, listens ? .86 : 1); gl.uniform2f(u.uFade, 0, 0);
     const quad = (name, box, M = A) => { const t = texture(`stages/people/${it.face}/${name}.webp`); if (!t.ok) return; gl.bindTexture(gl.TEXTURE_2D, t.t); gl.uniformMatrix3fv(u.uM, false, M); gl.uniform4fv(u.uBox, box); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
     // His feet on the wet ground: a soft dark, and the drawing upside down in it.
     if (texture(`stages/people/${it.face}/body.webp`).ok) {
       gl.uniform1f(u.uShade, 2); gl.uniform1f(u.uA, it.on * .8); quad('body', [f.feet[0] - f.w * .46, f.feet[1] - f.w * .10, f.w * .92, f.w * .20]);
-      const M = [...A]; M[3] = -A[3]; M[4] = -A[4]; M[7] = at.y + f.feet[1] * px; gl.uniform1f(u.uShade, .55); gl.uniform1f(u.uLod, 3.4); gl.uniform1f(u.uA, it.on * .26); if (spec.rain) quad('body', f.pieces.body, M); gl.uniform1f(u.uShade, listens ? .86 : 1); gl.uniform1f(u.uLod, Math.abs(whip) * 5); gl.uniform1f(u.uA, it.on);
+      const M = [...A]; M[3] = -A[3]; M[4] = -A[4]; M[7] = at.y + f.feet[1] * px; gl.uniform1f(u.uShade, .55); gl.uniform1f(u.uLod, 3.4); gl.uniform1f(u.uA, it.on * .26); if (spec.rain || spec.wet) quad('body', f.pieces.body, M); gl.uniform1f(u.uShade, listens ? .86 : 1); gl.uniform1f(u.uLod, Math.abs(pan()) * 5); gl.uniform1f(u.uA, it.on);
     }
     quad('body', f.pieces.body); const a = rad(it.turn), c = Math.cos(a), s = Math.sin(a), [nx, ny] = f.neck, mul = (P, Q) => [0, 1, 2].flatMap(col => [0, 1, 2].map(row => P[row] * Q[col * 3] + P[3 + row] * Q[col * 3 + 1] + P[6 + row] * Q[col * 3 + 2])), N = mul(A, [c, s, 0, -s, c, 0, nx - c * nx + s * ny, ny - s * nx - c * ny + it.dip, 1]);
     const spat = clock - it.spat, lips = spat > .30 && spat < .52 ? 3 : it.mouth; quad('head', f.pieces.head, N); if (lips && f.pieces[`mouth${lips}`]) quad(`mouth${lips}`, f.pieces[`mouth${lips}`], N); if (it.shut > 0) for (const l of ['lid0', 'lid1']) if (f.pieces[l]) quad(l, f.pieces[l], N); if (f.pieces.collar) quad('collar', f.pieces.collar);
@@ -216,12 +222,14 @@ export async function createStage({ place, url, people, reducedMotion = false, m
     // A telephone that cannot keep up gets a slightly softer picture instead of a jerky one.
     if (frames > 20) { pace += (Math.min(200, dt * 1000) - pace) * .06; if (pace > 46 && sharp > .4) { sharp = Math.max(.4, sharp * Math.max(.6, Math.sqrt(36 / pace))); pace = 33; frames = 2; lay(); } }
     clock += dt;
+    if (shot === 'open' && spec.opens.seconds && clock - (began ?? clock) > spec.opens.seconds) { shot = 'whole'; lay(); }   // it began with a thing; now the place round it
     ride(dt);
-    if (next && ready(next)) { whip = Math.min(1, (whip || .001) + dt * 6.5); if (whip >= 1) { view = next; next = null; whip = -1; want = aim(); if (want) Object.assign(cam, want); } } else if (whip < 0) { whip = Math.min(0, whip + dt * 5.2); if (whip > -.02) whip = 0; } layer.classList.toggle('panning', Boolean(next || whip));
-    if (want) { const e = 1 - Math.exp(-dt * 2.6); for (const k of Object.keys(want)) cam[k] += (want[k] - cam[k]) * e; const hx = Math.sin(clock * .43) * .045 + Math.sin(clock * .91 + 2) * .018, hy = Math.sin(clock * .37 + 1) * .02; const kx = cam.x, ky = cam.y; cam.x += hx; cam.y += hy; step(dt); draw(); cam.x = kx; cam.y = ky; } else { step(dt); draw(); }
+    if (next && ready(next)) { whip = Math.min(1, (whip || .001) + dt * (dips ? 2.6 : 6.5)); if (whip >= 1) { view = next; next = null; whip = -1; want = aim(); if (want) Object.assign(cam, want); } } else if (whip < 0) { whip = Math.min(0, whip + dt * (dips ? 1.7 : 5.2)); if (whip > -.02) whip = 0; } layer.classList.toggle('panning', Boolean(next || whip)); if (dips) { canvas.style.filter = `brightness(${1 - Math.abs(whip)})`; if (!next && !whip) { dips = false; canvas.style.filter = ''; } }
+    if (want) { const e = next && !whip ? 0 : 1 - Math.exp(-dt * 2.6);   // the next picture is still on its way: this one stays as it is until then
+      for (const k of Object.keys(want)) cam[k] += (want[k] - cam[k]) * e; const sway = view.sway ?? 1, hx = sway * (Math.sin(clock * .43) * .045 + Math.sin(clock * .91 + 2) * .018), hy = sway * Math.sin(clock * .37 + 1) * .02; const kx = cam.x, ky = cam.y; cam.x += hx; cam.y += hy; step(dt); draw(); cam.x = kx; cam.y = ky; } else { step(dt); draw(); }
   }
   function step(dt) {
-    for (const it of figures.values()) { const here = view.marks?.[it.face] ? it.to : 0, quick = next || whip ? 1 : 1 - Math.exp(-dt * 7); it.on += (here - it.on) * quick; it.step += ((speaking === it.face ? 1 : 0) - it.step) * (1 - Math.exp(-dt * 5)); const spat = clock - it.spat, lean = spat < .30 ? 3.2 : spat < .56 ? -5 : it.tilt; it.turn += (lean - it.turn) * (1 - Math.exp(-dt * (spat < .56 ? 17 : 11))); it.wag += ((it.mouth ? 5 + it.mouth * 3 : 0) - it.wag) * (1 - Math.exp(-dt * 16)); if (it.spits && spat > .32) { it.spits = false; sound?.spit?.(); } it.nod = Math.max(0, (it.nod ?? 0) - dt); it.dip = Math.abs(Math.sin((it.nod ?? 0) / .42 * Math.PI)) * it.f.h * .011; if (it.f.brows && it.mouth && !it.word && clock > it.until) it.mouth = 0; it.shut -= dt; it.blink -= dt; if (it.blink < 0) { it.shut = .12; it.blink = 2 + Math.random() * 3.6; } }
+    for (const it of figures.values()) { const here = next && !whip ? it.on : view.marks?.[it.face] ? it.to : 0, quick = next || whip ? 1 : 1 - Math.exp(-dt * 7); it.on += (here - it.on) * quick; it.step += ((speaking === it.face ? 1 : 0) - it.step) * (1 - Math.exp(-dt * 5)); const spat = clock - it.spat, lean = spat < .30 ? 3.2 : spat < .56 ? -5 : it.tilt; it.turn += (lean - it.turn) * (1 - Math.exp(-dt * (spat < .56 ? 17 : 11))); it.wag += ((it.mouth ? 5 + it.mouth * 3 : 0) - it.wag) * (1 - Math.exp(-dt * 16)); if (it.spits && spat > .32) { it.spits = false; sound?.spit?.(); } it.nod = Math.max(0, (it.nod ?? 0) - dt); it.dip = Math.abs(Math.sin((it.nod ?? 0) / .42 * Math.PI)) * it.f.h * .011; if (it.f.brows && it.mouth && !it.word && clock > it.until) it.mouth = 0; it.shut -= dt; it.blink -= dt; if (it.blink < 0) { it.shut = .12; it.blink = 2 + Math.random() * 3.6; } }
   }
   // A felt mask cannot open its mouth: what is said shows in the brows, and they keep up with the words and not with the letters.
   const mouth = (it, n) => { if (!it) return; it.el.dataset.mouth = n; if (!it.f.brows) { it.mouth = n; return; } it.word = n; if (n && clock > it.until) { it.mouth = it.mouth === n ? n % 3 + 1 : n; it.until = clock + .34; } }, tilt = (it, deg) => { if (it) it.tilt = clamp(deg, -1.4, 1.4); };
@@ -236,10 +244,12 @@ export async function createStage({ place, url, people, reducedMotion = false, m
       // Somebody who is only spoken of has no mark in this place, and is not drawn.
       hush(); speaking = speaker; const wanted = new Set(faces.map(([f]) => f).filter(f => Object.values(spec.views).some(v => v.marks?.[f]))); for (const f of wanted) if (people[f]) figure(f);
       for (const it of figures.values()) { it.to = wanted.has(it.face) ? 1 : 0; if (still) it.on = it.to; it.el.classList.toggle('gone', !it.to); it.el.classList.toggle('here', Boolean(it.to)); it.el.classList.toggle('listens', Boolean(speaker) && it.face !== speaker); }
-      shot = how ?? (speaker ? 'talk' : shot); lay(); if (still) Promise.all([...pictures.values()].map(p => p.ready)).then(lay);
+      if (still && how === 'open' && spec.opens.seconds) how = 'whole'; shot = how ?? (speaker ? 'talk' : shot === 'open' ? 'whole' : shot); lay(); if (still) Promise.all([...pictures.values()].map(p => p.ready)).then(lay);
     },
     say(line, voice, done) { hush(); const it = figures.get(speaking); talking = typeLine({ line, voice, murmur, reducedMotion, mouth: n => mouth(it, n), tilt: d => tilt(it, d), done }); return talking; },
     hush,
+    /** This place begins with a thing and not with a person: the camera is on that first. */
+    opens: Boolean(spec.opens),
     /** A nod: what somebody does who would rather not say it. */
     nod(face) { const it = figures.get(face); if (it && !still) it.nod = .84; },
     /** Something done and not said: she spits. */

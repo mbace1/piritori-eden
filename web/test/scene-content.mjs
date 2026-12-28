@@ -15,7 +15,7 @@ for(const v of c.optional_visits??[]){
  assert.equal(new Set(v.choices.map(x=>x.id)).size,v.choices.length);
  for(const ch of v.choices)assert(ch.effects.every(e=>e.startsWith('memory:')),'Short visits only record memories');
 }
-const app=await read('../js/v3/app.js?v=87');
+const app=await read('../js/v3/app.js?v=88');
 for(const id of ['cast3d-jaska-v01','presenter-arvo-linde-v05']){
  assert(app.includes(id));assert(a.assets.some(x=>x.id===id),'Registered speaker');
 }
@@ -24,8 +24,8 @@ for(const id of ['cast3d-jaska-v01','presenter-arvo-linde-v05']){
 const talks=JSON.parse(await read('../../content/talks-v1.json'));
 assert.equal(talks.people.toko.face,'toko');assert(app.includes("stagePicture('toko-bar'")&&app.includes("stage: 'toko-bar'"),'his screen is his bar');
 assert(c.encounters.concat(c.optional_visits??[]).filter(e=>e.participants?.includes('toko')).every(e=>talks.talks[e.id].stage==='toko-bar'),'Every Toko scene is his bar');
-assert((await read('../index.html')).includes('ACT I · v4.126'));
-assert((await read('../js/v3/app.js')).includes("const APP_VERSION = 'v4.126';"), 'the playtest notes name the version being played');
+assert((await read('../index.html')).includes('ACT I · v4.127'));
+assert((await read('../js/v3/app.js')).includes("const APP_VERSION = 'v4.127';"), 'the playtest notes name the version being played');
 const fight=await read('../fight-module/main.js');
 assert(!fight.includes('loadFighters('),'playable fight routes never load candidate meshes');
 assert(fight.includes('makeActor({placeholder:true},u,world)'),'playable fight routes always build stand-ins');

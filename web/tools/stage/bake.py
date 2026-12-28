@@ -2,15 +2,18 @@
 import sys,os,json,math,cv2,numpy as np
 from PIL import Image
 from style import draw,load,HERE
-src,out=sys.argv[1:3];os.makedirs(out,exist_ok=True);cams=eval(open(HERE+'/cams2.py').read());NIGHT=bool(os.environ.get('NIGHT'));KA='karhu' in sys.argv[2];RA='toko-bar' in sys.argv[2];BK='/bank' in sys.argv[2];HE='helsinginkatu' in sys.argv[2];JA='/jade' in sys.argv[2];YA='/yard' in sys.argv[2];RO='/jaska' in sys.argv[2];MT='mats-ramen' if RA else 'mats-bank' if BK else 'mats-brahe' if HE else 'mats-jade' if JA else 'mats-yard' if YA else 'mats-room' if RO else 'mats-n' if NIGHT else 'mats-karhu' if KA else 'mats';LV=json.load(open(HERE+f'/px/{MT}.json'));EX=3.0 if RA else 2.2 if BK else 3.2 if NIGHT else 1.9;ids=lambda *n:[i for k,i in LV.items() if k.startswith(n)]
+src,out=sys.argv[1:3];os.makedirs(out,exist_ok=True);cams=eval(open(HERE+'/cams2.py').read());NIGHT=bool(os.environ.get('NIGHT'));KA='karhu' in sys.argv[2];RA='toko-bar' in sys.argv[2];BK='/bank' in sys.argv[2];HE='helsinginkatu' in sys.argv[2];JA='/jade' in sys.argv[2];YA='/yard' in sys.argv[2];CO='/courtyard' in sys.argv[2];QY='/quay' in sys.argv[2];RO='/jaska' in sys.argv[2];MT='mats-ramen' if RA else 'mats-bank' if BK else 'mats-brahe' if HE else 'mats-jade' if JA else 'mats-yard' if YA else 'mats-court' if CO else 'mats-quay' if QY else ('mats-room-n' if NIGHT else 'mats-room') if RO else 'mats-n' if NIGHT else 'mats-karhu' if KA else 'mats';LV=json.load(open(HERE+f'/px/{MT}.json'));EX=3.0 if RA else 2.2 if BK else 3.2 if NIGHT else 1.9;ids=lambda *n:[i for k,i in LV.items() if k.startswith(n)]
 ZN=1.2     # the nearest thing the depth picture can hold, metres
 def save(a,p,q=84,lossless=False):Image.fromarray((np.clip(a,0,1)*255+.5).astype('uint8')).save(f'{out}/{p}.webp',quality=q,method=6,lossless=lossless,exact=lossless)
 def pack(v,what):   # nearness in two bytes, and what it is: 1 wet ground, .5 leaves
     q=np.round(np.clip(v,0,1)*65535).astype('i4');return np.stack([(q>>8)/255.,(q&255)/255.,what],-1)
 def plate(name):
-    g,D=draw(f'{src}/{name}-far.exr',parts=True,mats=MT,ex=EX,line=.8 if name in('bankw','queuew','stopw','jadew','yardw','jaskaw') else 1.2 if BK or HE or JA or YA or RO else 1.7);g=halo(g,D);H,W=D['z'].shape;save(g,name,84)
+    g,D=draw(f'{src}/{name}-far.exr',parts=True,mats=MT,ex=EX,line=.8 if name in('bankw','queuew','stopw','jadew','yardw','jaskaw','courtw','quayw') else 1.2 if BK or HE or JA or YA or RO or CO or QY else 1.7);g=halo(g,D);H,W=D['z'].shape;save(g,name,84)
+    if QY:   # the same place with the masts put out
+        g2,D2=draw(f'{src}-off/{name}-far.exr',parts=True,mats='mats-quay-off',ex=EX,line=.8 if name=='quayw' else 1.2);save(halo(g2,D2),name+'-off',84)
     b=cv2.GaussianBlur(cv2.resize(g,(W//4,H//4),interpolation=cv2.INTER_AREA),(0,0),W/4*.009);save(b,name+'-soft',80)
     iz=np.where(D['z']>390,0,ZN/np.clip(D['z'],ZN,None));wet=np.isin(np.round(D['m']),ids('gbrick','gsett','gasph','gslab','gflag','rail','gap','paint')).astype('f4');leaf=np.isin(np.round(D['m']),ids('oak')).astype('f4')
+    lamps=sum(np.isin(np.round(D['m']),ids('last%d'%k,'lastc%d'%k,'lastd%d'%k)).astype('f4')*k*.03 for k in range(1,7)) if CO else 0;lamps=np.where(lamps>0,lamps,cv2.dilate(lamps.astype('f4'),np.ones((5,5),'u1'))) if CO else 0   # windows that go dark, by number
     # a wire is a line on what is behind it: with a depth of its own it breaks into dots when the camera moves
     wi=np.isin(np.round(D['m']),ids('wire')).astype('u1')
     if wi.any():r=int(W/460*5)|1;k=np.ones((2*r+1,2*r+1),'u1');wi=cv2.dilate(wi,np.ones((3,3),'u1'))>0;iz=np.where(wi,cv2.erode(iz.astype('f4'),k),iz)
@@ -24,7 +27,7 @@ def plate(name):
     iz=iz.astype('f4');u=W/540;far_=np.clip(1-(np.log(np.clip(D['z'],.1,400))-np.log(7))/(np.log(150)-np.log(7)),0,1);keepz=iz.copy()
     for w0,lo,hi in((1.5,0,.30),(2.3,.30,.62),(3.4,.62,1.01)):
         rr=max(1,int(np.ceil(w0*u*1.7/2.2/2+.6*u)));keepz=np.maximum(keepz,cv2.dilate(np.where((far_>=lo)&(far_<hi),iz,0),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*rr+1,2*rr+1))))
-    iz=np.where(gm>0,np.maximum(iz,np.where(keepz>iz*1.12,keepz,0)),keepz);half=lambda q:cv2.resize(q,(W//2,H//2),interpolation=cv2.INTER_NEAREST);save(pack(half(iz),np.maximum(half(wet),half(tm if leaf.any() else leaf)*.5)),name+'-data',lossless=True)
+    iz=np.where(gm>0,np.maximum(iz,np.where(keepz>iz*1.12,keepz,0)),keepz);half=lambda q:cv2.resize(q,(W//2,H//2),interpolation=cv2.INTER_NEAREST);save(pack(half(iz),np.maximum(half(wet),half(tm if leaf.any() else leaf)*.5)+(half(lamps) if CO else 0)),name+'-data',lossless=True)
     at,brg,pitch,hf,w,h=cams[name];return dict(at=at,bearing=brg,pitch=pitch,hfov=hf,size=[W,H])
 def disc(q,x,y,w,h):cv2.ellipse(q,(int(x*16),int(y*16)),(int(w*8),int(h*8)),0,0,360,1.,-1,cv2.LINE_AA,4)
 def foot(o):   # the pole of the metro sign stands on something
@@ -38,10 +41,11 @@ def foot(o):   # the pole of the metro sign stands on something
     o[...,3]+=f;return o
 def halo(g,D):   # at night a lamp has air round it: a drawn glow, wide and weak, and only where something really shines
     if not NIGHT:return g
-    W=g.shape[1];e=np.isin(np.round(D['m']),ids('bulb','globe','in_','night','kioski','tubes','b_metro','b_M','b_kiosk','b_baa','b_keb')).astype('f4')[...,None]*g
-    return np.clip(g+cv2.GaussianBlur(e,(0,0),W/460*2.2)*.34+cv2.GaussianBlur(e,(0,0),W/460*11)*.55,0,1)
+    W=g.shape[1];e=np.isin(np.round(D['m']),ids('bulb','globe','in_','night','kioski','tubes','b_metro','b_M','b_kiosk','b_baa','b_keb','mastlamp','cab','farwin','cabin')).astype('f4')[...,None]*g
+    return np.clip(g+cv2.GaussianBlur(e,(0,0),W/460*2.2)*(1.0 if QY else .34)+cv2.GaussianBlur(e,(0,0),W/460*11)*(1.0 if QY else .55),0,1)
 def cut(name,mats=MT,q=86,ex=EX,line=1.7,scale=1.):
     g,D=draw(f'{src}/{name}.exr',parts=True,ex=ex,line=line,mats=mats);lit=g.copy() if NIGHT and 'tram' in name else None
+    if RO and name.endswith('-near'):g=np.clip(g,0,1)**1.32*np.array([1.,.985,.95])   # paper in window light, not lamps
     if lit is not None:g=g*np.array([.40,.38,.46])   # its paint in the dark; its windows stay lit
     g=windows(g,D,len(name)) if 'tram' in name else g;a=D['al']
     if name in('tram-back','tram-front'):a=a*(np.arange(a.shape[0])[:,None]/112>4.6-3.42)
@@ -79,8 +83,11 @@ MARKS.update(teller={k:[2.9,1.0,0] for k in('anne','clerk')},client=dict(aatami=
 MARKS.update(runner=dict(runner=[8.6,2.4,.17]),rail=dict(aatami=[9.0,2.0,.17]),stopw=dict(runner=[8.7,1.40,.17],aatami=[9.2,3.0,.17,'left',1]))   # on the platform
 MARKS.update(mei=dict(meilan=[6.7,-1.,.12]),curb=dict(aatami=[6.3,-2.3,.12]),jadew=dict(meilan=[7.9,-1.7,.12,'left'],aatami=[7.55,-3.9,0,'right',1]))   # she under her lantern, he by the gutter
 MARKS.update(ydoor=dict(sean=[5.6,-2.2,.12]),yhatch=dict(muscle=[8.8,-2.4,.12]),ygate=dict(aatami=[5.6,-5.5,.12]),yardw=dict(sean=[6.5,-2.85,.12,'left'],muscle=[8.3,-3.9,.12,'left'],aatami=[5.2,-4.05,.12,'right',1]))
-MARKS.update(jwin=dict(jaska=[2.95,2.5,0]),jdoor=dict(aatami=[3.0,-.45,0]),jaskaw=dict(jaska=[2.35,2.5,0,'right'],aatami=[4.75,.15,0,'left',1]))
-SETS={'jaska':('jwin','jdoor','jaskaw'),'jaska-night':('jwin','jdoor','jaskaw'),'yard':('ydoor','yhatch','ygate','yardw'),'jade':('mei','curb','jadew'),'helsinginkatu':('runner','rail','stopw'),'bank':('teller','client','bankw'),'bank-evening':('queue','hall','queuew'),'toko-bar':('bar','guest','barw'),'piritori':('esa','aat','wide'),'piritori-night':('esa','aat','wide'),'piritori-bench':('bench','kaat','benchw'),'karhupuisto':('bear','pink','linja','bearw')};PLNAME=os.path.basename(out.rstrip('/'));VIEWS=SETS[PLNAME]
+MARKS.update(jwin=dict(jaska=[2.95,2.5,0]),jdoor=dict(aatami=[3.0,-.45,0]),jaskaw=dict(jaska=[2.35,2.5,0,'right'],aatami=[4.35,.35,0,'left',1]))
+MARKS.update(gate={},yarda=dict(aatami=[4.1,-4.1,.12]),courtw=dict(aatami=[1.75,-9.6,.12,'right',1]))
+MARKS.update(jcorner={},jcornerw={},jpas={},jpasw={},env={},envw={})
+MARKS.update(quay={},quaya=dict(aatami=[1.4,0,.10]),quayw=dict(aatami=[2.65,-4.6,.10,'left',1]))
+SETS={'quay':('quay','quaya','quayw'),'courtyard':('gate','yarda','courtw','env','envw'),'jaska':('jwin','jdoor','jaskaw','jcorner','jcornerw'),'jaska-night':('jwin','jdoor','jaskaw','jpas','jpasw'),'yard':('ydoor','yhatch','ygate','yardw'),'jade':('mei','curb','jadew'),'helsinginkatu':('runner','rail','stopw'),'bank':('teller','client','bankw'),'bank-evening':('queue','hall','queuew'),'toko-bar':('bar','guest','barw'),'piritori':('esa','aat','wide'),'piritori-night':('esa','aat','wide'),'piritori-bench':('bench','kaat','benchw'),'karhupuisto':('bear','pink','linja','bearw')};PLNAME=os.path.basename(out.rstrip('/'));VIEWS=SETS[PLNAME]
 if PLNAME in('piritori-bench','karhupuisto'):PLACE['shots']['pair'].update(z=.05,slide=.3)   # a tree close by: the camera hardly steps
 if PLNAME=='piritori-bench':   # Kello stays by his bench, and the trams he counts go by behind Aatami
     PLACE.update(wide='benchw',tall=dict(first='bench',kello='bench',aatami='kaat'));PLACE['tram'].update(stands=26.,waits=0.,every=15,v=6.5)
@@ -90,7 +97,11 @@ if RA:   # indoors: no rain and no tram, the steam of the pot, and the people in
 if HE:PLACE['shots']['pair'].update(z=.02,slide=.12,lens=1.2)   # a pole and a bin close by
 if HE:PLACE.update(wide='stopw',tall=dict(first='runner',runner='runner',aatami='rail'));PLACE['tram'].update(stands=70.,waits=0.,every=16,v=7.)
 if RO:   # indoors; the table with the town on it stands in front of him
-    PLACE.update(rain=0,tone=[.98,.90,.80] if NIGHT else [.95,.95,.94],wide='jaskaw',tall=dict(first='jwin',jaska='jwin',aatami='jdoor'));PLACE.pop('tram');PLACE['shots']['pair'].update(z=.05,slide=.35)
+    PLACE.update(rain=0,tone=[.98,.90,.80] if NIGHT else [.95,.95,.94],wide='jaskaw',tall=dict(first='jwin',jaska='jwin',aatami='jdoor'),opens=dict(tall='jpas',wide='jpasw') if NIGHT else dict(tall='jcorner',wide='jcornerw'));PLACE.pop('tram');PLACE['shots']['pair'].update(z=.05,slide=.35)
+if QY:PLACE.update(rain=0,wet=True,wide='quayw',tall=dict(first='quay',aatami='quaya'),out=[2.6,1.4]);PLACE.pop('tram')
+if CO:   # who speaks here has no face: three strangers who belong to the picture
+    PLACE['others']=dict(gate=dict(at=[4.4,-.4,.12],metres=1.9))
+if CO:PLACE.update(rain=.45,wide='courtw',tall=dict(first='gate',aatami='yarda'),dark=[6.4,3.0,5],opens=dict(tall='env',wide='envw',seconds=3.4));PLACE.pop('tram')
 if YA:PLACE.update(rain=.6,wide='yardw',tall=dict(first='ydoor',sean='ydoor',muscle='yhatch',aatami='ygate'));PLACE.pop('tram')
 if JA:PLACE.update(rain=.35,wide='jadew',tall=dict(first='mei',meilan='mei',aatami='curb'));PLACE.pop('tram')
 if BK:   # indoors as well: no rain, no tram, the light of the tubes
@@ -99,8 +110,10 @@ if BK:   # indoors as well: no rain, no tram, the light of the tubes
 S=dict(near=ZN,**PLACE,views={},sprites={})
 ONLY=os.environ.get('ONLY','').split(',') if os.environ.get('ONLY') else None
 VW=[v for v in VIEWS if not ONLY or v in ONLY]
-for n in VW:S['views'][n]=plate(n);S['views'][n]['marks']=MARKS[n]
+for n in VW:S['views'][n]=plate(n);S['views'][n]['marks']=MARKS[n];n in PLACE.get('others',{}) and S['views'][n].update(others=PLACE['others'][n],shots=dict(whole=dict(horizon=.66),others=dict(z=.12,lens=1.5,blur=.16,air=.30)));n in('jcorner','jpas','jcornerw','jpasw') and S['views'][n].update(shots=dict(whole=dict(horizon=dict(jcornerw=-.12,jpasw=.30,jpas=.34).get(n,.16))));n=='jaskaw' and S['views'][n].update(shots=dict(whole=dict(horizon=.36)));QY and S['views'][n].update(rows=dict(quay=[86,71,56,41,26,.4],quayw=[86,71,56,41,26,.4],quaya=[90,60,50,40,22,.4])[n]);n=='quay' and S['views'][n].update(shots=dict(whole=dict(horizon=.70)));n=='courtw' and S['views'][n].update(shots=dict(whole=dict(horizon=.62)));n in('env','envw') and S['views'][n].update(shots=dict(whole=dict(horizon=.18 if n=='env' else -.20)));n=='quayw' and S['views'][n].update(shots=dict(whole=dict(horizon=.80)));n=='quaya' and S['views'][n].update(shots=dict(talk=dict(z=.10,lens=1.34,blur=.5,air=.15),listen=dict(z=.06,lens=1.16,blur=.4,air=.12)))
+for n in VW:   # a close look at a thing is held stiller than a look round a place
+    if n in('env','envw','jcorner','jcornerw','jpas','jpasw'):S['views'][n]['sway']=.35
 for n in[n for n in VW if os.path.exists(f'{src}/{n}-near.exr')]:cut(n+'-near',line=.8 if n in('bankw','jaskaw') else 1.2 if BK or RO else 1.7);S['views'][n]['near']=[1.0,0,.1] if RO else [.3,0,.1] if RA or n in('teller','client','bankw') else [-2.65,0,.05] if n=='hall' else [14.36,1] if n in('aat','kaat') else [3.3,0]   # the railing: a wall of air along y = 3.3
 src=HERE+'/px'
-for n in() if RA or BK or JA or YA or RO else('tram-n','tram-front','tram-back'):S['sprites'][n]=dict(size=cut(n,'tram-mats',ex=1.25,line=1.5),px=112,x0=-.45,z0=0)
+for n in() if RA or BK or JA or YA or RO or CO or QY else('tram-n','tram-front','tram-back'):S['sprites'][n]=dict(size=cut(n,'tram-mats',ex=1.25,line=1.5),px=112,x0=-.45,z0=0)
 ONLY or json.dump(S,open(out+'/stage.json','w'),indent=1);ONLY or __import__('shots').stand(out);print({f:os.path.getsize(out+'/'+f)//1024 for f in sorted(os.listdir(out))})
