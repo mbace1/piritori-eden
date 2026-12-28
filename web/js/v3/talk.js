@@ -19,9 +19,29 @@ export function onPicture(talks, talk, step) {
   return talk?.beats?.find(b => b.who && b.who !== 'aatami' && talks.people[b.who]?.face)?.who ?? null;
 }
 
+/** Say a line letter by letter: the words are already in `line`, unseen; the mouth and the head go with them. */
+export function typeLine({ line, voice, murmur = () => {}, reducedMotion = false, mouth, tilt, done }) {
+  const words = line.textContent, said = document.createElement('span'), rest = document.createElement('span'); let timer = 0, i = 0, held = 0;
+  rest.className = 'unsaid'; rest.textContent = words; line.textContent = ''; line.append(said, rest);
+  const stop = () => { clearTimeout(timer); timer = 0; };
+  const all = () => { stop(); line.textContent = words; line.dataset.said = 'all'; mouth(0); tilt(0); done?.(); };
+  if (reducedMotion) { all(); return { finish() {}, stop() {}, get over() { return true; } }; }
+  const tick = () => {
+    if (!line.isConnected) { stop(); mouth(0); tilt(0); return; }
+    const c = words[i]; i += 1; said.textContent = words.slice(0, i); rest.textContent = words.slice(i);
+    if (i >= words.length) { all(); return; }
+    const low = c.toLowerCase(), end = '.?!:'.includes(c), breath = c === ',';
+    if (held-- <= 0 || end || breath) { mouth(OPEN[low] ?? 0); held = 2; if ('aeiouy'.includes(low)) murmur(voice, low); }
+    if (c === ' ') tilt((Math.random() - .5) * 2.6);
+    timer = setTimeout(tick, end ? STOP : breath ? BREATH : PER_LETTER);
+  };
+  timer = setTimeout(tick, 60);
+  return { finish: all, stop, get over() { return !timer; } };
+}
+
 export function createFaces({ index, url, reducedMotion = false, murmur = () => {} }) {
   const layer = document.createElement('div'); layer.className = 'talk-layer'; layer.setAttribute('aria-hidden', 'true');
-  const figures = new Map(); let speaking = null, timer = 0, watch = null, size = { w: 0, h: 0 };
+  const figures = new Map(); let speaking = null, talking = null, watch = null, size = { w: 0, h: 0 };
   const has = face => Boolean(face && index?.faces?.[face]);
 
   function figure(face, side) {
@@ -57,7 +77,7 @@ export function createFaces({ index, url, reducedMotion = false, murmur = () => 
 
   function mouth(it, n) { if (it && it.el.dataset.mouth !== String(n)) it.el.dataset.mouth = n; }
   function tilt(it, deg) { it?.head.style.setProperty('--tilt', `${deg}deg`); }
-  function hush() { clearTimeout(timer); timer = 0; const it = figures.get(speaking); mouth(it, 0); tilt(it, 0); }
+  function hush() { talking?.stop(); talking = null; const it = figures.get(speaking); mouth(it, 0); tilt(it, 0); }
 
   return {
     has, layer,
@@ -71,23 +91,7 @@ export function createFaces({ index, url, reducedMotion = false, murmur = () => 
       for (const [face, it] of figures) { it.el.classList.toggle('gone', !wanted.has(face)); it.el.classList.toggle('listens', Boolean(speaker) && face !== speaker); }
     },
     /** Say a line letter by letter into `line` (its words are already there, unseen), then `done()`. */
-    say(line, voice, done) {
-      hush(); const it = figures.get(speaking), words = line.textContent, said = document.createElement('span'), rest = document.createElement('span');
-      rest.className = 'unsaid'; rest.textContent = words; line.textContent = ''; line.append(said, rest); let i = 0, held = 0;
-      const all = () => { clearTimeout(timer); timer = 0; line.textContent = words; line.dataset.said = 'all'; mouth(it, 0); tilt(it, 0); done?.(); };
-      if (reducedMotion) { all(); return { finish() {}, get over() { return true; } }; }
-      const tick = () => {
-        if (!line.isConnected) return hush();
-        const c = words[i]; i += 1; said.textContent = words.slice(0, i); rest.textContent = words.slice(i);
-        if (i >= words.length) return all();
-        const low = c.toLowerCase(), stop = '.?!:'.includes(c), breath = c === ',';
-        if (held-- <= 0 || stop || breath) { mouth(it, OPEN[low] ?? 0); held = 2; if ('aeiouy'.includes(low) && it) murmur(voice, low); }
-        if (c === ' ') tilt(it, (Math.random() - .5) * 2.6);
-        timer = setTimeout(tick, stop ? STOP : breath ? BREATH : PER_LETTER);
-      };
-      timer = setTimeout(tick, 60);
-      return { finish: all, get over() { return !timer; } };
-    },
+    say(line, voice, done) { hush(); const it = figures.get(speaking); talking = typeLine({ line, voice, murmur, reducedMotion, mouth: n => mouth(it, n), tilt: d => tilt(it, d), done }); return talking; },
     hush,
     clear() { hush(); watch?.disconnect(); for (const it of figures.values()) { clearTimeout(it.blink); it.el.remove(); } figures.clear(); layer.remove(); speaking = null; },
     get debug() { return { size, speaking, faces: [...figures.keys()], shown: [...figures].filter(([, it]) => !it.el.classList.contains('gone')).map(([f]) => f) }; },

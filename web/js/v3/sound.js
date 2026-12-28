@@ -95,6 +95,22 @@ export function bell(level = 1) {
   }
 }
 
+/** A tram close by, for as long as it is: wheels and motor, by how near it is (0..1), how fast (m/s) and on which side. */
+let near = null;
+export function tram(level = 0, speed = 0, side = 0) {
+  if (near && (near.ctx !== ctx || !ctx)) near = null;
+  if (!ctx || !on || (!near && level < 0.01)) return;
+  const t = ctx.currentTime;
+  if (!near) {
+    const gain = ctx.createGain(), pan = ctx.createStereoPanner?.() ?? ctx.createGain(), motor = ctx.createGain(), wheels = ctx.createBufferSource(), low = ctx.createBiquadFilter(), soft = ctx.createBiquadFilter(), hum = [1, 2.01, 3].map((k, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); g.gain.value = [1, 0.5, 0.3][i]; o.connect(g).connect(motor); o.start(); return [o, k]; });
+    wheels.buffer = noiseBuffer(4); wheels.loop = true; low.type = 'lowpass'; low.frequency.value = 190; soft.type = 'lowpass'; soft.frequency.value = 900; motor.gain.value = 0.045;
+    const body = ctx.createGain(); body.gain.value = 0.42; wheels.connect(low).connect(body).connect(gain); motor.connect(soft).connect(gain); gain.gain.value = 0.0001; gain.connect(pan).connect(master); wheels.start(); near = { ctx, gain, pan, hum, motor, wheels };
+  }
+  near.gain.gain.setTargetAtTime(Math.max(0.0001, level), t, 0.25); near.pan.pan?.setTargetAtTime(Math.max(-0.8, Math.min(0.8, side)), t, 0.2); near.motor.gain.setTargetAtTime(speed > 0.05 ? 0.045 : 0.004, t, 0.2);
+  for (const [o, k] of near.hum) o.frequency.setTargetAtTime((34 + speed * 30) * k, t, 0.12);
+  if (level <= 0) { const old = near; near = null; old.gain.gain.setTargetAtTime(0.0001, t, 0.3); old.wheels.stop(t + 2); for (const [o] of old.hum) o.stop(t + 2); }
+}
+
 /** The till: a drawer, then a bright double ring. Up for money in, down for money out. */
 export function till(direction = 1) {
   if (!ctx || !on) return;

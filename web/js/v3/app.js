@@ -2,7 +2,7 @@ import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from
 import { settleScreen, enterScreen } from './screens.js?v=6';
 import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
 import { renderChapterPeople } from './chapter-narrative.js?v=2';
-import { loadGameData, loadMarketNews, loadStreet, loadTalks, loadFaces, shortestPath, assetUrl } from './content.js?v=5';
+import { loadGameData, loadMarketNews, loadStreet, loadTalks, loadFaces, loadStage, shortestPath, assetUrl } from './content.js?v=6';
 import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=3';
 import { pictureHtml, fitPicture, sceneClock, SQUARES } from './scenery.js?v=2';
 import { icon, markOf, hasMark } from './icons.js?v=1';
@@ -26,12 +26,13 @@ import { createPlaylog, summarise, report as playReport } from './playlog.js?v=4
 import { TESTS } from './testlist.js?v=5';
 import { playScene, scene } from './cinema.js?v=2';
 import * as arrivalSound from './arrival-sound.js?v=1';
-import { wake as wakeSound, till, steps, sting, murmur, soundOn, setSound, soundState } from './sound.js?v=4';
-import { createFaces, beatsOf, onPicture } from './talk.js?v=1';
+import { wake as wakeSound, till, steps, sting, murmur, bell, tram as tramSound, soundOn, setSound, soundState } from './sound.js?v=5';
+import { createFaces, beatsOf, onPicture } from './talk.js?v=2';
+import { createStage } from './stage.js?v=1';
 import { whyLocked } from './locks.js?v=1';
 import { board, known, markSeen, INFO } from './board.js?v=7';
 import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=3';
-import { previewJourney, commitJourney } from './journey.js?v=10';
+import { previewJourney, commitJourney } from './journey.js?v=11';
 import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=16';
 import { loadTokoStage } from './toko-stage.js?v=1';
 import { loadCutin, CUTINS, W as CUTIN_W, H as CUTIN_H } from './cutin-stage.js?v=5';
@@ -52,7 +53,7 @@ import {
 import { LANES, ROWS, totalRows, depthOf, parseSlotKey, slotKey, describeSlot } from './grid.js?v=2';
 import { boot as bootChrome } from './chrome.js?v=2';
 import { STANCE, STANCES } from './stance.js?v=2';
-import { mountBattleStage3D, disposeBattleStage3D, setBattleLights } from './render3d.js?v=15';
+import { mountBattleStage3D, disposeBattleStage3D, setBattleLights } from './render3d.js?v=16';
 import { positionBattleDOM } from './stage-camera.js?v=5';
 
 const $ = id => document.getElementById(id);
@@ -241,7 +242,7 @@ const behind = id => (SQUARES[id] ? { plateUrl: placeFilms[SQUARES[id]]?.poster 
 // his answer and theirs, and only then what it came to. The choice itself is the very same button as ever, so it is
 // paid, saved and refused the way it was. `?skip` (the phone debug door) goes straight to the choices; add `talk=on`
 // to hear it anyway.
-let talks = { people: {}, talks: {} }, faces = null, talk = null, line = null;
+let talks = { people: {}, talks: {} }, faces = null, talk = null, line = null, stage = null;
 const quickTalk = (query => query.has('skip') && query.get('talk') !== 'on')(new URLSearchParams(location.search));
 const WIDE = '(min-width: 560px) and (min-aspect-ratio: 1/1)';   // room for the two of them side by side
 const talkOf = encounter => (encounter && !quickTalk && talks.talks[encounter.id]) || null;
@@ -282,9 +283,20 @@ function talkOn(skip = false) {
   inner.scrollTop = 0; layPicture($('modeRoot')); mountTalk();
   if (held) inner.querySelector('button:not([disabled])')?.focus({ preventScroll: true });
 }
-function closeTalk() { faces?.clear(); talk = line = null; delete $('game').dataset.talk; }
+function closeTalk() { faces?.clear(); stage?.live?.clear(); stage = null; talk = line = null; delete $('game').dataset.talk; $('game').removeAttribute('data-stage'); }
+/** The place of this meeting, alive (stage.js), for a meeting that has one. Until it is here, and wherever it cannot be
+ *  drawn, its picture stands still with the faces in front of it. */
+const STAGE_FACE = { piritori: 'esa' };
+const stagePicture = (place, label) => pictureHtml(`stage-${place}`, `<img class="scene-image" src="${esc(new URL(`../../../art/v3/stages/${place}/${STAGE_FACE[place]}.webp?v=1`, import.meta.url).href)}" alt="${esc(label)}">`, { ratio: 460 / 820 });
+function openStage(words, encounter) {
+  if (stage?.id === encounter.id) return; stage?.live?.clear(); const mine = stage = { id: encounter.id, live: null };
+  const who = ['aatami', ...encounter.participants ?? []].map(id => talks.people[id]?.face).filter(Boolean);
+  loadStage(who).then(({ people, url }) => createStage({ place: words.stage, url, people, reducedMotion, murmur, sound: { bell, tram: tramSound } })).then(live => {
+    if (stage !== mine) { live?.clear(); return; } mine.live = live; if (!live) return; faces?.clear(); mountTalk(true);
+  }).catch(() => {});
+}
 /** Put the people on the picture and let the one whose turn it is speak. */
-function mountTalk() {
+function mountTalk(changed = false) {
   const root = $('modeRoot'), screen = root.querySelector('.encounter-layout'), encounter = screen && (state.mode === 'visit' ? activeVisit(state, data) : currentEncounter(state, data));
   const now = screen && $('splash').hidden && root.querySelector('.talk-paper') ? talkNow(encounter) : null;
   if (!now) { closeTalk(); return; }
@@ -293,14 +305,19 @@ function mountTalk() {
   $('game').dataset.talk = first && !speaks ? 'place' : talk.phase;
   // The place first, then who is in it. After that: on a phone whoever speaks, or whoever is spoken to; on a wide screen both.
   if (step.who !== 'aatami' || wide) if (other && !(first && !speaks)) here.push([face(other), 'left']);
+  if (words.stage) openStage(words, encounter);
+  const cast = stage?.live ?? faces; $('game').toggleAttribute('data-stage', Boolean(words.stage));
+  // On a live place he is there from the first line on: that is what the line is about.
+  if (stage?.live && first && !speaks && other) here.push([face(other), 'left']);
   // Toko is on his own stage in the middle: only a large screen has room for anybody else in front of his counter.
   const room = !words.beats.some(b => b.who === 'toko') || (wide && innerHeight >= 560);
   if (room && (speaks === 'aatami' || (wide && !first))) here.push([face('aatami'), 'right']);
-  faces?.mount(screen); faces?.show(here.filter(([f]) => faces.has(f)), talk.phase === 'ask' ? null : face(speaks) ?? null);
+  if (changed && line) { line.finish(); }
+  cast?.mount(screen); cast?.show(here.filter(([f]) => cast.has(f)), talk.phase === 'ask' ? null : face(speaks) ?? null, talk.phase === 'ask' ? 'listen' : undefined);
   tokoActs(speaks === 'toko' && talk.phase !== 'reply' ? 'lean' : 'idle', { then: speaks === 'toko' ? 'lean' : 'idle' });
   const p = root.querySelector('.talk-line');
-  if (talk.phase === 'ask' || talk.told === key || !faces) { faces?.hush(); line = null; return; }
-  talk.told = key; line = faces.say(p, sayer(step.who).voice ?? 0, () => { line = null; });
+  if (talk.phase === 'ask' || talk.told === key || !cast) { cast?.hush(); line = null; return; }
+  talk.told = key; line = cast.say(p, sayer(step.who).voice ?? 0, () => { line = null; });
 }
 
 // ── The playtest links (ROADMAP.md G0) ────────────────────────────────────────────
@@ -1154,7 +1171,7 @@ function renderEncounter() {
   const now = talkNow(encounter), standing = isToko ? TOKO_CANVAS : isJaska && !now ? '<i class="jaska-contact" aria-hidden="true"></i><div class="scene-speaker jaska-standing" data-speaker="jaska" data-asset="cast3d-jaska-v01" aria-label="Jaska"></div>' : '';
   return `
     <div class="picture-screen encounter-layout">
-      ${sceneCard(scenePicture(encounter, site?.label ?? anchor?.label, standing))}
+      ${sceneCard(now?.words.stage ? stagePicture(now.words.stage, site?.label ?? anchor?.label) : scenePicture(encounter, site?.label ?? anchor?.label, standing))}
       ${sign(anchor?.label, { under: encounterTitle(encounter) })}
       ${sheet('encounter-copy', `
         ${encounter.source_status === 'fiction' || !encounter.source_status ? '' : '<p class="section-label">Mixed source</p>'}

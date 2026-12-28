@@ -23,6 +23,7 @@
   },
   "talks": {
     "enc-first-purchase": {
+      "stage": "piritori",
       "beats": [
         { "tell": "The tram unloads twice. One man stays, with a hand in his pocket." },
         { "who": "seller-esa", "say": "You have been counting trams. People who wait for a tram get on it." },
