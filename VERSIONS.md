@@ -5,11 +5,13 @@
 - **First the night.** The end of a chapter was a table under a still picture, the same whether the shipment got away or sailed without you. Now it is one line in the live place where it ended: the quay at Sörnäinen, or Piritori in the rain if Aatami was not on the boat.
 - **Then the last page.** What you chose, day by day; what comes with you into chapter 2 and what stays behind, crossed out; and where the road points.
 
+- **What happens on the way happens where it says.** The underpass opened on the inside of a tram, and the tram's inspectors came on in the metro. An event now says whether it is on board; on foot it is the street at Kurvi, live. After a choice, the paper says what came of it, not the question again.
+
 ### Port
 
 - **RULES:** nothing.
-- **DATA:** nothing.
-- **PRESENTATION:** `renderChapterClose`, `renderLastPage`, `tenDays` and `renderChapterTurn` in `web/js/v3/app.js`. The rules of the chapter turn (`chapter_turn`) are only shown, as before.
+- **DATA:** `scene` on four events in `content/road-events-v1.json`: `tram` (only ever on a tram) or `ride` (on whatever he took). Without it he is on foot.
+- **PRESENTATION:** `renderRoad`, `rideFilm`, `renderChapterClose`, `renderLastPage`, `tenDays` and `renderChapterTurn` in `web/js/v3/app.js`. The rules of the chapter turn (`chapter_turn`) are only shown, as before.
 
 ## v4.128 — 2026-12-28
 

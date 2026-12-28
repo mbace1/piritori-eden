@@ -173,9 +173,10 @@ function settle({ glide = true } = {}) {
 const LOOPS = { metro: new URL('../../../art/v3/rides/metro.mp4', import.meta.url), day: new URL('../../../art/v3/rides/tram-day.mp4', import.meta.url), night: new URL('../../../art/v3/rides/tram-night.mp4', import.meta.url) };
 const loops = new Map(), ridden = new Set();
 const loopOf = (leg, hour = model?.hour) => (leg?.kind !== 'ride' ? null : leg.by === 'M' ? 'metro' : hour === 'day' ? 'day' : 'night');
-/** The view for something that happens on the way along these places: the first line he takes. */
-export function rideFilm(path, hour) {
-  const leg = path.slice(1).map((id, i) => legOf(path[i], id)).find(l => l.kind === 'ride'), kind = loopOf(leg, hour);
+/** The view for something that happens on board along these places: the first line he takes. What can only happen on
+ *  a tram (`tram`) is on a tram, whatever he took. */
+export function rideFilm(path, hour, tram = false) {
+  const leg = path.slice(1).map((id, i) => legOf(path[i], id)).find(l => l.kind === 'ride' && !(tram && l.by === 'M')) ?? (tram ? { kind: 'ride', by: '' } : null), kind = loopOf(leg, hour);
   return kind ? { name: kind, by: leg.by, src: LOOPS[kind].href } : null;
 }
 function fetchLoop(kind) {

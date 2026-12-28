@@ -3,11 +3,11 @@ import { settleScreen, enterScreen } from './screens.js?v=6';
 import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
 import { renderChapterPeople } from './chapter-narrative.js?v=2';
 import { loadGameData, loadMarketNews, loadStreet, loadTalks, loadFaces, loadStage, STAGES, shortestPath, assetUrl } from './content.js?v=9';
-import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=3';
+import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=4';
 import { mountTitle } from './title.js?v=1';
 import { pictureHtml, fitPicture, sceneClock, SQUARES } from './scenery.js?v=2';
 import { icon, markOf, hasMark } from './icons.js?v=1';
-import { mountCityBoard, travel, finish as finishTrip, travelling, toggleWide, isWide, waysOf, cityBoard, linesAt, rideFilm, drawChip } from './city-board.js?v=4';
+import { mountCityBoard, travel, finish as finishTrip, travelling, toggleWide, isWide, waysOf, cityBoard, linesAt, rideFilm, drawChip } from './city-board.js?v=5';
 import {
   SAVE_KEY, createState, throwDice, loadState, saveState, currentSchedule, currentEncounter,
   formatBlock, requirementStatus, choiceStatus, chooseEncounter, advanceSchedule, deployedCrew,
@@ -861,20 +861,20 @@ function renderRoad() {
         const choice = last.choices.find(c => c.id === r.last.choice);
         const messages = state.lastOutcome?.length ? state.lastOutcome : [];
         return `<div class="outcome-card">
-          <h3>${esc(choice?.label ?? '')}</h3>
-          <p>${esc(choice?.detail ?? '')}</p>
+          <h3>${esc(words(choice?.label ?? ''))}</h3>
+          <div class="paper"><p>${esc(choice?.detail ?? '')}</p></div>
           ${messages.map(item => `<p>${esc(item)}</p>`).join('')}
           <button class="option primary" data-action="road-continue"><strong>${tr('back')}</strong></button>
         </div>`;
       })();
-  // On board, the whole screen is the ride; on foot by night it is the street. Where he is getting off is a place.
-  const hour = currentSchedule(state, data.content)?.block === 'day' ? 'day' : 'night', path = leg.from && leg.to ? shortestPath(data.map, leg.from, leg.to) : [];
-  const film = phase === 'arrival' || path.length < 2 ? null : rideFilm(path, hour);
+  // On board (`scene`), the whole screen is the ride. On foot it is the street at Kurvi. Where he gets off is a place.
+  const hour = hourNow(), path = leg.from && leg.to ? shortestPath(data.map, leg.from, leg.to) : [], tram = shown.scene === 'tram';
+  const film = tram || (shown.scene === 'ride' && path.length > 1) ? rideFilm(path, hour, tram) : null, street = !film && phase !== 'arrival';
   const at = leg.to ?? state.selectedAnchor;
   return `<div class="picture-screen road-layout">
-    ${sceneCard(film ? movingPicture(film.src, null, shown.title, 5 / 3) : placePicture(at), film?.name ?? '')}
-    ${sign(film ? (film.by === 'M' ? 'Metro' : film.by ? `Tram ${film.by}` : 'On the way') : data.anchors.get(at)?.label ?? '', { under: shown.title })}
-    ${sheet('encounter-copy road-card', `<div class="paper"><p class="encounter-opening">${esc(shown.text)}</p></div>${body}`, `data-road="${esc(shown.id)}" data-phase="${esc(phase)}"`)}
+    ${sceneCard(film ? movingPicture(film.src, null, shown.title, 5 / 3) : street ? stagePicture(hour === 'day' ? 'helsinginkatu-day' : 'helsinginkatu', shown.title) : placePicture(at), film?.name ?? '')}
+    ${sign(film ? (film.by === 'M' ? 'Metro' : `Tram ${film.by}`.trim()) : street ? 'On the way' : data.anchors.get(at)?.label ?? '', { under: shown.title })}
+    ${sheet('encounter-copy road-card', `${event ? `<div class="paper"><p class="encounter-opening">${esc(shown.text)}</p></div>` : ''}${body}`, `data-road="${esc(shown.id)}" data-phase="${esc(phase)}"`)}
   </div>`;
 }
 

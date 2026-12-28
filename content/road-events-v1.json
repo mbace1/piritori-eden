@@ -38,6 +38,7 @@
       "id": "road-ticket-check",
       "tier": 0,
       "phase": "transit",
+      "scene": "tram",
       "title": "Ticket inspection",
       "text": "Two inspectors board at the Kurvi stop and work down the tram, checking tickets and faces.",
       "choices": [
@@ -71,6 +72,7 @@
       "id": "road-torn-pocket",
       "tier": 1,
       "phase": "transit",
+      "scene": "ride",
       "requires": ["stock:any>=1"],
       "title": "A torn pocket",
       "text": "Somewhere between stops the lining of Aatami's jacket gave way. One pack is not where it was.",
@@ -130,6 +132,7 @@
       "id": "road-fur-hat",
       "tier": 0,
       "phase": "transit",
+      "scene": "tram",
       "title": "The man in the fur hat",
       "text": "He gets on at Kurvi, sits facing Aatami though the tram is empty, and says one word as if it were a password: \"Forty-one.\"",
       "choices": [
@@ -294,6 +297,7 @@
       "id": "road-table-two",
       "tier": 1,
       "phase": "any",
+      "scene": "tram",
       "requires": ["flag:toko-van-pattern"],
       "title": "The man from table two",
       "text": "The man who has eaten the same bowl at Toko's since 1998 is on the same tram, three seats back, not reading his newspaper. When Aatami gets off, so does he.",

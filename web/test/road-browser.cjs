@@ -90,7 +90,7 @@ server.listen(0, '127.0.0.1', async () => {
       ok(`${name}: the first road event is low-end hustle (tier 0)`, event?.tier === 0, event?.id);
       // On the way the sign names what he is on; where he gets off it names the place.
       const label = await page.locator('.road-layout .sign b').innerText(), to = await page.evaluate(id => window.__ptv3.data.anchors.get(id).label, s1.selectedAnchor);
-      ok(`${name}: it says where it happens`, s1.road.pending.phase === 'arrival' ? label === to.toUpperCase() : /^(METRO|TRAM \w+|ON THE WAY)$/.test(label), `${s1.road.pending.phase}: ${label}`);
+      ok(`${name}: it says where it happens`, s1.road.pending.phase === 'arrival' && event.scene !== 'tram' ? label === to.toUpperCase() : event.scene === 'tram' ? /^TRAM( \w+)?$/.test(label) : event.scene === 'ride' ? /^(METRO|TRAM \w+|ON THE WAY)$/.test(label) : label === 'ON THE WAY', `${s1.road.pending.phase}: ${label}`);
       // The money stands at the right of a choice, and nothing else: never minutes (owner, 25 December).
       const costs = await page.locator('.road-card .choice-card').evaluateAll(els => els.map(el => el.querySelector('.right')?.innerText ?? ''));
       const eur = c => c.effects.filter(f => f.startsWith('cash:')).reduce((n, f) => n + Number(f.slice(5)), 0);
