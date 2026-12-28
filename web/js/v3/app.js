@@ -1155,7 +1155,7 @@ function renderEncounter() {
   const now = talkNow(encounter), standing = isJaska && !now ? '<i class="jaska-contact" aria-hidden="true"></i><div class="scene-speaker jaska-standing" data-speaker="jaska" data-asset="cast3d-jaska-v01" aria-label="Jaska"></div>' : '';
   return `
     <div class="picture-screen encounter-layout">
-      ${sceneCard(now?.words.stage ? stagePicture(now.words.stage, site?.label ?? anchor?.label, encounter.id) : scenePicture(encounter, site?.label ?? anchor?.label, standing))}
+      ${sceneCard(talks.talks[encounter.id]?.stage ? stagePicture(talks.talks[encounter.id].stage, site?.label ?? anchor?.label, encounter.id) : scenePicture(encounter, site?.label ?? anchor?.label, standing))}
       ${sign(anchor?.label, { under: encounterTitle(encounter) })}
       ${sheet('encounter-copy', `
         ${encounter.source_status === 'fiction' || !encounter.source_status ? '' : '<p class="section-label">Mixed source</p>'}

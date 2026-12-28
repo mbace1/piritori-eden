@@ -172,11 +172,9 @@ server.listen(0, '127.0.0.1', async () => {
       window.__ptv3.debug.setState(next);
     });
     await enter.click();
-    // He is in his bar and it is alive. A soft wait: an uncaught throw here skips the checks after it.
-    const drawn = await page.waitForFunction(() => document.querySelector('.stage-layer.here .talk-figure[data-face="toko"].here') != null, null, { timeout: 30000 }).then(() => true).catch(() => false);
+    // This page is played without the talks (?skip), so it is his room and the choices; talk-browser.cjs meets him in it.
     const plate = await page.locator('#modeRoot .scene-viewport img.scene-image').first().getAttribute('src').catch(() => '');
-    ok('Toko stands behind the counter of his bar', drawn && /stages\/toko-bar/.test(plate), `drawn ${drawn}, ${plate}`);
-    if (await page.locator('[data-action="talk-skip"]').count()) await page.locator('[data-action="talk-skip"]').click();
+    ok('Toko is met in his bar', /stages\/toko-bar/.test(plate), plate);
     const live = await page.locator('.encounter-copy [data-choice]:visible').count();
     ok('Toko receives live narrative choices', live === 4, String(live));
 

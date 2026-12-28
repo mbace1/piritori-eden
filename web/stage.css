@@ -372,7 +372,7 @@
 /* ── talking: the person who speaks, over the place (talk.js) ───────────────── */
 /* Toko's own screen is his bar: he keeps the upper half of it, and speaks the way everybody does. */
 #game .ramen-layout .toko-line { margin: 2px 0 0; padding: 0; border: 0; font: 500 18px/1.38 var(--body); }
-@media (max-width: 760px) and (min-height: 561px) { #game .ramen-layout .sheet { max-height: 54%; } } #game .ramen-layout .stage-layer { right: var(--side, 0px); }
+@media (max-width: 760px) and (min-height: 561px) { #game .ramen-layout .sheet { max-height: 54%; } } #game .ramen-layout .stage-layer { right: var(--side, 0px); } #game .ramen-layout:has(.stage-layer.here) .sign { display: none; }
 #game .talk-layer { position: absolute; z-index: 9; inset: 0 0 calc(var(--foot, 0px) - 16px); overflow: hidden; pointer-events: none; }
 /* A live place (stage.js): it fills the picture, and the people are drawn in it. */
 #game .stage-layer { inset: 0; z-index: 1; opacity: 0; transition: opacity .35s ease; } #game .stage-layer.here { opacity: 1; } #game[data-stage][data-talk]:not([data-talk="place"]) .sign { opacity: 0; } #game .stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
