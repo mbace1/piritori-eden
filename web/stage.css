@@ -482,3 +482,9 @@
 #game .book .paper-panel > .section-title:not(:first-child) { margin-top: 20px; }
 #pause .pause-actions + .paper-button, #pause .pause-card > .paper-button.ghost, #pause .pause-actions .paper-button { width: 100%; box-sizing: border-box; }
 #game[data-screen="news"] .mode-nav { display: none; }   /* nothing hangs over the television: it is switched off below */
+/* The end of a chapter: one line in the place where it ended, then the last page of the book. */
+#game .end-words p { font: 700 23px/1.3 var(--body); text-wrap: balance; } #game .end-sum { margin: 2px 0 4px; color: var(--mute); font: 500 16px/1.4 var(--body); } #game .end-sum b { color: var(--mint); font-weight: 700; }
+#game .book-title { display: block; padding: 11px 14px 9px; color: var(--ink); background: var(--paper, #ddd2b6); border-radius: 8px 8px 0 0; font: 700 16px/1.2 var(--body); }
+#game .book.chapter-close .pasila-forecast { margin: 0; padding: 0; border: 0; } #game .book.chapter-close h3 { margin: 10px 0 2px; font: 700 17px/1.3 var(--body); }
+#game .ten-days { margin: 6px 0 0; padding: 0; list-style: none; } #game .ten-days li { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 0 8px; padding: 6px 0; box-shadow: 0 1px 0 rgba(74, 58, 36, .26); font: 600 16px/1.35 var(--body); } #game .ten-days li > b { color: var(--pen); font-weight: 700; } #game .ten-days i { display: block; color: var(--ink-2); font: 500 15px/1.35 var(--body); }
+#game .book .turn-list { gap: 0; margin: 0 0 6px; } #game .book .turn-row { display: flex; align-items: baseline; gap: 8px; padding: 0; border: 0; font: 500 16px/27px var(--body); } #game .book .turn-row::before { content: ""; order: 1; flex: 1; border-bottom: 2px dotted rgba(74, 58, 36, .45); } #game .book .turn-row b { order: 2; font: 700 17px/27px var(--body); font-variant-numeric: tabular-nums; } #game .book .turn-gone b { text-decoration: line-through; color: var(--ink-2); }

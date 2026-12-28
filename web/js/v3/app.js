@@ -1368,12 +1368,11 @@ function shipmentWords() {
 function renderChapterTurn() {
   const plan = turnPlan(state, data.content).filter(row => row.now || row.next);
   if (!plan.length) return '';
-  const word = { carry: 'comes with you', reset: 'is gone', stake: 'what you start with' };
-  const val = row => v => row.money ? money(v) : String(v);
-  const rows = plan.map(row => `<li class="turn-row turn-${row.rule}"><span>${esc(row.label)}</span>
-    <span>${esc(val(row)(row.now))} → ${esc(val(row)(row.next))}</span><em>${esc(word[row.rule] ?? row.rule)}</em></li>`).join('');
-  const later = nextChapter(state, data.content) ? '' : '<p class="consequence-strip">Chapter 2 opens in a later build. This is what it will open with.</p>';
-  return `<p class="section-label">Into chapter ${state.chapter + 1}</p><ul class="turn-list">${rows}</ul>${later}`;
+  const val = (row, v) => (row.money ? money(v) : row.key === 'markka' ? `${Math.round(v)} mk` : String(v)), list = (title, rows, cls) => (rows.length ? `<h3 class="turn-title">${title}</h3><ul class="turn-list ${cls}">${rows.map(row => `<li class="turn-row"><span>${esc(row.label)}</span><b>${esc(val(row, row.now))}</b></li>`).join('')}</ul>` : '');
+  const stake = plan.find(row => row.rule === 'stake'), later = nextChapter(state, data.content) ? '' : ' Chapter 2 opens in a later build.';
+  return `<section class="paper-panel"><h2 class="section-title">Into chapter ${state.chapter + 1}</h2>
+    ${list('Comes with you', plan.filter(row => row.rule === 'carry'), 'turn-carry')}${list('Stays behind', plan.filter(row => row.rule !== 'carry' && row.now), 'turn-gone')}
+    <p class="consequence-strip">${stake ? `You start it with ${money(stake.next)}.` : ''}${later}</p></section>`;
 }
 
 function renderBoard() {
@@ -2116,34 +2115,47 @@ function renderNews() {
     </div>`;
 }
 
-/** The last screen of ten days: the quay the boat left from. */
-const endScreen = (cls, where, title, inner) => `<div class="picture-screen end-screen">${sceneCard(placePicture('sornainen_harbour'))}${sign(where, { under: title })}${sheet(cls, inner)}</div>`;
+/** The last night first, in the place where it ended, and then the last page of the book. */
+let lastPage = false;
+const endScreen = (scene, where, title, inner) => `<div class="picture-screen end-screen">${sceneCard(stagePicture(scene, where))}${sign(where, { under: title })}${sheet('end-sheet', inner)}</div>`;
 
 /** H1/H8: chapter 1 ends on the chapter turn, not on Pasila. The four
  *  endings are the era's result; until chapter 4 exists this screen shows
  *  where the road points, and what crosses into chapter 2. */
 function renderChapterClose() {
-  const def = data.content.chapters?.find(item => item.index === state.chapter);
-  const outcome = state.lastEndingOutcome || (state.chapterCleared ? '' : 'missed');
+  if (lastPage) return renderLastPage();
+  const def = data.content.chapters?.find(item => item.index === state.chapter), outcome = state.lastEndingOutcome || (state.chapterCleared ? '' : 'missed');
   const words = { clean: 'The shipment got away clean.', ...shipmentWords(), missed: 'The boat left without Aatami on it.' };
-  const forecast = forecastEnding(state, data);
-  return endScreen('chapter-close', `Chapter ${state.chapter}`, def?.label ?? '', `
-    <div class="paper"><p>${esc(words[outcome] ?? '')}</p></div>
+  // He was not there: then it ends where the ten days began.
+  const [scene, where] = outcome === 'missed' ? ['piritori-night', place('piritori')] : ['quay', place('sornainen_harbour')];
+  return endScreen(scene, where, `Day ${def?.days ?? 10}, night`, `
+    <div class="paper end-words"><p>${esc(words[outcome] ?? 'The ten days are over.')}</p></div>
+    <p class="end-sum"><b>${money(chapterProgress(state))}</b> made in ten days.${state.chapterThreshold ? ` The boat asked ${money(state.chapterThreshold)}.` : ''}</p>
+    ${option({ action: 'last-page', cls: 'primary', title: 'The last page', sub: 'What you chose, and what comes with you' })}`);
+}
+
+/** What he chose, day by day, in his own book. */
+function tenDays() {
+  const rows = data.content.schedule.flatMap(slot => { const e = data.encounters.get(slot.encounter_id), c = e?.choices.find(item => item.id === state.choices[e.id]); return c ? [{ day: slot.day, title: encounterTitle(e), did: c.label.replace(/ — €.*$/, '') }] : []; });
+  return rows.length ? `<section class="paper-panel"><h2 class="section-title">What you chose</h2><ol class="ten-days">${rows.map((row, i) => `<li><b>${rows[i - 1]?.day === row.day ? '' : `Day ${row.day}`}</b><span>${esc(row.title)}<i>${esc(row.did)}</i></span></li>`).join('')}</ol></section>` : '';
+}
+
+function renderLastPage() {
+  const def = data.content.chapters?.find(item => item.index === state.chapter), forecast = forecastEnding(state, data);
+  return bookOnly(`Chapter ${state.chapter}: ${esc(def?.label ?? '')}`, 'chapter-close', `
+    ${tenDays()}
     ${renderChapterTurn()}
-    ${forecast ? `<div class="pasila-forecast"><p class="section-label">Where this road points</p><h3>${esc(forecast.label)}</h3><p>${esc(forecast.summary)}</p></div>` : ''}
-    <div class="ledger-summary">
-      <div><span class="dim">Exit fund</span><b>${money(state.exitFund)}</b></div>
-      <div><span class="dim">Debt</span><b>${money(state.debt)}</b></div>
-      <div><span class="dim">With you</span><b>${state.recruited.length}</b></div>
-    </div>
+    ${forecast ? `<section class="paper-panel pasila-forecast"><h2 class="section-title">Where this road points</h2><h3>${esc(forecast.label)}</h3><p>${esc(forecast.summary)}</p></section>` : ''}
     ${option({ action: 'reset-campaign', cls: 'primary', title: 'Start a new ten days' })}`);
 }
+/** One page of the exercise book by itself. */
+const bookOnly = (title, cls, inner) => `<div class="book-screen">${sheet(`book ${cls}`, inner, `aria-label="${title}"`).replace('<div class="sheet-in">', `<header class="book-head"><div class="book-tabs"><b class="book-title">${title}</b></div></header><div class="sheet-in">`)}</div>`;
 
 function renderCampaignEnd() {
   const ending = data.content.endings.find(item => item.id === state.endingId);
   if (!ending) return renderChapterClose();
-  return endScreen('', 'Kallio, 2003', ending.label, `
-    <div class="paper"><p>${esc(ending.summary)}</p></div>
+  return endScreen('quay', 'Kallio, 2003', ending.label, `
+    <div class="paper end-words"><p>${esc(ending.summary)}</p></div>
     <div class="ledger-summary">
       <div><span class="dim">Exit fund</span><b>${money(state.exitFund)}</b></div>
       <div><span class="dim">Debt</span><b>${money(state.debt)}</b></div>
@@ -2627,6 +2639,7 @@ function handleRootClick(event) {
     persist(); render();
   } else if (action === 'go-route') {
     state.mode = 'route'; persist(); render();
+  } else if (action === 'last-page') { lastPage = true; render();
   } else if (action === 'reset-campaign') resetCampaign();
 }
 
@@ -2665,7 +2678,7 @@ function newCampaign() {
 function resetCampaign() {
   if (!wouldLose(localStorage).loses && !confirm('Start over? This campaign is kept, and the title screen can bring it back.')) return;
   if (!newCampaign()) return;
-  routePlanning = false;
+  lastPage = false; routePlanning = false;
   routeDraft = [];
   observation = '';
   resetInspection();

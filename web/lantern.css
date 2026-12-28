@@ -495,10 +495,6 @@ a.paper-button { text-decoration: none; display: inline-flex; align-items: cente
 .map-node .door-pin { animation: door-breathe 2.4s ease-in-out infinite; }
 @keyframes door-breathe { 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .map-node .door-pin { animation: none; } }
-.chapter-close .pasila-forecast { border-left: 3px solid var(--lantern); padding: 4px 0 4px 12px; margin: 14px 0; }
-.chapter-close .pasila-forecast h3 { margin: 2px 0 4px; }
-.chapter-close { max-width: 720px; margin: 24px auto 96px; padding: 22px 20px; }
-@media (max-width: 760px) { .chapter-close { margin: 12px 8px 96px; padding: 18px 16px; } }
 
 /* H5: the families' standing (app.js renderFamilies). */
 .family-cards { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }

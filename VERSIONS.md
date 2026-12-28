@@ -1,3 +1,16 @@
+## v4.129 — 2026-12-29
+
+**The ten days end in a place, and then on the last page of the book.** On trial, not approved final art.
+
+- **First the night.** The end of a chapter was a table under a still picture, the same whether the shipment got away or sailed without you. Now it is one line in the live place where it ended: the quay at Sörnäinen, or Piritori in the rain if Aatami was not on the boat.
+- **Then the last page.** What you chose, day by day; what comes with you into chapter 2 and what stays behind, crossed out; and where the road points.
+
+### Port
+
+- **RULES:** nothing.
+- **DATA:** nothing.
+- **PRESENTATION:** `renderChapterClose`, `renderLastPage`, `tenDays` and `renderChapterTurn` in `web/js/v3/app.js`. The rules of the chapter turn (`chapter_turn`) are only shown, as before.
+
 ## v4.128 — 2026-12-28
 
 **Every place you arrive at is the same live 3D place as its meeting, by day and by night, and Aatami's book is a book.** On trial, not approved final art.
