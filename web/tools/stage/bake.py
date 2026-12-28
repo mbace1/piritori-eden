@@ -1,0 +1,71 @@
+# bake.py <exr folder> <out folder> : the drawn views of a place, ready for the live scene (web/js/v3/stage.js)
+import sys,os,json,math,cv2,numpy as np
+from PIL import Image
+from style import draw,load,HERE
+src,out=sys.argv[1:3];os.makedirs(out,exist_ok=True);cams=eval(open(HERE+'/cams2.py').read());NIGHT=bool(os.environ.get('NIGHT'));MT='mats-n' if NIGHT else 'mats';LV=json.load(open(HERE+f'/px/{MT}.json'));EX=3.2 if NIGHT else 1.9;ids=lambda *n:[i for k,i in LV.items() if k.startswith(n)]
+ZN=1.2     # the nearest thing the depth picture can hold, metres
+def save(a,p,q=84,lossless=False):Image.fromarray((np.clip(a,0,1)*255+.5).astype('uint8')).save(f'{out}/{p}.webp',quality=q,method=6,lossless=lossless,exact=lossless)
+def pack(v,what):   # nearness in two bytes, and what it is: 1 wet ground, .5 leaves
+    q=np.round(np.clip(v,0,1)*65535).astype('i4');return np.stack([(q>>8)/255.,(q&255)/255.,what],-1)
+def plate(name):
+    g,D=draw(f'{src}/{name}-far.exr',parts=True,mats=MT,ex=EX);g=halo(g,D);H,W=D['z'].shape;save(g,name,84)
+    b=cv2.GaussianBlur(cv2.resize(g,(W//4,H//4),interpolation=cv2.INTER_AREA),(0,0),W/4*.009);save(b,name+'-soft',80)
+    iz=np.where(D['z']>390,0,ZN/np.clip(D['z'],ZN,None));wet=np.isin(np.round(D['m']),ids('gbrick','gsett','gasph','gslab','rail','gap','paint')).astype('f4');leaf=np.isin(np.round(D['m']),ids('oak')).astype('f4')
+    # a wire is a line on what is behind it: with a depth of its own it breaks into dots when the camera moves
+    wi=np.isin(np.round(D['m']),ids('wire')).astype('u1')
+    if wi.any():r=int(W/460*5)|1;k=np.ones((2*r+1,2*r+1),'u1');wi=cv2.dilate(wi,np.ones((3,3),'u1'))>0;iz=np.where(wi,cv2.erode(iz.astype('f4'),k),iz)
+    # the ground and its kerbs are one soft surface; a tree is one shape and not a thousand leaves: no torn edges when the camera moves
+    at,_,pi_,hf_,*_=cams[name];f_=W/2/math.tan(math.radians(hf_)/2);yy=(H/2-np.arange(H)[:,None]-.5)/f_;hgt=at[2]+D['z']*(math.sin(math.radians(pi_))+yy*math.cos(math.radians(pi_)));gm=((hgt<.42)&(D['z']<390)).astype('f4');sg=W/460*1.5
+    iz=np.where(gm>0,cv2.GaussianBlur((iz*gm).astype('f4'),(0,0),sg)/np.maximum(cv2.GaussianBlur(gm,(0,0),sg),1e-3),iz)
+    if leaf.any():
+        r=int(W/460*4);K=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*r+1,2*r+1));tm=cv2.morphologyEx(leaf,cv2.MORPH_CLOSE,K);tm=cv2.dilate(tm,K[::2,::2]);tz=cv2.dilate(np.where(leaf>0,iz,0).astype('f4'),K);tz=cv2.GaussianBlur(cv2.morphologyEx(tz,cv2.MORPH_CLOSE,K),(0,0),r/2);iz=np.where((tm>0)&(gm==0),np.maximum(iz,tz),iz)
+    # depth keeps the nearer side of an edge, so that things keep their outline when the camera moves
+    iz=cv2.dilate(iz.astype('f4'),np.ones((3,3),'u1'));half=lambda q:cv2.resize(q,(W//2,H//2),interpolation=cv2.INTER_NEAREST);save(pack(half(iz),np.maximum(half(wet),half(tm if leaf.any() else leaf)*.5)),name+'-data',lossless=True)
+    at,brg,pitch,hf,w,h=cams[name];return dict(at=at,bearing=brg,pitch=pitch,hfov=hf,size=[W,H])
+def halo(g,D):   # at night a lamp has air round it: a drawn glow, wide and weak, and only where something really shines
+    if not NIGHT:return g
+    W=g.shape[1];e=np.isin(np.round(D['m']),ids('bulb','globe','in_','night','kioski','tubes','b_metro','b_M','b_kiosk','b_baa','b_keb')).astype('f4')[...,None]*g
+    return np.clip(g+cv2.GaussianBlur(e,(0,0),W/460*2.2)*.34+cv2.GaussianBlur(e,(0,0),W/460*11)*.55,0,1)
+def cut(name,mats=MT,q=86,ex=EX,line=1.7,scale=1.):
+    g,D=draw(f'{src}/{name}.exr',parts=True,ex=ex,line=line,mats=mats);lit=g.copy() if NIGHT and 'tram' in name else None
+    if lit is not None:g=g*np.array([.40,.38,.46])   # its paint in the dark; its windows stay lit
+    g=windows(g,D,len(name)) if 'tram' in name else g;a=D['al']
+    if name in('tram-back','tram-front'):a=a*(np.arange(a.shape[0])[:,None]/112>4.6-3.42)
+    H,W=a.shape
+    k=(a>.02).astype('u1');r=max(1,int(round(W/700)));ed=cv2.dilate(k,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*r+1,2*r+1))).astype('f4');ed=cv2.GaussianBlur(ed,(0,0),.7);c=g*a[...,None]/np.maximum(a[...,None],1e-3);ink=np.array([.055,.06,.075]);m=a[...,None];c=c*m+ink*(1-m)
+    o=np.concatenate([c,np.maximum(a,ed)[...,None]],-1);save(o,name,q)
+    return [W,H]
+def windows(g,D,seed,mats='tram-mats'):
+    # behind the panes: the lamps along the ceiling, the far side of the car, and people going somewhere
+    M=json.load(open(HERE+f'/px/{mats}.json'));H,W=D['z'].shape;K=112;gl=np.isin(np.round(D['m']),[i for k,i in M.items() if 'glass' in k.lower() or 'pane' in k.lower()]).astype('f4');gl=cv2.medianBlur((gl*255).astype('u1'),5)/255.
+    a=D['al'];Z=(H-np.arange(H))[:,None]/K;Y=np.broadcast_to(Z,(H,W));X=np.broadcast_to(np.arange(W)[None]/K,(H,W));hole=((a<.9)|(gl>.5))&(Y>.5)&(Y<2.62)&(X>.45)&(X<W/K-.35);hole=cv2.morphologyEx(hole.astype('u1'),cv2.MORPH_CLOSE,np.ones((3,3),'u1'));n,lab,st,_=cv2.connectedComponentsWithStats(hole)
+    keep=np.zeros_like(hole)
+    for i in range(1,n):
+        x,y,w,h,ar=st[i]
+        if ar>150:keep[lab==i]=1
+    r=np.random.default_rng(seed);t=np.clip((Y-1.35)/1.2,0,1)[...,None];inn=np.array([.36,.30,.22])*(1-t)+np.array([.86,.70,.42])*t;inn=inn*np.where(Y<1.33,.62,1.)[...,None]
+    bar=(np.abs(Y-2.42)<.045)[...,None];inn=np.where(bar,np.array([1.,.93,.74]),inn)
+    im=Image.fromarray((inn*255).astype('uint8'));from PIL import ImageDraw;q=ImageDraw.Draw(im);P=lambda x,z:(x*K,H-z*K);x=1.
+    while x<W/K-1:
+        if r.random()<.62:
+            hd=1.62+r.uniform(-.10,.10) if r.random()<.6 else 1.95+r.uniform(-.08,.1);w=.115;c=[(58,48,44),(74,58,46),(46,52,62),(82,62,52)][r.integers(4)];c2=[(52,62,58),(70,48,44),(48,54,74),(88,78,58)][r.integers(4)]
+            q.rounded_rectangle((*P(x-.25,hd-.20),*P(x+.25,.4)),18,fill=c2);q.ellipse((*P(x-w,hd+.16),*P(x+w,hd-.14)),fill=(196,150,118));q.pieslice((*P(x-w-.02,hd+.19),*P(x+w+.02,hd-.10)),180,360,fill=c)
+        x+=r.uniform(.42,.95)
+    inn=np.asarray(im)/255.;sh=((X*.8+Y*1.9+seed)%2.3<.34)[...,None]*.13;inn=inn*(1-sh)+sh
+    k=cv2.GaussianBlur(keep.astype('f4'),(0,0),.8)[...,None]*.94;ks=(cv2.dilate((np.isin(np.round(D['m']),[i for q2,i in M.items() if 'glass' in q2.lower() or 'pane' in q2.lower()])==0).astype('u1')*(a>.9).astype('u1'),np.ones((1,1),'u1'))>0)
+    g=g*(1-k)+inn*k;D['al']=np.maximum(a,k[...,0]);return g
+PLACE=dict(rain=.55 if NIGHT else 1,**({'tone':[.80,.76,.84]} if NIGHT else {}),wide='wide',tall=dict(first='esa',esa='esa',aatami='aat'),tram=dict(side=.95,stands=-1.,waits=1.8,every=24),
+  shots=dict(whole=dict(horizon=.60),pair=dict(z=.35,lens=1.12,blur=.42,air=.12),talk=dict(z=1.15,lens=1.42,blur=.62,air=.13),listen=dict(z=.4,lens=1.12,blur=.4,air=.10)))
+MARKS=dict(esa=dict(esa=[5.3,2.4,.17]),aat=dict(aatami=[10.45,8.8,0]),wide=dict(esa=[7.98,1.86,.17],aatami=[7.56,3.38,0,'left',1]),
+  bench=dict(kello=[13.15,24.3,0]),kaat=dict(aatami=[13.9,19.9,0]),benchw=dict(kello=[12.7,23.3,0],aatami=[15.2,22.7,0,'left']))
+SETS={'piritori':('esa','aat','wide'),'piritori-night':('esa','aat','wide'),'piritori-bench':('bench','kaat','benchw')};PLNAME=os.path.basename(out.rstrip('/'));VIEWS=SETS[PLNAME]
+if PLNAME=='piritori-bench':   # Kello stays by his bench, and the trams he counts go by behind Aatami
+    PLACE.update(wide='benchw',tall=dict(first='bench',kello='bench',aatami='kaat'));PLACE['tram'].update(stands=26.,waits=0.,every=15,v=6.5)
+S=dict(near=ZN,**PLACE,views={},sprites={})
+ONLY=os.environ.get('ONLY','').split(',') if os.environ.get('ONLY') else None
+VW=[v for v in VIEWS if not ONLY or v in ONLY]
+for n in VW:S['views'][n]=plate(n);S['views'][n]['marks']=MARKS[n]
+for n in[n for n in VW if os.path.exists(f'{src}/{n}-near.exr')]:cut(n+'-near');S['views'][n]['near']=[14.36,1] if n in('aat','kaat') else [3.3,0]   # the railing: a wall of air along y = 3.3
+src=HERE+'/px'
+for n in('tram-n','tram-front','tram-back'):S['sprites'][n]=dict(size=cut(n,'tram-mats',ex=1.25,line=1.5),px=112,x0=-.45,z0=0)
+ONLY or json.dump(S,open(out+'/stage.json','w'),indent=1);print({f:os.path.getsize(out+'/'+f)//1024 for f in sorted(os.listdir(out))})

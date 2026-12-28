@@ -26,14 +26,17 @@ export function typeLine({ line, voice, murmur = () => {}, reducedMotion = false
   const stop = () => { clearTimeout(timer); timer = 0; };
   const all = () => { stop(); line.textContent = words; line.dataset.said = 'all'; mouth(0); tilt(0); done?.(); };
   if (reducedMotion) { all(); return { finish() {}, stop() {}, get over() { return true; } }; }
+  let due = performance.now() + 60;   // by the clock and not by the timer: on a slow telephone the words keep their pace and skip, instead of crawling
   const tick = () => {
     if (!line.isConnected) { stop(); mouth(0); tilt(0); return; }
+    const pause = c => ('.?!:'.includes(c) ? STOP : c === ',' ? BREATH : PER_LETTER), now = performance.now();
+    while (i < words.length - 1 && due + pause(words[i]) < now) { due += pause(words[i]); i += 1; held -= 1; }
     const c = words[i]; i += 1; said.textContent = words.slice(0, i); rest.textContent = words.slice(i);
     if (i >= words.length) { all(); return; }
     const low = c.toLowerCase(), end = '.?!:'.includes(c), breath = c === ',';
     if (held-- <= 0 || end || breath) { mouth(OPEN[low] ?? 0); held = 2; if ('aeiouy'.includes(low)) murmur(voice, low); }
     if (c === ' ') tilt((Math.random() - .5) * 2.6);
-    timer = setTimeout(tick, end ? STOP : breath ? BREATH : PER_LETTER);
+    due += pause(c); timer = setTimeout(tick, Math.max(0, due - performance.now()));
   };
   timer = setTimeout(tick, 60);
   return { finish: all, stop, get over() { return !timer; } };

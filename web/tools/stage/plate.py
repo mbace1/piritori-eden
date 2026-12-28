@@ -1,0 +1,25 @@
+# plate.py out spp scale name... : colour, paint, normal, depth and material of one view, for the drawing pass (style.py)
+import sys,os,math;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import bpy;bpy.ops.wm.read_factory_settings(use_empty=True)
+from piri import *
+NEARONLY={'all':None,'far':0,'near':1}[os.environ.get('PART','all')]
+out,spp,scale,names=sys.argv[1],int(sys.argv[2]),float(sys.argv[3]),sys.argv[4:]
+P=Piri();P.build();sc=bpy.context.scene;cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam'));sc.collection.objects.link(cam);sc.camera=cam;cd=cam.data;cd.clip_end=500;cd.sensor_fit='HORIZONTAL'
+for i,m in enumerate(bpy.data.materials):m.pass_index=i+1
+import json;json.dump({m.name:m.pass_index for m in bpy.data.materials},open(HD+('px/mats-n.json' if NIGHT else 'px/mats.json'),'w'));sc.render.engine='CYCLES';c=sc.cycles;c.samples=spp;c.use_denoising=True;c.denoiser='OPENIMAGEDENOISE';c.max_bounces=4;c.diffuse_bounces=2;sc.render.use_persistent_data=True;sc.render.threads_mode='FIXED';sc.render.threads=int(os.environ.get('THREADS','3'))
+sc.view_settings.view_transform='Raw';im=sc.render.image_settings
+try:im.media_type='MULTI_LAYER_IMAGE'
+except Exception as e:print(e)
+im.file_format='OPEN_EXR_MULTILAYER';im.color_depth='32'
+vl=bpy.context.view_layer
+for q in('normal','z','diffuse_color','material_index'):setattr(vl,'use_pass_'+q,True)
+near=lambda o:o.name.split('.')[0] in(os.environ.get('CARD','fence'),) if NEARONLY is not None else False
+C=eval(open(HD+'cams2.py').read());NEAR=[o.name for o in bpy.data.objects if o.name.split('.')[0] in('fence','stopsign','stop')]
+if NEARONLY is not None:
+    for o in bpy.data.objects:
+        if o.type=='MESH' and near(o)!=bool(NEARONLY):setattr(o,*(('hide_render',True) if NEARONLY else ('visible_camera',False)))
+    if NEARONLY:sc.render.film_transparent=True
+suf={None:'',0:'-far',1:'-near'}[NEARONLY]
+for n in names:
+    at,brg,pitch,hfov,w,h=C[n];d=Vector((math.sin(R(brg))*math.cos(R(pitch)),math.cos(R(brg))*math.cos(R(pitch)),math.sin(R(pitch))))
+    cam.matrix_world=Matrix.Translation(at)@d.to_track_quat('-Z','Y').to_matrix().to_4x4();cd.angle=R(hfov);sc.render.resolution_x,sc.render.resolution_y=int(w*scale),int(h*scale);sc.render.filepath=f'{out}/{n}{suf}.exr';bpy.ops.render.render(write_still=True);print('shot',n,flush=True)

@@ -258,7 +258,7 @@ function talkNow(encounter) {
   const step = talk.phase === 'answer' ? { who: 'aatami', say: answer.say }
     : talk.phase === 'reply' ? (answer.reply ? { who: answer.who, say: answer.reply } : { tell: answer.tell })
       : beats[Math.min(talk.i, beats.length - 1)];
-  return { words, step, key: `${talk.phase}:${talk.phase === 'lines' ? talk.i : ''}` };
+  return { words, beats, step, key: `${talk.phase}:${talk.phase === 'lines' ? talk.i : ''}` };
 }
 function talkSheet(encounter, now, choice, pendingBattle) {
   const { step } = now, who = step.who ? sayer(step.who).name : '', visit = state.mode === 'visit';
@@ -286,7 +286,7 @@ function talkOn(skip = false) {
 function closeTalk() { faces?.clear(); stage?.live?.clear(); stage = null; talk = line = null; delete $('game').dataset.talk; $('game').removeAttribute('data-stage'); }
 /** The place of this meeting, alive (stage.js), for a meeting that has one. Until it is here, and wherever it cannot be
  *  drawn, its picture stands still with the faces in front of it. */
-const STAGE_FACE = { piritori: 'esa' };
+const STAGE_FACE = { piritori: 'esa', 'piritori-night': 'esa', 'piritori-bench': 'bench' };
 const stagePicture = (place, label) => pictureHtml(`stage-${place}`, `<img class="scene-image" src="${esc(new URL(`../../../art/v3/stages/${place}/${STAGE_FACE[place]}.webp?v=1`, import.meta.url).href)}" alt="${esc(label)}">`, { ratio: 460 / 820 });
 function openStage(words, encounter) {
   if (stage?.id === encounter.id) return; stage?.live?.clear(); const mine = stage = { id: encounter.id, live: null };
@@ -300,8 +300,8 @@ function mountTalk(changed = false) {
   const root = $('modeRoot'), screen = root.querySelector('.encounter-layout'), encounter = screen && (state.mode === 'visit' ? activeVisit(state, data) : currentEncounter(state, data));
   const now = screen && $('splash').hidden && root.querySelector('.talk-paper') ? talkNow(encounter) : null;
   if (!now) { closeTalk(); return; }
-  const { step, key, words } = now, face = id => talks.people[id]?.face, wide = matchMedia(WIDE).matches, first = talk.phase === 'lines' && talk.i === 0;
-  const other = onPicture(talks, words, step.who === 'aatami' ? null : step), speaks = step.who ?? null, here = [];
+  const { step, key, words, beats } = now, face = id => talks.people[id]?.face, wide = matchMedia(WIDE).matches, first = talk.phase === 'lines' && talk.i === 0;
+  const other = onPicture(talks, { beats }, step.who === 'aatami' ? null : step), speaks = step.who ?? null, here = [];
   $('game').dataset.talk = first && !speaks ? 'place' : talk.phase;
   // The place first, then who is in it. After that: on a phone whoever speaks, or whoever is spoken to; on a wide screen both.
   if (step.who !== 'aatami' || wide) if (other && !(first && !speaks)) here.push([face(other), 'left']);

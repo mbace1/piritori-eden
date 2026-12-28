@@ -19,6 +19,22 @@ The roadmaps, plans, briefs, queues and decisions in this repository and the 23 
 
 Where a list below says otherwise, this order wins.
 
+What was said about it since (all 28 December 2026):
+
+- **People are 2D, places are 3D.** *"2D faces in the 3D place, places and conversations first."* *"Lights aren't expected to work with 2d assets. Look and style need to fit."*
+- **Upright, one person at a time is fine; sideways, two of them, as in a JRPG.** Moving from one to the other may be animated. *"Faces don't need to be that zoomed in always. Sometimes they can have foreground and background like Toko at the Ramen shop."*
+- **A talk before a fight shows the fight's own ground, from the fight's own angle, behind the faces.**
+- **The arenas are concepts, not final. The 3D is final.** Real places are built from map data and public photographs, best from about 2003; otherwise an educated guess.
+- *"Have a unified style as much as possible."* The people are ordered whole, in one hand, from GPT: [PR 140](https://github.com/mbace1/piritori-eden/pull/140).
+- **The logo is the first draft,** TO on the left above EDEN.
+- **The start screen shows Piritori through the decades:** built, run down, and *"tryin to be made nice again"*.
+- He plays on a **Pixel 10 Pro**.
+
+- [ ] **0a. Every meeting is a live place** (web, v4.124). Piritori is in: Esa by day and by night, Kello at his bench. *Left, in this order:* Karhupuisto (days 4 and 5), the tram stop on Helsinginkatu (day 2), the exchange counter (days 1 and 3), the McCormicks' yard (day 4), Jaska's room, the Jade Lantern, the courtyard, the bank in Pasila.
+- [ ] **0b. The people, whole and in one hand.** Ordered in PR 140. Until they come, the shots keep the hands we drew out of the picture.
+- [ ] **0c. The start screen's decades.**
+- [ ] **0d. The ground of the fight behind the talk before it.**
+
 ## Just finished
 
 - [x] **1. Fights have sound** (web, v4.106). Live on the hub since 23 December. Nobody has listened to it on a phone yet (question B). *Yes, S*

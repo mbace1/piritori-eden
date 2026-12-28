@@ -144,6 +144,7 @@
       }
     },
     "enc-first-firearm": {
+      "stage": "piritori-night",
       "beats": [
         { "tell": "Esa has remembered the questions. This time there is something else under the coat." },
         { "who": "seller-esa", "say": "Do not look down. You know what it is." },
@@ -210,6 +211,7 @@
       }
     },
     "enc-kello-reckoning": {
+      "stage": "piritori-bench",
       "beats": [
         { "tell": "The square has had a week to decide what it thinks of Aatami. The bench is where it always was." },
         { "who": "kello", "say": "You are late. Or this watch is fast. It is always one of the two.", "needs": ["no-flag:kello-sold"] },

@@ -43,4 +43,10 @@ for (const [id] of people) assert(used.has(id), `${id} is on the list and never 
 const kello = talks.talks['enc-kello-reckoning'];
 assert.deepEqual([true, false].map(sold => beatsOf(kello, need => need.startsWith('no-flag') !== sold).at(-1).who ?? 'nobody'), ['nobody', 'kello'], 'he is on the bench only if nobody sold him');
 assert.equal(onPicture(talks, kello, { tell: '…' }), 'kello', 'while the place is told, the one being met is the one looked at');
+assert.equal(onPicture(talks, { beats: beatsOf(kello, need => !need.startsWith('no-flag')) }, { tell: '…' }), null, 'and if he was sold, his bench is empty');
+for (const [id, talk] of Object.entries(talks.talks)) if (talk.stage) {   // a live place has its pictures, and a mark on the ground for everybody who talks there
+  const dir = new URL(`../../art/v3/stages/${talk.stage}/`, import.meta.url), spec = JSON.parse(readFileSync(new URL('stage.json', dir), 'utf8')), who = [...new Set(['aatami', ...talk.beats.map(b => b.who).filter(Boolean)])].map(p => talks.people[p].face);
+  for (const [name, view] of Object.entries(spec.views)) for (const piece of ['', '-soft', '-data', ...(view.near ? ['-near'] : [])]) assert(existsSync(new URL(`${name}${piece}.webp`, dir)), `${talk.stage}: ${name}${piece}`);
+  for (const face of who) { assert(existsSync(new URL(`../people/${face}/figure.json`, dir)), `${face} has a body`); assert(spec.views[spec.wide].marks[face] && spec.views[spec.tall[face]].marks[face], `${id}: ${face} has somewhere to stand`); }
+}
 console.log(`talks: ${Object.keys(talks.talks).length} meetings, ${lines} lines, ${Object.keys(index.faces).length} faces`);
