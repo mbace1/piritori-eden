@@ -143,21 +143,32 @@ export async function createStage({ place, url, people, reducedMotion = false, m
   function hold(o) { const k = o.f / view.f, half = view.size[1] / 2 * k, side = view.size[0] / 2 * k; o.cy = clamp(o.cy, Math.min(half, Math.min(size.h, size.open + 24) - half), half); o.cx = clamp(o.cx, Math.min(side, size.w - side), Math.max(side, size.w - side)); return o; }
   function lay() {
     const w = layer.clientWidth, h = layer.clientHeight; if (!w || !h) return; const foot = parseFloat(getComputedStyle(layer).getPropertyValue('--foot')) || 0; size = { w, h, open: h - Math.max(0, foot - 12) };
-    const most = Math.sqrt(2.3e6 / (w * h)), dpr = Math.max(.55, Math.min(globalThis.devicePixelRatio || 1, 2.2, Math.max(1, most)) * sharp); if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+    const most = Math.sqrt(2.3e6 / (w * h)), dpr = Math.max(.55, Math.min(globalThis.devicePixelRatio || 1, 2.2, Math.max(1, most))); if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
     pick(); want = aim(); if (want && frames < 2) Object.assign(cam, want); if (still) { Object.assign(cam, want ?? {}); draw(); }
   }
   /** Which picture of the place: a wide screen has both people on one, a tall one has a picture for each of them. */
   function pick() { const face = [...figures.values()].find(i => i.to > 0)?.face, name = wide() ? spec.wide : spec.tall[face] ?? spec.tall.first; const v = views[name]; if (!view) { view = v; viewPictures(name); return; } if (v !== view && next !== v) { next = v; viewPictures(name); if (still) { view = next; next = null; } } }
+  // A telephone that cannot keep up draws the place a little softer; the people and the words stay sharp.
+  const back = { fb: gl.createFramebuffer(), t: gl.createTexture(), w: 0, h: 0 };
+  function softer(W, H) {
+    const w = Math.max(1, Math.round(W * sharp)), h = Math.max(1, Math.round(H * sharp)); gl.activeTexture(gl.TEXTURE0); gl.bindFramebuffer(gl.FRAMEBUFFER, back.fb);
+    if (back.w !== w || back.h !== h) { Object.assign(back, { w, h }); gl.bindTexture(gl.TEXTURE_2D, back.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [q, x] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, q, x); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, back.t, 0); }
+    gl.viewport(0, 0, w, h);
+  }
+  function put(W, H) {
+    const { p, u } = personP; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, back.t); gl.uniform1i(u.t, 0);
+    gl.uniform2f(u.uSize, 1, 1); gl.uniformMatrix3fv(u.uM, false, [1, 0, 0, 0, -1, 0, 0, 1, 1]); gl.uniform4f(u.uBox, 0, 0, 1, 1); gl.uniform1f(u.uA, 1); gl.uniform1f(u.uLod, 0); gl.uniform1f(u.uShade, 1); gl.uniform3f(u.uTone, 1, 1, 1); gl.uniform2f(u.uFade, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
   const ready = v => viewPictures(v.name).every(p => p.ok || p.failed);
 
   function draw() {
     if (dead || !view || !size.w) return; const W = canvas.width, H = canvas.height, k = W / size.w, v = view; gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.clearColor(.62, .65, .68, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     const f = `stages/${place}/${v.name}`, eye = [0, 1, 2].map(i => v.at[i] + v.R[i] * cam.x + v.U[i] * cam.y + v.W[i] * cam.z);
     const pass = front => { const { p, u } = placeP; gl.useProgram(p); const bind = (i, n, t) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.uniform1i(u[n], i); };
-      gl.uniform2f(u.uSize, size.w, size.h); gl.uniform2f(u.uC, cam.cx, cam.cy); gl.uniform2f(u.uPlate, v.size[0], v.size[1]); gl.uniform1f(u.uF, cam.f); gl.uniform1f(u.uPF, v.f); gl.uniform1f(u.uT, still ? 3.2 : clock); gl.uniform1f(u.uBlur, cam.blur); gl.uniform1f(u.uFocus, cam.focus); gl.uniform1f(u.uNear, spec.near); gl.uniform1f(u.uRain, spec.rain ?? 0); gl.uniform1f(u.uWhip, whip); gl.uniform1f(u.uDpr, k);
+      gl.uniform2f(u.uSize, size.w, size.h); gl.uniform2f(u.uC, cam.cx, cam.cy); gl.uniform2f(u.uPlate, v.size[0], v.size[1]); gl.uniform1f(u.uF, cam.f); gl.uniform1f(u.uPF, v.f); gl.uniform1f(u.uT, still ? 3.2 : clock); gl.uniform1f(u.uBlur, cam.blur); gl.uniform1f(u.uFocus, cam.focus); gl.uniform1f(u.uNear, spec.near); gl.uniform1f(u.uRain, spec.rain ?? 0); gl.uniform1f(u.uWhip, whip); gl.uniform1f(u.uDpr, front ? k : k * sharp);
       gl.uniform3f(u.uD, cam.x, cam.y, cam.z); gl.uniform3fv(u.uEye, eye); gl.uniform3fv(u.uR, v.R); gl.uniform3fv(u.uU, v.U); gl.uniform3fv(u.uW, v.W); gl.uniform1i(u.uFront, front ? 1 : 0); gl.uniform4f(u.uTram, tram.x, spec.tram?.side ?? 0, 13.5, tram.on && !front ? 1 : 0);
       bind(0, 'tPic', texture(front ? `${f}-near.webp` : `${f}.webp`)); bind(1, 'tSoft', texture(`${f}-soft.webp`)); bind(2, 'tData', texture(`${f}-data.webp`)); gl.uniform1f(u.uWall, v.near?.[0] ?? 0); gl.uniform1f(u.uFar, v.near?.[2] ?? 0); bind(3, 'tTram', texture(spec.tram ? `stages/${place}/tram-n.webp` : `${f}.webp`)); bind(4, 'tNose', texture(spec.tram ? `stages/${place}/tram-back.webp` : `${f}.webp`)); gl.uniform4fv(u.uSteam, spec.steam ?? [0, 0, 0, 0]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
-    pass(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    if (sharp < 1) softer(W, H); pass(false); if (sharp < 1) put(W, H); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const row = [...figures.values()].filter(i => i.on > .01 && v.marks?.[i.face]).sort((a, b) => far(b) - far(a)), inFront = i => v.marks[i.face][4] || v.near?.[1];
     for (const it of row) if (!inFront(it)) person(it);
     if (v.near) pass(true);

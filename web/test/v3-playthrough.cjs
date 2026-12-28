@@ -175,8 +175,12 @@ server.listen(0, '127.0.0.1', async () => {
     // This page is played without the talks (?skip), so it is his room and the choices; talk-browser.cjs meets him in it.
     const plate = await page.locator('#modeRoot .scene-viewport img.scene-image').first().getAttribute('src').catch(() => '');
     ok('Toko is met in his bar', /stages\/toko-bar/.test(plate), plate);
-    const live = await page.locator('.encounter-copy [data-choice]:visible').count();
-    ok('Toko receives live narrative choices', live === 4, String(live));
+    // What he can do is in front of him; what is closed to him is folded away, and one tap shows it with its reason.
+    const choices = page.locator('.encounter-copy [data-choice]:visible'), open = await choices.count(), closedShown = await page.locator('.encounter-copy [data-choice]:visible:disabled').count();
+    ok('Toko receives live narrative choices, and only ones he can take', open === 2 && closedShown === 0, `${open}, ${closedShown} closed`);
+    await page.locator('.shut-choices summary').click();
+    const live = await choices.count();
+    ok('the closed ones are one tap away', live === 4, String(live));
 
     // Set up the 2v2, then issue an actual AUTO command through the interface.
     // Crew ids are role slots now, not authored names (content: "crew names

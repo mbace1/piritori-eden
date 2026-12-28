@@ -142,7 +142,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.124';
+const APP_VERSION = 'v4.125';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Waist-up cut-ins (cutin-stage.js; owner, 2026-10-23: NPCs "zoomed from waist up layered over with a text bubble and
@@ -1213,13 +1213,18 @@ function choiceMoney(choice) {
   return cash ? `${cash > 0 ? '+' : '−'}${money(Math.abs(cash))}` : '';
 }
 function renderChoices(encounter) {
-  return `<div class="choice-list">${encounter.choices.map(choice => {
-    const status = choiceStatus(choice, state, data), cash = choiceMoney(choice), bad = choice.escalates || (choice.effects ?? []).some(fx => /^(battle|crew-outcome):/.test(fx));
+  const fights = choice => Boolean(choice.escalates || (choice.effects ?? []).some(fx => /^(battle|crew-outcome):/.test(fx)));
+  const cards = encounter.choices.map(choice => {
+    const status = choiceStatus(choice, state, data), cash = choiceMoney(choice), bad = fights(choice);
     // The UI diet: a choice you cannot take yet is one line, its label and why, so it does not push the open ones off the screen.
     return option({ action: 'choose', attrs: `data-choice="${esc(choice.id)}"`, cls: `choice-card${status.ok ? '' : ' locked'}${bad ? ' risk' : cash ? ' money' : ''}`,
       title: esc(cash ? choice.label.replace(/\s+[—–-]\s+€\d+$/, '') : choice.label), right: cash, sub: status.ok ? esc(choice.forecast) : '',
       more: choice.escalates ? `<small class="road-time">${esc(goesBad(encounter, choice))}</small>` : '', off: !status.ok, why: status.ok ? '' : esc(status.reasons.map(readableReason).join(' · ')) });
-  }).join('')}</div>`;
+  }), shut = cards.filter((_, i) => !fights(encounter.choices[i]) && !choiceStatus(encounter.choices[i], state, data).ok);
+  // Two or more doors that are closed fold into one line below the open ones: the picture and what you can do come first.
+  // A closed fight stays in sight: its reason ("needs 2 who can fight") is something to go and do.
+  const fold = shut.length > 1 && shut.length < cards.length;
+  return `<div class="choice-list">${(fold ? cards.filter(c => !shut.includes(c)) : cards).join('')}${fold ? `<details class="shut-choices"><summary>${shut.length} ways that are not open to you</summary>${shut.join('')}</details>` : ''}</div>`;
 }
 
 /** How likely a deal is to go bad now, and what that is (doors.js

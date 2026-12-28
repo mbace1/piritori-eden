@@ -14,7 +14,7 @@
 Later the same night, about pictures and plans: *"3d cam be used foramy things but sometimes 2day be needed or 2d needs to be reference for 3d you make. Regardless, these are all concepts, some approved final for testing. Read all designs and plans, make your best informed judgement to move forward"*, and *"When you see things like the barman looking very did, that needs to be fixed at some point for a unified style"*.
 
 - **Read as, 2D and 3D:** each where it is best. People talk as drawings, fight as 3D figures, and the figure is made after the drawing. A drawing in the repo may be used for a test without asking; it stays "on trial" until the owner says it is final.
-- **Read as, one style:** the house ink (`art-src/concepts/phenotypes/chosen/`) is the measure for people who talk. A picture in another style is not put beside it. What has to be drawn again is listed in [art-src/talk/README.md](art-src/talk/README.md). Built in v4.119.
+- **Read as, one style:** the measure for people who talk is Esa, Kello and the buyer in `art-src/talk/incoming/`. A picture in another style is not put beside them. How they are made is in [art-src/talk/README.md](art-src/talk/README.md). Built in v4.119.
 
 ## Owner direction, 2026-12-25 (evening) — the screen, the trade, and where to look for fights
 

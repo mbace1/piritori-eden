@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "talks-v1",
-  "authority": "Owner, 2026-12-25: \"Still looking for a conversation scene where 2d faces are talking like a jrpg (this was in the design)\"; one speaker on a phone, both at opposite sides on a wide screen (owner, 2026-10-24 and 2026-11-09). Faces are the repository's own drawings, on trial; Sean's is a stand-in until the barman is redrawn in the house style (owner, 2026-12-25: \"that needs to be fixed at some point for a unified style\").",
+  "authority": "Owner, 2026-12-25: \"Still looking for a conversation scene where 2d faces are talking like a jrpg (this was in the design)\"; one speaker on a phone, both at opposite sides on a wide screen (owner, 2026-10-24 and 2026-11-09). Faces are drawings of whole people made for the meetings after the order in PR 140 (owner, 2026-12-28: \"Have a unified style as much as possible\"), on trial.",
   "rule": "What is said in a meeting of era1-slice-v1.json. The lines carry the facts of that meeting's opening and promise nothing its choice does not do; the outcome is still what the choice's own forecast says. `tell` is narration, `say` a spoken line. `needs` uses the campaign's requirement words. A meeting without an entry here is shown as it was: opening, then choices.",
   "people": {
     "aatami": { "name": "Aatami", "face": "aatami", "voice": 118 },
@@ -9,15 +9,15 @@
     "jaska": { "name": "Jaska", "face": "jaska", "voice": 104 },
     "buyer-leena": { "name": "Leena", "face": "leena", "voice": 196 },
     "crew-slot-runner": { "name": "At the stop", "face": "runner", "voice": 158 },
-    "teller-anne": { "name": "Anne", "voice": 208 },
-    "bank-clerk": { "name": "The clerk", "voice": 148 },
+    "teller-anne": { "name": "Anne", "face": "anne", "voice": 208 },
+    "bank-clerk": { "name": "The clerk", "face": "clerk", "voice": 148 },
     "toko": { "name": "Toko", "face": "toko", "voice": 92 },
-    "crew-slot-watcher": { "name": "On the bench", "face": "watcher", "voice": 126 },
+    "crew-slot-watcher": { "name": "The watcher", "face": "watcher", "voice": 126 },
     "dog-owner": { "name": "The dog owner", "face": "dogowner", "voice": 188 },
     "sean-mccormick": { "name": "Sean McCormick", "face": "sean", "voice": 112 },
     "crew-slot-muscle": { "name": "By the door", "face": "muscle", "voice": 78 },
     "mccormick-buyer": { "name": "A McCormick buyer", "face": "buyer", "voice": 98 },
-    "mei-lan": { "name": "Mei Lan", "voice": 184 },
+    "mei-lan": { "name": "Mei Lan", "face": "meilan", "voice": 184 },
     "across-the-yard": { "name": "Across the yard", "voice": 96 },
     "kello": { "name": "Kello", "face": "kello", "voice": 86 }
   },
@@ -106,7 +106,7 @@
     "enc-karhupuisto-watch": {
       "stage": "karhupuisto",
       "beats": [
-        { "tell": "Wind turns the lime leaves. Somebody on a bench watches one man, and pretends to watch the trees." },
+        { "tell": "Wind turns the lime leaves. Somebody watches one man, and pretends to watch the trees." },
         { "who": "crew-slot-watcher", "say": "Him. Third time across the park. He never arrives anywhere." },
         { "who": "dog-owner", "say": "He has not even got a dog." },
         { "who": "crew-slot-watcher", "say": "I notice who comes back. Somebody should be paying for that." }

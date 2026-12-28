@@ -1,9 +1,24 @@
+## v4.125 — 2026-12-28
+
+**One cast, one hand**, and Toko's bar is a live place. On trial, not approved final art.
+
+- **Everybody you meet is drawn in one style** (owner, 2026-12-28: *"Have a unified style as much as possible"*). Fourteen people, whole, with hands that work: Aatami, Esa, Kello, the buyer, the watcher, the dog owner, the runner, Jaska, Leena, the man by the door and Sean McCormick, who is himself at last. **Anne, the clerk and Mei Lan have faces** for the first time. They all talk and blink the same way. The drawings were made to our order in PR 140.
+- **Toko is Toko again, and his bar is a room** (owner, 2026-12-28: *"Redraw Toko, but as close to original as possible"*). He is made from his first drawing: the same mask, hair, shirt and apron, with his arms folded round a bowl and a cloth. Tokon Ramen is built after the painting of it: the red counter, the lantern, the noren, the bowls, the till, the radio, and Vaasankatu at night through the window. Soup steams on the stove. A felt mask cannot open its mouth, so his brows do the talking, and he nods when you pay. His own screen, with the bowl and the gear, is the same room.
+- **What you can do comes first.** Ways that are not open to you fold into one line under the ones that are; tap it to see them and why.
+- **People stay sharp on a slow phone.** When a telephone cannot keep up, only the place behind them is drawn softer.
+- **Smaller things:** the metro sign at Piritori stands on a foot; the snow on the start screen is snow and not white paper; the year is readable in any weather and the line under it says when the story is; the watcher in Karhupuisto is no longer said to sit on a bench.
+
+### Port
+
+- **RULES:** nothing.
+- **DATA:** `content/talks-v1.json`: Toko's two talks name the stage `toko-bar`; the watcher's name; faces for Anne, the clerk and Mei Lan.
+- **PRESENTATION:** `art/v3/stages/people/` and `art/v3/talk/` are new pictures of everybody, same files, same pieces; a face may have a `hat`, the box that counts as its head (the watcher's hood). A stage may have `steam` (where, how high), a `near` layer (a counter in front of the person) and no `tram`; a person with `brows` speaks with them. The cut-card Toko (`scene-toko-rig-v01`) is no longer used on the web. Two or more closed choices fold under the open ones.
+
 ## v4.124 — 2026-12-28
 
-**Meetings happen in a place** (owner, 2026-12-26: *"2D faces in the 3D place, places and conversations first"*). Seven meetings now play in a live drawing of the real place: the rain falls, trams go by with people in them, and the camera moves to whoever speaks. They are **on trial**, not approved final art.
+**Meetings happen in a place** (owner, 2026-12-26: *"2D faces in the 3D place, places and conversations first"*). Five meetings now play in a live drawing of the real place: the rain falls, trams go by with people in them, and the camera moves to whoever speaks. They are **on trial**, not approved final art.
 
 - **Piritori by day and by night, Kello's bench on it, and Karhupuisto with the bear.** Built in 3D from the street map and from photographs, then drawn in the same ink as the people. The shops' names are invented.
-- **Toko is Toko again, and his bar is a room** (owner, 2026-12-28: *"Redraw Toko, but as close to original as possible"*). He is made from his first drawing: the same mask, hair, shirt and apron, with his arms folded round a bowl and a cloth. Tokon Ramen is built after the painting of it: the red counter, the lantern, the noren, the bowls, the till, the radio, and Vaasankatu at night through the window. Soup steams on the stove. A felt mask cannot open its mouth, so his brows do the talking, and he nods when you pay. His own screen, with the bowl and the gear, is the same room.
 - **Held upright, you see one person at a time** and the camera swings to the other. On a wide screen both stand there, and the one who listens is darker.
 - **People talk, blink and turn their heads.** They come close when it matters and stand back in the place when it does not.
 - **The start screen is Piritori through the decades** (owner, 2026-12-28: *"Things changing and getting built. Turning into a cesspool, trying to be made nice again"*). Eight times from 1968 to 2025: the petrol station, the metro works, the new station, the bad years, the renovation, the planted square. Night falls and in the dark the square changes; a tram goes by now and then. The year stands under the name of the game. It runs live in the game: there is no film in it.
@@ -14,7 +29,7 @@
 
 - **RULES:** nothing.
 - **DATA:** `content/talks-v1.json`: a meeting may name its `stage`.
-- **PRESENTATION:** `art/v3/stages/<place>/` has a picture, how near everything in it is, and `stage.json` with the cameras, where people stand and the tram; `web/js/v3/stage.js` draws it (WebGL2, no library). `art/v3/stages/people/<who>/` are people in pieces. `web/js/v3/title.js` is the start screen: `art/v3/story/decades-<year>.webp` and `decades-tram.webp`, which rolls along the points in `RAILS`. A stage may have `steam` (where, how high), a `near` layer (a counter in front of the person) and no `tram`; a person with `brows` speaks with them. The cut-card Toko (`scene-toko-rig-v01`) is no longer used on the web. How they are made: `web/tools/stage/README.md`.
+- **PRESENTATION:** `art/v3/stages/<place>/` has a picture, how near everything in it is, and `stage.json` with the cameras, where people stand and the tram; `web/js/v3/stage.js` draws it (WebGL2, no library). `art/v3/stages/people/<who>/` are people in pieces. `web/js/v3/title.js` is the start screen: `art/v3/story/decades-<year>.webp` and `decades-tram.webp`, which rolls along the points in `RAILS`. How they are made: `web/tools/stage/README.md`.
 
 ## v4.123 — 2026-12-26
 

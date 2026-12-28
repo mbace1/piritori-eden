@@ -14,7 +14,7 @@ and looked at by a camera that moves. The people are 2D drawings that stand in i
    (`web/tools/arrival-film`).
 3. **Draw them.** `bake.py <pictures> art/v3/stages/<place>` makes the drawing (`style.py`) and beside it a picture of how
    near everything is. `web/js/v3/stage.js` looks into the two of them together, so the camera can move, a tram can go
-   by behind things and the rain can fall in front. `people.py` cuts a drawn person into a head, a mouth, eyelids and a body.
+   by behind things and the rain can fall in front. `cast.py` cuts a drawn person into a head, a mouth, eyelids and a body (`art-src/talk/README.md`).
 4. **The start screen.** `eras.py` is the same square eight times, 1968 to 2025: one picture each, and
    the tram by itself (`TRAMONLY=2.4`). `years.py` draws them into `art/v3/story/decades-*.webp`; `trampath.py` says how the
    tram moves along its rails. The game puts them together live (`web/js/v3/title.js`): no film.

@@ -26,6 +26,16 @@ def plate(name):
         rr=max(1,int(np.ceil(w0*u*1.7/2.2/2+.6*u)));keepz=np.maximum(keepz,cv2.dilate(np.where((far_>=lo)&(far_<hi),iz,0),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*rr+1,2*rr+1))))
     iz=np.where(gm>0,np.maximum(iz,np.where(keepz>iz*1.12,keepz,0)),keepz);half=lambda q:cv2.resize(q,(W//2,H//2),interpolation=cv2.INTER_NEAREST);save(pack(half(iz),np.maximum(half(wet),half(tm if leaf.any() else leaf)*.5)),name+'-data',lossless=True)
     at,brg,pitch,hf,w,h=cams[name];return dict(at=at,bearing=brg,pitch=pitch,hfov=hf,size=[W,H])
+def disc(q,x,y,w,h):cv2.ellipse(q,(int(x*16),int(y*16)),(int(w*8),int(h*8)),0,0,360,1.,-1,cv2.LINE_AA,4)
+def foot(o):   # the pole of the metro sign stands on something
+    a=(o[...,3]>.5);ys,xs=np.where(a);y=ys.max();x=xs[ys>y-8].mean();w=o.shape[1]*.021;ink=(.055,.06,.075);q=np.zeros(o.shape[:2],'f4');sh=np.zeros_like(q);disc(sh,x,y+w*.12,w*3.4,w*1.0);sh=cv2.GaussianBlur(sh,(0,0),w*.16)*.42
+    for s,c in((1.,ink),(.80,(.36,.35,.35))):
+        q[:]=0;disc(q,x,y,w*2*s,w*.72*s);disc(q,x,y-w*.16,w*2*s,w*.72*s);al=q*(1-o[...,3])if s==1. else q*(1-a);
+        for k in range(3):o[...,k]=o[...,k]*(1-al)+c[k]*al
+        o[...,3]=np.maximum(o[...,3],al)
+    f=sh*(1-o[...,3])
+    for k in range(3):o[...,k]=np.where(o[...,3]+f>1e-3,(o[...,k]*o[...,3]+ink[k]*f)/np.maximum(o[...,3]+f,1e-3),o[...,k])
+    o[...,3]+=f;return o
 def halo(g,D):   # at night a lamp has air round it: a drawn glow, wide and weak, and only where something really shines
     if not NIGHT:return g
     W=g.shape[1];e=np.isin(np.round(D['m']),ids('bulb','globe','in_','night','kioski','tubes','b_metro','b_M','b_kiosk','b_baa','b_keb')).astype('f4')[...,None]*g
@@ -37,7 +47,7 @@ def cut(name,mats=MT,q=86,ex=EX,line=1.7,scale=1.):
     if name in('tram-back','tram-front'):a=a*(np.arange(a.shape[0])[:,None]/112>4.6-3.42)
     H,W=a.shape
     k=(a>.02).astype('u1');r=max(1,int(round(W/700)));ed=cv2.dilate(k,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*r+1,2*r+1))).astype('f4');ed=cv2.GaussianBlur(ed,(0,0),.7);c=g*a[...,None]/np.maximum(a[...,None],1e-3);ink=np.array([.055,.06,.075]);m=a[...,None];c=c*m+ink*(1-m)
-    o=np.concatenate([c,np.maximum(a,ed)[...,None]],-1);save(o,name,q)
+    o=np.concatenate([c,np.maximum(a,ed)[...,None]],-1).astype('f4');o=foot(o) if name=='aat-near' else o;save(o,name,q)
     return [W,H]
 def windows(g,D,seed,mats='tram-mats'):
     # behind the panes: the lamps along the ceiling, the far side of the car, and people going somewhere

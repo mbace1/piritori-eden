@@ -18,7 +18,7 @@ class Ramen(Piri):
         for i,c in enumerate(cols):
             m=s.m('bowl%d'%c,c,.4,dirt=.12);h=r*.62;q=z+i*r*.24;b.turned([(r*.42,q),(r*.44,q+.02),(r*.80,q+h*.45),(r,q+h),(r*.95,q+h-.004),(r*.72,q+h*.42),(0,q+.04)],(x,y,0),m,seg)
     def build(s,**k):
-        M=s.m;w0,w1,w2=[M('wood%d'%i,c,.62,dirt=.55,scale=.5) for i,c in enumerate(WD)];dark=M('dwood',0x33281f,.7,dirt=.5,scale=.4);red=M('ctop',0xa03a28,.30,dirt=.35,scale=.5,spec=.6);wallg=M('wallg',0x4b4a34,.85,dirt=.45,scale=.3);wallb=M('wallb',0x35414c,.85,dirt=.45,scale=.3);steel=M('steelk',0x8b908c,.30,.55,dirt=.4,scale=.6);black=M('blackk',0x23231f,.45,dirt=.3);plast=M('till',0xc3b79a,.5,dirt=.3,scale=.6);r=random.Random(4)
+        M=s.m;w0,w1,w2=[M('wood%d'%i,c,.62,dirt=.55,scale=.5) for i,c in enumerate(WD)];dark=M('dwood',0x33281f,.7,dirt=.5,scale=.4);red=M('ctop',0x92331f if __import__('os').environ.get('DIM') else 0xa03a28,.46 if __import__('os').environ.get('DIM') else .30,dirt=.35,scale=.5,spec=.25 if __import__('os').environ.get('DIM') else .6);wallg=M('wallg',0x4b4a34,.85,dirt=.45,scale=.3);wallb=M('wallb',0x35414c,.85,dirt=.45,scale=.3);steel=M('steelk',0x8b908c,.30,.55,dirt=.4,scale=.6);black=M('blackk',0x23231f,.45,dirt=.3);plast=M('till',0xc3b79a,.5,dirt=.3,scale=.6);r=random.Random(4)
         W0,W1,YB,YF,H=-.6,6.3,2.25,-3.4,2.75
         b=Build('room')
         # floor boards, ceiling, the back wall: green behind the shelves, tiles behind the stove
