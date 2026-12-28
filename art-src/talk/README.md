@@ -10,5 +10,5 @@ The people in the meetings (`content/talks-v1.json`). One whole drawing each, ma
 - Toko is made from his own first drawing by `web/tools/stage/toko.py` and `tface.py`.
 - `node web/test/talks.mjs` checks that every face has its pieces and every choice has an answer.
 
-All of them are **on trial**. Of Anne, the clerk and Mei Lan there are two candidates each in PR 140; the game wears
-`anne-2`, `clerk-1` and `mei-lan-1` until the owner chooses.
+Anne is `anne-2` (owner, 2026-12-28: *"Keep the grey-haired Anne"*). The others are **on trial**. Of the clerk and Mei Lan
+there are two candidates each in PR 140; the game wears `clerk-1` and `mei-lan-1` until the owner chooses.
