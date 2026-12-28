@@ -41,6 +41,10 @@ ok(JSON.stringify(flicker) === JSON.stringify(FLICKER), 'the sign buzzes as it f
 const lines = [...app.slice(app.indexOf('lines: ['), app.indexOf('], home:')).matchAll(/from: ([\d.]+), to: ([\d.]+), text: (?:'([^']+)'|debt)/g)].map(m => ({ from: +m[1], to: +m[2], text: m[3] ?? 'Aatami steps off the 3 at Piritori with €160, 300 mk and a debt of €350 that grows by €5 every night.' }));
 ok(lines.length === 4 && lines.every((l, i) => l.to <= (lines[i + 1]?.from ?? CUTS.end)), 'four lines, one at a time');
 for (const l of lines) ok(l.text.split(' ').length / (l.to - l.from) <= 3.4, `time to read “${l.text.slice(0, 30)}…” (${(l.text.split(' ').length / (l.to - l.from)).toFixed(1)} words a second)`);
+// The start screen: a picture for every year it tells, and the tram.
+const { YEARS } = await import('../js/v3/title.js'); ok(JSON.stringify(YEARS) === JSON.stringify(register.title.years), 'the start screen tells the years the register knows');
+let title = 0; for (const f of register.title.files) title += known(f, 'start screen').length; for (const y of YEARS) ok(files.has(`decades-${y}.webp`), `${y}: has its picture`);
+ok(title < 1.5e6, `the start screen is ${(title / 1e6).toFixed(1)} MB`);
 for (const f of readdirSync(at)) ok(files.has(f), `${f}: nobody shows this`);
 const near = [...app.match(/const NEAR = \{([^}]+)\}/)[1].matchAll(/: '([a-z_]+)'/g)].map(m => m[1]), places = JSON.parse(read('art/v3/places/places.json'));
 for (const id of new Set([...near, 'vaasankatu'])) ok(JSON.stringify(places).includes(`"${id}"`), `${id}: a place we have in 3D`);

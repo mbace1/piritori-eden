@@ -33,12 +33,13 @@ vec4 soft(sampler2D t, vec2 q, float lod) {   // a blurred look at a small pictu
   if (lod < .4) return textureLod(t, q, lod);
   float l = floor(lod + .5); vec2 n = max(vec2(textureSize(t, int(l))), 1.), p = q * n - .5, i = floor(p), f = p - i, g = 1. - f; vec2 a = g * g * g / 6., b = 2. / 3. - f * f * (2. - f) * .5, d = f * f * f / 6., c = 1. - a - b - d, lo = a + b, hi = c + d, u = (i - .5 + b / lo) / n, v = (i + 1.5 + d / hi) / n;
   return lo.y * (lo.x * textureLod(t, u, l) + hi.x * textureLod(t, vec2(v.x, u.y), l)) + hi.y * (lo.x * textureLod(t, vec2(u.x, v.y), l) + hi.x * textureLod(t, v, l)); }
-vec4 tram(vec3 from, vec3 dir, float most, float lod) {   // its side towards us, and its nose or its back
+float blur(float z) { return uBlur * clamp(abs(1. / z - 1. / uFocus) * 3.1, 0., 1.) + abs(uWhip) * 1.2; }
+vec4 tram(vec3 from, vec3 dir, float most, float lod, float own) {   // its side towards us, and its nose or its back
   if (uTram.w < .5) return vec4(0.);
   vec4 c = vec4(0.); float side = uTram.y, t = (side - from.y) / dir.y;
-  if (t > 0. && t < most) { vec3 g = from + dir * t; vec2 q = vec2(uTram.x + uTram.z - g.x + .45, 4.6 - g.z) / vec2(14.4, 4.6); if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) c = soft(tTram, q, lod); }
+  if (t > 0. && t < most) { vec3 g = from + dir * t; vec2 q = vec2(uTram.x + uTram.z - g.x + .45, 4.6 - g.z) / vec2(14.4, 4.6); if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) c = soft(tTram, q, lod + own * blur(max(t, .2))); }
   float end = dir.x < 0. ? uTram.x + uTram.z - .2 : uTram.x + .25; t = (end - from.x) / dir.x;
-  if (c.a < .5 && t > 0. && t < most) { vec3 g = from + dir * t; vec2 q = vec2((side - g.y) / 2.8 + .085, 1. - g.z / 4.6); if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) { vec4 e = soft(tNose, q, lod); e.rgb *= .92; c = mix(e, c, c.a); } }
+  if (c.a < .5 && t > 0. && t < most) { vec3 g = from + dir * t; vec2 q = vec2((side - g.y) / 2.8 + .085, 1. - g.z / 4.6); if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) { vec4 e = soft(tNose, q, lod + own * blur(max(t, .2))); e.rgb *= .92; c = mix(e, c, c.a); } }
   return c;
 }
 void main() {
@@ -46,10 +47,10 @@ void main() {
   float zp = uFocus; vec2 q = r, uv; vec4 d;
   if (uFront) { vec3 g = r.x * uR + r.y * uU + uW; float t = (uWall - uEye.y) / g.y; if (t < .05 || t > 60.) discard; zp = t + uD.z; q = (uD.xy + t * r) / zp; uv = plate(q); if (uv.x < 0. || uv.x > 1. || uv.y > 1.) discard; }
   else {   // walk out along the look, nearest first, and stop at the first thing met; what is only passed behind is not a hit
-    float still = step(dot(uD, uD), 1e-6), a = .92, b = 0., hit = still; const float N = 26.;
-    for (float i = 1.; i <= N && still < .5; i++) { float k = .92 * (1. - i / N), zl = 1. / max(k, .0012), w = 1. / max(near1(plate((uD.xy + zl * r) / (uD.z + zl))) - uD.z, .3) - k; if (w >= 0. && w < .056) { b = k; hit = 1.; break; } a = k; }
+    float still = step(dot(uD, uD), 1e-6), a = .92, b = 0., hit = still, N = clamp(ceil(length(uD) * 62. + 5.), 7., 26.);
+    for (float i = 1.; i <= 26. && still < .5; i++) { if (i > N) break; float k = .92 * (1. - i / N), zl = 1. / max(k, .0012), w = 1. / max(near1(plate((uD.xy + zl * r) / (uD.z + zl))) - uD.z, .3) - k; if (w >= 0. && w < 1.47 / N) { b = k; hit = 1.; break; } a = k; }
     if (still > .5) zp = depth(plate(r));
-    else if (hit > .5) { for (int i = 0; i < 5; i++) { float k = (a + b) * .5, zl = 1. / max(k, .0012); if (1. / max(depth(plate((uD.xy + zl * r) / (uD.z + zl))) - uD.z, .3) >= k) b = k; else a = k; } zp = 1. / max(b, .0012) + uD.z; }
+    else if (hit > .5) { for (int i = 0; i < 6; i++) { float k = (a + b) * .5, zl = 1. / max(k, .0012); if (1. / max(depth(plate((uD.xy + zl * r) / (uD.z + zl))) - uD.z, .3) >= k) b = k; else a = k; } zp = 1. / max(b, .0012) + uD.z; }
     else { zp = 400.; for (int i = 0; i < 4; i++) zp = depth(plate((uD.xy + max(zp - uD.z, .3) * r) / max(zp, .3 + uD.z))); }
     float zl = max(zp - uD.z, .25); q = (uD.xy + zl * r) / (uD.z + zl); uv = plate(q); d = texture(tData, uv); }
   float zl = max(zp - uD.z, .2); vec3 dir = r.x * uR + r.y * uU + uW, at = uEye + dir * zl;
@@ -60,7 +61,7 @@ void main() {
     uv.y += (n2(at.xy * 7. + uT * vec2(.7, .4)) - .5) * .0055 / (.4 + zl * .12); uv.x += (n2(at.yx * 9. - uT * .6) - .5) * .0018;
     if (zl < 11.) for (int k = 0; k < 2; k++) { vec2 g = at.xy * (k == 0 ? 2.1 : 3.3) + float(k) * 7.7, c = floor(g); float a = h1(c), b = fract(uT * (.55 + a * .5) + a * 9.); vec2 w = fract(g) - .5 - (vec2(h1(c + 3.), h1(c + 8.)) - .5) * .5; float l = length(w); ring += smoothstep(.035, .0, abs(l - b * .34)) * (1. - b) * (1. - b) * step(.45, h1(c + floor(uT * (.55 + a * .5) + a * 9.))) * smoothstep(11., 4., zl); }
   }
-  float coc = uBlur * clamp(abs(1. / zl - 1. / uFocus) * 3.1, 0., 1.) + abs(uWhip) * 1.2, lod = min(coc, 1.) * 2.4 + max(0., log2(uPF * .9 / (uF * uDpr)));
+  float coc = blur(zl), fine = max(0., log2(uPF * .9 / (uF * uDpr))), lod = min(coc, 1.) * 2.4 + fine;
   vec4 c = textureLod(tPic, uv, coc > .06 ? max(0., lod - 1.4) : lod);
   if (coc > .06) {   // out of focus: a disc of looks, not a coarser picture, which would show its squares
     vec2 rad2 = vec2(uPF / uF) / uPlate * coc * 7.5; float rot = h1(floor(s * uDpr)) * 1.05; for (int k = 0; k < 10; k++) { float a = float(k) * 2.39996 + rot, l = sqrt((float(k) + .7) / 10.); c += textureLod(tPic, uv + vec2(cos(a), sin(a)) * l * rad2, max(0., lod - .8)); } c /= 11.;
@@ -68,8 +69,8 @@ void main() {
   }
   if (!uFront) {
     float edge = max(max(-uv.x, uv.x - 1.), max(-uv.y, uv.y - 1.)); c.rgb *= 1. - .8 * smoothstep(0., .12, edge);
-    vec4 t = tram(uEye, dir, zl - .1, lod + coc * 2.); c.rgb = mix(c.rgb, t.rgb, t.a);
-    if (near > .5 && t.a < .5) { vec3 up = vec3(dir.xy, -dir.z); up.z += (n2(at.xy * 6. + uT) - .5) * .05; vec4 m = tram(at, up, 90., 3.5); float wet = smoothstep(.32, .62, dot(c.rgb, vec3(.33)) + .35 * n2(at.xy * .8)); c.rgb = mix(c.rgb, m.rgb * .62, m.a * .42 * wet); }
+    vec4 t = tram(uEye, dir, zl - .1, fine, 4.4); c.rgb = mix(c.rgb, t.rgb, t.a);
+    if (near > .5 && t.a < .5) { vec3 up = vec3(dir.xy, -dir.z); up.z += (n2(at.xy * 6. + uT) - .5) * .05; vec4 m = tram(at, up, 90., 3.5, 0.); float wet = smoothstep(.32, .62, dot(c.rgb, vec3(.33)) + .35 * n2(at.xy * .8)); c.rgb = mix(c.rgb, m.rgb * .62, m.a * .42 * wet); }
     c.rgb += ring * vec3(.17, .18, .19) * (1. - coc * .6);
     if (zp > 390.) c.rgb *= .955 + .09 * n2(r * vec2(2.6, 5.) + vec2(uT * .02, 0.));
     if (uRain > 0.) for (int k = 0; k < 3; k++) {   // drawn rain: short strokes, three deep

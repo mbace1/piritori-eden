@@ -151,6 +151,17 @@ for k,C in CAR.items():
         cars[k].append(o)
 T=tramod.Tram()
 TRAM=[T.root,*T.root.children_recursive];[setattr(o,'hide_render',True) for o in bpy.data.objects if o.type=='LIGHT' and o in TRAM];T.root.rotation_euler=(0,0,0)
+# so few samples cannot find the tubes under the ceiling: the inside glows evenly instead
+for m in bpy.data.materials:
+    if m.name.startswith('ttube') or m.name.startswith('lining'):
+        for n in m.node_tree.nodes:
+            if n.type=='EMISSION' or (n.type=='BSDF_PRINCIPLED' and m.name.startswith('ttube')):
+                q=n.inputs.get('Strength') or n.inputs.get('Emission Strength');print('tube',m.name,n.type,q.default_value);q.default_value=min(q.default_value,1.2)
+LIN=[]
+for m in bpy.data.materials:
+    if m.name.startswith('lining'):
+        t=m.node_tree;b=next(n for n in t.nodes if n.type=='BSDF_PRINCIPLED');e=t.nodes.new('ShaderNodeEmission');e.inputs[0].default_value=(.62,.50,.33,1);e.inputs[1].default_value=.22;LIN.append(e.inputs[1])
+        for l in list(b.outputs[0].links):t.links.new(e.outputs[0],l.to_socket)
 # snow lies on whatever faces up
 SN=[]
 for m in bpy.data.materials:
@@ -234,11 +245,18 @@ for o in bpy.data.objects:
     if o.type=='LIGHT' and o in TRAM:o.hide_render=True
 for i,m in enumerate(bpy.data.materials):m.pass_index=i+1
 json.dump({m.name:m.pass_index for m in bpy.data.materials},open(HD+'px/mats-eras.json','w'))
-cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam'));sc.collection.objects.link(cam);sc.camera=cam;cd=cam.data;cd.clip_end=500;cd.sensor_fit='HORIZONTAL';brg,pitch=-8,-15.5
-d=Vector((math.sin(R(brg))*math.cos(R(pitch)),math.cos(R(brg))*math.cos(R(pitch)),math.sin(R(pitch))));cam.matrix_world=Matrix.Translation((13,-19,20))@d.to_track_quat('-Z','Y').to_matrix().to_4x4();cd.angle=R(92)
+cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam'));sc.collection.objects.link(cam);sc.camera=cam;cd=cam.data;cd.clip_end=500;cd.sensor_fit='HORIZONTAL'
+CAMS=dict(low=((9.5,-13.5,6.8),-6.5,-2,66),g=((10,-13,9),-7,-4,70),h=((9,-13.5,6.4),-6,-1,64),i=((12,-9,7.5),-12,-5,72),high=((13,-19,20),-8,-15.5,92),a=((11,-17,8.5),-7,-3.5,88),b=((9,-14.5,4.6),-6,1.5,88),c=((6,-11,2.6),-3,5,88),e=((15,-15,6.2),-17,-.5,84))
+at,brg,pitch,fov=CAMS[os.environ.get("CAM","low")];d=Vector((math.sin(R(brg))*math.cos(R(pitch)),math.cos(R(brg))*math.cos(R(pitch)),math.sin(R(pitch))));cam.matrix_world=Matrix.Translation(at)@d.to_track_quat('-Z','Y').to_matrix().to_4x4();cd.angle=R(fov)
 sc.render.engine='CYCLES';c=sc.cycles;c.samples=spp;c.use_denoising=True;c.denoiser='OPENIMAGEDENOISE';c.max_bounces=3;c.diffuse_bounces=2;sc.render.use_persistent_data=True;sc.render.threads_mode='FIXED';sc.render.threads=int(os.environ.get('THREADS','4'));sc.view_settings.view_transform='Raw';im=sc.render.image_settings;im.media_type='MULTI_LAYER_IMAGE';im.file_format='OPEN_EXR_MULTILAYER';im.color_depth='16';vl=bpy.context.view_layer
 for q in('normal','z','diffuse_color','material_index'):setattr(vl,'use_pass_'+q,True)
 sc.render.resolution_x,sc.render.resolution_y=int(1240*scale),int(1365*scale)
+if os.environ.get('TRAMONLY'):
+    pose(FR[0]+0);[setattr(o,'visible_camera',False) for o in bpy.data.objects if o.type=='MESH' and o not in TRAM]
+    for o in TRAM:
+        if o.type=='MESH':o.hide_render=False
+    T.root.location=(float(os.environ['TRAMONLY']),-3.6,0);sc.render.film_transparent=True;cd.angle=2*math.atan(math.tan(R(fov)/2)*2.2);sc.render.resolution_x,sc.render.resolution_y=int(2728*scale),int(1365*scale)
+    sc.render.filepath=out+'/tram.exr';bpy.ops.render.render(write_still=True);sys.exit()
 for f in FR:
     p=f'{out}/{f:03d}.exr'
     if os.path.exists(p) or os.path.exists(f'{out}/{f:03d}.jpg') or os.path.exists('STOP-ERAS'):continue

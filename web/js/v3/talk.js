@@ -30,6 +30,7 @@ export function typeLine({ line, voice, murmur = () => {}, reducedMotion = false
   const tick = () => {
     if (!line.isConnected) { stop(); mouth(0); tilt(0); return; }
     const pause = c => ('.?!:'.includes(c) ? STOP : c === ',' ? BREATH : PER_LETTER), now = performance.now();
+    due = Math.max(due, now - 360);   // a picture that froze is not time he spent talking
     while (i < words.length - 1 && due + pause(words[i]) < now) { due += pause(words[i]); i += 1; held -= 1; }
     const c = words[i]; i += 1; said.textContent = words.slice(0, i); rest.textContent = words.slice(i);
     if (i >= words.length) { all(); return; }

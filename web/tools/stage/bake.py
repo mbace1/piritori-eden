@@ -76,4 +76,4 @@ for n in VW:S['views'][n]=plate(n);S['views'][n]['marks']=MARKS[n]
 for n in[n for n in VW if os.path.exists(f'{src}/{n}-near.exr')]:cut(n+'-near');S['views'][n]['near']=[14.36,1] if n in('aat','kaat') else [3.3,0]   # the railing: a wall of air along y = 3.3
 src=HERE+'/px'
 for n in('tram-n','tram-front','tram-back'):S['sprites'][n]=dict(size=cut(n,'tram-mats',ex=1.25,line=1.5),px=112,x0=-.45,z0=0)
-ONLY or json.dump(S,open(out+'/stage.json','w'),indent=1);print({f:os.path.getsize(out+'/'+f)//1024 for f in sorted(os.listdir(out))})
+ONLY or json.dump(S,open(out+'/stage.json','w'),indent=1);ONLY or __import__('shots').stand(out);print({f:os.path.getsize(out+'/'+f)//1024 for f in sorted(os.listdir(out))})

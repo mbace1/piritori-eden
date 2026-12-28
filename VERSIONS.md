@@ -5,16 +5,15 @@
 - **Piritori by day and by night, Kello's bench on it, and Karhupuisto with the bear.** Built in 3D from the street map and from photographs, then drawn in the same ink as the people. The shops' names are invented.
 - **Held upright, you see one person at a time** and the camera swings to the other. On a wide screen both stand there, and the one who listens is darker.
 - **People talk, blink and turn their heads.** They come close when it matters and stand back in the place when it does not.
-- **The start screen is Piritori through the decades** (owner, 2026-12-28: *"Things changing and getting built. Turning into a cesspool, trying to be made nice again"*). A day for each time from 1968 to 2025: the petrol station, the metro works, the new station, the bad years, the renovation, the planted square. The year stands under the name of the game. It fills a phone held upright.
+- **The start screen is Piritori through the decades** (owner, 2026-12-28: *"Things changing and getting built. Turning into a cesspool, trying to be made nice again"*). Eight times from 1968 to 2025: the petrol station, the metro works, the new station, the bad years, the renovation, the planted square. Night falls and in the dark the square changes; a tram goes by now and then. The year stands under the name of the game. It runs live in the game: there is no film in it.
 - **The game has its logo.** PIRITORI in tall blocks, TO and EDEN beside it.
-- **The arrival film is mended.** The bar's sign no longer shines on the side of the tram, and the hair under the fur hat holds still.
 - With *reduce motion* on, the places and the start screen stand still. Where a phone cannot draw a live place you get the scene as it was.
 
 ### Port
 
 - **RULES:** nothing.
 - **DATA:** `content/talks-v1.json`: a meeting may name its `stage`.
-- **PRESENTATION:** `art/v3/stages/<place>/` has a picture, how near everything in it is, and `stage.json` with the cameras, where people stand and the tram; `web/js/v3/stage.js` draws it (WebGL2, no library). `art/v3/stages/people/<who>/` are people in pieces. `web/js/v3/title.js` and `art/v3/story/decades.mp4` are the start screen. How they are made: `web/tools/stage/README.md`.
+- **PRESENTATION:** `art/v3/stages/<place>/` has a picture, how near everything in it is, and `stage.json` with the cameras, where people stand and the tram; `web/js/v3/stage.js` draws it (WebGL2, no library). `art/v3/stages/people/<who>/` are people in pieces. `web/js/v3/title.js` is the start screen: `art/v3/story/decades-<year>.webp` and `decades-tram.webp`, which rolls along the points in `RAILS`. How they are made: `web/tools/stage/README.md`.
 
 ## v4.123 — 2026-12-26
 

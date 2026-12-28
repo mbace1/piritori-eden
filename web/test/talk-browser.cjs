@@ -40,7 +40,7 @@ const on = '[data-action="talk-on"]', here = '.talk-figure.here:not(.gone)';
     await page.evaluate(() => { window.__mouths = new Set(); new MutationObserver(list => { for (const m of list) if (m.target.dataset.face === 'esa') window.__mouths.add(m.target.dataset.mouth); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-mouth'] }); });
     await settled(page); await page.locator(on).click();
     assert.equal(await page.locator('.who').textContent(), 'Esa');
-    await settled(page); const talking = await page.evaluate(() => [...window.__mouths]);
+    await page.waitForFunction(() => document.querySelector('[data-said="all"]')); const talking = await page.evaluate(() => [...window.__mouths]);
     assert(talking.length >= 2, `${name}: his mouth opens and closes with the words (${talking})`);
     await settled(page); await page.waitForTimeout(500);
     assert.deepEqual(await faces(page), pair ? ['aatami', 'esa'] : ['esa'], `${name}: ${pair ? 'the two of them' : 'whoever speaks'}`);

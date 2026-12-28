@@ -90,5 +90,56 @@
    }
   }
  },
- "made": "web/tools/arrival-film: modelled in code, rendered in Blender (Cycles), finished in finish.py; the people are the game's own"
+ "made": "web/tools/arrival-film: modelled in code, rendered in Blender (Cycles), finished in finish.py; the people are the game's own",
+ "title": {
+  "years": [
+   1968,
+   1982,
+   1984,
+   1993,
+   2003,
+   2013,
+   2022,
+   2025
+  ],
+  "files": [
+   {
+    "file": "decades-1968.webp",
+    "sha256": "ce5750c7611f0cb754bdcd73be7ea3b428d6ed9db1099a7421387bec6547212c"
+   },
+   {
+    "file": "decades-1982.webp",
+    "sha256": "1e8a208966ef37b969a8e82cee6450154901c011f068c5cfe9830c87d585fe09"
+   },
+   {
+    "file": "decades-1984.webp",
+    "sha256": "fd7b6e313a10ddddd3985ca744be23fcb19b497c13db882542590f5b635cba19"
+   },
+   {
+    "file": "decades-1993.webp",
+    "sha256": "68511b1129627f6720c647bdd9c6e5cca7424bed659d4b5f306f0e387a0322a9"
+   },
+   {
+    "file": "decades-2003.webp",
+    "sha256": "90924e2ff56d9effec8958fd55c60616630913124a671da751424eb853cacec3"
+   },
+   {
+    "file": "decades-2013.webp",
+    "sha256": "f40991c4fc7527e03de8e5972ea4e5e1faad9e9ce462e0f0abcc7ffe0786d8d7"
+   },
+   {
+    "file": "decades-2022.webp",
+    "sha256": "f12576671fa10db49732145e39ab7a7c2162b73d3898bee65b1f8b53d8d15d09"
+   },
+   {
+    "file": "decades-2025.webp",
+    "sha256": "24e8d999cee170bd4de922f5adc3835f0a766e6ec283419de436bd83581d4cb6"
+   },
+   {
+    "file": "decades-tram.webp",
+    "sha256": "5347b9f097afe16612248fc47292581be1f6bc84f23360c21b77264cbdb15172"
+   }
+  ],
+  "made": "web/tools/stage/eras.py, years.py, trampath.py"
+ }
 }

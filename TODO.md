@@ -155,7 +155,7 @@ These hold something up. One word each is enough.
 | **B** | Fight sound: does anything sound wrong? Say which. | 1 |
 | **C** | Does the Godot fight open on your Pixel, and is it fun? | 22, 47 |
 | **D** | Chapter 2: the man in the camel coat who buys Kallio's debts. Yes or no? With it, the four suggested answers in [design/C19_SHOT_CALLER.md](design/C19_SHOT_CALLER.md). | 51, 52 |
-| **F** | Which Arvo: A navy, B tweed, C sombre or D shirtsleeves? And is the hooded lady's standing pose all right? | 30, 33 |
+| **F** | Arvo is answered (28 December): *"All Arvos look ok. Yellow jacket is the best"*. He wears the yellow jacket; the other four are for special bulletins. Still open: is the hooded lady's standing pose all right? | 33 |
 | **G** | Trips: a surprise, as you said on 27 September, or marks on the map that hint at one? | 43 |
 | **H** | How much better should careful fighting do? 15 points is proposed. | 9 |
 | **J** | May I close the 16 old pull requests that are done or overtaken? I copy out what only they hold first. | 50 |
