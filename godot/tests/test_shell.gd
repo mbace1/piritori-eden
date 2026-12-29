@@ -1257,11 +1257,11 @@ func _test_cut_and_turn_through_ui() -> void:
 	_shell._city_map.select("piritori")
 	await get_tree().process_frame
 	check("the map stays to look at; the rail stays closed", _rail_named("ToBeContinued") != null)
-	var again := _one_lit("new-campaign", tr("chapter.new_ten"))
+	var again := _one_lit("replay-chapter", tr("chapter.replay"))
 	if again == null:
 		return
 	await _press(again)
-	check("START A NEW TEN DAYS opens day one", GameState.block_index == 0 and not GameState.chapter_cleared
+	check("PLAY THE TEN DAYS AGAIN opens day one", GameState.block_index == 0 and not GameState.chapter_cleared
 		and _rail_named("ToBeContinued") == null)
 	GameState.arrival_due = false
 	if _shell._arrival != null:

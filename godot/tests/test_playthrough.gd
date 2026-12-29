@@ -192,7 +192,8 @@ func _test_chapter_closes() -> void:
 	check("  on an outcome the screen can render",
 		["clean", "messy", "lost", "missed"].has(GameState.last_ending_outcome), GameState.last_ending_outcome)
 	check("  and the city remembers how", Array(GameState.memories).has(
-		"chapter-cleared:%d:%s" % [GameState.chapter, GameState.last_ending_outcome]))
+		("chapter-failed:%d" % GameState.chapter) if GameState.last_ending_outcome == "missed"
+		else "chapter-cleared:%d:%s" % [GameState.chapter, GameState.last_ending_outcome]))
 	eq("no ending resolved", GameState.ending_id, "")
 	var forecast := ""
 	for m in GameState.memories:

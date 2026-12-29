@@ -1919,8 +1919,8 @@ func _show_chapter_close() -> void:
 		if GameState.arrival_due:
 			_play_arrival())
 	_rail_foot.add_child(_separator())
-	_rail_foot.add_child(replay)
 	_rail_foot.add_child(again)
+	_rail_foot.add_child(replay)
 
 
 ## INTO CHAPTER N (H7; web v4.64 `renderChapterTurn`): what crosses into the
