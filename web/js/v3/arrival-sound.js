@@ -5,7 +5,7 @@
 // It is written against the film's own clock: every cue is a second in the film
 // (web/tools/arrival-film/film.py), so `play(from)` can start anywhere and `stop`
 // takes everything with it, whatever was still to come.
-import { output, hush } from './sound.js?v=6';
+import { output, hush } from './sound.js?v=7';
 
 /** Where each shot starts, in seconds. The same cuts as the film's (web/test/arrival-film.mjs). */
 export const CUTS = Object.freeze({ window: 0, comes: 104 / 24, steps: 212 / 24, sign: 352 / 24, watched: 448 / 24, end: 604 / 24 });

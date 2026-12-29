@@ -22,9 +22,12 @@ export function onPicture(talks, talk, step) {
 /** Say a line letter by letter: the words are already in `line`, unseen; the mouth and the head go with them. */
 export function typeLine({ line, voice, murmur = () => {}, reducedMotion = false, mouth, tilt, done }) {
   const words = line.textContent, said = document.createElement('span'), rest = document.createElement('span'); let timer = 0, i = 0, held = 0;
-  rest.className = 'unsaid'; rest.textContent = words; line.textContent = ''; line.append(said, rest);
+  // The heavy words stay heavy while they come: the same markup, cut at the letter he has got to.
+  const loud = []; { let at = 0; for (const n of line.childNodes) { if (n.nodeName === 'B') loud.push([at, at + n.textContent.length]); at += n.textContent.length; } }
+  const put = (el, a, b) => { if (!loud.length) { el.textContent = words.slice(a, b); return; } const out = []; let at = a; for (const [x, y] of loud) { const p = Math.max(x, a), q = Math.min(y, b); if (p >= q) continue; if (p > at) out.push(words.slice(at, p)); const w = document.createElement('b'); w.textContent = words.slice(p, q); out.push(w); at = q; } if (at < b) out.push(words.slice(at, b)); el.replaceChildren(...out); };
+  rest.className = 'unsaid'; put(rest, 0, words.length); line.textContent = ''; line.append(said, rest);
   const stop = () => { clearTimeout(timer); timer = 0; };
-  const all = () => { stop(); line.textContent = words; line.dataset.said = 'all'; mouth(0); tilt(0); done?.(); };
+  const all = () => { stop(); put(line, 0, words.length); line.dataset.said = 'all'; mouth(0); tilt(0); done?.(); };
   if (reducedMotion) { all(); return { finish() {}, stop() {}, get over() { return true; } }; }
   let due = performance.now() + 60;   // by the clock and not by the timer: on a slow telephone the words keep their pace and skip, instead of crawling
   const tick = () => {
@@ -32,7 +35,7 @@ export function typeLine({ line, voice, murmur = () => {}, reducedMotion = false
     const pause = c => ('.?!:'.includes(c) ? STOP : c === ',' ? BREATH : PER_LETTER), now = performance.now();
     due = Math.max(due, now - 360);   // a picture that froze is not time he spent talking
     while (i < words.length - 1 && due + pause(words[i]) < now) { due += pause(words[i]); i += 1; held -= 1; }
-    const c = words[i]; i += 1; said.textContent = words.slice(0, i); rest.textContent = words.slice(i);
+    const c = words[i]; i += 1; put(said, 0, i); put(rest, i, words.length);
     if (i >= words.length) { all(); return; }
     const low = c.toLowerCase(), end = '.?!:'.includes(c), breath = c === ',';
     if (held-- <= 0 || end || breath) { mouth(OPEN[low] ?? 0); held = 2; if ('aeiouy'.includes(low)) murmur(voice, low); }

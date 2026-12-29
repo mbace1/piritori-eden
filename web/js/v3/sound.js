@@ -137,6 +137,12 @@ export function sting() {
   burst(t, 0.3, 0.12, 300, 1200);
 }
 
+/** A word that lands: something heavy put down in the next room. */
+export function thud() {
+  if (!ctx || !on) return; const at = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(92, at); o.frequency.exponentialRampToValueAtTime(38, at + .28);
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.34, at + .012); g.gain.exponentialRampToValueAtTime(.001, at + .55); o.connect(g).connect(master); o.start(at); o.stop(at + .6);
+}
+
 /** Somebody spits: lips, air, and a small wet end to it. */
 export function spit() {
   if (!ctx || !on) return;

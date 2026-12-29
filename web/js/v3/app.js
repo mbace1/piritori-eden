@@ -27,14 +27,15 @@ import { createPauseMenu } from './pause.js?v=9';
 import { createPlaylog, summarise, report as playReport } from './playlog.js?v=4';
 import { TESTS } from './testlist.js?v=5';
 import { playScene, scene } from './cinema.js?v=2';
-import * as arrivalSound from './arrival-sound.js?v=2';
-import { wake as wakeSound, till, steps, sting, murmur, bell, spit, tram as tramSound, soundOn, setSound, soundState } from './sound.js?v=6';
-import { createFaces, beatsOf, onPicture } from './talk.js?v=4';
+import * as arrivalSound from './arrival-sound.js?v=3';
+import { wake as wakeSound, till, steps, sting, murmur, bell, spit, thud, tram as tramSound, soundOn, setSound, soundState } from './sound.js?v=7';
+import { createFaces, beatsOf, onPicture } from './talk.js?v=5';
+import { marked } from './moods.js?v=1';
 import { slotLook } from '../../../people/looks.mjs?v=1';
 import { storyPad } from './pad-story.js?v=1';
 import { rumbleOn, setRumble } from '../pad.js?v=1';
 import { warmFight } from './warm.js?v=1';
-import { createStage } from './stage.js?v=9';
+import { createStage } from './stage.js?v=10';
 import { whyLocked } from './locks.js?v=2';
 import { board, known, markSeen, INFO } from './board.js?v=8';
 import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=4';
@@ -236,14 +237,16 @@ function talkNow(encounter) {
   const beats = beatsOf(words, need => requirementStatus(need, state, data).ok), answer = words.answers[taken];
   if (taken && ['lines', 'ask'].includes(talk.phase)) talk.phase = answer.say ? 'answer' : 'reply';
   if (!taken && talk.phase === 'lines' && talk.i >= beats.length) talk.phase = 'ask';
-  const step = talk.phase === 'answer' ? { who: 'aatami', say: answer.say }
-    : talk.phase === 'reply' ? (answer.reply ? { who: answer.who, say: answer.reply } : { tell: answer.tell })
+  const step = talk.phase === 'answer' ? { ...answer, who: 'aatami' }
+    : talk.phase === 'reply' ? { ...(answer.reply ? { who: answer.who, say: answer.reply } : { tell: answer.tell }), mood: answer.replyMood, shot: answer.replyShot, does: answer.replyDoes, jolt: answer.jolt && !answer.say }
       : beats[Math.min(talk.i, beats.length - 1)];
   return { words, beats, step, key: `${talk.phase}:${talk.phase === 'lines' ? talk.i : ''}` };
 }
+/** The words of a line; the one that matters is set heavier. */
+const loudly = text => { const { plain, loud } = marked(text); let at = 0, out = ''; for (const [a, b] of loud) { out += `${esc(plain.slice(at, a))}<b>${esc(plain.slice(a, b))}</b>`; at = b; } return out + esc(plain.slice(at)); };
 function talkSheet(encounter, now, choice, pendingBattle) {
   const { step } = now, who = step.who ? sayer(step.who).name : '', visit = state.mode === 'visit';
-  const words = `<div class="paper talk-paper"${who ? '' : ' data-tells'}>${who ? `<b class="who">${esc(who)}</b>` : ''}<p class="talk-line">${esc(step.say ?? step.tell)}</p></div>`;
+  const words = `<div class="talk-said"${step.who === 'aatami' ? ' data-me' : ''}>${who ? `<b class="who">${esc(who)}</b>` : ''}<div class="paper talk-paper"${who ? '' : ' data-tells'}><p class="talk-line">${loudly(step.say ?? step.tell)}</p></div></div>`;
   const on = title => option({ action: 'talk-on', cls: 'primary', title });
   if (talk.phase === 'lines') return `${words}<div class="talk-row">${on('Next')}${option({ action: 'talk-skip', cls: 'quiet', title: 'Skip' })}</div>`;
   if (talk.phase === 'answer') return `${words}<div class="talk-row">${on('Next')}</div>`;
@@ -293,6 +296,8 @@ function mountTalk(changed = false) {
   if (!now) { mountPlace(root); return; }
   const { step, key, words, beats } = now, face = id => talks.people[id]?.face, wide = matchMedia(WIDE).matches, first = talk.phase === 'lines' && talk.i === 0;
   const other = onPicture(talks, { beats }, step.who === 'aatami' ? null : step), speaks = step.who ?? null, here = [];
+  // How it is played (content/talks-v1.json): a mood for whoever speaks and one for whoever hears it, how near, and whose face the line is about.
+  const cast_ = step.who === 'aatami' ? step.on ?? other : 'aatami', moods = { [face(speaks ?? other)]: step.mood ?? (speaks ? 'plain' : undefined), ...(step.hears ? { [face(cast_)]: step.hears } : {}) }, onOther = !wide && speaks === 'aatami' && step.on && face(step.on);
   $('game').dataset.talk = first && !speaks ? 'place' : talk.phase;
   // The place first, then who is in it. After that: on a phone whoever speaks, or whoever is spoken to; on a wide screen both.
   if (step.who !== 'aatami' || wide) if (other && !(first && !speaks)) here.push([face(other), 'left']);
@@ -301,13 +306,12 @@ function mountTalk(changed = false) {
   // On a live place he is there from the first line on: that is what the line is about.
   const opens = first && !speaks && step.close && stage?.live?.opens;   // the thing the line is about, close
   if (stage?.live && first && !speaks && other && !opens) here.push([face(other), 'left']);
-  if (speaks === 'aatami' || (wide && !first)) here.push([face('aatami'), 'right']);
+  if (onOther) here.push([onOther, 'left']); else if (speaks === 'aatami' || (wide && !first)) here.push([face('aatami'), 'right']);
   if (changed && line) { line.finish(); }
-  cast?.mount(screen); cast?.show(here.filter(([f]) => cast.has(f)), talk.phase === 'ask' ? null : face(speaks) ?? null, talk.phase === 'ask' ? 'listen' : opens ? 'open' : speaks && !face(speaks) ? 'others' : undefined);
-  if (speaks === 'toko' && talk.phase === 'reply') stage?.live?.nod('toko');
+  cast?.mount(screen); cast?.show(here.filter(([f]) => cast.has(f)), talk.phase === 'ask' ? null : face(speaks) ?? null, talk.phase === 'ask' ? 'listen' : opens ? 'open' : speaks && !face(speaks) ? 'others' : onOther ? 'listen' : step.shot, talk.phase === 'ask' ? {} : moods);
   const p = root.querySelector('.talk-line');
   if (talk.phase === 'ask' || talk.told === key || !cast) { cast?.hush(); line = null; return; }
-  if (step.does) cast.act?.(face(step.who) ?? face(other), step.does);
+  if (step.does) cast.act?.(face(step.who) ?? face(other), step.does); if (step.jolt) { cast.jolt?.(); thud(); }
   talk.told = key; line = cast.say(p, sayer(step.who).voice ?? 0, () => { line = null; });
 }
 

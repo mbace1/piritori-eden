@@ -1,7 +1,7 @@
 // What is said in the meetings (content/talks-v1.json, js/v3/talk.js) and the faces that say it (art/v3/talk/).
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { beatsOf, onPicture } from '../js/v3/talk.js?v=4';
+import { beatsOf, onPicture } from '../js/v3/talk.js?v=5';
 
 const root = new URL('../../', import.meta.url), read = p => JSON.parse(readFileSync(new URL(p, root)));
 const content = read('content/era1-slice-v1.json'), talks = read('content/talks-v1.json'), index = read('art/v3/talk/talk.json');
