@@ -1,3 +1,17 @@
+## v4.138 — 2026-12-29
+
+**The last days count on the last night.** Days 7 and 8 were good scenes that led nowhere: whatever you told Jaska and Kello, the boat did not care. On trial.
+
+- **Jaska's map makes the last night safer.** Leave it with him and he thinks a little better of you instead.
+- **What Kello knows makes it safer too:** somebody who is not one of the families is buying.
+- **Riding car 41 as its new owner** is still a pack in your bag, and the square knows your face for it: the last night is riskier.
+- **Each choice says so before you press it,** and the book has a short list, *For the last night*: what speaks for you and against you, from day 1. The plan at the harbour shows the same list.
+
+### Port
+
+- **CONTENT:** three `ending.modifiers`; `flag:rides-car-41`; four forecasts.
+- **RULES:** none on the web. Godot has no plan screen yet; its last night adds the same `modifiers` to its roll.
+
 ## v4.137 — 2026-12-29
 
 **No two runs are the same ten days.** Seventeen of the twenty half-days were the same scene every time. Now eight are fixed, and the other twelve are a board of two or three things there is time for one of. On trial.

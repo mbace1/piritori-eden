@@ -149,7 +149,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.137';
+const APP_VERSION = 'v4.138';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Waist-up cut-ins (cutin-stage.js; owner, 2026-10-23: NPCs "zoomed from waist up layered over with a text bubble and
@@ -1475,8 +1475,9 @@ function renderChapter() {
     <div class="goal" aria-hidden="true"><i style="width:${Math.min(100, Math.round(progress / Math.max(1, state.chapterThreshold) * 100))}%"></i></div>
     <p>${esc(ending.brief ?? '')}</p>
     <p class="consequence-strip">${goalMet
-      ? `You have it. ${esc((ending.label ?? 'The operation'))} runs on day ${def.days ?? 10}'s night at ${esc(anchor?.label ?? 'the harbour')}, for ${money(ending.stake_eur ?? 0)}.`
+      ? `You have it. ${esc((ending.label ?? 'The operation'))} runs on day ${def.days ?? 10}'s night at ${esc(anchor ? words(anchor.label.toLowerCase()) : 'the harbour')}, for ${money(ending.stake_eur ?? 0)}.`
       : `It is what you have in your pocket that counts, wherever it came from. What you spend on the way is that much further to go. Short of it on day ${def.days ?? 10}, the boat sails without you, and you play the ten days again.`}</p>
+    ${lastNight()}
     ${tierList()}
   </section>`;
 }
@@ -1491,6 +1492,13 @@ function shipmentWords() {
   };
 }
 
+/** What speaks for him and against him on the last night, as it stands today. */
+function lastNight() {
+  const ending = data.content.chapters?.find(c => c.index === state.chapter)?.ending ?? {}; if (state.chapterCleared || !ending.routes?.length) return '';
+  const won = new Set((ending.modifiers ?? []).filter(m => state.flags.includes(m.flag)).map(m => m.label)), ways = shipmentRoutes(state, data).filter(r => r.open && r.edge), hands = shipmentCrew(state).length;
+  const parts = [{ up: hands >= 3, label: hands ? `${hands} who can carry${hands >= 3 ? '' : ', of 3'}` : 'Nobody to carry but you' }, ...ways.map(r => ({ up: true, label: r.label })), ...shipmentOdds(state, data).parts.filter(p => won.has(p.label) || p.label.startsWith('Heat') || p.label.includes('police')).map(p => ({ up: p.edge > 0, label: p.label }))];
+  return `<h3 class="turn-title">For the last night</h3><ul class="tips-it">${parts.map(p => `<li class="${p.up ? 'up' : 'down'}">${esc(p.label)}</li>`).join('')}</ul>`;
+}
 /** Every way the chapter can end and what each opens; the one it got, and the best it ever got, marked. */
 function tierList() {
   const tiers = chapterTiers(state, data.content); if (!tiers.length) return '';

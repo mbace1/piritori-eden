@@ -2008,7 +2008,7 @@
           "requirements": [
             "relationship:jaska>=0"
           ],
-          "forecast": "The map goes with Aatami.",
+          "forecast": "The map goes with Aatami. It makes the last night safer.",
           "effects": [
             "forecast-ending:best-match",
             "flag:network-inherited-as-map"
@@ -2018,9 +2018,10 @@
           "id": "leave-map",
           "label": "Leave the map unfinished",
           "requirements": [],
-          "forecast": "The map stays with Jaska.",
+          "forecast": "The map stays with Jaska. He thinks a little better of Aatami.",
           "effects": [
             "forecast-ending:best-match",
+            "relationship:jaska:+1",
             "flag:map-left-with-jaska"
           ]
         }
@@ -2052,7 +2053,7 @@
             "flag:thursday-cut",
             "no-flag:kello-sold"
           ],
-          "forecast": "Whoever buys car 41 next week is not one of the families. One thing worth knowing.",
+          "forecast": "Whoever buys car 41 next week is not one of the families. Knowing it makes the last night safer.",
           "effects": [
             "intel:+1",
             "flag:heard-never-arrives",
@@ -2077,10 +2078,11 @@
           "requirements": [
             "flag:thursday-route"
           ],
-          "forecast": "A pack off the pram, and the square watching you instead of Kello.",
+          "forecast": "A pack off the pram. The square knows Aatami’s face now, and the last night is riskier for it.",
           "effects": [
             "stock:piri:+1",
             "pressure:piritori:+1",
+            "flag:rides-car-41",
             "memory:kello-reckoning-route"
           ]
         },
@@ -2581,6 +2583,21 @@
           }
         ],
         "modifiers": [
+          {
+            "flag": "network-inherited-as-map",
+            "edge": 0.1,
+            "label": "You have Jaska's map"
+          },
+          {
+            "flag": "heard-never-arrives",
+            "edge": 0.1,
+            "label": "You know who else is buying"
+          },
+          {
+            "flag": "rides-car-41",
+            "edge": -0.1,
+            "label": "The square knows your face"
+          },
           {
             "flag": "owes-nobody",
             "edge": 0.1,

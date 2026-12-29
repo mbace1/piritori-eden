@@ -13,7 +13,7 @@ Written 29 December 2026, after the owner's *"Do more research into all the desi
 | A replay **keeps people (mostly), gear, contacts and what you built**, and drops money, stock and mission access. *What you built persists. What you were granted does not* | 22 Aug | Yes, since v4.136 |
 | An earlier chapter can be played again, to be better prepared | 22 Aug, 13 Sep | Chapter 1, from its own ending |
 | Two plays of a chapter are not the same sequence. *"The day is not the unit of a chapter. The door is"* | 22 and 23 Aug | Yes, since v4.137: 8 half-days are fixed, 12 are chosen from a board |
-| The last two or three days set up the end: an ally kept or betrayed gives better odds, more hands, better kit | 23 Aug | In part: day 9 gives a van, a warehouse or trouble; days 7 and 8 give nothing |
+| The last two or three days set up the end: an ally kept or betrayed gives better odds, more hands, better kit | 23 Aug | Yes, since v4.138: days 7, 8 and 9 all count, and the book lists what does |
 | About four chapters in five end in a fight. One that ends in a trade asks for a sacrifice | 23 Aug | Chapter 1 is the trade: messy costs gear, lost costs a person |
 | The last night is a choice with the odds shown, and the €400 stays | 9 Nov | Yes |
 | Every day offers a job that can turn into a fight, at most two a day | 29 Sep | From day 3, since v4.137 |
@@ -41,4 +41,4 @@ The best result is remembered for good, also through a new game.
 
 1. The fail state, the tiers and the replay, by the table above: **crew and contacts come along**, not only gear.
 2. **At once after it, the ten days have to differ**, or failing means reading seventeen scenes again. STORY_PLAN §3 has the split: 8 scenes fixed, the other 9 among the jobs, two or three on offer each half-day, and a job from day 3. It also settles "a fight on offer every day" (TODO 10).
-3. Then days 7 and 8 pay into the last night, as day 9 does.
+3. ~~Then days 7 and 8 pay into the last night, as day 9 does.~~ Built in v4.138.

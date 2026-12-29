@@ -104,6 +104,12 @@ function played() {
   ok(byVan.clean > odds.clean, `their van is safer (${byVan.clean}% clean against ${odds.clean}%)`);
   s.flags.push('stalled-the-families');
   ok(shipmentOdds(s, data, { crew: [...s.recruited], route: 'mccormick-van' }).clean < byVan.clean, 'telling the families to wait makes it riskier');
+  // Days 7 and 8 count too: Jaska's map, what Kello knows, and car 41 against him.
+  const bare = shipmentOdds(s, data, all).clean, withFlag = f => { const t = structuredClone(s); t.flags.push(f); return shipmentOdds(t, data, all); };
+  ok(withFlag('network-inherited-as-map').clean > bare && withFlag('heard-never-arrives').clean > bare, 'the map and what Kello knows make the last night safer');
+  ok(withFlag('rides-car-41').clean < bare, 'riding car 41 as its owner makes it riskier');
+  const sets = new Set(content.encounters.flatMap(e => e.choices).flatMap(c => c.effects ?? []));
+  ok(content.chapters[0].ending.modifiers.every(m => sets.has(`flag:${m.flag}`)), 'and every one of them is something you can choose');
   const before = JSON.stringify(s);
   ok(attemptChapterEnding(s, data, { crew: ['nobody'], route: 'quay-road' }) === 'crew-not-able', 'only able crew can go');
   ok(attemptChapterEnding(s, data, { crew: [], route: 'jade-warehouse' }) === 'route-closed', 'a route day 9 did not open stays closed');

@@ -783,7 +783,12 @@ func _resolve_operation(ending: Dictionary) -> String:
 	# Heat carried into the night makes it worse, which is what connects §9.5 to
 	# the meta rather than leaving it a battle-only idea.
 	var seen := float(arrested_crew.size()) * 0.15
-	var score := margin - seen + rng.randf_range(-0.35, 0.35)
+	# What the last days left him with (the web's plan shows the same list).
+	var gained := 0.0
+	for m in ending.get("modifiers", []):
+		if has_flag(String(m["flag"])):
+			gained += float(m["edge"])
+	var score := margin - seen + gained + rng.randf_range(-0.35, 0.35)
 
 	if score >= 1.0:
 		var up := String(ending.get("grants_upgrade", ""))
