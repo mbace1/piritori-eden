@@ -34,7 +34,7 @@ import { marked } from './moods.js?v=1';
 import { slotLook } from '../../../people/looks.mjs?v=1';
 import { storyPad } from './pad-story.js?v=2';
 import { rumbleOn, setRumble } from '../pad.js?v=1';
-import { warmFight } from './warm.js?v=1';
+import { warmFight } from './warm.js?v=2';
 import { createStage } from './stage.js?v=10';
 import { whyLocked } from './locks.js?v=2';
 import { board, known, markSeen, INFO } from './board.js?v=9';
@@ -149,7 +149,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.133';
+const APP_VERSION = 'v4.134';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Waist-up cut-ins (cutin-stage.js; owner, 2026-10-23: NPCs "zoomed from waist up layered over with a text bubble and

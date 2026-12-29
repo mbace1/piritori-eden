@@ -7,7 +7,7 @@
 /** The files, at exactly the addresses the fight asks for (test: web/test/pack-fight.mjs). */
 export const FIGHT_FILES = [
   '../../crew-run/assets/kallio-kit-v02.glb.gz', '../../crew-run/assets/painted-plaster-v01.webp', '../../crew-run/assets/painted-setts-v01.webp',
-  '../../../art/v3/fight3d/aatami.glb.gz?v=3', '../../../art/v3/fight3d/moves.json?v=1',
+  '../../../art/v3/fight3d/aatami.glb.gz?v=4', '../../../art/v3/fight3d/moves.json?v=1',
 ];
 let done = false;
 export function warmFight(after = 2500) {

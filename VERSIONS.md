@@ -1,3 +1,17 @@
+## v4.134 — 2026-12-29
+
+**The same bear, and both buyers.** What a talk says and what a fight shows are one place now. On trial.
+
+- **Two McCormicks wait by the bear.** The words said two; one stood there. The second is the one who keeps looking up the road.
+- **The bear in the fight is the bear in the talk:** the statue from the park, head down, on its two steps of red granite. It was another animal on a brick box.
+- **Coats have backs.** You see your own crew from behind most of the time, and nine coats had one straight slash there. Now a seam runs from armhole to armhole and the cloth folds.
+- **A name tag stands beside its man,** never on the face of the one behind him.
+
+### Port
+
+- **CONTENT:** in `content/talks-v1.json` a talk can have `beside` (faces who only stand there) and a beat `by` (which of them does it).
+- **PRESENTATION:** `heavy` has a mark in `art/v3/stages/karhupuisto/stage.json`; `art/v3/environment3d/bear-landmark-v02.glb`; eleven bodies in `art/v3/fight3d/` are dressed again (`art-src/people3d/dress.py`).
+
 ## v4.133 — 2026-12-29
 
 **Read at a glance.** A fresh pair of eyes went through 46 pictures of the game; these are the faults that were real. On trial.
