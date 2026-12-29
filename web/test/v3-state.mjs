@@ -4,9 +4,9 @@ import {
   createState, currentSchedule, currentEncounter, choiceStatus, chooseEncounter,
   advanceSchedule, requirementStatus,
   canShopHere, buyOf, buyEquipment, isPurchasable, countOf,
-} from '../js/v3/state.js?v=25';
-import { previewJourney, commitJourney, JOURNEY_EXTRA_BLOCKS } from '../js/v3/journey.js?v=19';
-import { buyPack, sellPack, sendPack, priceAt } from '../js/v3/trade.js?v=7';
+} from '../js/v3/state.js?v=26';
+import { previewJourney, commitJourney, JOURNEY_EXTRA_BLOCKS } from '../js/v3/journey.js?v=20';
+import { buyPack, sellPack, sendPack, priceAt } from '../js/v3/trade.js?v=8';
 
 const content = JSON.parse(await readFile(new URL('../../content/era1-slice-v1.json', import.meta.url)));
 const map = JSON.parse(await readFile(new URL('../../map/kallio-era1-2003-v1.json', import.meta.url)));
@@ -111,6 +111,9 @@ const choicePlan = [
 ];
 let journeys = 0;
 for (const choiceId of choicePlan) {
+  // v4.137: nine of these are on the board now. This walk takes each in the half-day it was written for.
+  const written = content.schedule[full.scheduleIndex].scene;
+  if (written) full.doors.taken[full.scheduleIndex] = { template: written.encounter_id, anchor: written.anchor_id, encounterId: written.encounter_id };
   const encounter = currentEncounter(full, data);
   assert(encounter, `encounter exists at schedule ${full.scheduleIndex}`);
   const choice = encounter.choices.find(item => item.id === choiceId);
@@ -179,7 +182,7 @@ console.log(`V3 STATE OK: ${content.schedule.length} blocks, deferred purchase, 
     FIGHTS_PER_LEVEL, GLORY_PERK_POINTS, SKILL_OFFER_SIZE,
     fightsOf, careerLeft, saveState, loadState, hasAptitude, aptitudesOf,
     createState: freshState,
-  } = await import('../js/v3/state.js?v=25');
+  } = await import('../js/v3/state.js?v=26');
 
   const CAREER = 10;
 
@@ -273,7 +276,7 @@ console.log(`V3 STATE OK: ${content.schedule.length} blocks, deferred purchase, 
 
 // Chapter income must include the main market loop, not only fenced weapons.
 {
-  const { chapterProgress, chapterEndingAvailable, commitRoute, restoreState } = await import('../js/v3/state.js?v=25');
+  const { chapterProgress, chapterEndingAvailable, commitRoute, restoreState } = await import('../js/v3/state.js?v=26');
   const trader = createState(content), at = (place, good = 'piri') => { trader.selectedAnchor = place; return priceAt(trader, data, place, good); };
   const cost = at('piritori').asks;
   assert.equal(buyPack(trader, data, 'piri').ok, true);
@@ -318,7 +321,7 @@ console.log('PASS chapter progress through sales and route deliveries');
 // Its cover is a Map and the round's hits a Set; plain JSON flattened both and
 // every load after a reload mid-battle failed on `cover.has`.
 {
-  const { saveState, loadState, createState: freshState } = await import('../js/v3/state.js?v=25');
+  const { saveState, loadState, createState: freshState } = await import('../js/v3/state.js?v=26');
   const storage = { _d: null, setItem(_k, v) { this._d = v; }, getItem() { return this._d; } };
   const g = freshState(content);
   g.mode = 'battle';
@@ -341,7 +344,7 @@ console.log('PASS a board battle survives a reload');
 // fencing go on as long as he likes; what stops him is money, room, demand and
 // what the city thinks of him. D002's "30% of a block" is out.
 {
-  const { sellLoot, addEquipment, chapterProgress, ...S } = await import('../js/v3/state.js?v=25');
+  const { sellLoot, addEquipment, chapterProgress, ...S } = await import('../js/v3/state.js?v=26');
   for (const gone of ['TIME', 'timeSpent', 'actionsLeft', 'tradeBlocker', 'chargeTrip']) assert.equal(S[gone], undefined, `${gone} is gone`);
   const t = createState(content);
   t.cash = 400;
@@ -376,7 +379,7 @@ console.log('PASS time is not a price');
 // A route's capacity is a block's. Re-pinning used to empty its count, so one
 // Piritori visit could buy, send and re-pin without end (the chapter bot, G4).
 {
-  const { commitRoute, advanceSchedule, chapterProgress } = await import('../js/v3/state.js?v=25');
+  const { commitRoute, advanceSchedule, chapterProgress } = await import('../js/v3/state.js?v=26');
   const sell = data.offers.get('offer-hakaniemi-sell');
   const r = createState(content);
   r.revealedOffers.push(sell.id);

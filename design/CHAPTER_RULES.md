@@ -4,19 +4,19 @@ Written 29 December 2026, after the owner's *"Do more research into all the desi
 
 ## The rulings that hold
 
-| Ruled | When | In the game (v4.135) |
+| Ruled | When | In the game (v4.137) |
 |---|---|---|
 | A chapter is a run of about ten days; four in an act, the last about twelve | 22 Aug, 8 and 10 Nov | One of four |
 | It has a goal, and reaching it buys the way in to a last mission | 22 Aug | Yes: €400, then the boat |
-| **It always has a fail state and different tiers of win. A win unlocks the next chapter; a better tier unlocks more content as well** | 29 Dec | No: a missed boat closes the chapter like a win |
-| *"Failure means starting again."* | 13 Sep | No |
-| A replay **keeps people (mostly), gear, contacts and what you built**, and drops money, stock and mission access. *What you built persists. What you were granted does not* | 22 Aug | The rules are data (`chapter_turn`), nothing uses them |
-| An earlier chapter can be played again, to be better prepared | 22 Aug, 13 Sep | No |
-| Two plays of a chapter are not the same sequence. *"The day is not the unit of a chapter. The door is"* | 22 and 23 Aug | **Hardly: 17 of 20 half-days are the same scene every time** |
+| **It always has a fail state and different tiers of win. A win unlocks the next chapter; a better tier unlocks more content as well** | 29 Dec | Yes, since v4.136 |
+| *"Failure means starting again."* | 13 Sep | Yes, since v4.136 |
+| A replay **keeps people (mostly), gear, contacts and what you built**, and drops money, stock and mission access. *What you built persists. What you were granted does not* | 22 Aug | Yes, since v4.136 |
+| An earlier chapter can be played again, to be better prepared | 22 Aug, 13 Sep | Chapter 1, from its own ending |
+| Two plays of a chapter are not the same sequence. *"The day is not the unit of a chapter. The door is"* | 22 and 23 Aug | Yes, since v4.137: 8 half-days are fixed, 12 are chosen from a board |
 | The last two or three days set up the end: an ally kept or betrayed gives better odds, more hands, better kit | 23 Aug | In part: day 9 gives a van, a warehouse or trouble; days 7 and 8 give nothing |
 | About four chapters in five end in a fight. One that ends in a trade asks for a sacrifice | 23 Aug | Chapter 1 is the trade: messy costs gear, lost costs a person |
 | The last night is a choice with the odds shown, and the €400 stays | 9 Nov | Yes |
-| Every day offers a job that can turn into a fight, at most two a day | 29 Sep | Only days 8, 9 and 10 |
+| Every day offers a job that can turn into a fight, at most two a day | 29 Sep | From day 3, since v4.137 |
 | Families open doors for you and close others | 13 Sep | In part |
 | When in doubt, the player's story wins | 13 Sep | |
 

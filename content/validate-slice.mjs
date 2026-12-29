@@ -59,7 +59,7 @@ check(content.battles.length === 4, "slice must define exactly four authored bat
 // blocks (content/doors-v1.json, web/test/doors.mjs).
 check(content.encounters.length === 17, "implementation baseline expects seventeen encounters");
 check(content.schedule.length === 20, "schedule must contain twenty entries");
-check(content.schedule.filter((slot) => slot.door).length === 3, "chapter 1 has three door blocks");
+check(content.schedule.filter((slot) => slot.door).length === 12, "chapter 1 has twelve half-days on the board");
 check(content.schedule[0]?.encounter_id === "enc-first-purchase" && content.schedule[0]?.anchor_id === "piritori", "opening must show Piritori as the first highlighted map destination");
 check(content.schedule[1]?.encounter_id === "enc-first-sale" && content.schedule[1]?.anchor_id !== "piritori", "first purchase must lead directly to a profitable sale elsewhere");
 check(content.news.length === 1, "slice must contain one scheduled Arvo bulletin");
@@ -74,7 +74,17 @@ for (const slot of content.schedule) {
   scheduleKeys.add(key);
   if (slot.door) {
     check(!slot.encounter_id && !slot.anchor_id, `schedule ${key}: a door block has no authored encounter or lead`);
-    check(slot.day >= 8, `schedule ${key}: doors open after the authored week`);
+    check(slot.day >= 3 || slot.jobs === false, `schedule ${key}: jobs open on the third day`);
+    if (slot.scene) {
+      const { encounter_id: id, anchor_id: at, from, until, after, who, stakes, risk } = slot.scene, home = content.schedule.indexOf(slot);
+      check(encounters.has(id), `schedule ${key}: missing scene ${id}`);
+      check(anchors.get?.(at)?.sliceState === "active" || anchors.has(at), `schedule ${key}: scene anchor ${at} is not active`);
+      check(from <= home && (until ?? 19) >= home, `schedule ${key}: a scene can come up in the half-day it was written for`);
+      check(!after || encounters.has(after), `schedule ${key}: scene follows an unknown ${after}`);
+      check(Boolean(who && stakes && risk), `schedule ${key}: a scene on the board says who, what and how risky`);
+      const home_ = content.encounters.find((item) => item.id === id);
+      check(home_?.day === slot.day && home_?.block === slot.block, `schedule ${key}: scene timing mismatch`);
+    }
     continue;
   }
   check(encounters.has(slot.encounter_id), `schedule ${key}: missing encounter ${slot.encounter_id}`);

@@ -8,10 +8,10 @@
 // vendetta every night), raised as repeatable road events.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createState, restoreState, requirementStatus } from '../js/v3/state.js?v=25';
+import { createState, restoreState, requirementStatus } from '../js/v3/state.js?v=26';
 import { rungOf, standingOf, standings, doorAllowed, doorFavoured, settleStanding } from '../js/v3/standing.js?v=2';
-import { offerDoors } from '../js/v3/doors.js?v=19';
-import { forceRoad, resolveRoad, pendingRoad } from '../js/v3/road.js?v=21';
+import { offerDoors } from '../js/v3/doors.js?v=20';
+import { forceRoad, resolveRoad, pendingRoad } from '../js/v3/road.js?v=22';
 
 const read = async p => JSON.parse(await readFile(new URL(p, import.meta.url)));
 const content = await read('../../content/era1-slice-v1.json');
@@ -73,7 +73,7 @@ for (const [v, id] of at) ok(rungOf(v, families).id === id, `${v} reads ${id}`);
   let favoured = 0, n = 0;
   for (let seed = 0; seed < 40; seed += 1) {
     const x = createState(content); x.scheduleIndex = 15; x.contentId = `${content.id}#${seed}`; x.relationships.jade_lantern_network = 2; x.stock.piri = 2;
-    n += 1; if (offerDoors(x, data, doors).some(o => doors.templates.find(t => t.id === o.template).from === 'jade_lantern_network')) favoured += 1;
+    n += 1; if (offerDoors(x, data, doors).some(o => doors.templates.find(t => t.id === o.template)?.from === 'jade_lantern_network')) favoured += 1;
   }
   ok(favoured === n, `Friendly: their work is always on the board (${favoured}/${n})`);
   ok(doorFavoured({ relationships: { jade_lantern_network: 2 } }, families, { from: 'jade_lantern_network' }), 'a Friendly family is favoured');

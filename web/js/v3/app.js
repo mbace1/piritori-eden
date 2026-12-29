@@ -1,7 +1,7 @@
-import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from './visits.js?v=20';
+import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from './visits.js?v=21';
 import { settleScreen, enterScreen } from './screens.js?v=9';
 import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
-import { renderChapterPeople } from './chapter-narrative.js?v=3';
+import { renderChapterPeople } from './chapter-narrative.js?v=4';
 import { loadGameData, loadMarketNews, loadStreet, loadTalks, loadFaces, loadStage, STAGES, shortestPath, assetUrl } from './content.js?v=11';
 import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=6';
 import { mountTitle } from './title.js?v=1';
@@ -21,8 +21,8 @@ import {
   canShopHere, buyOf, buyEquipment, streetStock,
   battleCrew, chapterProgress, chapterGoalMet, chapterEndingAvailable, attemptChapterEnding, settleMission,
   forecastEnding, recordFight, fightsToday, fighters, stepBackIfReady, forOneJob,
-} from './state.js?v=25';
-import { wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } from './shelf.js?v=6';
+} from './state.js?v=26';
+import { wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } from './shelf.js?v=7';
 import { createPauseMenu } from './pause.js?v=9';
 import { createPlaylog, summarise, report as playReport } from './playlog.js?v=4';
 import { TESTS } from './testlist.js?v=5';
@@ -37,26 +37,26 @@ import { rumbleOn, setRumble } from '../pad.js?v=1';
 import { warmFight } from './warm.js?v=2';
 import { createStage } from './stage.js?v=11';
 import { whyLocked } from './locks.js?v=3';
-import { board, bestTrade, known, markSeen, INFO } from './board.js?v=11';
-import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=7';
-import { previewJourney, commitJourney } from './journey.js?v=19';
-import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=20';
+import { board, bestTrade, known, markSeen, INFO } from './board.js?v=12';
+import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=8';
+import { previewJourney, commitJourney } from './journey.js?v=20';
+import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=21';
 import { loadCutin, CUTINS, W as CUTIN_W, H as CUTIN_H } from './cutin-stage.js?v=5';
-import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=19';
-import { turnPlan, nextChapter, chapterResult, chapterTiers, replayChapter, keepBest } from './chapter.js?v=3';
-import { loadDoors, loadDoorPictures, loadPlaceFilms, offerDoors, takeDoor, doorBlocker, templateOf, registerTaken, doorFightEffects, canFight, isDoorBlock, escalation } from './doors.js?v=19';
+import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=20';
+import { turnPlan, nextChapter, chapterResult, chapterTiers, replayChapter, keepBest } from './chapter.js?v=4';
+import { loadDoors, loadDoorPictures, loadPlaceFilms, offerDoors, takeDoor, doorBlocker, templateOf, registerTaken, doorFightEffects, canFight, isDoorBlock, standAtScene, homeOf, escalation } from './doors.js?v=20';
 import { loadFamilies, standings, settleStanding } from './standing.js?v=2';
 import { loadPlaces, stageFight, doorFightStage, roadFightStage, placeAt } from './places.js?v=2';
-import { whoCarries, giveTo, usable, weaponName, weaponDoes, whoHasIt, pieceHolders, firstName, BARE } from './arms.js?v=3';
+import { whoCarries, giveTo, usable, weaponName, weaponDoes, whoHasIt, pieceHolders, firstName, BARE } from './arms.js?v=4';
 import { doorOuting, roadOuting, missionOuting, missionStakes, outingUrl, openingLine, openOuting, settledOuting, outingLines, outingSpoils, settledFlag, moveOuting } from './outing.js?v=15';
-import { loadRoadEvents, rollRoad, resolveRoad, pendingRoad, choiceOpen, forceRoad, settleRoad } from './road.js?v=21';
+import { loadRoadEvents, rollRoad, resolveRoad, pendingRoad, choiceOpen, forceRoad, settleRoad } from './road.js?v=22';
 import {
   createBattleState, attachGrowth, selectedUnit, selectUnit, selectAction, playerAttack, brace, useItem,
   validMoveCells, moveUnit, endPlayerPhase, autoCommand, withdrawBattle,
   negotiateBattle, resultEffects, injuredPlayers, selectStance,
   policeAwaitingPosture, choosePolicePosture, takenByPolice, savedFromPolice, POLICE_POSTURE,
   attackTargets, syncAlliesFor, coverStandingLine, coverAttackLine,
-} from './battle.js?v=28';
+} from './battle.js?v=29';
 import { LANES, ROWS, totalRows, depthOf, parseSlotKey, slotKey, describeSlot } from './grid.js?v=2';
 import { boot as bootChrome } from './chrome.js?v=2';
 import { STANCE, STANCES } from './stance.js?v=2';
@@ -869,7 +869,7 @@ function nextStep(slot) {
   if (!slot || state.endingId) return null;
   const journey = currentJourney();
   if (slot.door && !slot.encounter_id && !journey?.ok) {
-    return { step: 'doors', label: 'Choose a job', hint: 'Nobody is waiting for you now. Take one of these; the others close.' };
+    return { step: 'doors', label: 'Choose who to see', hint: 'There is time for one of these.' };
   }
   const leadId = slot.anchor_id;
   const lead = data.anchors.get(leadId);
@@ -1021,7 +1021,7 @@ function placeList(anchor, slot, here) {
   if (anchor.id === TOKO_ANCHOR) add({ action: 'open-ramen', cls: 'person', mark: icon('vaasankatu'), title: 'Tokon Ramen', sub: 'A bowl, and what Toko has heard', right: money(BOWL_EUR) });
   if (here && story.case && anchor.id === story.case.anchor_id && caseKnown(state, story) && !state.choices[story.case.id]) add({ action: 'open-case', cls: 'person', mark: icon('eye'), title: story.case.title, sub: 'You know enough to act' });
   if (here) for (const v of availableVisits(state, data)) add({ action: 'open-visit', attrs: `data-visit="${esc(v.id)}"`, cls: 'person', mark: icon('person'), title: nameOf(v.participants.find(id => id !== 'aatami')) || v.title, sub: 'Has a minute for you' });
-  if (openDoorAnchors().has(anchor.id)) for (const offer of offerDoors(state, data, doors).filter(o => o.anchor === anchor.id)) { const t = templateOf(doors, offer.template); items.push(here ? doorCard(offer) : fact({ cls: 'job', mark: icon('door'), title: esc(t.title), sub: `A job is open here · ${esc(t.risk)} risk` })); }
+  if (openDoorAnchors().has(anchor.id)) for (const offer of offerDoors(state, data, doors).filter(o => o.anchor === anchor.id)) { const t = templateOf(doors, offer.template, data.content); items.push(here ? doorCard(offer) : fact({ cls: 'job', mark: icon('door'), title: esc(t.title), sub: `A job is open here · ${esc(t.risk)} risk` })); }
   if (anchor.sliceState === 'training') items.push(option({ action: 'start-training', cls: 'primary', mark: icon('fight'), title: tr('start_training'), sub: 'Nothing here costs you anything' }));
   const heat = state.pressure?.[anchor.id] ?? 0, family = data.families?.families?.find(f => f.ground?.includes(anchor.id));
   if (heat) items.push(fact({ cls: 'heat', mark: icon('police'), title: ['', 'The police have been here', 'The police are watching', 'The police are close'][heat], sub: 'A fight here brings them sooner' }));
@@ -1133,22 +1133,23 @@ const DOOR_FROM = { network: 'your people', street: 'the street', toko: 'Toko', 
  *  block. Each is one line until you open it. */
 let openDoor = null;
 function doorCard(offer) {
-  const t = templateOf(doors, offer.template), blocked = doorBlocker(state, data, doors, offer), open = openDoor === t.id;
-  const head = option({ action: 'look-door', attrs: `data-door="${esc(t.id)}" aria-expanded="${open}"`, cls: `job risk-${esc(t.risk)}`, mark: icon(offer.anchor), title: esc(t.title), right: `${esc(t.risk)} risk`,
-    sub: `${DOOR_KIND[t.kind] ?? esc(t.kind)} for ${DOOR_FROM[t.from] ?? esc(t.from)}, ${esc(place(offer.anchor))}${t.late ? ' · tonight only' : ''}` });
+  const t = templateOf(doors, offer.template, data.content), blocked = doorBlocker(state, data, doors, offer), open = openDoor === t.id;
+  const scene = t.kind === 'scene', name = scene ? encounterTitle(data.encounters.get(t.id)) : t.title;
+  const head = option({ action: 'look-door', attrs: `data-door="${esc(t.id)}" aria-expanded="${open}"`, cls: `job risk-${esc(t.risk)}${scene ? ' scene' : ''}`, mark: icon(offer.anchor), title: esc(name), right: `${esc(t.risk)} risk`,
+    sub: `${scene ? esc(t.from[0].toUpperCase() + t.from.slice(1)) : `${DOOR_KIND[t.kind] ?? esc(t.kind)} for ${DOOR_FROM[t.from] ?? esc(t.from)}`}, ${esc(place(offer.anchor))}${t.late ? ' · tonight only' : ''}` });
   return `<article class="door-card${open ? ' open' : ''}" data-door="${esc(t.id)}" data-kind="${esc(t.kind)}" data-anchor="${esc(offer.anchor)}">
     ${head}
     ${open ? `<div class="door-more">
       <p>${esc(t.premise)}</p>
       <p class="consequence-strip">${esc(t.stakes)}${canFight(t) && !/fight/i.test(t.stakes) ? ' It can turn into a fight.' : ''}</p>
-      ${option({ action: 'take-door', attrs: `data-door="${esc(t.id)}"`, cls: blocked ? '' : 'primary', title: blocked === 'closed' ? 'Closed for tonight' : 'Take it', off: Boolean(blocked) })}
+      ${option({ action: 'take-door', attrs: `data-door="${esc(t.id)}"`, cls: blocked ? '' : 'primary', title: blocked === 'closed' ? 'Closed for tonight' : scene ? 'Go and see' : 'Take it', off: Boolean(blocked) })}
     </div>` : ''}
   </article>`;
 }
 function renderDoorBoard(slot) {
   if (!slot?.door || slot.encounter_id) return '';
   const offers = offerDoors(state, data, doors), cards = offers.map(doorCard).join('');
-  return `<div class="door-board" aria-label="Jobs open now">
+  return `<div class="door-board" aria-label="What there is time for">
     ${offers.length ? cards : option({ action: 'advance', cls: 'primary', title: 'Let the time pass', sub: 'Nothing is open. Rest.' })}
   </div>`;
 }
@@ -1327,7 +1328,7 @@ function renderChoices(encounter) {
  *  `escalation`): never after the day's two fights, and with too few people to
  *  stand there it costs the door's losing stakes instead of being a fight. */
 function goesBad(encounter, choice) {
-  const fight = templateOf(doors, encounter.door)?.fight;
+  const fight = templateOf(doors, encounter.door, data.content)?.fight;
   if (!fight || fightsToday(state, data.content) >= (doors.rules.fights_per_day_max ?? 2)) return 'It cannot go bad: no more fights today';
   const odds = `${Math.round(choice.escalates * 100)}% it goes bad`;
   const need = data.battles.get(fight.battle)?.player_deployed ?? 2;
@@ -2322,7 +2323,7 @@ function renderChapterClose() {
 
 /** What he chose, day by day, in his own book. */
 function tenDays() {
-  const rows = data.content.schedule.flatMap(slot => { const e = data.encounters.get(slot.encounter_id), c = e?.choices.find(item => item.id === state.choices[e.id]); return c ? [{ day: slot.day, title: encounterTitle(e), did: c.label.replace(/ — €.*$/, '') }] : []; });
+  const rows = data.content.schedule.flatMap((slot, i) => { const e = data.encounters.get(slot.encounter_id ?? state.doors?.taken?.[i]?.encounterId), c = e?.choices.find(item => item.id === state.choices[e.id]); return c ? [{ day: slot.day, title: encounterTitle(e), did: c.label.replace(/ — €.*$/, '') }] : []; });
   return rows.length ? `<section class="paper-panel"><h2 class="section-title">What you chose</h2><ol class="ten-days">${rows.map((row, i) => `<li><b>${rows[i - 1]?.day === row.day ? '' : `Day ${row.day}`}</b><span>${esc(row.title)}<i>${esc(row.did)}</i></span></li>`).join('')}</ol></section>` : '';
 }
 
@@ -2374,7 +2375,7 @@ function openEncounter() {
 }
 
 /** v4.71: a door's fight is fought at the door; a road fight where it happened. */
-const doorStage = encounter => doorFightStage(encounter, encounter?.door ? templateOf(doors, encounter.door) : null);
+const doorStage = encounter => doorFightStage(encounter, encounter?.door ? templateOf(doors, encounter.door, data.content) : null);
 const roadStage = event => roadFightStage(state.road?.last, event, state.scheduleIndex, places);
 
 function startBattle(id, stage = null, { counted = false } = {}) {
@@ -2413,7 +2414,7 @@ function startOuting(encounter, battleId, opening = '', turned = null) {
   if (crew.length < authored.player_deployed) { logToast(`${battleId} requires ${authored.player_deployed} who can fight`); return false; }
   const staged = stageFight(authored, doorStage(encounter), places, crew.map(member => member.name));
   const ids = crew.slice(0, authored.player_deployed).map(member => member.id);
-  const goal = templateOf(doors, encounter.door)?.fight?.goal;
+  const goal = templateOf(doors, encounter.door, data.content)?.fight?.goal;
   if (!moveOuting(state, 'open', { outing: doorOuting(state, encounter, staged, ids, { opening: [beat, opening].filter(Boolean).join(' '), nonce: Date.now().toString(36), when: formatBlock(state, data.content), goal, turned }) }).ok) return false;
   recordFight(state, data.content);
   return true;
@@ -3024,11 +3025,9 @@ async function boot() {
         // Walk the schedule to the block this encounter belongs to, so the
         // screen arrives with the state around it rather than out of context —
         // a conversation with the wrong day on the clock is not the screen.
-        const index = data.content.schedule.findIndex(slot => slot.encounter_id === target.id);
-        if (index >= 0) state.scheduleIndex = index;
         // A jump is a fixture: it arrives AT the encounter, as a player would
         // have by travelling (M2 no longer moves Aatami with the schedule).
-        if (index >= 0) state.selectedAnchor = data.content.schedule[index].anchor_id;
+        standAtScene(state, data, target.id);
         state.mode = 'encounter';
         observation = '';
       } else if (target.kind === 'battle') {
@@ -3046,7 +3045,7 @@ async function boot() {
       } else if (target.kind === 'door') {
         // A door, taken, with Aatami standing at it (the playtest, ROADMAP G0). `block` names the door block; a late
         // door needs a night. The door is offered and taken through doors.js, exactly as the board does it.
-        const t = templateOf(doors, target.id);
+        const t = templateOf(doors, target.id, data.content);
         const index = target.block ?? data.content.schedule.findIndex(slot => slot.door && (!t?.late || slot.block === 'night'));
         if (!t || !data.content.schedule[index]?.door) { logToast(`cannot stage door '${target.id}'`); return; }
         const anchor = target.anchor ?? t.anchors[0];
@@ -3072,7 +3071,7 @@ async function boot() {
       } else if (target.kind === 'day') {
         const index = data.content.schedule.findIndex(slot => slot.day === target.day);
         if (index >= 0) state.scheduleIndex = index;
-        if (index >= 0) state.selectedAnchor = data.content.schedule[index].anchor_id;
+        if (data.content.schedule[index]?.anchor_id) state.selectedAnchor = data.content.schedule[index].anchor_id;
         state.mode = 'route';
       }
       persist();
@@ -3190,13 +3189,11 @@ async function boot() {
     // rule 6, the phone debug rule). Saving is off for the whole session: a debug jump must not overwrite a real save.
     const wantEncounter = new URLSearchParams(location.search).get('encounter');
     if (wantEncounter) {
-      const index = data.content.schedule.findIndex(slot => slot.encounter_id === wantEncounter);
-      if (index < 0) logToast(`unknown encounter '${wantEncounter}'`);
+      if (homeOf(data.content, wantEncounter) < 0) logToast(`unknown encounter '${wantEncounter}'`);
       else {
         debugSession = true;
         state = createState(data.content);
-        state.scheduleIndex = index;
-        state.selectedAnchor = storyLeadId();
+        standAtScene(state, data, wantEncounter);
         state.mode = 'encounter';
         $('splash').hidden = true;
         render();

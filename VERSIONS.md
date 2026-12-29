@@ -1,3 +1,20 @@
+## v4.137 — 2026-12-29
+
+**No two runs are the same ten days.** Seventeen of the twenty half-days were the same scene every time. Now eight are fixed, and the other twelve are a board of two or three things there is time for one of. On trial.
+
+- **You choose who to see from the second night:** the runner or the McCormicks. The one you leave can come up again later.
+- **Jobs from day 3,** not day 8, beside the story: Mei Lan's lunch queue or the van with no seats.
+- **Nine scenes come up in a different order each time,** and a run cannot hold them all if you take jobs too. What a scene opens comes next: ask Mei Lan about the receipts, and the courtyard is there at the first night it can be.
+- **Something that can turn into a fight is on the board every half-day from day 3,** never more than two fights a day.
+- **Played again, what you have not seen comes first.**
+- The bank is on the board of day 3 in a first run, while the old money can still do some good. Following the best-trade line pays for the boat in 83 of 100 test games; it was 86.
+- The book's last page lists the scenes you chose, in the order you chose them.
+
+### Port
+
+- **CONTENT:** nine `schedule` entries are `door: true` with a `scene` (`encounter_id`, `anchor_id`, `who`, `risk`, `stakes`, `from`, `until`, `after`, `requires`, `can_fight`, `leads`); `jobs: false` on day 2's night.
+- **RULES:** `scenesOf`, `openScenes`, `standAtScene` in `doors.js`; `scenesBefore` in the save. A taken scene keeps its own encounter id. In Godot: `PiritoriDoors.scenes`, `card_of`, `scenes_before`; every board, chain and whole-chapter walk is the web's.
+
 ## v4.136 — 2026-12-29
 
 **A chapter can be failed, and won in three ways.** The owner: *"Chapters always have a fail state and different tiers of win states. Win states unlock next chapter and better tiers also unlock more content"*. On trial.

@@ -10,12 +10,13 @@ export function chapterPeople(state, content) {
     ...person,
     beats: person.beats.map(beat => {
       const index = schedule.findIndex(slot => beat.kind === 'news'
-        ? slot.news_before === beat.id : slot.encounter_id === beat.id);
+        ? slot.news_before === beat.id : (slot.encounter_id ?? slot.scene?.encounter_id) === beat.id);
+      const free = Boolean(schedule[index]?.scene) && beat.kind !== 'news';   // on the board, on no fixed day
       const completed = beat.kind === 'news'
         ? (state.newsSeen ?? []).includes(beat.id) : Boolean(state.choices?.[beat.id]);
       const status = completed ? 'remembered' : index < 0 ? 'unavailable'
-        : index < state.scheduleIndex ? 'passed' : index === state.scheduleIndex ? 'now' : 'ahead';
-      return {...beat, status, day: schedule[index]?.day, block: schedule[index]?.block};
+        : free ? (state.scheduleIndex < schedule.length ? 'maybe' : 'passed') : index < state.scheduleIndex ? 'passed' : index === state.scheduleIndex ? 'now' : 'ahead';
+      return {...beat, status, day: free ? undefined : schedule[index]?.day, block: schedule[index]?.block};
     }),
   }));
 }
@@ -28,7 +29,7 @@ export function renderChapterPeople(state, content) {
     <p class="dim">Open a name to see what you did with them.</p>
     ${people.map(person => `<details><summary class="paper-button">${esc(person.name)} · ${esc(person.location)}</summary>
       <p>${esc(person.introduction)}</p>
-      <ul>${person.beats.map(beat => `<li><strong>${esc(({remembered:'Remembered',passed:'Passed',now:'This block',ahead:'Ahead',unavailable:'Unavailable'})[beat.status])}</strong>${beat.day ? ` · Day ${beat.day}, ${esc(beat.block)}` : ''}: ${esc(beat.status === 'remembered' ? beat.recollection : beat.teaser)}</li>`).join('')}</ul>
+      <ul>${person.beats.map(beat => `<li><strong>${esc(({remembered:'Remembered',passed:'Passed',now:'This block',ahead:'Ahead',maybe:'May come up',unavailable:'Unavailable'})[beat.status])}</strong>${beat.day ? ` · Day ${beat.day}, ${esc(beat.block)}` : ''}: ${esc(beat.status === 'remembered' ? beat.recollection : beat.teaser)}</li>`).join('')}</ul>
     </details>`).join('')}
   </section>`;
 }

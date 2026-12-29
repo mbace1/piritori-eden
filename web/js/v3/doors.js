@@ -20,8 +20,16 @@
 //     (Aatami counts while he still fights, answer 24),
 //     and if not the door's `fight.lose` is paid. Never past two fights a day.
 //
+//   - v4.137: nine story scenes are on the board with the jobs, instead of on
+//     fixed half-days (`schedule[i].scene`: its place, the first block it can
+//     come up in, the last, and the scene it follows). A half-day shows one
+//     that has not been played yet, by day or by night as it was written, and
+//     one from a run before is shown last. So a run cannot hold them all, and
+//     two runs are not the same ten days (owner, 22 August and 29 December).
+//     A `jobs: false` block has scenes only: the first people you can hire.
+//
 // Pure: no DOM, no clock. The browser and bare node share this file.
-import { deterministicRoll, requirementStatus, fightsToday, fighters } from './state.js?v=25';
+import { deterministicRoll, requirementStatus, fightsToday, fighters } from './state.js?v=26';
 import { doorAllowed, doorFavoured } from './standing.js?v=2';
 
 const DOORS_URL = '../../../content/doors-v1.json';
@@ -52,7 +60,51 @@ export function isDoorBlock(state, content) {
   return Boolean(content.schedule[state.scheduleIndex]?.door);
 }
 
-export const canFight = template => Boolean(template.fight);
+export const canFight = template => Boolean(template.fight || template.scene?.can_fight);
+
+/** The story scenes that share the board, in the shape a job has there. */
+const sceneCards = new WeakMap();
+export function scenesOf(content) {
+  if (!sceneCards.has(content)) {
+    sceneCards.set(content, content.schedule.filter(slot => slot.scene).map(({ scene, block }) => ({
+      id: scene.encounter_id, kind: 'scene', from: scene.who, risk: scene.risk, scene, block,
+      anchors: [scene.anchor_id], requires: scene.requires ?? [], stakes: scene.stakes,
+      premise: content.encounters.find(e => e.id === scene.encounter_id)?.opening ?? '',
+    })));
+  }
+  return sceneCards.get(content);
+}
+
+function openScenes(state, data, slot) {
+  const at = state.scheduleIndex, taken = new Set(takenIds(state));
+  const open = scenesOf(data.content).filter(t => t.block === slot.block && at >= t.scene.from && at <= (t.scene.until ?? Infinity)
+    && !state.choices?.[t.id] && !taken.has(t.id) && (!t.scene.after || state.choices?.[t.scene.after])
+    && t.requires.every(req => requirementStatus(req, state, data).ok));
+  // What another scene opened comes next, then what he has not seen in a run before.
+  const next = open.filter(t => t.scene.after), fresh = open.filter(t => !state.scenesBefore?.includes(t.id));
+  // One that `leads` is on the board of its own half-day: the old money, while
+  // there is still time to do something with it.
+  const leads = fresh.filter(t => t.scene.leads && t.scene === slot.scene);
+  return leads.length ? leads : next.length ? next : fresh.length ? fresh : open;
+}
+
+/** The half-day a scene was written for: where a test or a link stands him. */
+export function homeOf(content, encounterId) {
+  return content.schedule.findIndex(slot => (slot.encounter_id ?? slot.scene?.encounter_id) === encounterId);
+}
+
+/** Stand at a story scene, wherever it is kept (tests, links, the playtest list). */
+export function standAtScene(state, data, encounterId) {
+  const index = homeOf(data.content, encounterId), slot = data.content.schedule[index];
+  if (!slot) return false;
+  state.scheduleIndex = index;
+  if (slot.scene) {
+    state.doors = { offers: { ...state.doors?.offers }, taken: { ...state.doors?.taken } };
+    state.doors.taken[index] = { template: encounterId, anchor: slot.scene.anchor_id, encounterId };
+  }
+  state.selectedAnchor = slot.scene?.anchor_id ?? slot.anchor_id;
+  return true;
+}
 export const encounterIdOf = (index, templateId) => `door-${index}-${templateId}`;
 
 function takenIds(state) {
@@ -78,27 +130,31 @@ export function offerDoors(state, data, doors) {
   const kept = state.doors.offers[state.scheduleIndex];
   if (kept) return kept;
   const rules = doors.rules;
-  const pool = eligible(state, data, doors, slot);
+  const scenes = openScenes(state, data, slot);
+  const open = eligible(state, data, doors, slot), pool = slot.jobs === false ? [...scenes, ...open.filter(t => t.urgent)] : open;
   const roll = label => deterministicRoll(state, `door:${label}`);
   // v4.92: a way home for someone lost comes on top of the day's two or three.
   const urgent = pool.filter(t => t.urgent);
-  const count = Math.min(pool.length, urgent.length + rules.offers_min + Math.floor(roll('count') * (rules.offers_max - rules.offers_min + 1)));
+  // What a better ending opened is on the first board it can be on, not a matter of luck.
+  const opened = pool.filter(t => t.requires?.some(req => req.startsWith('chapter-best')));
+  // H5: a Friendly family's work comes first.
+  const favoured = pool.filter(t => doorFavoured(state, data.families, t));
+  // Either of them makes it a full board: they never lose their place to a scene and a fight.
+  const least = opened.length || favoured.length ? rules.offers_max : rules.offers_min;
+  const count = Math.min(pool.length + (slot.jobs !== false && scenes.length ? 1 : 0), urgent.length + least + Math.floor(roll('count') * (rules.offers_max - least + 1)));
   const picked = [];
   const pick = (from, label) => {
     const rest = from.filter(t => !picked.includes(t));
     if (!rest.length) return;
     picked.push(rest[Math.floor(roll(label) * rest.length)]);
   };
-  if (rules.fight_door_each_block && fightsToday(state, data.content) < rules.fights_per_day_max) {
+  if (slot.jobs !== false) pick(scenes, 'scene');
+  if (rules.fight_door_each_block && !picked.some(canFight) && fightsToday(state, data.content) < rules.fights_per_day_max) {
     pick(pool.filter(canFight), 'fight');
   }
   // ...and is always on the board while they are lost.
   for (const [i] of urgent.entries()) pick(urgent, `urgent:${i}`);
-  // What a better ending opened is on the first board it can be on, not a matter of luck.
-  const opened = pool.filter(t => t.requires?.some(req => req.startsWith('chapter-best')));
   if (opened.length && picked.length < count) pick(opened, 'opened');
-  // H5: a Friendly family's work comes first.
-  const favoured = pool.filter(t => doorFavoured(state, data.families, t));
   if (favoured.length && picked.length < count) pick(favoured, 'favoured');
   // One of each kind before a second of any: a board of three sales is a menu, not a choice.
   for (let i = 0; picked.length < count && i < 12; i += 1) {
@@ -111,8 +167,8 @@ export function offerDoors(state, data, doors) {
   return offers;
 }
 
-export function templateOf(doors, id) {
-  return doors.templates.find(t => t.id === id) ?? null;
+export function templateOf(doors, id, content = null) {
+  return doors.templates.find(t => t.id === id) ?? (content && scenesOf(content).find(t => t.id === id)) ?? null;
 }
 
 /** Why a door cannot be taken now, or ''. */
@@ -120,8 +176,7 @@ export function doorBlocker(state, data, doors, offer) {
   const slot = data.content.schedule[state.scheduleIndex];
   if (!slot?.door) return 'not-a-door-block';
   if (state.doors?.taken?.[state.scheduleIndex]) return 'already-taken';
-  const t = templateOf(doors, offer.template);
-  if (!t) return 'unknown-door';
+  if (!templateOf(doors, offer.template, data.content)) return 'unknown-door';
   return '';
 }
 
@@ -160,12 +215,13 @@ export function takeDoor(state, data, doors, templateId) {
   if (!offer) return { ok: false, reason: 'not-offered' };
   const reason = doorBlocker(state, data, doors, offer);
   if (reason) return { ok: false, reason };
-  const encounter = doorEncounter(doors, state.scheduleIndex, offer.template, offer.anchor);
+  // A story scene is already an encounter, and keeps its name.
+  const encounter = doorEncounter(doors, state.scheduleIndex, offer.template, offer.anchor) ?? data.encounters.get(offer.template);
   data.encounters.set(encounter.id, encounter);
   state.doors.taken[state.scheduleIndex] = { template: offer.template, anchor: offer.anchor, encounterId: encounter.id };
   if (!state.revealedEncounters.includes(encounter.id)) state.revealedEncounters.push(encounter.id);
   state.logs = Array.isArray(state.logs) ? state.logs : [];
-  state.logs.unshift(`${templateOf(doors, offer.template).title}: taken.`);
+  if (encounter.door) state.logs.unshift(`${encounter.title}: taken.`);
   state.logs.length = Math.min(24, state.logs.length);
   return { ok: true, encounter, offer };
 }

@@ -163,7 +163,7 @@ These hold something up. One word each is enough.
 
 These can wait. Until you say otherwise the game stays as it is:
 
-- **Rules:** choices do not cost time; the story turns the day (25 December, v4.118). No haggling. The police cannot be fought. Failure moves the story on and never ends the game. Gear never wears out. A hire costs one night's wage. Aatami steps back once three others can fight.
+- **Rules:** choices do not cost time; the story turns the day (25 December, v4.118). No haggling. The police cannot be fought. A lost fight, deal or job moves the story on; a chapter's own goal missed fails the chapter, and it is played again (29 December, `design/CHAPTER_RULES.md`). Gear never wears out. A hire costs one night's wage. Aatami steps back once three others can fight.
 - **Story:** what "Eden" finally means. What "chapter 1 is finished" means. Whether traits change and nicknames matter.
 - **Pictures:** most paintings of places were never approved, nor Aatami's two talking pictures. I can put them on one sheet for a single answer.
 - **House:** whether the Toko Move contract covers a game called "Toko Move: Piritori". Whether files nothing uses may be deleted. Whether the hub keeps two cards.

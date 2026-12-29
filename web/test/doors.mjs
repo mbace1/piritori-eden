@@ -11,8 +11,8 @@ import { readFile } from 'node:fs/promises';
 import {
   createState, restoreState, currentSchedule, currentEncounter, chooseEncounter, choiceStatus,
   advanceSchedule, requirementStatus, recordFight, fightsToday, forecastEnding,
-} from '../js/v3/state.js?v=25';
-import { offerDoors, takeDoor, doorBlocker, registerTaken, templateOf, canFight, doorFightEffects, isDoorBlock, escalation } from '../js/v3/doors.js?v=19';
+} from '../js/v3/state.js?v=26';
+import { offerDoors, takeDoor, doorBlocker, registerTaken, templateOf, scenesOf, standAtScene, canFight, doorFightEffects, isDoorBlock, escalation } from '../js/v3/doors.js?v=20';
 
 const read = async p => JSON.parse(await readFile(new URL(p, import.meta.url)));
 const content = await read('../../content/era1-slice-v1.json');
@@ -78,7 +78,8 @@ ok(doors.templates.filter(t => t.choices.some(c => c.escalates)).length >= 6, 'b
 // ── the ten-day chapter ──────────────────────────────────────────────
 const doorIdx = content.schedule.map((s, i) => (s.door ? i : -1)).filter(i => i >= 0);
 ok(content.schedule.length === 20 && content.campaign.days === 10, 'ten days, twenty blocks');
-ok(JSON.stringify(doorIdx) === '[15,16,18]', `door blocks are day 8 night, day 9 day, day 10 day (${doorIdx})`);
+ok(JSON.stringify(doorIdx) === '[3,4,6,7,8,9,10,11,12,15,16,18]', `twelve half-days are on the board (${doorIdx})`);
+const jobBlocks = doorIdx.filter(i => content.schedule[i].jobs !== false);
 ok(content.schedule.at(-1).encounter_id === 'enc-shipment-night', 'the shipment is the last night');
 ok(!JSON.stringify(content.encounters).includes('resolve-ending'), 'nothing ends the campaign on day 7 any more');
 
@@ -93,8 +94,8 @@ function atDoor(index = 15, mutate) {
   const oa = offerDoors(a, data, doors), ob = offerDoors(b, data, doors);
   ok(oa.length >= 2 && oa.length <= 3, `2-3 doors (${oa.length})`);
   ok(JSON.stringify(oa) === JSON.stringify(ob), 'the same save offers the same doors');
-  ok(new Set(oa.map(o => templateOf(doors, o.template).kind)).size === oa.length, 'no two doors of one kind');
-  ok(oa.some(o => canFight(templateOf(doors, o.template))), 'a door that can become a fight is on offer');
+  ok(new Set(oa.map(o => templateOf(doors, o.template, content).kind)).size === oa.length, 'no two doors of one kind');
+  ok(oa.some(o => canFight(templateOf(doors, o.template, content))), 'a door that can become a fight is on offer');
   a.cash = 9999;
   ok(JSON.stringify(offerDoors(a, data, doors)) === JSON.stringify(oa), 'offers are kept for the block, whatever changes');
   const saved = restoreState(JSON.parse(JSON.stringify(a)), content);
@@ -103,18 +104,51 @@ function atDoor(index = 15, mutate) {
   ok(isDoorBlock(a, content) && !isDoorBlock(atDoor(14), content), 'a door block is known');
   // Over many seeds, every door block has a fight door while fights are left.
   let withFight = 0, n = 0;
-  for (let seed = 0; seed < 40; seed += 1) for (const i of doorIdx) {
-    const s = atDoor(i, x => { x.contentId = `${content.id}#${seed}`; x.stock.piri = 2; });
-    n += 1; if (offerDoors(s, data, doors).some(o => canFight(templateOf(doors, o.template)))) withFight += 1;
+  for (let seed = 0; seed < 40; seed += 1) for (const i of jobBlocks) {
+    const s = atDoor(i, x => { x.contentId = `${content.id}#${seed}`; x.stock.piri = 2; x.recruited = content.crew.slice(0, 3).map(c => c.id); });
+    n += 1; if (offerDoors(s, data, doors).some(o => canFight(templateOf(doors, o.template, content)))) withFight += 1;
   }
   ok(withFight === n, `every door block offers a fight door (${withFight}/${n})`);
   // Late doors: only at night.
   let lateByDay = 0;
   for (let seed = 0; seed < 40; seed += 1) {
     const s = atDoor(16, x => { x.contentId = `${content.id}#${seed}`; });
-    lateByDay += offerDoors(s, data, doors).filter(o => templateOf(doors, o.template).late).length;
+    lateByDay += offerDoors(s, data, doors).filter(o => templateOf(doors, o.template, content).late).length;
   }
   ok(lateByDay === 0, 'a late door never opens in the day');
+}
+
+// v4.137: the nine scenes on the board.
+{
+  const data = makeData(), scenes = scenesOf(content), night = i => content.schedule[i].block;
+  ok(scenes.length === 9 && content.schedule.filter(s => s.encounter_id).length === 8, 'nine scenes on the board, eight on their day');
+  const sceneAt = (s) => offerDoors(s, data, doors).filter(o => templateOf(doors, o.template, content).scene).map(o => templateOf(doors, o.template, content));
+  const orders = new Set(), runs = new Set(), seen = new Map();
+  for (let seed = 0; seed < 60; seed += 1) {
+    const s = createState(content); s.dice = seed + 1; const met = [], all = [];
+    for (const i of doorIdx) {
+      s.scheduleIndex = i;
+      const on = sceneAt(s);
+      for (const t of on) {
+        ok(t.block === night(i) && i >= t.scene.from && i <= (t.scene.until ?? 19), `${t.id} comes up when it can (${i})`);
+        ok(!s.choices[t.id] && (!t.scene.after || s.choices[t.scene.after]), `${t.id} is new, and after what it follows`);
+      }
+      if (i === 3) ok(on.length === 2 && offerDoors(s, data, doors).length === 2, 'day 2, night: two people to see, and no jobs yet');
+      // Every other half-day he takes a job instead.
+      const take = on.length && (i === 3 || ((seed >> 2) + i * 7 + seed) % 3) ? on[0].id : offerDoors(s, data, doors).at(-1).template;
+      ok(takeDoor(s, data, doors, take).ok, `${take} can be taken`);
+      all.push(take); const t = templateOf(doors, take, content); if (t.scene) { ok(currentEncounter(s, data).id === t.id && !currentEncounter(s, data).door, 'a scene keeps its own name'); s.choices[t.id] = 'x'; met.push(t.id); seen.set(t.id, (seen.get(t.id) ?? 0) + 1); }
+    }
+    orders.add(met.join()); runs.add(all.join());
+  }
+  ok(runs.size === 60 && orders.size >= 25, `sixty runs are ${runs.size} different ones, and ${orders.size} by their scenes alone`);
+  ok(seen.size === 9, 'and every scene comes up in some of them');
+  const poor = createState(content); poor.markka = 0; poor.scheduleIndex = 4;
+  for (let seed = 1; seed < 40; seed += 1) { poor.dice = seed; poor.doors = { offers: {}, taken: {} }; ok(!sceneAt(poor).some(t => t.id === 'enc-bank-counter'), 'the bank only with old money to change'); }
+  // Played again, what he has not seen comes first.
+  const again = createState(content); again.scheduleIndex = 10; again.scenesBefore = ['enc-bank-counter', 'enc-karhupuisto-watch', 'enc-bear-path', 'enc-pasila-ledger'];
+  for (let seed = 1; seed < 20; seed += 1) { again.dice = seed; again.doors = { offers: {}, taken: {} }; ok(sceneAt(again).every(t => t.id === 'enc-jade-window'), 'a scene from the run before waits for the new ones'); }
+  for (const t of scenes) { const s = createState(content); ok(standAtScene(s, data, t.id) && currentEncounter(s, data).id === t.id && s.selectedAnchor === t.anchors[0], `${t.id} can be opened from a link`); }
 }
 
 // Walking about does not close a door: nothing here has minutes.
@@ -246,7 +280,7 @@ function atDoor(index = 15, mutate) {
     if (offerDoors(setUp(i, seed), data, doors).some(o => home.includes(o.template))) leak += 1;
     const gone = offerDoors(setUp(i, seed, s => { s.crewStatus[crew[1]].status = 'missing'; }), data, doors);
     if (gone.some(o => o.template === 'favour-find-them')) found += 1;
-    if (gone.some(o => canFight(templateOf(doors, o.template)))) fightToo += 1;
+    if (gone.some(o => canFight(templateOf(doors, o.template, content)))) fightToo += 1; else if (!jobBlocks.includes(i)) fightToo += 1;
     const jailed = offerDoors(setUp(i, seed, s => { s.arrestedCrew.push(crew[2]); s.recruited = s.recruited.filter(x => x !== crew[2]); }), data, doors);
     if (jailed.some(o => o.template === 'favour-bail')) bailed += 1;
   }

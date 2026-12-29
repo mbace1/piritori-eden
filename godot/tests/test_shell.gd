@@ -1324,7 +1324,7 @@ func _take_button(card: Node) -> Button:
 func _test_doors_through_ui() -> void:
 	print("\ndoors (web v4.65), through the interface")
 	await _fresh_city("piritori")
-	var first := int(ContentRegistry.schedule().map(func(e): return bool(e.get("door", false))).find(true))
+	var first := _first_board()
 	# Fixtures only: the block, packs, and a crew.
 	GameState.block_index = first
 	GameState.day = first / 2 + 1
@@ -1408,7 +1408,7 @@ func _test_doors_through_ui() -> void:
 func _test_door_fight_through_ui() -> void:
 	print("\na door fight (answer 23), through the interface")
 	await _fresh_city("karhupuisto")
-	var first := int(ContentRegistry.schedule().map(func(e): return bool(e.get("door", false))).find(true))
+	var first := _first_board()
 	var today := int(ContentRegistry.schedule()[first].get("day", 0))
 	# Fixtures only: the block, a crew, and which doors are on the board.
 	GameState.block_index = first
@@ -1529,7 +1529,7 @@ func _test_door_fight_through_ui() -> void:
 func _aatami_at_the_bear(hired: int, chapter := 1) -> Button:
 	await _fresh_city("karhupuisto")
 	GameState.chapter = chapter
-	var first := int(ContentRegistry.schedule().map(func(e): return bool(e.get("door", false))).find(true))
+	var first := _first_board()
 	GameState.block_index = first
 	GameState.day = first / 2 + 1
 	for id in ["crew-slot-runner", "crew-slot-watcher", "crew-slot-fixer"].slice(0, hired):
@@ -1855,3 +1855,8 @@ func _test_arrival() -> void:
 	check("a loaded campaign never sees it", shell.get_node_or_null("Arrival") == null)
 	shell.queue_free()
 	await get_tree().process_frame
+
+
+## The first free block no scene was written for (day 8, night).
+func _first_board() -> int:
+	return int(ContentRegistry.schedule().map(func(e): return bool(e.get("door", false)) and not e.has("scene")).find(true))

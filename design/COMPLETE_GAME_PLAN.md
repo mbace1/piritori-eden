@@ -90,8 +90,8 @@ The chapter's shape is in the design document (§16.5): a neighbourhood seller, 
 | # | What the player notices | Work | |
 |---|---|---|---|
 | 4.1 | *(4.1, 4.2 and 4.3 go live as one release.)* Once three of my crew can fight, Aatami is on the phone. | The shot caller. He leaves the fights in chapter 2 by your 26 October ruling, so his new role has to ship **with** day 11, not later. Three calls are suggested in `C19_SHOT_CALLER.md` and wait for a yes. | Owner, M |
-| 4.2 | I wake up on day 11 with my crew and my weapons, €160 and an empty stash. | The chapter turn is written and tested but never used. It opens together with three new fight jobs and a goal that is not money, and only when days 11 to 15 are there to play. Finished saves from all four shipment results must open it. | Owner, L |
-| 4.3 | Days 11 to 15. | Four openings, one per chapter 1 result. Day 15 ends the release on a scene that says more is coming. | Owner, L |
+| 4.2 | I wake up on day 11 with my crew and my weapons, €160 and an empty stash. | The chapter turn is written and tested but never used. It opens together with three new fight jobs and a goal that is not money, and only when days 11 to 15 are there to play. Finished saves from the three wins must open it (29 December: missing the boat fails the chapter). | Owner, L |
+| 4.3 | Days 11 to 15. | Three openings, one per win. Day 15 ends the release on a scene that says more is coming. | Owner, L |
 | 4.4 | Days 16 to 20: the case and the raid. | The second release. A second case board, and a chapter that can end in a fight (about 80% should, 23 August). Today only an operation can end one. | Owner, L |
 
 ### Stage 5. Chapters 3 and 4

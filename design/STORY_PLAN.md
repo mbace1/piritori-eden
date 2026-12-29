@@ -87,6 +87,8 @@ What makes one run unlike the next, cheapest first:
 
 **The families as trees** *(ruled 13 September, not built)*: getting closer to one closes doors at the other. What you open is a door, a way in or a way out of trouble, never "+5% damage".
 
+> *Settled 29 December: a failed chapter is played again; "Live with it" is withdrawn. See [CHAPTER_RULES.md](CHAPTER_RULES.md). The split above is built in v4.137.*
+
 **When it goes wrong.** Two of your rulings disagree. *"Failure means starting again"* (13 September) and "failure moves the story on" (the design document). *New:* **both are true, and you choose.** A run can end badly: the shipment is lost, nobody is left, the debt is called. That gets its own short film. Then two buttons:
 
 - **Live with it.** The next chapter opens from there: poorer, and somebody remembers.

@@ -1814,7 +1814,7 @@
           "id": "leave",
           "label": "Leave with the lunch crowd",
           "requirements": [],
-          "forecast": "You ask nothing and learn nothing. The courtyard is tonight all the same.",
+          "forecast": "You ask nothing and learn nothing. The courtyard is there all the same.",
           "effects": [
             "flag:jade-front-respected"
           ]
@@ -1955,7 +1955,7 @@
           "requirements": [
             "relationship:jaska>=1"
           ],
-          "forecast": "No money. Jaska will have more to say tonight.",
+          "forecast": "No money. Jaska will have more to say when you see him.",
           "effects": [
             "flag:honest-ending-open"
           ]
@@ -2254,15 +2254,34 @@
     {
       "day": 2,
       "block": "night",
-      "encounter_id": "enc-runner-at-tram-stop",
-      "anchor_id": "harju"
+      "door": true,
+      "jobs": false,
+      "scene": {
+        "encounter_id": "enc-runner-at-tram-stop",
+        "anchor_id": "harju",
+        "who": "a runner who has read the timetable",
+        "risk": "low",
+        "stakes": "They run errands and want to be paid like it. They can join you.",
+        "from": 3
+      }
     },
     {
       "day": 3,
       "block": "day",
-      "encounter_id": "enc-bank-counter",
-      "anchor_id": "siltasaari",
-      "news_before": "news-markka-afterlife"
+      "door": true,
+      "news_before": "news-markka-afterlife",
+      "scene": {
+        "encounter_id": "enc-bank-counter",
+        "leads": true,
+        "anchor_id": "siltasaari",
+        "who": "a bank teller",
+        "risk": "low",
+        "stakes": "The last counter that changes old money. It opens to you once.",
+        "from": 4,
+        "requires": [
+          "markka>0"
+        ]
+      }
     },
     {
       "day": 3,
@@ -2273,44 +2292,97 @@
     {
       "day": 4,
       "block": "day",
-      "encounter_id": "enc-karhupuisto-watch",
-      "anchor_id": "karhupuisto"
+      "door": true,
+      "scene": {
+        "encounter_id": "enc-karhupuisto-watch",
+        "anchor_id": "karhupuisto",
+        "who": "somebody who watches the park",
+        "risk": "low",
+        "stakes": "They see who comes and who never arrives. They can join you.",
+        "from": 4
+      }
     },
     {
       "day": 4,
       "block": "night",
-      "encounter_id": "enc-mccormick-yard",
-      "anchor_id": "linjat_yard"
+      "door": true,
+      "scene": {
+        "encounter_id": "enc-mccormick-yard",
+        "anchor_id": "linjat_yard",
+        "who": "the McCormicks, after closing",
+        "risk": "low",
+        "stakes": "Muscle for hire, and gear with a price or a favour on it.",
+        "from": 3
+      }
     },
     {
       "day": 5,
       "block": "day",
-      "encounter_id": "enc-bear-path",
-      "anchor_id": "karhupuisto"
+      "door": true,
+      "scene": {
+        "encounter_id": "enc-bear-path",
+        "anchor_id": "karhupuisto",
+        "who": "two McCormick buyers",
+        "risk": "high",
+        "stakes": "They paid for a load that is not coming. It can turn into a fight.",
+        "from": 6,
+        "can_fight": true
+      }
     },
     {
       "day": 5,
       "block": "night",
-      "encounter_id": "enc-first-firearm",
-      "anchor_id": "piritori"
+      "door": true,
+      "scene": {
+        "encounter_id": "enc-first-firearm",
+        "anchor_id": "piritori",
+        "who": "Esa, with something under the coat",
+        "risk": "medium",
+        "stakes": "What Esa sells this time makes a place hot.",
+        "from": 7
+      }
     },
     {
       "day": 6,
       "block": "day",
-      "encounter_id": "enc-jade-window",
-      "anchor_id": "hakaniemi"
+      "door": true,
+      "scene": {
+        "encounter_id": "enc-jade-window",
+        "anchor_id": "hakaniemi",
+        "who": "Mei Lan, over the lunch queue",
+        "risk": "low",
+        "stakes": "She knows about some receipts in a courtyard.",
+        "from": 4
+      }
     },
     {
       "day": 6,
       "block": "night",
-      "encounter_id": "enc-courtyard-last-call",
-      "anchor_id": "torkkelinmaki"
+      "door": true,
+      "scene": {
+        "encounter_id": "enc-courtyard-last-call",
+        "anchor_id": "torkkelinmaki",
+        "who": "another crew, in the dark",
+        "risk": "high",
+        "stakes": "Kello's receipts, and people who want them. It can turn into a fight.",
+        "from": 5,
+        "after": "enc-jade-window",
+        "can_fight": true
+      }
     },
     {
       "day": 7,
       "block": "day",
-      "encounter_id": "enc-pasila-ledger",
-      "anchor_id": "siltasaari"
+      "door": true,
+      "scene": {
+        "encounter_id": "enc-pasila-ledger",
+        "anchor_id": "siltasaari",
+        "who": "a clerk with a brochure",
+        "risk": "low",
+        "stakes": "Pay the debt, or put money by for a flat in Pasila.",
+        "from": 8,
+        "until": 12
+      }
     },
     {
       "day": 7,
@@ -2599,7 +2671,7 @@
               {
                 "kind": "news",
                 "id": "news-markka-afterlife",
-                "teaser": "A scheduled bulletin arrives before the bank visit.",
+                "teaser": "A bulletin on the third day, about old money.",
                 "recollection": "The bulletin explained old money and the staffed-bank lead."
               }
             ]

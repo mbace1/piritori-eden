@@ -856,16 +856,16 @@ func _test_doors_taken_once_are_the_webs() -> void:
 
 func _test_door_rules() -> void:
 	print("\nthe door rules (doors.js's header)")
-	var first := int(_ref.get("door_blocks", [15])[0])
+	var first := _jobs_only()
 	_at_block(first)
 	var a := PiritoriDoors.offer_doors().duplicate(true)
 	check("2-3 doors", a.size() >= 2 and a.size() <= 3, str(a.size()))
 	var kinds := {}
 	for o in a:
-		kinds[PiritoriDoors.template_of(o["template"])["kind"]] = true
+		kinds[PiritoriDoors.card_of(o["template"])["kind"]] = true
 	eq("no two doors of one kind", kinds.size(), a.size())
 	check("a door that can become a fight is on offer",
-		a.any(func(o): return PiritoriDoors.can_fight(PiritoriDoors.template_of(o["template"]))))
+		a.any(func(o): return PiritoriDoors.may_fight(PiritoriDoors.card_of(o["template"]))))
 	GameState.cash_eur = 9999
 	GameState.stock["piri"] = 5
 	eq("offers are kept for the block, whatever changes", _offers_text(PiritoriDoors.offer_doors()), _offers_text(a))
@@ -886,7 +886,7 @@ func _test_door_rules() -> void:
 			GameState.stock["piri"] = 2
 			var offers := PiritoriDoors.offer_doors()
 			n += 1
-			if offers.any(func(o): return PiritoriDoors.can_fight(PiritoriDoors.template_of(o["template"]))):
+			if not bool(ContentRegistry.schedule()[int(i)].get("jobs", true)) or offers.any(func(o): return PiritoriDoors.may_fight(PiritoriDoors.card_of(o["template"]))):
 				fight_every += 1
 			if GameState.current_block() != "night":
 				late_by_day += offers.filter(func(o): return bool(PiritoriDoors.template_of(o["template"]).get("late", false))).size()
@@ -934,7 +934,7 @@ func _test_door_rules() -> void:
 
 func _test_two_fights_a_day() -> void:
 	print("\nanswer 23: two fights a day, then no more")
-	var first := int(_ref.get("door_blocks", [15])[0])
+	var first := _jobs_only()
 	_at_block(first)
 	GameState.apply_effect("recruit:crew-slot-runner")
 	GameState.apply_effect("recruit:crew-slot-watcher")
@@ -970,7 +970,7 @@ func _test_escalation_is_the_webs() -> void:
 	var bad: Array = []
 	var seen := {}
 	for w in rows:
-		_at_block(int(_ref.get("door_blocks", [15])[0]))
+		_at_block(_jobs_only())
 		# Setup: the save's identity, who is with Aatami, the day's fights.
 		GameState.content_package_id = String(w["content_id"])
 		GameState.roster = PackedStringArray(crew.slice(0, int(w["crew"])))
@@ -1199,7 +1199,7 @@ func _test_fights_happen_where_they_start() -> void:
 
 func _test_bad_deals_escalate() -> void:
 	print("\nbad deals escalate (answer 25), by a roll the forecast names")
-	var first := int(_ref.get("door_blocks", [15])[0])
+	var first := _jobs_only()
 	var crew: Array = ContentRegistry.slice.get("crew", []).slice(0, 3).map(func(c): return String(c["id"]))
 	var fights := 0
 	var alone := 0
@@ -1466,12 +1466,12 @@ func _test_standing_doors_are_the_webs() -> void:
 			if rung == "friendly":
 				any_friendly = true
 				friendly_on = friendly_on or not from_fam.is_empty()
-		if any_friendly and not friendly_on:
+		if any_friendly and not friendly_on and bool(ContentRegistry.schedule()[int(w["block"])].get("jobs", true)):
 			favoured_missing += 1
 	check("every board matches, door and anchor, in order (%d)" % rows.size(), bad.is_empty(), str(bad.slice(0, 5)))
 	eq("Wary or worse: their doors are never on the board", closed_seen, 0)
 	eq("Friendly: their work is always on the board", favoured_missing, 0)
-	_at_block(int(_ref.get("door_blocks", [15])[0]))
+	_at_block(_jobs_only())
 	GameState.relationships["mccormick_family"] = -1
 	check("Wary: every one of their doors is closed", PiritoriDoors.templates().filter(func(t):
 		return String(t.get("from", "")) == "mccormick_family").all(func(t): return not PiritoriStanding.door_allowed(t)))
@@ -1748,3 +1748,8 @@ func _new_owes() -> bool:
 	GameState.chapter_best = {}
 	GameState.new_campaign()
 	return GameState.arrival_due
+
+
+## The first free block no scene was written for (day 8, night).
+func _jobs_only() -> int:
+	return int(ContentRegistry.schedule().map(func(e): return bool(e.get("door", false)) and not e.has("scene")).find(true))

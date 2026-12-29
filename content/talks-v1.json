@@ -370,7 +370,7 @@
       "answers": {
         "ask-invoice": { "say": "One invoice, sent twice. Did you know?", "who": "mei-lan", "reply": "Closer. Closer. There is a courtyard where such paper ends up. And *somebody at Hakaniemi who buys*. See? I am nice.", "mood": "wary", "replyMood": "sly", "replyShot": "near", "replyDoes": "lean" },
         "buy-lunch": { "say": "The lunch, then. I can wait.", "who": "mei-lan", "reply": "Twelve. Sit where I can see you. A man who can wait hears more.", "mood": "bold", "on": "mei-lan", "hears": "pleased", "replyMood": "pleased" },
-        "push-door": { "say": "I need the back room.", "who": "mei-lan", "reply": "On the first day? Buy me a drink before you ask for the back room. Go and *look in the courtyard*. Not through my kitchen.", "mood": "angry", "on": "mei-lan", "hears": "startled", "replyMood": "cold", "replyShot": "near" },
+        "push-door": { "say": "I need the back room.", "who": "mei-lan", "reply": "On the first visit? Buy me a drink before you ask for the back room. Go and *look in the courtyard*. Not through my kitchen.", "mood": "angry", "on": "mei-lan", "hears": "startled", "replyMood": "cold", "replyShot": "near" },
         "leave": { "say": "Another time.", "who": "mei-lan", "reply": "They all leave. They all come back. Next!", "mood": "aside", "replyMood": "tired" }
       }
     },

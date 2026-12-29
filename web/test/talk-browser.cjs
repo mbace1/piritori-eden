@@ -14,7 +14,7 @@ const on = '[data-action="talk-on"]', here = '.talk-figure.here:not(.gone)';
   const to = async (page, id) => {
     await page.evaluate(async ({ id, KEY }) => {
       const { createState } = await import('./js/v3/state.js'); const c = await (await fetch('../content/era1-slice-v1.json')).json(), s = createState(c);
-      s.scheduleIndex = c.schedule.findIndex(x => x.encounter_id === id); s.mode = 'encounter'; s.selectedAnchor = c.schedule[s.scheduleIndex].anchor_id; s.cash = 900; s.stock.piri = 3; s.intel = 3;
+      s.scheduleIndex = c.schedule.findIndex(x => (x.encounter_id ?? x.scene?.encounter_id) === id); s.mode = 'encounter'; const slot = c.schedule[s.scheduleIndex]; s.selectedAnchor = slot.anchor_id ?? slot.scene.anchor_id; if (slot.scene) s.doors = { offers: {}, taken: { [s.scheduleIndex]: { template: id, anchor: slot.scene.anchor_id, encounterId: id } } }; s.cash = 900; s.stock.piri = 3; s.intel = 3;
       localStorage.setItem(KEY, JSON.stringify(s));
     }, { id, KEY });
     await page.reload(); await page.getByRole('button', { name: /^Go on/ }).click(); await page.locator('.talk-paper').waitFor();
@@ -93,7 +93,7 @@ const on = '[data-action="talk-on"]', here = '.talk-figure.here:not(.gone)';
   await bar.locator('[data-action="leave-shop"]').click(); await bar.waitForFunction(() => !document.querySelector('.talk-layer')); console.log('ok Toko'); await bar.context().close();
 
   // Every meeting of the chapter opens as a talk and comes to all its choices.
-  const all = await page.evaluate(async () => { const c = await (await fetch('../content/era1-slice-v1.json')).json(); return c.schedule.filter(x => x.encounter_id).map(x => [x.encounter_id, c.encounters.find(e => e.id === x.encounter_id).choices.length]); });
+  const all = await page.evaluate(async () => { const c = await (await fetch('../content/era1-slice-v1.json')).json(); return c.schedule.map(x => x.encounter_id ?? x.scene?.encounter_id).filter(Boolean).map(id => [id, c.encounters.find(e => e.id === id).choices.length]); });
   for (const [id, choices] of all) {
     await to(page, id); await page.locator('[data-action="talk-skip"]').click(); await page.locator('.choice-card').first().waitFor(); await page.waitForTimeout(80); await still(page);
     assert.equal(await page.locator('.choice-card').count(), choices, `${id}: every choice`); const look = await seen(page); assert(look.wide, id); for (const f of look.faces) assert(f.on && f.mouth, `${id}: ${JSON.stringify(f)}`);

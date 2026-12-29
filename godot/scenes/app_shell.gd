@@ -1303,7 +1303,8 @@ func _add_door_board() -> void:
 ## One door: kind · from · where, the title, the premise, three steps, the
 ## tags, the stakes, and TAKE.
 func _door_card(offer: Dictionary) -> Control:
-	var t := PiritoriDoors.template_of(String(offer.get("template", "")))
+	var t := PiritoriDoors.card_of(String(offer.get("template", "")))
+	var scene := t.has("scene")
 	var anchor := String(offer.get("anchor", ""))
 	var where := String(ContentRegistry.anchor(anchor).get("label", anchor))
 	var card := VBoxContainer.new()
@@ -1316,11 +1317,11 @@ func _door_card(offer: Dictionary) -> Control:
 	# Each word written out so the locale gate sees every key.
 	var kind := String({"gig": tr("door.kind_gig"), "pickup": tr("door.kind_pickup"),
 		"sale": tr("door.kind_sale"), "favour": tr("door.kind_favour"),
-		"watch": tr("door.kind_watch"), "hit": tr("door.kind_hit")}.get(String(t.get("kind", "")), String(t.get("kind", ""))))
+		"watch": tr("door.kind_watch"), "hit": tr("door.kind_hit"), "scene": tr("door.kind_scene")}.get(String(t.get("kind", "")), String(t.get("kind", ""))))
 	var from := String({"network": tr("door.from_network"), "street": tr("door.from_street"),
 		"toko": tr("door.from_toko"), "mccormick_family": tr("door.from_mccormick_family"),
 		"jade_lantern_network": tr("door.from_jade_lantern_network")}.get(String(t.get("from", "")), String(t.get("from", ""))))
-	var eyebrow := _make_label("%s · %s · %s" % [kind, from, where.to_upper()], 12, PiritoriPalette.INTEL_MUSTARD)
+	var eyebrow := _make_label(" · ".join([kind, where.to_upper()] if scene else [kind, from, where.to_upper()]), 12, PiritoriPalette.INTEL_MUSTARD)
 	eyebrow.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	card.add_child(eyebrow)
 	var title := _make_label(String(t.get("title", "")).to_upper(), 16, MapStyle.TITLE_TEXT)
@@ -1337,21 +1338,21 @@ func _door_card(offer: Dictionary) -> Control:
 		card.add_child(sl)
 	var tags := PackedStringArray([String({"low": tr("door.risk_low"), "medium": tr("door.risk_medium"),
 		"high": tr("door.risk_high")}.get(String(t.get("risk", "")), String(t.get("risk", ""))))])
-	if PiritoriDoors.can_fight(t):
+	if PiritoriDoors.may_fight(t):
 		tags.append(tr("door.fight"))
 	if bool(t.get("late", false)):
 		tags.append(tr("door.late"))
 	var tl := _make_label(" · ".join(tags), 12,
-		PiritoriPalette.DANGER_RED if PiritoriDoors.can_fight(t) else PiritoriPalette.TEXT_DIM)
+		PiritoriPalette.DANGER_RED if PiritoriDoors.may_fight(t) else PiritoriPalette.TEXT_DIM)
 	tl.name = "DoorTags"
-	tl.set_meta("can_fight", PiritoriDoors.can_fight(t))
+	tl.set_meta("can_fight", PiritoriDoors.may_fight(t))
 	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	card.add_child(tl)
 	var stakes := _make_label(String(t.get("stakes", "")), 12, PiritoriPalette.INTEL_MUSTARD)
 	stakes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	card.add_child(stakes)
 	var blocked := PiritoriDoors.door_blocker(offer)
-	var b := _make_button(tr("door.take") % where.to_upper(),
+	var b := _make_button((tr("door.see") if scene else tr("door.take")) % where.to_upper(),
 		PiritoriPalette.YOU if blocked == "" else PiritoriPalette.TEXT_DIM)
 	b.disabled = blocked != ""
 	b.set_meta("take_door", String(t.get("id", "")))
@@ -1370,7 +1371,7 @@ func _take_door(template_id: String) -> void:
 		return
 	var anchor := String(r["offer"].get("anchor", ""))
 	_city_map.select(anchor)
-	var title := String(r["encounter"].get("title", ""))
+	var title := _encounter_label(r["encounter"])
 	var line := tr("door.here") % title if anchor == GameState.current_anchor_id \
 		else tr("door.taken") % [title, String(ContentRegistry.anchor(anchor).get("label", anchor))]
 	var said := _make_label(line, 13, PiritoriPalette.YOU)

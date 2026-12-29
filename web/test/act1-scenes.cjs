@@ -11,7 +11,7 @@ const skip=async page=>{if(await page.locator('[data-action="talk-skip"]').count
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto((process.env.PIRITORI_TEST_URL || 'http://127.0.0.1:8781/web/'));
  for(const [person,index,mode] of [['jaska',2,'encounter'],['toko',5,'encounter'],['arvo',4,'news']]) {
- await page.evaluate(async({index,mode})=>{const {createState,SAVE_KEY}=await import('./js/v3/state.js');const c=await(await fetch('../content/era1-slice-v1.json')).json();const s=createState(c);s.scheduleIndex=index;s.mode=mode;s.selectedAnchor=c.schedule[index].anchor_id;localStorage.setItem(SAVE_KEY,JSON.stringify(s));},{index,mode});
+ await page.evaluate(async({index,mode})=>{const {createState,SAVE_KEY}=await import('./js/v3/state.js');const c=await(await fetch('../content/era1-slice-v1.json')).json();const s=createState(c);s.scheduleIndex=index;s.mode=mode;const slot=c.schedule[index];s.selectedAnchor=slot.anchor_id??slot.scene.anchor_id;if(slot.scene)s.doors={offers:{},taken:{[index]:{template:slot.scene.encounter_id,anchor:slot.scene.anchor_id,encounterId:slot.scene.encounter_id}}};localStorage.setItem(SAVE_KEY,JSON.stringify(s));},{index,mode});
  await page.reload();
  await page.getByRole('button',{name:/^Go on/}).click();
  if(mode==='encounter'){await page.locator('.talk-paper').waitFor();await skip(page);}

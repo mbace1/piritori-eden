@@ -92,7 +92,7 @@ func _test_content_loads() -> void:
 	# One encounter per spine block (v4.65: 17 of 20 blocks; the other three
 	# are doors), counted off the schedule rather than written down.
 	var spine := ContentRegistry.schedule().filter(func(e): return String(e.get("encounter_id", "")) != "")
-	eq("one encounter per spine block", ContentRegistry.slice.get("encounters", []).size(), spine.size())
+	eq("one encounter per spine block or scene on the board", ContentRegistry.slice.get("encounters", []).size(), spine.size() + PiritoriDoors.scenes().size())
 	eq("  and the rest are doors", ContentRegistry.schedule().filter(func(e): return bool(e.get("door", false))).size(),
 		ContentRegistry.schedule().size() - spine.size())
 	eq("six crew", ContentRegistry.slice.get("crew", []).size(), 6)
@@ -145,7 +145,9 @@ schedule gates content by block")
 		GameState.advance_block()
 	eq("reached day 5", GameState.day, 5)
 	eq("reached night", GameState.current_block(), "night")
-	check("day 5 firearm is revealed once its block arrives",
+	check("day 5 firearm waits on the board until he chooses it", not GameState.is_encounter_available("enc-first-firearm"))
+	PiritoriDoors.stand_at_scene("enc-first-firearm")
+	check("day 5 firearm is revealed once he does",
 		GameState.is_revealed("enc-first-firearm"))
 	check("day 5 firearm is available in its block",
 		GameState.is_encounter_available("enc-first-firearm"))

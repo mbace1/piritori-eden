@@ -78,7 +78,7 @@ server.listen(0, '127.0.0.1', async () => {
         [11, 'torkkelinmaki', 'take-positions', 'courtyard', /Kettunen|Peltola|Haddad/, 'mission-courtyard-receipts'],
       ]) {
         // FIXTURE: the story block of the mission, Aatami at its lead, three hired.
-        await fixture(page, `s.battle = null; s.outing = null; s.mode = "route"; s.scheduleIndex = ${index}; s.selectedAnchor = "${anchor}"; s.recruited = a.slice(0, 3); s.deployed = [...s.recruited];`, crew);
+        await fixture(page, `s.battle = null; s.outing = null; s.mode = "route"; s.scheduleIndex = ${index}; s.selectedAnchor = "${anchor}"; s.recruited = a.slice(0, 3); s.deployed = [...s.recruited]; const at = window.__ptv3.data.content.schedule[${index}].scene; s.doors = { offers: {}, taken: { ${index}: { template: at.encounter_id, anchor: at.anchor_id, encounterId: at.encounter_id } } };`, crew);
         await page.locator('[data-action="next-step"][data-step="enter"]').click();
         const button = page.locator(`[data-action="choose"][data-choice="${choice}"]`);
         await button.waitFor();

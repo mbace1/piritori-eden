@@ -2,7 +2,7 @@ import { hiringPool } from '../../../people/hiring.mjs?v=1';
 import { crewLooks } from '../../../people/looks.mjs?v=1';
 import { rand01 } from '../../../market/model.mjs?v=2';
 import { machine, step } from './machine.js?v=1';
-import { recordResult } from './chapter.js?v=3';
+import { recordResult } from './chapter.js?v=4';
 
 export const SAVE_KEY = 'piritori-to-eden:v3';
 export const STATE_VERSION = 3;

@@ -29,6 +29,11 @@ extends RefCounted
 ##     a crew is there to fight it, and if not the door's `fight.lose` is
 ##     paid. Never past two fights a day.
 ##
+##   - v4.137: nine story scenes share the board with the jobs (web
+##     `scenesOf`, `openScenes`): `schedule[i].scene` says where, from which
+##     block, until which, and what it follows. A half-day shows one that has
+##     not been played, `door:scene`; a `jobs: false` block has scenes only.
+##
 ## No clock and no randomness of its own: everything reads and writes
 ## `GameState.doors`, saved under the web's key and shape. Schedule indexes
 ## are the dictionary keys, as strings, because that is what they are once a
@@ -88,6 +93,60 @@ static func taken_at(index: int = -1) -> Dictionary:
 	return t if typeof(t) == TYPE_DICTIONARY else {}
 
 
+## The story scenes that share the board, in the shape a job has there.
+static func scenes() -> Array:
+	var out: Array = []
+	for slot in ContentRegistry.schedule():
+		var sc: Dictionary = slot.get("scene", {})
+		if sc.is_empty():
+			continue
+		out.append({"id": sc["encounter_id"], "kind": "scene", "from": sc["who"], "title": sc["who"],
+			"risk": sc["risk"], "scene": sc, "block": slot["block"], "anchors": [sc["anchor_id"]],
+			"requires": sc.get("requires", []), "stakes": sc["stakes"],
+			"premise": String(ContentRegistry.encounter(String(sc["encounter_id"])).get("opening", ""))})
+	return out
+
+
+## A job or a scene, for the board's cards.
+static func card_of(id: String) -> Dictionary:
+	for t in scenes():
+		if String(t["id"]) == id:
+			return t
+	return template_of(id)
+
+
+static func may_fight(t: Dictionary) -> bool:
+	return can_fight(t) or bool((t.get("scene", {}) as Dictionary).get("can_fight", false))
+
+
+static func _open_scenes(slot: Dictionary) -> Array:
+	var at := GameState.block_index
+	var taken := _taken_ids()
+	var open := scenes().filter(func(t):
+		var sc: Dictionary = t["scene"]
+		return t["block"] == slot.get("block", "") and at >= int(sc["from"]) and at <= int(sc.get("until", 9999)) \
+			and not GameState.is_resolved(String(t["id"])) and not taken.has(t["id"]) \
+			and (not sc.has("after") or GameState.is_resolved(String(sc["after"]))) \
+			and GameState.meets_all(t["requires"]))
+	var fresh := open.filter(func(t): return not GameState.scenes_before.has(t["id"]))
+	var leads := fresh.filter(func(t): return bool(t["scene"].get("leads", false)) and t["scene"] == slot.get("scene", {}))
+	if not leads.is_empty():
+		return leads
+	var next := open.filter(func(t): return t["scene"].has("after"))
+	if not next.is_empty():
+		return next
+	return fresh if not fresh.is_empty() else open
+
+
+## Stand at a scene in the half-day it was written for (tests and links).
+static func stand_at_scene(id: String) -> void:
+	for i in ContentRegistry.schedule().size():
+		var sc: Dictionary = ContentRegistry.schedule()[i].get("scene", {})
+		if String(sc.get("encounter_id", "")) == id:
+			state()["taken"][str(i)] = {"template": id, "anchor": sc["anchor_id"], "encounterId": id}
+			GameState.revealed[id] = true
+
+
 static func _taken_ids() -> Array:
 	var out: Array = []
 	for k in state()["taken"]:
@@ -122,21 +181,25 @@ static func offer_doors() -> Array:
 	if typeof(kept) == TYPE_ARRAY:
 		return kept
 	var r := rules()
-	var pool := _eligible(slot)
-	var lo := int(r.get("offers_min", 2))
-	var hi := int(r.get("offers_max", 3))
-	var count := mini(pool.size(), lo + int(floor(_roll("count") * float(hi - lo + 1))))
-	var picked: Array = []
-	if bool(r.get("fight_door_each_block", false)) \
-			and GameState.fights_today() < int(r.get("fights_per_day_max", 2)):
-		_pick(picked, pool.filter(func(t): return can_fight(t)), "fight")
+	var jobs := bool(slot.get("jobs", true))
+	var open := _open_scenes(slot)
+	var pool := _eligible(slot) if jobs else open
 	# What a better ending opened is on the first board it can be on.
 	var opened := pool.filter(func(t): return t.get("requires", []).any(
 		func(q): return String(q).begins_with("chapter-best")))
+	# H5: a Friendly family's work comes first. Either makes it a full board.
+	var favoured := pool.filter(func(t): return PiritoriStanding.door_favoured(t))
+	var hi := int(r.get("offers_max", 3))
+	var lo := hi if not opened.is_empty() or not favoured.is_empty() else int(r.get("offers_min", 2))
+	var count := mini(pool.size() + (1 if jobs and not open.is_empty() else 0), lo + int(floor(_roll("count") * float(hi - lo + 1))))
+	var picked: Array = []
+	if jobs:
+		_pick(picked, open, "scene")
+	if bool(r.get("fight_door_each_block", false)) and not picked.any(func(t): return may_fight(t)) \
+			and GameState.fights_today() < int(r.get("fights_per_day_max", 2)):
+		_pick(picked, pool.filter(func(t): return can_fight(t)), "fight")
 	if not opened.is_empty() and picked.size() < count:
 		_pick(picked, opened, "opened")
-	# H5: a Friendly family's work comes first.
-	var favoured := pool.filter(func(t): return PiritoriStanding.door_favoured(t))
 	if not favoured.is_empty() and picked.size() < count:
 		_pick(picked, favoured, "favoured")
 	# One of each kind before a second of any: a board of three sales is a
@@ -180,8 +243,7 @@ static func door_blocker(offer: Dictionary) -> String:
 		return "not-a-door-block"
 	if not taken_at().is_empty():
 		return "already-taken"
-	var t := template_of(String(offer.get("template", "")))
-	if t.is_empty():
+	if card_of(String(offer.get("template", ""))).is_empty():
 		return "unknown-door"
 	return ""
 
@@ -232,7 +294,10 @@ static func take_door(template_id: String) -> Dictionary:
 	if reason != "":
 		return {"ok": false, "reason": reason}
 	var enc := door_encounter(GameState.block_index, template_id, String(offer["anchor"]))
-	ContentRegistry.register_door_encounter(enc)
+	if enc.is_empty():   # a story scene is already an encounter, and keeps its name
+		enc = ContentRegistry.encounter(template_id)
+	else:
+		ContentRegistry.register_door_encounter(enc)
 	state()["taken"][str(GameState.block_index)] = {"template": template_id,
 		"anchor": String(offer["anchor"]), "encounterId": String(enc["id"])}
 	GameState.revealed[String(enc["id"])] = true

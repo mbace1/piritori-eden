@@ -143,7 +143,12 @@ static func replay_chapter() -> void:
 		var at: int = keep["roster"].find(id)
 		if at >= 0:
 			keep["roster"].remove_at(at)
+	var played := GameState.scenes_before.duplicate()
+	for id in GameState.resolved_encounters:
+		if not played.has(id):
+			played.append(id)
 	GameState.new_campaign()
+	GameState.scenes_before = played
 	for k in keep:
 		GameState.set(k, keep[k])
 	GameState.state_changed.emit()

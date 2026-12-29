@@ -462,6 +462,7 @@ func new_campaign(with_seed: int = 0) -> void:
 	trained_crew = PackedStringArray()
 	revealed = {}
 	resolved_encounters = {}
+	scenes_before = []
 	current_anchor_id = String(campaign.get("start_anchor_id", ""))
 
 	content_package_id = String(ContentRegistry.slice.get("id", ""))
@@ -745,6 +746,8 @@ var chapter_cleared: bool = false
 ## The best way each chapter has ever ended, chapter (as text) -> tier. It outlives
 ## the campaign: starting over never shuts a door (web `chapterBest`).
 var chapter_best: Dictionary = {}
+## The scenes played in a run before this one (web `scenesBefore`): they come up last.
+var scenes_before: Array = []
 
 
 ## How the last operation went. "clean", "messy" or "lost".
@@ -991,6 +994,9 @@ func is_encounter_available(encounter_id: String) -> bool:
 	# A taken door is this block's work and closes with the block.
 	if ContentRegistry.is_door_encounter(encounter_id):
 		return int(ContentRegistry.encounter(encounter_id).get("door_index", -1)) == block_index
+	# So is a story scene on the board: only in the half-day it was chosen for.
+	if PiritoriDoors.scenes().any(func(t): return t["id"] == encounter_id):
+		return String(PiritoriDoors.taken_at().get("encounterId", "")) == encounter_id
 	var entry := ContentRegistry.schedule_of_encounter(encounter_id)
 	if entry.is_empty():
 		return true
@@ -2245,6 +2251,7 @@ func to_dict() -> Dictionary:
 		"chapter": chapter,
 		"chapter_cleared": chapter_cleared,
 		"chapter_best": chapter_best,
+		"scenes_before": scenes_before,
 		"last_ending_outcome": last_ending_outcome,
 		"last_ending_cost": last_ending_cost,
 		"chapter_goal": int(chapter_goal),
@@ -2407,6 +2414,7 @@ func from_dict(d: Dictionary) -> bool:
 	last_ending_cost = String(d.get("last_ending_cost", ""))
 	chapter_cleared = bool(d.get("chapter_cleared", false))
 	chapter_best = (d.get("chapter_best", {}) as Dictionary).duplicate()
+	scenes_before = (d.get("scenes_before", []) as Array).duplicate()
 	chapter = int(d.get("chapter", 1))
 	if chapter == 1:
 		_forget("aatami-stepped-back")  # web `restoreState`, owner answer 26

@@ -29,7 +29,7 @@
 // Pure: no DOM, no clock. The browser and bare node share this file.
 import { offer, rand01, GOODS } from '../../../market/model.mjs?v=2';
 import { drawStreet, drawTip, tell } from './street.js?v=1';
-import { takePacks, givePacks, costOf, sayInBook, routeThisBlock } from './state.js?v=25';
+import { takePacks, givePacks, costOf, sayInBook, routeThisBlock } from './state.js?v=26';
 
 /** What the street deals in, chapter by chapter, cheapest first. */
 const BY_CHAPTER = [['pilvi', 'piri', 'koka'], ['pilvi', 'subu', 'piri', 'koka'], ['pilvi', 'hasis', 'subu', 'piri', 'koka'], ['pilvi', 'hasis', 'subu', 'piri', 'koka', 'hepo']];

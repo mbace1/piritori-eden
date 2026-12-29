@@ -188,7 +188,7 @@ for (const t of doorsCanon.templates) {
       for (const [hired, fights] of [[3, 0], [1, 0], [0, 0], [3, 2]]) {
         const e = createState(content);
         e.contentId = contentIdOf(seed);
-        e.scheduleIndex = doorBlocks[0];
+        e.scheduleIndex = content.schedule.findIndex(slot => slot.door && !slot.scene);
         e.recruited = crew3.slice(0, hired); e.deployed = [...e.recruited];
         for (let f = 0; f < fights; f += 1) recordFight(e, content);
         const r = escalation(e, data, doorsCanon, t.id, c.id);

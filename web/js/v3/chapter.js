@@ -90,6 +90,8 @@ export function replayChapter(state, content, fresh) {
     fresh.arrestedCrew = (fresh.arrestedCrew ?? []).filter(id => !again.includes(id));
     fresh.retiredCrew = (fresh.retiredCrew ?? []).filter(id => !again.includes(id));
   }
+  // What was played last time comes up last this time (doors.js).
+  fresh.scenesBefore = [...new Set([...(state.scenesBefore ?? []), ...Object.keys(state.choices ?? {})])];
   return keepBest(state, fresh);
 }
 

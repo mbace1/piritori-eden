@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {chapterPeople, renderChapterPeople} from '../js/v3/chapter-narrative.js?v=3';
+import {chapterPeople, renderChapterPeople} from '../js/v3/chapter-narrative.js?v=4';
 const content = JSON.parse(await readFile(new URL('../../content/era1-slice-v1.json', import.meta.url)));
 const state = {chapter:1,scheduleIndex:0,choices:{},newsSeen:[]};
 const people = chapterPeople(state, content);
@@ -11,7 +11,7 @@ for (const person of people) {
   for (const beat of person.beats) {
     const source = (beat.kind==='news'?content.news:content.encounters).find(e=>e.id===beat.id);
     assert(source, `Missing canonical source ${beat.id}`);
-    assert.equal(beat.status,'ahead');
+    assert.equal(beat.status, content.schedule.some(x=>x.scene?.encounter_id===beat.id) ? 'maybe' : 'ahead');
   }
 }
 assert.equal(people[1].combat_policy,'never');

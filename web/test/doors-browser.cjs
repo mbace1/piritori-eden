@@ -118,7 +118,7 @@ server.listen(0, '127.0.0.1', async () => {
       ok(`${name}: only the job being read is open`, await page.locator('.door-more').count() === 1);
       const anchors = new Set(await page.locator('.door-card').evaluateAll(els => els.map(e => e.dataset.anchor)));
       ok(`${name}: every door is pinned on the map`, await page.locator('.door-pin').count() === anchors.size);
-      ok(`${name}: the next step says to choose a door`, /Take one of these/.test(await page.locator('.sheet.now .say').innerText()) && !(await page.locator('[data-action="next-step"]').count()));
+      ok(`${name}: the next step says to choose one`, /time for one of these/.test(await page.locator('.sheet.now .say').innerText()) && !(await page.locator('[data-action="next-step"]').count()));
       // Take a door that cannot become a fight, walk there, do it.
       // Most doors can go bad now (answer 25); pin one that cannot, so the walk is about walking.
       await fixture(page, 's.doors.offers[15] = [{ template: "gig-rauno-cart", anchor: "harju" }, { template: "hit-bear-debt", anchor: "karhupuisto" }];');

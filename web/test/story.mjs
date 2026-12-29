@@ -3,10 +3,10 @@
 //   node web/test/story.mjs
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createState, chooseEncounter, restoreState, applyEffects } from '../js/v3/state.js?v=25';
-import { chooseVisit, openVisit } from '../js/v3/visits.js?v=20';
-import { caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from '../js/v3/story.js?v=19';
-import { forceRoad, pendingRoad, resolveRoad, rollRoad } from '../js/v3/road.js?v=21';
+import { createState, chooseEncounter, restoreState, applyEffects } from '../js/v3/state.js?v=26';
+import { chooseVisit, openVisit } from '../js/v3/visits.js?v=21';
+import { caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from '../js/v3/story.js?v=20';
+import { forceRoad, pendingRoad, resolveRoad, rollRoad } from '../js/v3/road.js?v=22';
 
 const read = async p => JSON.parse(await readFile(new URL(p, import.meta.url)));
 const content = await read('../../content/era1-slice-v1.json');
@@ -26,7 +26,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n += 1; };
 // G1: the families keep their ground.
 ok(data.sites.get('jade_lantern_front').anchorId === 'hakaniemi', 'the Jade front is at Hakaniemi (G1)');
 ok(data.sites.get('mccormick_yard').anchorId === 'linjat_yard', 'the McCormicks stay at Linjat / Siltanen');
-ok(content.schedule.find(s => s.encounter_id === 'enc-jade-window').anchor_id === 'hakaniemi', "Mei Lan's lunch is at Hakaniemi");
+ok(content.schedule.find(s => s.scene?.encounter_id === 'enc-jade-window').scene.anchor_id === 'hakaniemi', "Mei Lan's lunch is at Hakaniemi");
 ok(data.sites.get('toko_slomo_noodles').anchorId === 'vaasankatu', 'Toko stays on Vaasankatu');
 
 // Every clue is earned by an ordinary effect somewhere in the game.

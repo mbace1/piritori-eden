@@ -6,8 +6,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createState, restoreState, chooseEncounter, advanceSchedule, fighters, ageCrew, moveCrew, forOneJob,
-  applyEffects, requirementStatus, sellLoot, resaleAt, settleMission, attemptChapterEnding } from '../js/v3/state.js?v=25';
-import { buyPack } from '../js/v3/trade.js?v=7';
+  applyEffects, requirementStatus, sellLoot, resaleAt, settleMission, attemptChapterEnding } from '../js/v3/state.js?v=26';
+import { buyPack } from '../js/v3/trade.js?v=8';
 
 const read = p => readFile(new URL(p, import.meta.url), 'utf8');
 const json = async p => JSON.parse(await read(p));
@@ -45,8 +45,8 @@ ok(content.schedule.at(-1).anchor_id === 'sornainen_harbour' && /last night/.tes
 // ── the €10 hire ───────────────────────────────────────────────────────────
 {
   const hire = content.encounters.find(e => e.id === 'enc-runner-at-tram-stop');
-  const at = content.schedule.findIndex(s => s.encounter_id === hire.id);
-  const start = () => { const s = createState(content); s.scheduleIndex = at; s.selectedAnchor = content.schedule[at].anchor_id; return s; };
+  const at = content.schedule.findIndex(s => s.scene?.encounter_id === hire.id);
+  const start = () => { const s = createState(content); s.scheduleIndex = at; s.selectedAnchor = content.schedule[at].scene.anchor_id; return s; };
   const s = start(); const cash = s.cash;
   ok(chooseEncounter(s, hire, hire.choices.find(c => c.id === 'hire-cheap'), data).ok, 'the cheap hire can be made');
   const id = 'crew-slot-runner';
