@@ -1,0 +1,57 @@
+{
+ "near": 1.2,
+ "rain": 0,
+ "tone": [
+  1,
+  1,
+  1
+ ],
+ "wide": "underw",
+ "tall": {
+  "first": "under"
+ },
+ "shots": {
+  "whole": {
+   "horizon": 0.62
+  }
+ },
+ "wet": true,
+ "views": {
+  "under": {
+   "at": [
+    -0.55,
+    -1.2,
+    1.6
+   ],
+   "bearing": 3,
+   "pitch": 3,
+   "hfov": 46,
+   "size": [
+    1242,
+    2214
+   ],
+   "marks": {}
+  },
+  "underw": {
+   "at": [
+    -0.6,
+    -1.4,
+    1.62
+   ],
+   "bearing": 3,
+   "pitch": 3,
+   "hfov": 66,
+   "size": [
+    2100,
+    1176
+   ],
+   "marks": {},
+   "shots": {
+    "whole": {
+     "horizon": 0.64
+    }
+   }
+  }
+ },
+ "sprites": {}
+}

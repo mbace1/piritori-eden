@@ -160,4 +160,18 @@ function walk(state, journeys) {
   ok(k.road.pending?.id === known, 'and if the events failed to load, nothing is dropped');
 }
 
+// A spot of its own on the way: where the event names one, the game has it, by day and by night.
+{
+  const app = await readFile(new URL('../js/v3/app.js', import.meta.url), 'utf8');
+  const spots = Object.fromEntries([...app.match(/const ON_THE_WAY = \{(.*?)\};/s)[1].matchAll(/(\w+): \['([\w-]+)', '([\w-]+)'\]/g)].map(m => [m[1], [m[2], m[3]]]));
+  for (const e of roadEvents.events) if (e.scene && !['tram', 'ride'].includes(e.scene)) {
+    ok(e.phase === 'transit' && spots[e.scene], `${e.id}: its spot is known (${e.scene})`);
+    for (const set of spots[e.scene]) {
+      const spec = JSON.parse(await readFile(new URL(`../../art/v3/stages/${set}/stage.json`, import.meta.url)));
+      ok(spec.views[spec.tall.first] && spec.views[spec.wide], `${set}: it has a tall and a wide look`);
+      ok(app.includes(`'${set}': '${spec.tall.first}'`), `${set}: and a still of it`);
+    }
+  }
+}
+
 console.log(`road: ${checks} checks passed`);

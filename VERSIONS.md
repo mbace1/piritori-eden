@@ -1,3 +1,17 @@
+## v4.135 — 2026-12-29
+
+**What happens on the way has a place of its own.** Everything that stopped you between two places showed the same tram stop, whatever the words said. On trial.
+
+- **The underpass:** tiles, tubes in cages, and two men standing where you have to pass.
+- **The van with its engine running:** back doors open, the light on inside, one rubber boot.
+- **Steam from the basement,** by the sauna's window next to a bar that is shut. The bottle collector's trolley stands there too.
+- All three are live 3D places in the drawing of the rest, tall and wide; the two streets by day and by night.
+
+### Port
+
+- **CONTENT:** four events in `content/road-events-v1.json` name their spot: `scene` is `under`, `van` or `vent`. An unknown `scene` is the street, as before.
+- **PRESENTATION:** `art/v3/stages/road-{under,van,van-day,vent,vent-day}/`, made by `web/tools/stage/alley.py`; `plume` in a stage says how wide its steam is.
+
 ## v4.134 — 2026-12-29
 
 **How the boat gets paid for.** Played from the first screen by somebody who only presses what is lit, the ten days never said how to make the money. Now they do. On trial.

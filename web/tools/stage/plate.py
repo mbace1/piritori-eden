@@ -14,9 +14,10 @@ if WHERE=='court':from court import *
 if WHERE=='quay':from quay import *
 if WHERE=='haka':from haka import *
 if WHERE=='suvi':from suvi import *
+if WHERE in('under','van','vent'):from alley import *
 NEARONLY={'all':None,'far':0,'near':1}[os.environ.get('PART','all')]
 out,spp,scale,names=sys.argv[1],int(sys.argv[2]),float(sys.argv[3]),sys.argv[4:]
-P=Karhu() if WHERE=='karhu' else Ramen() if WHERE=='ramen' else Bank() if WHERE=='bank' else Brahe() if WHERE=='brahe' else Jade() if WHERE=='jade' else Yard() if WHERE=='yard' else Room() if WHERE=='room' else Court() if WHERE=='court' else Quay() if WHERE=='quay' else Haka() if WHERE=='haka' else Suvi() if WHERE=='suvi' else Piri();P.build();sc=bpy.context.scene;cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam'));sc.collection.objects.link(cam);sc.camera=cam;cd=cam.data;cd.clip_end=1200;cd.sensor_fit='HORIZONTAL'
+P=Karhu() if WHERE=='karhu' else Ramen() if WHERE=='ramen' else Bank() if WHERE=='bank' else Brahe() if WHERE=='brahe' else Jade() if WHERE=='jade' else Yard() if WHERE=='yard' else Room() if WHERE=='room' else Court() if WHERE=='court' else Quay() if WHERE=='quay' else Haka() if WHERE=='haka' else Suvi() if WHERE=='suvi' else Alley() if WHERE in('under','van','vent') else Piri();P.build();sc=bpy.context.scene;cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam'));sc.collection.objects.link(cam);sc.camera=cam;cd=cam.data;cd.clip_end=1200;cd.sensor_fit='HORIZONTAL'
 if os.environ.get('DIM'):      # a set lit for the night, seen by day: its lamps and windows hardly count
     k=float(os.environ['DIM'])
     for m in bpy.data.materials:

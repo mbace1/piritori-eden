@@ -149,7 +149,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.134';
+const APP_VERSION = 'v4.135';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Waist-up cut-ins (cutin-stage.js; owner, 2026-10-23: NPCs "zoomed from waist up layered over with a text bubble and
@@ -289,10 +289,12 @@ function toFight() {
 function closeTalk() { faces?.clear(); stage?.live?.clear(); stage = null; talk = line = null; delete $('game').dataset.talk; $('game').removeAttribute('data-stage'); }
 /** The place of this meeting, alive (stage.js), for a meeting that has one. Until it is here, and wherever it cannot be
  *  drawn, its picture stands still with the faces in front of it. */
-const STILL = { piritori: 'esa', 'piritori-night': 'esa', 'piritori-bench': 'bench', karhupuisto: 'bear', 'toko-bar': 'bar', bank: 'teller', 'bank-evening': 'queue', helsinginkatu: 'runner', jade: 'mei', yard: 'ydoor', courtyard: 'gate', quay: 'quay', jaska: 'jwin', 'jaska-night': 'jwin', 'enc-karhupuisto-watch': 'pink', hakaniemi: 'haka', 'hakaniemi-night': 'haka', suvilahti: 'suvi', 'suvilahti-night': 'suvi', 'karhupuisto-night': 'bear', 'yard-day': 'ydoor', 'courtyard-day': 'gate', 'courtyard-night': 'gate', 'helsinginkatu-day': 'runner', 'quay-day': 'quay' };   // the place before it comes alive, or where it cannot
+const STILL = { piritori: 'esa', 'piritori-night': 'esa', 'piritori-bench': 'bench', karhupuisto: 'bear', 'toko-bar': 'bar', bank: 'teller', 'bank-evening': 'queue', helsinginkatu: 'runner', jade: 'mei', yard: 'ydoor', courtyard: 'gate', quay: 'quay', jaska: 'jwin', 'jaska-night': 'jwin', 'enc-karhupuisto-watch': 'pink', hakaniemi: 'haka', 'hakaniemi-night': 'haka', suvilahti: 'suvi', 'suvilahti-night': 'suvi', 'karhupuisto-night': 'bear', 'yard-day': 'ydoor', 'courtyard-day': 'gate', 'courtyard-night': 'gate', 'helsinginkatu-day': 'runner', 'quay-day': 'quay', 'road-under': 'under', 'road-van': 'van', 'road-van-day': 'van', 'road-vent': 'vent', 'road-vent-day': 'vent' };   // the place before it comes alive, or where it cannot
 const stagePicture = (place, label, meeting) => pictureHtml(`stage-${place}`, `<img class="scene-image" src="${esc(new URL(`../../../art/v3/stages/${place}/${STILL[meeting] ?? STILL[place]}.webp?v=${STAGES}`, import.meta.url).href)}" alt="${esc(label)}">`, { ratio: 460 / 820 });
 // Every place he can stand in, by day and by night: the same live 3D place its meetings are held in (v4.128).
 const SCENES = { piritori: ['piritori', 'piritori-night'], siltasaari: ['bank', 'bank-evening'], vaasankatu: ['toko-bar', 'toko-bar'], makelansilta: ['jaska', 'jaska-night'], karhupuisto: ['karhupuisto', 'karhupuisto-night'], linjat_yard: ['yard-day', 'yard'], torkkelinmaki: ['courtyard-day', 'courtyard-night'], harju: ['helsinginkatu-day', 'helsinginkatu'], hakaniemi: ['hakaniemi', 'hakaniemi-night'], sornainen_harbour: ['quay-day', 'quay'], suvilahti: ['suvilahti', 'suvilahti-night'] };
+// What happens between two places has a spot of its own where the words name one (`scene` in the road events); the rest is the street at Kurvi.
+const ON_THE_WAY = { under: ['road-under', 'road-under'], van: ['road-van-day', 'road-van'], vent: ['road-vent-day', 'road-vent'] };
 const KEEPERS = { 'toko-bar': 'toko' };   // who is always there
 // The wide look at each of them, for the card of a place on the map.
 const ACROSS = { piritori: 'wide', bank: 'bankw', 'bank-evening': 'queuew', 'toko-bar': 'barw', jaska: 'jaskaw', karhupuisto: 'bearw', yard: 'yardw', courtyard: 'courtw', helsinginkatu: 'stopw', hakaniemi: 'hakaw', quay: 'quayw', suvilahti: 'suviw' };
@@ -945,7 +947,7 @@ function renderRoad() {
   const film = tram || (shown.scene === 'ride' && path.length > 1) ? rideFilm(path, hour, tram) : null, street = !film && phase !== 'arrival';
   const at = leg.to ?? state.selectedAnchor;
   return `<div class="picture-screen road-layout">
-    ${sceneCard(film ? movingPicture(film.src, null, shown.title, 5 / 3) : street ? stagePicture(hour === 'day' ? 'helsinginkatu-day' : 'helsinginkatu', shown.title) : placePicture(at), film?.name ?? '')}
+    ${sceneCard(film ? movingPicture(film.src, null, shown.title, 5 / 3) : street ? stagePicture((ON_THE_WAY[shown.scene] ?? SCENES.harju)[hour === 'day' ? 0 : 1], shown.title) : placePicture(at), film?.name ?? '')}
     ${sign(film ? (film.by === 'M' ? 'Metro' : `Tram ${film.by}`.trim()) : street ? 'On the way' : data.anchors.get(at)?.label ?? '', { under: shown.title })}
     ${sheet('encounter-copy road-card', `${event ? `<div class="paper"><p class="encounter-opening">${esc(shown.text)}</p></div>` : ''}${body}`, `data-road="${esc(shown.id)}" data-phase="${esc(phase)}"`)}
   </div>`;

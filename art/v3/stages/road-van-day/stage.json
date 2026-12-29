@@ -1,0 +1,63 @@
+{
+ "near": 1.2,
+ "rain": 0.4,
+ "wide": "vanw",
+ "tall": {
+  "first": "van"
+ },
+ "shots": {
+  "whole": {
+   "horizon": 0.58
+  }
+ },
+ "tone": [
+  1,
+  1,
+  1
+ ],
+ "wet": true,
+ "steam": [
+  3.98,
+  -4.62,
+  0.3,
+  1.1
+ ],
+ "views": {
+  "van": {
+   "at": [
+    -0.2,
+    -5.35,
+    1.66
+   ],
+   "bearing": 76,
+   "pitch": 2,
+   "hfov": 48,
+   "size": [
+    1242,
+    2214
+   ],
+   "marks": {}
+  },
+  "vanw": {
+   "at": [
+    -0.9,
+    -6.3,
+    1.62
+   ],
+   "bearing": 68,
+   "pitch": 2,
+   "hfov": 64,
+   "size": [
+    2100,
+    1176
+   ],
+   "marks": {},
+   "shots": {
+    "whole": {
+     "horizon": 0.64
+    }
+   }
+  }
+ },
+ "sprites": {}
+}

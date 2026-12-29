@@ -1,0 +1,64 @@
+{
+ "near": 1.2,
+ "rain": 0.4,
+ "wide": "ventw",
+ "tall": {
+  "first": "vent"
+ },
+ "shots": {
+  "whole": {
+   "horizon": 0.4
+  }
+ },
+ "tone": [
+  1,
+  1,
+  1
+ ],
+ "wet": true,
+ "steam": [
+  4.25,
+  -0.4,
+  0.45,
+  2.9
+ ],
+ "plume": 0.42,
+ "views": {
+  "vent": {
+   "at": [
+    2.9,
+    -7.9,
+    1.9
+   ],
+   "bearing": 24,
+   "pitch": -7,
+   "hfov": 46,
+   "size": [
+    1242,
+    2214
+   ],
+   "marks": {}
+  },
+  "ventw": {
+   "at": [
+    4.4,
+    -8.4,
+    1.9
+   ],
+   "bearing": 14,
+   "pitch": -6,
+   "hfov": 58,
+   "size": [
+    2100,
+    1176
+   ],
+   "marks": {},
+   "shots": {
+    "whole": {
+     "horizon": 0.4
+    }
+   }
+  }
+ },
+ "sprites": {}
+}

@@ -19,6 +19,7 @@ and looked at by a camera that moves. The people are 2D drawings that stand in i
    `art-library/locations/era1/location-kallio-courtyard-v05.png`: `crew.py` makes the three shapes in the gateway out of three PR 140 drawings, then
    `cfull.sh`; windows called `last1` to `last6` can be put out by the game. `quay.py` is the harbour, after `location-sornainen-docks-v01.png`: `qfull.sh`
    takes it twice, with the masts lit and with them out (`OFF=1`).
+   `alley.py` is three spots on the way (`PLACE=under|van|vent`), for what happens between two places; no real corner, an educated guess: `afull.sh`.
    `haka.py` is Hakaniemi square and `suvi.py` the gasworks yard: places one only arrives at. `pfull.sh a|b` takes them, and the half of the
    day the meetings' own sets lacked, with nobody in them (`EMPTY=1`; `DIM` turns the lamps down by day, `SKY` the sky up); `bakeall.sh` draws them.
 2. **Take the pictures.** `nfull.sh` runs `plate.py` (Blender's `bpy`, Cycles on the CPU) for every camera in `cams2.py`.

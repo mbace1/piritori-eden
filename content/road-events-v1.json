@@ -108,6 +108,7 @@
       "by": "piritori_independents",
       "tier": 1,
       "phase": "transit",
+      "scene": "under",
       "title": "The underpass",
       "text": "Two Kurvi regulars block the underpass and want to know whose corner Aatami thinks he is working.",
       "choices": [
@@ -156,6 +157,7 @@
       "id": "road-sauna-vent",
       "tier": 0,
       "phase": "transit",
+      "scene": "vent",
       "title": "Steam from the basement",
       "text": "Steam pours out of a basement sauna vent onto the pavement. A man in nothing but a towel stands in it, smoking, and says he knows who was buying at Hakaniemi last night.",
       "choices": [
@@ -178,6 +180,7 @@
       "id": "road-empty-van",
       "tier": 1,
       "phase": "transit",
+      "scene": "van",
       "title": "A van with its engine running",
       "text": "A white van idles on Hämeentie with its engine running and nobody in it. The back doors are open. It is empty except for a single rubber boot.",
       "choices": [
@@ -249,6 +252,7 @@
       "tier": 0,
       "phase": "transit",
       "requires": ["flag:toko-van-pattern"],
+      "scene": "vent",
       "title": "Empties going the wrong way",
       "text": "The bottle collector is loading his trolley outside a closed bar. He has noticed the Thursday vans too: they leave empty and come back empty, and nobody who works a van ever does that.",
       "choices": [
