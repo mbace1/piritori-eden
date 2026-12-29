@@ -53,7 +53,7 @@ export function fitNight(camera,{points,width,height,angle,zoom,lanes,rows,cell,
   camera.position.set(Math.sin(angle)*BACK,.55+BACK*Math.tan(DOWN*Math.PI/180),Math.cos(angle)*BACK);camera.lookAt(0,.55,0);camera.updateMatrixWorld(true);
   for(const p of points.length?points:[new T.Vector3()])for(const dx of [-room,room])for(const dz of [-room,room])for(const y of [0,2.1])corners.push(new T.Vector3(within(p.x+dx,edgeX),y,within(p.z+dz,edgeZ)));
   // How far the controls push the middle of the free picture up or down.
-  const goal={cx:0,cy:0,overviewSpan:0,top:inset.top,bottom:inset.bottom,left:inset.left||0},free=Math.max(.35,1-(inset.top+inset.bottom)/height),wide=1-goal.left/width,least=aspect<1?8.4:low?5.8:7.6;
+  const goal={cx:0,cy:0,overviewSpan:0,top:inset.top,bottom:inset.bottom,left:inset.left||0/* less than none: the right of the picture is taken */},free=Math.max(.35,1-(inset.top+inset.bottom)/height),wide=1-Math.abs(goal.left)/width,least=aspect<1?8.4:low?5.8:7.6;
   let cx=0,cy=0,span=11;const window=(x,y,s,edge=goal)=>{const mid=y+(edge.top-edge.bottom)*s/(2*height);x-=edge.left*s*aspect/(2*width);Object.assign(camera,{left:x-s*aspect/2,right:x+s*aspect/2,top:mid+s/2,bottom:mid-s/2});};
   for(let i=0;i<5;i++){
     window(cx,cy,span);spare.from(camera);let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;

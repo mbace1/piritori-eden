@@ -157,3 +157,10 @@ body.night{--body:Barlow,"Segoe UI",sans-serif;--sheet:#131c2b;--sheet-2:#1c2839
 .night .odds.step{background:#101926e6;color:#ffd28a;box-shadow:inset 0 0 0 1px #ffd28a88}
 @media(prefers-reduced-motion:reduce){.night #end.ready{animation:none}}
 .night.outing #end:not(.ready):not(:disabled){color:#ffd08a!important;background:var(--slate)!important;box-shadow:inset 0 0 0 1px #ffbb5c55}
+.night #tactical-preview .order{flex:1 1 0!important;min-width:0}.night .command-console:has(.order) #utility-actions{display:none}
+@media(orientation:landscape){
+ .night .command-console{grid-template-columns:minmax(130px,190px) minmax(0,1fr) auto}.night .action-budget{display:none}
+ .night #utility-actions #end{width:auto;min-width:112px;white-space:nowrap;padding:0 16px}.night #crew-picker{position:static;justify-self:start}
+ .night #tactical-preview:has(.order){flex-wrap:nowrap;align-items:stretch}.night #tactical-preview:has(.order) p{flex:0 1 200px;align-self:center;margin:0;font-size:15px}.night #tactical-preview:has(.order)>button:last-child{flex:0 0 84px}
+}
+@media(orientation:landscape) and (max-width:900px){.night #actions button{min-width:0;padding-left:4px;padding-right:4px}.night #crew-picker{display:none}}
