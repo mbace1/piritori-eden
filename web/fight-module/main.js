@@ -96,7 +96,7 @@ function buildStage(){
   renderer=new T.WebGLRenderer({canvas,context:canvas.__piritoriGL||undefined,antialias:profile.antialias,powerPreference:'default',alpha:false,stencil:false});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;renderer.shadowMap.enabled=profile.shadows;renderer.shadowMap.type=T.PCFSoftShadowMap;
   edgeSmoothing=createEdgeSmoothing(renderer);
   camera=new T.OrthographicCamera(-5,5,5,-5,.1,60);ray=new T.Raycaster();ground=new T.Plane(new T.Vector3(0,1,0),0);highlight=new T.Group();world.add(highlight);
-  if(atNight()){const {createLens,fitNight,blendNight,createGrade}=people.night;night={lens:createLens(),fit:fitNight,blend:blendNight,grade:createGrade(renderer,{light:touch,day:byDay()})};Object.assign(people.light.keyAmount,{value:.62});people.light.lift.value=.13;people.light.rimAmount.value=.7;people.light.brush.value=0;if(byDay()){people.light.keyAmount.value=.34;people.light.lift.value=.05;people.light.rimAmount.value=.22;people.light.keyColor.value.setRGB(1,.94,.84);}}document.body.classList.toggle('night',!!night);
+  if(atNight()){const {createLens,fitNight,blendNight,createGrade}=people.night;night={lens:createLens(),fit:fitNight,blend:blendNight,grade:createGrade(renderer,{light:touch,day:byDay()})};Object.assign(people.light.keyAmount,{value:.74});people.light.lift.value=.2;people.light.rimAmount.value=.7;people.light.brush.value=0;if(byDay()){people.light.keyAmount.value=.34;people.light.lift.value=.05;people.light.rimAmount.value=.22;people.light.keyColor.value.setRGB(1,.94,.84);}}document.body.classList.toggle('night',!!night);
   stage=isCrew&&arenaId!=='park'?buildLocation(world,renderer,session.battle.cover,position,locationAssets,arenaId,{marks:crew?.state?.().outing?.marks,people:!!people,night:!!night,day:byDay(),light:touch}):isPark?buildKarhupuisto(world,renderer,session.battle.cover,position,parkAssets,artStyle,isLab,isCrew,night?{...people.night.place,light:touch,day:byDay()}:null):buildNightCourtyard(world,renderer,session.battle.cover,position);
   if(isCrew)crew.setPortraitSource(portraitStudio(renderer,people));
   if(isBear)showArtStyle();
@@ -107,7 +107,7 @@ function buildStage(){
 let resting=false;
 function drawScene(){
   if(night){resting=quality?.step===0&&!resting;renderer.shadowMap.autoUpdate=!resting;}
-  if(night)night.lens.from(camera,closeness());if(!(isCrew&&safeGraphics)&&!(night&&resting))stage?.beforeRender?.(eye());
+  if(night){night.lens.from(camera,closeness());people.light.through.value=closeness()>.35?0:1;}if(!(isCrew&&safeGraphics)&&!(night&&resting))stage?.beforeRender?.(eye());
   renderer.setRenderTarget(null);renderer.setScissorTest(false);renderer.getSize(frameSize);renderer.setViewport(0,0,frameSize.x,frameSize.y);
   const draw=()=>{if(night?.grade.ok){const d=night.lens.reach,k=closeness();night.grade.focus.set(d*T.MathUtils.lerp(.60,.72,k),d*.34,d*T.MathUtils.lerp(1.45,1.22,k),d*T.MathUtils.lerp(1.5,.9,k));night.grade.draw(world,night.lens,canvas.width,canvas.height);}else renderer.render(world,eye());};
   if(people)people.staging.draw(eye(),{width:canvas.width,height:canvas.height,ratio:renderer.getPixelRatio(),span:frameInfo?.span},draw);else draw();
@@ -608,8 +608,8 @@ function tick(now){
   frameCount++;seconds+=real;
   if(seconds>2){
     fps=Math.round(frameCount/seconds*10)/10;fpsSamples++;
-    if(quality){const pixels=busy?null:quality.sample(fps,profile.fps);if(smooth&&!busy){strained=quality.step<=1&&fps<48?strained+1:0;if(strained>2){smooth=0;profile.fps=30;}}if(pixels){profile=renderProfile({touch,pixels,fps:smooth});applyProfile();}}
-    else if(fps<22&&!low){low=true;profile=renderProfile({touch:true});applyProfile();}
+    if(quality){const pixels=busy?null:quality.sample(fps,profile.fps);if(smooth&&!busy){strained=quality.step<=1&&fps<48?strained+1:0;if(strained>2){smooth=0;profile.fps=30;}}if(pixels){profile=renderProfile({touch,pixels,fps:smooth});applyProfile();drawScene();/* a canvas is wiped when its size changes: without this the player sees one black picture */}}
+    else if(fps<22&&!low){low=true;profile=renderProfile({touch:true});applyProfile();drawScene();}
     $('perf').textContent=`${isCrew?'C.19 · FIELD CLARITY':isLab?'C.19 · MOVE + ACT':isBear?'C.08':'C.06'} · ${fps} FPS · ${renderer.info.render.calls} draws · ${profile.name}`;
     tagsDirty=true;frameCount=0;seconds=0;
   }
@@ -618,7 +618,7 @@ function tick(now){
 // played by the stand-ins: a missing picture never costs anybody a turn.
 async function loadPeople(){
   try{
-    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight,blendNight},{createGrade},{createScenes,blendShots},place]=await Promise.all([import('./body.js?v=10'),import('./blow.js?v=10'),import('./person-look.js?v=5'),import('../night3d/lens.js?v=3'),import('../night3d/grade.js?v=4'),import('../night3d/scenes.js?v=6'),import('../night3d/night.js?v=3')]);
+    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight,blendNight},{createGrade},{createScenes,blendShots},place]=await Promise.all([import('./body.js?v=10'),import('./blow.js?v=10'),import('./person-look.js?v=6'),import('../night3d/lens.js?v=3'),import('../night3d/grade.js?v=4'),import('../night3d/scenes.js?v=6'),import('../night3d/night.js?v=3')]);
     const cast=()=>{const roster=crew.state().crew||[],known=new Set(roster.map(p=>p.id));return castFight({crew:[...roster,...session.battle.players.filter(p=>!known.has(p.id))],rivals:session.battle.enemies,lead:content.protagonist?.id});};
     let roles=cast(),late=false;const bodies=await loadBodies(roles.values()),template=id=>bodies.get(roles.get(id))||bodies.values().next().value;
     const lent={world:()=>world,actor:id=>actors.get(id),units:all,tween,callout:impactEffect,tracer:shotEffect,stance:coverStance,place:position,air:airOf,hear,later,

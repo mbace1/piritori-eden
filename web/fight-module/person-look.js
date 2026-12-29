@@ -14,6 +14,8 @@ export const personLight={
   // 1: the pale edge is broken, like a dry brush. 0: it runs clean, as lamplight
   // on wet cloth does (the night fight).
   brush:{value:1},
+  // How much of somebody shows through what hides them. Close up there is nothing to look for: the dots go.
+  through:{value:1},
 };
 const NOISE='float pn(vec3 p){return fract(sin(dot(floor(p),vec3(12.9898,78.233,37.719)))*43758.5453);}';
 const RIM={player:0xbfeee2,enemy:0xffd0b4},PALE={player:0xc4e6dc,enemy:0xf0cba6},HIDDEN={player:0x7fd0c4,enemy:0xe08a6a};
@@ -85,11 +87,11 @@ export function inkMaterial(side,dim){
 export function hiddenMaterial(side){
   const m=new T.MeshBasicMaterial({color:HIDDEN[sideOf(side)],depthFunc:T.GreaterDepth,depthWrite:false});
   m.onBeforeCompile=s=>{
-    s.uniforms.pLine=personLight.line;
+    s.uniforms.pLine=personLight.line;s.uniforms.pThrough=personLight.through;
     s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ngl_Position.z-=.0028*gl_Position.w;');
     s.fragmentShader=s.fragmentShader
-      .replace('#include <common>','#include <common>\nuniform float pLine;')
-      .replace('#include <opaque_fragment>','float cell=max(3.,pLine*2.4);vec2 at=gl_FragCoord.xy/cell;at.x+=mod(floor(at.y),2.)*.5;if(length(fract(at)-.5)>.36)discard;outgoingLight*=.62;\n#include <opaque_fragment>');
+      .replace('#include <common>','#include <common>\nuniform float pLine,pThrough;')
+      .replace('#include <opaque_fragment>','if(pThrough<.5)discard;float cell=max(3.,pLine*2.4);vec2 at=gl_FragCoord.xy/cell;at.x+=mod(floor(at.y),2.)*.5;if(length(fract(at)-.5)>.36)discard;outgoingLight*=.62;\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey=()=>'piritori-hidden-1';return m;
+  m.customProgramCacheKey=()=>'piritori-hidden-2';return m;
 }

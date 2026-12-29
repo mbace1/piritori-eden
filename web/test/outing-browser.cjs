@@ -200,7 +200,11 @@ server.listen(0, '127.0.0.1', async () => {
         await shot(page, `${view}-${kind}-offer`); await idle();
         ok(`${name}: nobody of theirs is left behind`, await page.evaluate(() => fightModule.snapshot().units.filter(u => u.side === 'enemy' || /^opp-/.test(u.id)).every(u => u.evacuated && !u.alive)));
       } else {
-        for (let n = 0; n < 5 && !(await page.locator('[data-police]').count()); n += 1) await once({ type: 'end' });
+        for (let n = 0; n < 5 && !(await page.locator('[data-police]').count()); n += 1) {
+          // They go up to them and then do nothing, so somebody is down by the time the police ask.
+          for (let m; (m = await page.evaluate(() => fightModule.think('win')))?.type === 'move';) await once(m);
+          await once({ type: 'end' });
+        }
         ok(`${name}: the police were announced a round early, then came`, /Police here/.test(await page.locator('#mission-pressure').textContent()) && /^The police are here/.test(await page.locator('#mission-goal').innerText()));
         const backOff = page.locator('[data-police="BACK_OFF"]');
         const cut = await page.locator('.police-ask, [data-police]').evaluateAll(es => es.map(e => { const r = e.getBoundingClientRect(); return [e.innerText.slice(0, 20), Math.round(r.left), Math.round(innerWidth - r.right)]; }).filter(v => v[1] < 0 || v[2] < 0));

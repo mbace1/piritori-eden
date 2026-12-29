@@ -187,7 +187,7 @@ for (const f of ['index.html', 'fighter-test.html', 'fighter-test.css', 'js/v3/a
   'js/v3/render3d.js', 'js/v3/fighter-test.js', 'art/v3/manifest.json',
   'content/era1-slice-v1.json', 'content/doors-v1.json', 'content/places-v1.json',
   'market/model.mjs', 'people/hiring.mjs', 'people/looks.mjs', 'art/v3/characters/busts/muscle.webp',
-  'crew-run/index.html', 'crew-run/startup.js', 'crew-run/fight-log.js', 'js/pad.js', 'js/v3/pad-story.js', 'fight-module/fight-pad.js', 'pad.css', 'js/v3/playlog.js',
+  'crew-run/index.html', 'crew-run/startup.js', 'crew-run/fight-log.js', 'js/pad.js', 'js/pad-sound.js', 'js/cut.js', 'js/v3/moods.js', 'js/v3/arms.js', 'fight-module/brain.js', 'app.webmanifest', 'app-icon-180.png', 'app-icon-512.png', 'js/v3/pad-story.js', 'fight-module/fight-pad.js', 'pad.css', 'js/v3/playlog.js',
   'crew-run/assets/kallio-kit-v02.glb', 'crew-run/assets/kallio-kit-v02.glb.gz', 'crew-run/assets/painted-setts-v01.webp', 'crew-run/assets/painted-plaster-v01.webp', 'fight-module/packed.js',
   'crew-run/assets/kallio-kit-v02.manifest.json', 'fight-module/main.js', 'bear-path/park.js',
   // The night look, the people and how they move: Night Shift asks for them by name.

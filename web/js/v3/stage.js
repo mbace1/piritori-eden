@@ -210,8 +210,8 @@ export async function createStage({ place, url, people, reducedMotion = false, m
   function hold(o) { if (over) return o; const k = o.f / view.f, half = view.size[1] / 2 * k, side = view.size[0] / 2 * k; o.cy = clamp(o.cy, Math.min(half, Math.min(size.h, size.open + 24) - half), half); o.cx = clamp(o.cx, Math.min(side, size.w - side), Math.max(side, size.w - side)); return o; }
   function lay() {
     const w = layer.clientWidth, h = layer.clientHeight; if (!w || !h) return; const foot = parseFloat(getComputedStyle(layer).getPropertyValue('--foot')) || 0; size = { w, h, open: parted ? h : h - Math.max(0, foot - 12) };
-    const most = Math.sqrt(2.3e6 / (w * h)), dpr = Math.max(.55, Math.min(globalThis.devicePixelRatio || 1, 2.2, Math.max(1, most))); if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
-    pick(); want = aim(); if (want && frames < 2) Object.assign(cam, want); if (still) { Object.assign(cam, want ?? {}); draw(); }
+    const most = Math.sqrt(2.3e6 / (w * h)), dpr = Math.max(.55, Math.min(globalThis.devicePixelRatio || 1, 2.2, Math.max(1, most))); let wiped = false; if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); wiped = true; }
+    pick(); want = aim(); if (want && frames < 2) Object.assign(cam, want); if (still) { Object.assign(cam, want ?? {}); draw(); } else if (wiped && frames > 1 && ready(view)) draw();   // a canvas is wiped when its size changes: never show that
   }
   /** Which picture of the place: a wide screen has both people on one, a tall one has a picture for each of them. */
   // From one side of a place to the other the camera swings; out of the thing it began with it goes dark for a moment instead.
