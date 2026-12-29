@@ -9,6 +9,8 @@
 - **Two McCormicks wait by the bear.** The words said two; one stood there. The second is the one who keeps looking up the road.
 - **The bear in the fight is the bear in the talk:** the statue from the park, head down, on its two steps of red granite. It was another animal on a brick box.
 - **Coats have backs.** You see your own crew from behind most of the time, and nine coats had one straight slash there. Now a seam runs from armhole to armhole and the cloth folds.
+- **Auto gives the fight back on the one in danger,** and one press on Carry on goes on the same way. It left you on whoever moved last, and asked everything again.
+- **The one whose turn it is shows through whoever stands in front of him,** in the same printed dots as behind furniture. So does the one you aim at.
 - **A name tag stands beside its man,** never on the face of the one behind him.
 
 ### Port

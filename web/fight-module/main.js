@@ -279,6 +279,7 @@ function refresh(){
     a.ring.material.opacity=p.alive?1:.25;a.ring.material.transparent=true;
     // Theirs let their hands down once they would take the way out.
     if(people&&!a.staged)a.calm=!crew.inBattle()||p.side==='enemy'&&crew.willing();
+    a.inFront?.(!!(p.alive&&(view.selected||view.targeted)));
     if(isLab){a.ring.scale.setScalar(view.selected||view.targeted?1.18:1);a.ring.material.color.setHex(view.targeted?0xffd28a:view.selected?0xe7f3d0:p.side==='enemy'?0xe3a18a:0x8fc5ae);}
   }
   $('log').replaceChildren(...b.log.slice(0,12).map(s=>{const li=document.createElement('li');li.textContent=s;return li;}));

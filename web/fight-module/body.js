@@ -63,6 +63,8 @@ export function makeBody(template,unit,world){
   const layer=(material,order)=>{const o=new T.SkinnedMesh(template.geometry,material);o.bind(skeleton,new T.Matrix4());o.frustumCulled=false;o.renderOrder=order;o.raycast=()=>{};body.add(o);return o;};
   const mesh=layer(personMaterial(template.map,unit.side,dim),2);mesh.castShadow=mesh.receiveShadow=true;
   const ink=layer(inkMaterial(unit.side,dim),2),hidden=layer(hiddenMaterial(unit.side),1);
+  // The one whose turn it is, and the one being aimed at, show through other people too: they are drawn after them.
+  let shown=false;const quiet=hidden.material.color.getHex(),inFront=on=>{if(on===shown)return;shown=on;hidden.renderOrder=on?3:1;mesh.renderOrder=ink.renderOrder=on?4:2;hidden.material.color.setHex(on?unit.side==='player'?0xb4e8dc:0xffd28a:quiet);};
   // A tap is tested against one plain shape, not thirteen thousand triangles.
   const touch=new T.Mesh(new T.CylinderGeometry(.40,.40,height+.1,8),new T.MeshBasicMaterial());touch.visible=false;touch.position.y=height/2;body.add(touch);
   const flat=(geometry,color,opacity,y)=>{const o=new T.Mesh(geometry,new T.MeshBasicMaterial({color,side:T.DoubleSide,depthWrite:false,transparent:true,opacity}));o.rotation.x=-Math.PI/2;o.position.y=y;o.raycast=()=>{};group.add(o);return o;};
@@ -77,7 +79,7 @@ export function makeBody(template,unit,world){
 
   const a={id:unit.id,unit,group,body,ring,shadow,prop,muzzle,bones,mesh,touch,kind,height,look:template.name,
     // `placeholder` asks one thing of main.js: that the actor moves itself.
-    placeholder:true,real:true,dim,mode:'idle',elapsed:0,duration:1,down:false,covered:false,coverBlend:0,peek:0,duck:0,walkSpeed:1.45,hold:0,calm:false,bare:false,staged:false,
+    placeholder:true,real:true,dim,inFront,mode:'idle',elapsed:0,duration:1,down:false,covered:false,coverBlend:0,peek:0,duck:0,walkSpeed:1.45,hold:0,calm:false,bare:false,staged:false,
     time:((unit.appearanceSeed??unit.id.length*7)>>>0)%9};
   let current=null,from=null,blend=1,dropped=null;const turned=new Map(),toBody=new T.Matrix4();
   function set(name,delta){const o=bones.get(name);if(!o)return;const q=delta.clone().multiply(rest.get(name).q),up=o.parent?.isBone?turned.get(o.parent.name):null;turned.set(name,q);o.quaternion.copy(up?up.clone().invert().multiply(q):q);}
