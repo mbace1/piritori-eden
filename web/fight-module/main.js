@@ -15,8 +15,8 @@ import {buildNightCourtyard} from './environment.js?v=2';
 import {buildKarhupuisto} from '../bear-path/park.js?v=17';
 import {loadParkAssets} from '../bear-path/assets.js?v=4';
 import {createEncounter} from '../bear-path/encounter.js?v=2';
-import {mountBearPath} from '../bear-path/presentation.js?v=6';
-import {fitBattleCamera,fitPeople,placeLabels} from './framing.js?v=4';
+import {mountBearPath} from '../bear-path/presentation.js?v=7';
+import {fitBattleCamera,fitPeople,placeLabels} from './framing.js?v=5';
 import {tacticalUI} from './tactical-ui.js?v=21';
 import {routes,threats,forecast,WEAPONS} from './tactics.js?v=14';
 import {createFrameClock,createPresentationClock} from './frame-clock.js?v=2';
@@ -208,7 +208,7 @@ function layoutTags(){
   const obstacles=['roundbar','camera-tools','perf',...(isBear?['art-toggle']:[]),...(night?['mission-goal','mission-pressure']:[])].map(id=>{let b=$(id).getBoundingClientRect();/* The words of the goal, not the empty line after them. */if(id==='mission-goal'){const words=document.createRange();words.selectNodeContents($(id));b=words.getBoundingClientRect();}return {x:b.x-rect.x,y:b.y-rect.y,width:b.width,height:b.height};}).filter(b=>b.y+b.height>0&&b.y<h&&b.x+b.width>0&&b.x<w);
   const focusIds=!['gun','blow','solo','scene'].includes(actionFocus?.kind)||actionFocus.strength<=(night?.12:.9)?null:actionFocus.kind==='scene'?[]:actionFocus.kind==='solo'?[actionFocus.subject]:[actionFocus.id,actionFocus.target];
   for(const u of all()){const visible=!focusIds||focusIds.includes(u.id);labels.get(u.id).style.visibility=visible?'':'hidden';leaders.get(u.id).style.visibility=visible?'':'hidden';}
-  const items=all().filter(u=>!away(u)&&(!focusIds||focusIds.includes(u.id))).map(u=>{const a=actors.get(u.id),el=labels.get(u.id),head=project(a.real?a.crown().add(new T.Vector3(0,.24,0)):a.group.position.clone().add(new T.Vector3(0,a.down?.45:2.15,0))),feet=project(a.group.position),radius=Math.max(8,h/frameInfo.span*.32);return {id:u.id,anchor:head,width:el.offsetWidth,height:el.offsetHeight,body:night||isLab&&labCount>6?null:{x:feet.x-radius,y:head.y+4,width:radius*2,height:Math.max(0,feet.y-head.y-4)}};});
+  const items=all().filter(u=>!away(u)&&(!focusIds||focusIds.includes(u.id))).map(u=>{const a=actors.get(u.id),el=labels.get(u.id),head=project(a.real?a.crown().add(new T.Vector3(0,.24,0)):a.group.position.clone().add(new T.Vector3(0,a.down?.45:2.15,0))),feet=project(a.group.position),radius=Math.max(8,h/frameInfo.span*.32);const tall=Math.max(1,feet.y-head.y),person=night&&!a.down?{head:{x:head.x-tall*.10,y:head.y+tall*.10,width:tall*.20,height:tall*.19},body:{x:head.x-tall*.15,y:head.y+tall*.29,width:tall*.30,height:tall*.5}}:null;return {id:u.id,person,anchor:head,width:el.offsetWidth,height:el.offsetHeight,body:night||isLab&&labCount>6?null:{x:feet.x-radius,y:head.y+4,width:radius*2,height:Math.max(0,feet.y-head.y-4)}};});
   if(isCrew){const el=labels.get('@exit'),line=leaders.get('@exit');const anchor=project(position('2,0').lerp(position('3,0'),.5).setY(.12)),covered=night&&anchor.y>$('panel').getBoundingClientRect().top-area.getBoundingClientRect().top+16,away=!!focusIds||covered;el.hidden=away;line.style.display=away?'none':'';if(!away){items.push({id:'@exit',anchor,width:el.offsetWidth,height:el.offsetHeight,body:null});}}
   for(const item of placeLabels(items,w,h,obstacles)){const el=labels.get(item.id),line=leaders.get(item.id);el.style.transform=`translate(${item.x}px,${item.y}px)`;const lx=Math.max(item.x+4,Math.min(item.x+item.width-4,item.anchor.x)),ly=item.y+item.height;line.setAttribute('x1',lx);line.setAttribute('y1',ly);line.setAttribute('x2',Math.max(2,Math.min(w-2,item.anchor.x)));line.setAttribute('y2',Math.max(2,Math.min(h-2,item.anchor.y)));line.setAttribute('opacity',Math.hypot(lx-item.anchor.x,ly-item.anchor.y)>11?'.72':'.35');}
 }

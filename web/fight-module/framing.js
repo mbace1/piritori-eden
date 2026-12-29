@@ -44,8 +44,10 @@ export const intersects=(a,b,gap=0)=>a.x<b.x+b.width+gap&&a.x+a.width+gap>b.x&&a
 // Small deterministic screen-space layout. Try nearby positions above each
 // fighter, avoiding bodies, the HUD and tags already placed. Leaders preserve
 // identity when a tag moves away from its actor's projected head.
+// How much of a tag lies over something. A tag on another man's face names the wrong man: it goes beside him instead.
+const shared=(a,b)=>Math.max(0,Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y))/Math.min(a.width*a.height,b.width*b.height);
 export function placeLabels(items,width,height,obstacles=[]) {
-  const placed=[],bodies=items.map(i=>i.body).filter(Boolean),gap=5;
+  const placed=[],bodies=items.map(i=>i.body).filter(Boolean),people=items.map(i=>i.person).filter(Boolean),gap=5;
   for(const item of [...items].sort((a,b)=>a.anchor.y-b.anchor.y||a.id.localeCompare(b.id))) {
     const candidates=[];
     for(const row of [0,-1,1,-2,2,3,4,5,6,7,8])for(const col of [0,-1,1,-2,2,-3,3,-4,4,-5,5]) {
@@ -53,7 +55,7 @@ export function placeLabels(items,width,height,obstacles=[]) {
       const y=Math.max(4,Math.min(height-item.height-4,item.anchor.y-item.height-7-row*(item.height+gap)/2));
       const rect={x,y,width:item.width,height:item.height};
       const blocked=placed.some(p=>intersects(rect,p,gap))||obstacles.some(o=>intersects(rect,o,3))||bodies.some(b=>intersects(rect,b,3));
-      if(!blocked)candidates.push({...rect,id:item.id,anchor:item.anchor,score:Math.abs(col)*9+Math.abs(row)*12+Math.abs(x+item.width/2-item.anchor.x)*.1});
+      if(!blocked)candidates.push({...rect,id:item.id,anchor:item.anchor,score:Math.abs(col)*9+Math.abs(row)*12+Math.abs(x+item.width/2-item.anchor.x)*.1+people.reduce((sum,q)=>sum+shared(rect,q.head)*70+shared(rect,q.body)*26,0)});
     }
     // Extreme manual zoom can put an actor off-screen. Keep its tag reachable
     // with an edge placement rather than hiding information or clipping text.
