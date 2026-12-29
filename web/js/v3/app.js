@@ -17,7 +17,7 @@ import {
   levelOf, unspentPerkPoints, perkValue, skillsOf, skillOffer, spendPerk,
   learnSkill, spendPerkPointOnSkill, train,
   droppedKit, takeLoot, loseKitOf, canFenceHere, sellLoot, resaleAt, conditionWord, isPurchasable,
-  canShopHere, buyOf, buyEquipment,
+  canShopHere, buyOf, buyEquipment, streetStock,
   battleCrew, chapterProgress, chapterGoalMet, chapterEndingAvailable, attemptChapterEnding, settleMission,
   forecastEnding, recordFight, fightsToday, fighters, stepBackIfReady, forOneJob,
 } from './state.js?v=22';
@@ -45,6 +45,7 @@ import { turnPlan, nextChapter } from './chapter.js?v=2';
 import { loadDoors, loadDoorPictures, loadPlaceFilms, offerDoors, takeDoor, doorBlocker, templateOf, registerTaken, doorFightEffects, canFight, isDoorBlock, escalation } from './doors.js?v=16';
 import { loadFamilies, standings, settleStanding } from './standing.js?v=2';
 import { loadPlaces, stageFight, doorFightStage, roadFightStage, placeAt } from './places.js?v=2';
+import { whoCarries, giveTo, usable, weaponName, weaponDoes, whoHasIt, pieceHolders, firstName, BARE } from './arms.js?v=1';
 import { doorOuting, roadOuting, missionOuting, missionStakes, outingUrl, openingLine, openOuting, settledOuting, outingLines, outingSpoils, settledFlag, moveOuting } from './outing.js?v=13';
 import { loadRoadEvents, rollRoad, resolveRoad, pendingRoad, choiceOpen, forceRoad, settleRoad } from './road.js?v=18';
 import {
@@ -357,6 +358,7 @@ let routePlanning = false;
 let routeDraft = [];
 let observation = '';
 let toastTimer;
+let saidNow = ''; // what this tap has said so far (handleTap)
 
 function tr(key, ...args) {
   let s = UI[state?.locale ?? 'en'][key] ?? UI.ja?.[key] ?? UI.en[key] ?? key;
@@ -451,6 +453,7 @@ function playArrival(from = state) {
 function logToast(message) {
   playlog?.add('toast', { message: String(message).slice(0, 160) });
   const toast = $('toast');
+  saidNow = message;
   clearTimeout(toastTimer);
   toast.textContent = message;
   toast.hidden = false;
@@ -1465,6 +1468,10 @@ function renderPeople() {
 function renderGear() {
   return `
     <section class="paper-panel">
+      <h2 class="section-title">In their hands</h2>
+      ${renderHands()}
+    </section>
+    <section class="paper-panel">
       <h2 class="section-title">What you have</h2>
       <div class="equipment-list">${state.equipment.map((item, index) => renderEquipment(item, index)).join('') || '<p class="dim">Nothing. Toko and the street seller both sell something to hold.</p>'}</div>
       ${canFenceHere(state)
@@ -1530,6 +1537,36 @@ function renderGrowth(member) {
     html += `<span class="tag">${esc(tr('crew.trained'))}</span>`;
   }
   return html;
+}
+
+/** Who holds what in the next fight (v4.116, arms.js): one line a person, one
+ *  choice, and what the thing does. Spare weapons are handed out already, so
+ *  this is for changing your mind, and for the gun. */
+function renderHands() {
+  const stash = [...new Set(state.equipment.map(item => item.id).filter(usable))];
+  const held = whoCarries(state, data), name = id => firstName(state, data, id);
+  if (!stash.length && ![...held.values()].some(h => h.own)) return '<p class="dim" data-hands="none">Nothing. A fight now is bare hands. Toko on Vaasankatu sells things to hold, and so does the street seller on Piritori.</p>';
+  const loose = new Map(stash.map(id => [id, state.equipment.filter(item => item.id === id).length - [...held.values()].filter(h => !h.own && h.weapon === id).length]));
+  return `<ul class="hands">${[...held].map(([id, h]) => {
+    const who = `${face(data.crew.get(id) ?? state.hiredCrew[id] ?? { id })}<b>${esc(name(id))}</b>`, thing = weaponName(h.weapon);
+    if (h.missing) return `<li class="hand-row" data-hand-of="${esc(id)}">${who}<strong>Missing</strong><small>${h.weapon === BARE ? '' : `Still has the ${esc(thing.toLowerCase())}.`}</small></li>`;
+    const theirs = w => [...held].filter(([other, x]) => other !== id && x.weapon === w && !x.own && !x.missing).map(([other]) => name(other));
+    const could = [...(h.own ? [h.weapon] : []), ...stash.filter(w => !(h.own && w === h.weapon)).filter(w => w === h.weapon || loose.get(w) > 0 || theirs(w).length), BARE];
+    return `<li class="hand-row" data-hand-of="${esc(id)}">${who}<strong>${esc(thing)}</strong><small>${esc(weaponDoes(h.weapon))}</small>
+      ${could.length < 2 ? '' : `<div class="swap" role="group" aria-label="What ${esc(name(id))} holds">${could.map(w => `<button type="button" id="hand-${esc(id)}-${esc(w)}" data-action="give-weapon" data-who="${esc(id)}" data-weapon="${esc(w)}" aria-pressed="${w === h.weapon}">${esc(weaponName(w))}${w !== h.weapon && w !== BARE && loose.get(w) < 1 ? `<i>from ${esc(theirs(w).at(-1))}</i>` : ''}</button>`).join('')}</div>`}</li>`;
+  }).join('')}</ul>`;
+}
+
+/** What came into the stash with this tap (bought, given by a scene), and whose
+ *  hand it went to, said after whatever the tap itself said. */
+function handleTap(event) {
+  const had = state.equipment.map(item => item.id), before = whoCarries(state, data), campaign = state;
+  saidNow = '';
+  handleRootClick(event);
+  if (state !== campaign || state.equipment.length <= had.length) return;
+  const added = state.equipment.map(item => item.id); for (const id of had) added.splice(added.indexOf(id), 1);
+  const words = whoHasIt(before, state, data, added);
+  if (words) logToast([saidNow, words].filter(Boolean).join(' '));
 }
 
 function renderCrewCard(member) {
@@ -1801,7 +1838,7 @@ function advanceAndSettle() {
 function wares(id, action) {
   const equipment = data.equipment.get(id), price = buyOf(data, id);
   return option({ action, attrs: `data-equipment="${esc(id)}"`, cls: 'ware', mark: equipment?.asset_id ? `<img src="${assetUrl(data, equipment.asset_id)}" alt="">` : icon('bag'),
-    title: esc(words(id)), sub: esc(holdWord(equipment)), right: money(price), off: state.cash < price });
+    title: esc(weaponName(id) || words(id)), sub: esc(weaponDoes(id) || holdWord(equipment)), right: money(price), off: state.cash < price });
 }
 const HOLDS = { 'blunt-one': 'One hand, blunt', 'bat-two': 'Two hands, blunt', 'blade-one': 'One hand, a blade', 'firearm-one': 'One hand, and everybody hears it', 'utility-one': 'Not a weapon' };
 const holdWord = item => HOLDS[item?.hold] ?? words(item?.hold ?? item?.kind ?? '');
@@ -1812,7 +1849,7 @@ function renderShop() {
   if (!canShopHere(state)) {
     return '<p class="consequence-strip">Not here. Gear is bought from the street seller on Piritori.</p>';
   }
-  const market = [...data.equipment.values()].filter(e => isPurchasable(data, e.id) && buyOf(data, e.id) > 0);
+  const market = streetStock(state, data, usable).map(id => data.equipment.get(id));
   if (market.length === 0) {
     return '<p class="consequence-strip">Nothing on offer right now.</p>';
   }
@@ -1823,9 +1860,10 @@ function renderEquipment(item, index) {
   const equipment = data.equipment.get(item.id);
   const artId = equipment?.asset_id;
   const canFence = canFenceHere(state);
-  const takenOnly = Boolean(equipment) && !isPurchasable(data, item.id);
-  const about = { mark: artId ? `<img src="${assetUrl(data, artId)}" alt="">` : icon('bag'), title: esc(words(item.id)), sub: `${esc(conditionWord(item.cond))}${equipment?.hold ? ` · ${esc(holdWord(equipment))}` : ''}${takenOnly ? ' · nobody sells these' : ''}` };
-  return canFence ? option({ ...about, action: 'sell-loot', attrs: `data-equipment="${esc(item.id)}" data-index="${index}"`, cls: 'ware', right: `+${money(resaleAt(state, data, index))}` }) : `<div class="fact ware">${about.mark}<strong>${about.title}</strong><span>${about.sub}</span></div>`;
+  const takenOnly = Boolean(equipment) && !isPurchasable(data, item.id), holder = pieceHolders(state, data).get(index);
+  const whose = holder ? ` · ${esc(firstName(state, data, holder.id))} ${holder.missing ? 'still has it' : 'holds it'}` : '';
+  const about = { mark: artId ? `<img src="${assetUrl(data, artId)}" alt="">` : icon('bag'), title: esc(weaponName(item.id) || words(item.id)), sub: `${esc(conditionWord(item.cond))}${whose}${takenOnly ? ' · nobody sells these' : ''}` };
+  return canFence && !holder?.missing ? option({ ...about, action: 'sell-loot', attrs: `data-equipment="${esc(item.id)}" data-index="${index}"`, cls: 'ware', right: `+${money(resaleAt(state, data, index))}` }) : `<div class="fact ware">${about.mark}<strong>${about.title}</strong><span>${about.sub}</span></div>`;
 }
 
 /**
@@ -2194,7 +2232,10 @@ function startBattle(id, stage = null, { counted = false } = {}) {
   const crew = authored.training ? deployedCrew(state, data) : fighters(state, data);
   const definition = stage ? stageFight(authored, stage, places, crew.map(member => member.name)) : authored;
   try {
-    state.battle = createBattleState(definition, crew, state, data);
+    // The board has the same things in the same hands (v4.116, arms.js).
+    const held = whoCarries(state, data);
+    const armed = authored.training ? crew : crew.map(member => (usable(held.get(member.id)?.weapon) ? { ...member, initial_equipment: [held.get(member.id).weapon, ...(member.initial_equipment ?? []).filter(id => !usable(id))] } : member));
+    state.battle = createBattleState(definition, armed, state, data);
     if (definition.place) state.battle.place = definition.place;
     state.mode = 'battle';
     if (beat) { state.battle.log.unshift(beat); logToast(beat); }
@@ -2275,7 +2316,9 @@ function settleReturnedOuting() {
   // G2 (v4.93): a won fight takes the fallen's weapons, the board's rule. They
   // go in the stash, the fence on Piritori buys them, and that is the money the
   // chapter's goal counts.
+  const before = whoCarries(state, data);
   outing.took = takeLoot(state, data, outingSpoils(outing, id => data.equipment.get(id)?.kind));
+  outing.whose = whoHasIt(before, state, data, outing.took);
   // A road fight has no mission behind it and does not turn the block.
   if (outing.kind === 'road') { if (state.road) state.road.last = null; } else advanceAndSettle();
   // UX_SPEC §4: what changed is a strip in the place you come back to.
@@ -2533,6 +2576,9 @@ function handleRootClick(event) {
     state.market.show = e.good; persist(); if (e.place && e.place !== state.selectedAnchor) lookAt(e.place); render();
   } else if (action === 'buy-carry') {
     logToast(buyCarry(state, data).message); persist(); render();
+  } else if (action === 'give-weapon') {
+    giveTo(state, data, target.dataset.who, target.dataset.weapon); persist(); render();
+    $(`hand-${target.dataset.who}-${target.dataset.weapon}`)?.focus({ preventScroll: true });
   } else if (action === 'sell-loot') {
     const paid = sellLoot(state, data, target.dataset.equipment, Number(target.dataset.index));
     logToast(paid > 0 ? `Fenced for ${money(paid)}.` : 'Nothing there to fence.');
@@ -2762,7 +2808,7 @@ async function boot() {
       observation = '';
       persist(); render();
     });
-    $('modeRoot').addEventListener('click', handleRootClick);
+    $('modeRoot').addEventListener('click', handleTap);
     $('modeRoot').addEventListener('keydown', event => {
       const target = event.target.closest('.map-anchor-hit');
       if (target && (event.key === 'Enter' || event.key === ' ')) {

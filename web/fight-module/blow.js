@@ -10,7 +10,7 @@ import {personLight} from './person-look.js?v=5';
 // close}, stance, tracer, callout, calm, air, hear, later}. What a blow did is said over the head
 // of whoever took it, never in the panel: a new line there would resize the
 // picture on the very frame it lands.
-const REACH={bat:.98,knife:.86,fists:.80},SWING=.95,LANDS=.44,SHOT=.75,FIRES=.39;
+const REACH={bat:.98,knife:.86,fists:.80,chain:1.62},SWING=.95,LANDS=.44,SHOT=.75,FIRES=.39;
 // How long a knockdown takes, and how far into it the paving is.
 const FALLS=1.05,GROUND=.62,SHOVE=.82;
 // Seconds both bodies are held still when it lands, and how far a body is
@@ -82,7 +82,7 @@ export function createStaging(at){
 
   async function blow(e){
     const a=at.actor(e.id),b=at.actor(e.target),home=a.group.position.clone(),there=b.group.position.clone(),d=flat(there.clone().sub(home)),gap=d.length(),kind=e.impact;d.normalize();
-    fighting=[a.id,b.id];a.covered=b.covered=false;a.play('idle');const step=home.clone().addScaledVector(d,Math.max(0,gap-REACH[a.kind]));
+    fighting=[a.id,b.id];a.covered=b.covered=false;a.play('idle');const step=home.clone().addScaledVector(d,Math.max(0,gap-(REACH[a.unit.equipment]??REACH[a.kind])));
     const token=at.focus.open({kind:'blow',id:e.id,target:e.target,from:step.clone(),to:there.clone(),fall:e.down?fallWay(b,d):null}),way=e.down?fallWay(b,d):d;
     try{
       await Promise.all([at.focus.to(1,token,.34),faceOff(a,b,d)]);

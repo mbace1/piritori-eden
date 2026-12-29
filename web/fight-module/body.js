@@ -36,16 +36,22 @@ function prepare(gltf,name){
 function basis(dir,pole){const x=dir.clone().normalize(),z=pole.clone().addScaledVector(x,-pole.dot(x));if(z.lengthSq()<1e-6)z.set(0,0,1).addScaledVector(x,-x.z);z.normalize();return Q().setFromRotationMatrix(new T.Matrix4().makeBasis(x,z.clone().cross(x),z));}
 const euler=(yaw,pitch,roll)=>Q().setFromEuler(new T.Euler(pitch*D,yaw*D,roll*D,'YXZ'));
 
-function weaponMesh(kind){
+function weaponMesh(kind,equipment){
   const g=new T.Group(),mat=(color,roughness=.6,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
   const add=(geo,m,x=0,y=0,z=0,rx=0)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.rotation.x=rx;o.castShadow=true;o.renderOrder=2;o.raycast=()=>{};g.add(o);};
   // +Y runs from the hand toward the tip; +Z is where the knuckles point.
-  if(kind==='bat'){const line=[[0,-.09],[.021,-.09],[.021,-.075],[.0135,-.06],[.0135,.16],[.022,.36],[.031,.52],[.033,.63],[.026,.67],[0,.68]].map(p=>new T.Vector2(...p));add(new T.LatheGeometry(line,12),mat(0xb98a52,.55));add(new T.CylinderGeometry(.0165,.0165,.17,10),mat(0x1c1d20,.9),0,.02);}
+  const rod=(r,from,to,m,x=0,z=0)=>add(new T.CylinderGeometry(r,r,to-from,9),m,x,(from+to)/2,z);
+  // The one-handed things are shorter than a bat, and a chain is longer.
+  if(equipment==='pipe'){rod(.0155,-.09,.46,mat(0x8b8f8c,.45,.75));rod(.021,.42,.48,mat(0x6f665c,.6,.6));}
+  else if(equipment==='baton'){rod(.0145,.05,.43,mat(0x24262a,.5,.1));rod(.0185,-.09,.06,mat(0x141517,.95));}
+  else if(equipment==='tire-iron'){const steel=mat(0x5c6266,.38,.85);rod(.0115,-.09,.42,steel);add(new T.CylinderGeometry(.0115,.0115,.13,9),steel,0,.445,.045,1.15);add(new T.CylinderGeometry(.021,.021,.05,9),steel,0,.468,.098,1.15);}
+  else if(equipment==='chain'){const steel=mat(0x8d9396,.35,.85);for(let i=0;i<22;i++){const t=i/21,link=new T.Mesh(new T.TorusGeometry(.0225,.0062,5,9),steel);link.scale.set(.72,1.12,1);link.position.set(0,-.02+t*.92,Math.sin(t*Math.PI)*.09);link.rotation.set(Math.cos(t*Math.PI)*.30,i%2?Math.PI/2:0,0,'XYZ');link.castShadow=true;link.renderOrder=2;link.raycast=()=>{};g.add(link);}}
+  else if(kind==='bat'){const line=[[0,-.09],[.021,-.09],[.021,-.075],[.0135,-.06],[.0135,.16],[.022,.36],[.031,.52],[.033,.63],[.026,.67],[0,.68]].map(p=>new T.Vector2(...p));add(new T.LatheGeometry(line,12),mat(0xb98a52,.55));add(new T.CylinderGeometry(.0165,.0165,.17,10),mat(0x1c1d20,.9),0,.02);}
   else if(kind==='knife'){add(new T.BoxGeometry(.022,.11,.030),mat(0x20242a,.7));add(new T.BoxGeometry(.006,.115,.024),mat(0xd5dde2,.25,.9),0,.112,.002);}
   else if(kind==='gun'){add(new T.BoxGeometry(.028,.10,.042),mat(0x17191c,.7),0,0,-.004,.18);add(new T.BoxGeometry(.030,.038,.175),mat(0x2a2e33,.42,.6),0,.062,.055);}
   return g;
 }
-const TIP={bat:.62,knife:.17,gun:.06,fists:0};
+const TIP={bat:.62,knife:.17,gun:.06,fists:0,pipe:.47,baton:.42,'tire-iron':.45,chain:.88};
 const RING={player:0x8fc5ae,enemy:0xe3a18a};
 
 export function makeBody(template,unit,world){
@@ -61,7 +67,7 @@ export function makeBody(template,unit,world){
   const touch=new T.Mesh(new T.CylinderGeometry(.40,.40,height+.1,8),new T.MeshBasicMaterial());touch.visible=false;touch.position.y=height/2;body.add(touch);
   const flat=(geometry,color,opacity,y)=>{const o=new T.Mesh(geometry,new T.MeshBasicMaterial({color,side:T.DoubleSide,depthWrite:false,transparent:true,opacity}));o.rotation.x=-Math.PI/2;o.position.y=y;o.raycast=()=>{};group.add(o);return o;};
   const ring=flat(new T.RingGeometry(.34,.375,40),RING[unit.side==='player'?'player':'enemy'],.85,.022),shadow=flat(new T.CircleGeometry(.42,24),0x03070b,.5,.013);
-  const kind=heldKind(unit.equipment),prop=weaponMesh(kind),muzzle=new T.Object3D();muzzle.position.set(0,.062,.15);prop.add(muzzle);group.add(prop);
+  const kind=heldKind(unit.equipment),prop=weaponMesh(kind,unit.equipment),muzzle=new T.Object3D();muzzle.position.set(0,.062,.15);prop.add(muzzle);group.add(prop);
   const arm=[at('RightArm').distanceTo(at('RightForeArm')),at('RightForeArm').distanceTo(at('RightHand'))],leg=[at('RightUpLeg').distanceTo(at('RightLeg')),at('RightLeg').distanceTo(at('RightFoot'))];
   // Poses are written for a 1.80 m person: hips .95, shoulders 1.46, arm .53.
   const ankle=at('RightFoot').y,legK=at('Hips').y/.95,armK=(arm[0]+arm[1])/.53,lift=at('RightArm').y-1.46*legK;
@@ -118,7 +124,7 @@ export function makeBody(template,unit,world){
   a.stop=seconds=>{a.hold=seconds;};
   /** Where the tag hangs: over the feet, or over the head of someone down. */
   a.crown=()=>{const p=bones.get('Head').getWorldPosition(V()),y=p.y+height-at('Head').y;return a.down?p.setY(Math.max(.3,y-.1)):group.position.clone().setY(group.position.y+Math.max(y,.9));};
-  a.tip=out=>out.set(0,TIP[kind],0).applyMatrix4(prop.matrixWorld);
+  a.tip=out=>out.set(0,TIP[unit.equipment]??TIP[kind],0).applyMatrix4(prop.matrixWorld);
   a.update=dt=>{
     if(a.hold>0){a.hold-=dt;body.position.x=a.hold>0&&['hit','down','brace'].includes(a.mode)?Math.sin(a.hold*150)*.018:0;return;}
     body.position.x=0;a.elapsed+=dt;a.time+=dt;a.coverBlend=T.MathUtils.damp(a.coverBlend,a.covered&&a.mode!=='walk'&&!a.down?1:0,14,dt);

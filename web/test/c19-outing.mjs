@@ -20,7 +20,7 @@ const { doorFightEffects, templateOf } = await import('../js/v3/doors.js?v=16');
 const O = await import('../js/v3/outing.js?v=13');
 const R = await import('../crew-run/run.js?v=36');
 const { missionCue } = await import('../fight-module/readability.js?v=5');
-const { coordinate, routes, forecast, shoveView, threats, WEAPONS } = await import('../fight-module/tactics.js?v=13');
+const { coordinate, routes, forecast, shoveView, threats, WEAPONS } = await import('../fight-module/tactics.js?v=14');
 const { nameFrom } = await import('../../people/roster.mjs?v=1');
 
 // As content.js loads it: an authored slot is named by the generator.
@@ -38,9 +38,9 @@ assert.equal(fights.length - getaways.length, 5, 'the other five doors are fight
 assert.equal(O.cPlace('street'), 'street', 'a street fight is fought on the street (v4.77)');
 assert.equal(O.cPlace('quay'), 'quay', 'the quay fight is fought on the quay (v4.78)');
 assert.equal(O.cPlace('nowhere'), 'courtyard', 'a place C has not built falls back to the courtyard');
-assert.equal(O.cWeapon('lifted-handgun'), 'first-handgun');
-assert.equal(O.cWeapon('feature-phone'), 'folding-knife');
-for (const blunt of ['pipe', 'baton', 'tire-iron', 'chain']) assert.equal(O.cWeapon(blunt), 'baseball-bat');
+// Everybody fights with the thing itself. A phone is not a weapon.
+for (const thing of ['lifted-handgun', 'pipe', 'baton', 'tire-iron', 'chain', 'folding-knife']) assert.equal(O.cWeapon(thing), thing);
+assert.equal(O.cWeapon('feature-phone'), 'hands');
 
 // ── Act I raises a fight ───────────────────────────────────────────────────
 function actOne(templateId, anchor, { crew = ['crew-slot-runner', 'crew-slot-muscle'], nonce = 'test', heat = 0 } = {}) {
@@ -224,7 +224,8 @@ const down = (b, id) => { const u = [...b.players, ...b.enemies].find(x => x.id 
 {
   const one = nightShift(actOne('hit-courtyard-ledger', 'torkkelinmaki', { nonce: 'dice-a' }).outing).fight.battle;
   const aatami = one.players.find(p => p.id === 'aatami'), tough = one.enemies.find(e => e.tough);
-  assert.equal(aatami.equipment, 'baseball-bat');
+  assert.equal(aatami.equipment, 'hands', 'he has bought nothing yet');
+  aatami.equipment = 'baseball-bat';
   assert.equal(forecast(one, aatami, tough, tough.cell.replace(/,(\d+)$/, (_, y) => `,${y - 1}`)).chance, R.RULES.accuracy['baseball-bat'], 'a bat swing is quoted at the outing\'s accuracy');
   assert.ok(R.RULES.accuracy['baseball-bat'] < 100 && WEAPONS['baseball-bat'].accuracy === 100, 'below the 100 the lab keeps');
   const two = nightShift(actOne('hit-courtyard-ledger', 'torkkelinmaki', { nonce: 'dice-b' }).outing).fight.battle;

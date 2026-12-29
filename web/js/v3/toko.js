@@ -19,6 +19,7 @@
 // gate); so do the fence and the rest of the gear.
 //
 // Pure: no DOM, no clock. The browser and bare node share this file.
+import { usable } from './arms.js?v=1';
 import { addEquipment, buyOf, isPurchasable, offerPrice, CONDITION } from './state.js?v=22';
 
 export const BOWL_EUR = 6;
@@ -63,10 +64,11 @@ export function tokoSaid(state) {
   return line?.at === state.scheduleIndex ? { bowl: true, anchorId: line.anchorId ?? null } : { bowl: false, anchorId: null };
 }
 
-/** The early weapons under Toko's counter: purchasable, a weapon, not a gun. */
+/** The early weapons under Toko's counter: purchasable, a weapon, not a gun,
+ *  and something a fight has a use for (v4.116; the flare has none yet). */
 export function tokoWeapons(data) {
   return [...data.equipment.values()]
-    .filter(e => e.kind === 'weapon' && !/firearm/.test(e.hold ?? '') && isPurchasable(data, e.id) && buyOf(data, e.id) > 0)
+    .filter(e => e.kind === 'weapon' && usable(e.id) && !/firearm/.test(e.hold ?? '') && isPurchasable(data, e.id) && buyOf(data, e.id) > 0)
     .map(e => e.id);
 }
 

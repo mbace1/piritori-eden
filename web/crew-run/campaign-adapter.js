@@ -3,6 +3,7 @@ import {
   crewRecord, aptitudesOf, perksOf, skillsOf, fightsOf, ageCrew, moveCrew, looksOf,
 } from '../js/v3/state.js?v=22';
 import {nameFrom} from '../../people/roster.mjs?v=1';
+import {whoCarries, losesHold} from '../js/v3/arms.js?v=1';
 import {outingPhase, moveOuting} from '../js/v3/outing.js?v=13';
 
 // C.17 bridge: the authored campaign remains the source of truth. Night Shift
@@ -10,7 +11,6 @@ import {outingPhase, moveOuting} from '../js/v3/outing.js?v=13';
 // never imports the campaign renderer/save format into the tactical resolver.
 export {CAMPAIGN_SAVE_KEY};
 
-const C_WEAPONS=new Set(['baseball-bat','folding-knife','first-handgun']);
 const C_KITS=new Set(['boots','medical','light']);
 const COLORS=[0x4d8f85,0x778ba9,0xa99164,0x877697,0x76966d,0xb69272,0x8f7468,0x66838b];
 const copy=value=>structuredClone(value);
@@ -22,10 +22,6 @@ function roleFor(record,aptitudes){
   if(['runner','muscle'].includes(record?.role))return record.role;
   if(aptitudes.some(a=>['runner','courier','spotter','shooter'].includes(a)))return 'runner';
   return 'muscle';
-}
-function weaponRead(record){
-  const authored=(record?.initial_equipment||[]).find(id=>C_WEAPONS.has(id));
-  return {equipment:authored||'baseball-bat',prototypeWeapon:!authored};
 }
 function kitRead(record){
   // C.16's boots/medical/light are supplied prototype support. Only carry one
@@ -62,7 +58,7 @@ export function campaignCrew(state,content){
 export function projectPerson(state,content,id){
     const data=dataFor(content),record=crewRecord(state,data,id),status=state.crewStatus?.[id];
     if(!record)return null;
-    const aptitudes=aptitudesOf(state,data,id),perks=copy(perksOf(state,id)),skills=copy(skillsOf(state,id)),weapon=weaponRead(record),kit=kitRead(record);
+    const aptitudes=aptitudesOf(state,data,id),perks=copy(perksOf(state,id)),skills=copy(skillsOf(state,id)),held=whoCarries(state,data).get(id)?.weapon||'hands',kit=kitRead(record);
     const maxCondition=Math.max(1,Number(status?.maxCondition??record.condition??5));
     const condition=Math.max(0,Number(status?.condition??maxCondition));
     return {
@@ -70,8 +66,8 @@ export function projectPerson(state,content,id){
       name:record.name||nameFrom(id),
       aptitudes:copy(aptitudes),
       traits:(record.traits||[]).map(textOfTrait).filter(Boolean),
-      equipment:weapon.equipment,
-      prototypeWeapon:weapon.prototypeWeapon,
+      // What Act I put in their hand (arms.js, v4.116). Nothing is supplied.
+      equipment:held,
       kit:kit.kit,
       prototypeSupport:kit.prototypeSupport,
       color:COLORS[hash(id)%COLORS.length],
@@ -173,6 +169,9 @@ export function applyCampaignReceipt(state,content,receipt){
     // owner 2026-10-24). An outing marks him `carried`; nothing makes him missing.
     const aatami=change.id===content.protagonist?.id;
     if(effect==='carried'||(['missing','arrested'].includes(effect)&&aatami))effect='damage';
+    // Gear is carried by people (COMBAT §8): the missing keep hold of theirs,
+    // the police keep an arrested person's.
+    if(effect==='missing'||effect==='arrested')losesHold(state,data,change.id,effect);
     // Each change is a move of crew status (state.js CREW, M3), the same
     // table the board's consequences use.
     if(effect==='arrested'){

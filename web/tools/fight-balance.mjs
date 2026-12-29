@@ -37,7 +37,7 @@ const { stageFight, doorFightStage, roadFightStage, placeAt } = await import('..
 const { templateOf } = await import('../js/v3/doors.js?v=16');
 const O = await import('../js/v3/outing.js?v=13');
 const R = await import('../crew-run/run.js?v=36');
-const { threats, routes, forecast, shoveView } = await import('../fight-module/tactics.js?v=13');
+const { threats, routes, forecast, shoveView } = await import('../fight-module/tactics.js?v=14');
 if (process.env.RULES) Object.assign(R.RULES, JSON.parse(process.env.RULES));
 const { nameFrom } = await import('../../people/roster.mjs?v=1');
 const crewData = { content, crew: new Map(content.crew.map(c => [c.id, { ...c, name: c.name ?? nameFrom(c.id) }])) };

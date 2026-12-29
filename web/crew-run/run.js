@@ -1,6 +1,6 @@
 import {hireling,nameFrom} from '../../people/roster.mjs?v=1';
 import {createSession} from '../fight-module/session.js?v=33';
-import {createTacticalSession,weapon} from '../fight-module/tactics.js?v=13';
+import {createTacticalSession,weapon,WEAPONS} from '../fight-module/tactics.js?v=14';
 import {readCampaignSave,campaignRun,campaignOuting,outingRun,applyCampaignReceipt,CAMPAIGN_SAVE_KEY} from './campaign-adapter.js?v=25';
 import {outingPhase,pulloutCost} from '../js/v3/outing.js?v=13';
 
@@ -33,7 +33,7 @@ export function callReserve(state){if(state.phase!=='prep'||available(state).len
 
 function tacticalPerson(p,base,extra={}){
  const maxHp=5+perk(p,'toughness');
- return {...copy(base),id:p.id,name:p.name,role:p.role,equipment:p.equipment,kit:p.kit,color:p.color,hp:maxHp,maxHp,guard:p.equipment==='baseball-bat'?2:1,harmBonus:perk(p,'strength'),skills:copy(p.skills||[]),aptitudes:copy(p.aptitudes||[]),perks:copy(p.perks||{}),appearanceSeed:p.appearanceSeed,...extra};
+ return {...copy(base),id:p.id,name:p.name,role:p.role,equipment:p.equipment,kit:p.kit,color:p.color,hp:maxHp,maxHp,guard:weapon(p).guard,harmBonus:perk(p,'strength'),skills:copy(p.skills||[]),aptitudes:copy(p.aptitudes||[]),perks:copy(p.perks||{}),appearanceSeed:p.appearanceSeed,...extra};
 }
 
 // ── Campaign outings: an Act I fight, played here (Act I v4.74–v4.75) ──────
@@ -58,13 +58,13 @@ function tacticalPerson(p,base,extra={}){
 // `carryReach` is how far the one carrying the take moves in a getaway, where
 // everyone else moves 4 (v4.89: 3, so the others have a reason to screen them).
 // `accuracy` is each weapon's chance to land in an Act I fight (owner,
-// 2026-10-31: "Blows can miss, of course"): a bat or a knife lands 70%; a
-// weapon not named keeps its own (the handgun's 90).
+// 2026-10-31: "Blows can miss, of course"); a weapon not named keeps its own
+// (the handgun's 90). Measured in v4.116 with web/tools/fight-balance.mjs.
 // Where a fight's pressure starts, by how hot Act I's place already is (0-3).
 // v4.94: a place at its hottest starts at 5 of 6, so the police are a round away
 // (ROADMAP §5 row 9: over half the fights at heat 3 should bring them).
 export const startHeat=heat=>RULES.heatStart[Math.max(0,Math.min(3,Number(heat)||0))];
-export const RULES={policeAt:6,wayOut:3,heatStart:[0,1,2,5],rout:2/3,rivalHarm:1,rivalHp:0,carryReach:3,accuracy:{'baseball-bat':70,'folding-knife':70}};
+export const RULES={policeAt:6,wayOut:3,heatStart:[0,1,2,5],rout:2/3,rivalHarm:1,rivalHp:0,carryReach:3,accuracy:{'hands':80,'baseball-bat':70,'tire-iron':75,'pipe':90,'baton':85,'chain':65,'folding-knife':90}};
 export const POLICE_AT=RULES.policeAt;
 /** Who carries the take in a getaway: the first fighter who is not the
  *  protagonist. One rule, so the brief names the one the board slows. */
@@ -317,7 +317,7 @@ export function loadRun(raw,content){
  return checkRun(parsed,content);
 }
 function checkRun(s,content){
- if(s.version!==1||!['prep','battle','aftermath'].includes(s.phase)||!Number.isInteger(s.night)||s.night<1||!Array.isArray(s.crew)||s.crew.length>100||!Array.isArray(s.selected)||!Array.isArray(s.ledger))throw Error('Unsupported crew save');if(new Set(s.crew.map(p=>p.id)).size!==s.crew.length||s.crew.some(p=>!eq.includes(p.equipment)||!Object.hasOwn(KITS,p.kit)||typeof p.name!=='string'||!Number.isInteger(p.readyAt)))throw Error('Invalid crew');
+ if(s.version!==1||!['prep','battle','aftermath'].includes(s.phase)||!Number.isInteger(s.night)||s.night<1||!Array.isArray(s.crew)||s.crew.length>100||!Array.isArray(s.selected)||!Array.isArray(s.ledger))throw Error('Unsupported crew save');if(new Set(s.crew.map(p=>p.id)).size!==s.crew.length||s.crew.some(p=>!Object.hasOwn(WEAPONS,p.equipment)||!Object.hasOwn(KITS,p.kit)||typeof p.name!=='string'||!Number.isInteger(p.readyAt)))throw Error('Invalid crew');
  if(s.active){
   try{restoreMission(content,s.active.config,s.active.checkpoint);}
   catch(error){

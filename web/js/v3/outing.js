@@ -12,7 +12,7 @@
 //     (v4.77) and quay (v4.78) all exist; anything else falls back to the
 //     courtyard.
 //   - Against whom is the door's fight, moved to its place (places.js, v4.71):
-//     its people, with their weapons mapped onto C's three.
+//     its people, with the weapons they carry.
 //   - What it is for is the door's `fight.goal`: `fight` (make them back off,
 //     three in four) or `getaway` (get out with it). Winning pays the door's
 //     `win`; pulling out, the police, or losing pays its `lose`.
@@ -24,6 +24,7 @@
 // Pure: no DOM, no clock.
 
 import { machine, step } from './machine.js?v=1';
+import { WEAPONS } from '../../fight-module/tactics.js?v=14';
 
 /** The outing's life, across both apps (design/STATE_MACHINES.md, M1). It is
  *  stored as `state.outing.status` ('open' or 'settled'), or no outing at all:
@@ -65,15 +66,10 @@ export const C_PLACES = new Set(['courtyard', 'yard', 'park', 'street', 'quay'])
 
 export const cPlace = kit => (C_PLACES.has(kit) ? kit : 'courtyard');
 
-/** Act I's weapons onto C's three (web/fight-module/tactics.js WEAPONS). A
- *  phone has no C counterpart yet (design doc, Gaps); a watcher carries a
- *  knife until C has a spotter rule. */
-export function cWeapon(equipment) {
-  const w = String(equipment ?? '');
-  if (w.includes('handgun')) return 'first-handgun';
-  if (w === 'folding-knife' || w === 'feature-phone') return 'folding-knife';
-  return 'baseball-bat';
-}
+/** What somebody fights with in Night Shift: the thing itself (v4.116; until
+ *  then every pipe, baton, chain and tire iron was a bat, and a phone was a
+ *  knife). Whoever only has a phone has their hands. */
+export const cWeapon = equipment => (Object.hasOwn(WEAPONS, equipment ?? '') ? equipment : 'hands');
 
 /** What earlier fights left in a set (v4.87, "the place remembers"), for
  *  Night Shift to dress it with: a fight the police ended leaves their tape,
@@ -125,8 +121,8 @@ export function doorOuting(state, encounter, staged, fighterIds, { opening = '',
     // from the start.
     turned,
     fighters: [...fighterIds],
-    // `carries` is the rival's own Act I weapon, kept beside C's stand-in so a
-    // win can take the real thing off them (v4.93).
+    // `carries` is what Act I gave the rival, a phone included, so a win can
+    // take the real thing off them (v4.93).
     rivals: staged.opponents.map(o => ({ id: o.id, name: o.name, role: o.role, cell: o.cell ?? null, equipment: cWeapon(o.equipment), carries: o.equipment ?? null, tough: Boolean(o.tough) })),
     status: 'open',
     result: null,
@@ -197,7 +193,7 @@ export function outingLines(outing) {
   if (outing.missing?.length) lines.push(`${and(outing.missing)} did not make it out. Missing.`);
   if (outing.carried?.length) lines.push(`${and(outing.carried)} went down and ${outing.carried.length > 1 ? 'were' : 'was'} carried out, hurt.`);
   if (outing.wounded?.length) lines.push(`${and(outing.wounded)} ${outing.wounded.length > 1 ? 'are' : 'is'} hurt.`);
-  if (outing.took?.length) lines.push(`Took ${and(outing.took.map(id => `${/^[aeiou]/.test(id) ? 'an' : 'a'} ${id.replace(/-/g, ' ')}`))} off them. The fence on Piritori buys.`);
+  if (outing.took?.length) lines.push(`Took ${and(outing.took.map(id => `${/^[aeiou]/.test(id) ? 'an' : 'a'} ${id.replace(/-/g, ' ')}`))} off them. ${outing.whose || 'The fence on Piritori buys.'}`);
   return lines;
 }
 

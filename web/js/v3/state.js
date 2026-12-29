@@ -70,6 +70,9 @@ export function createState(content) {
     // `{id, cond}` instances, not a set of owned type ids (§8) —
     // `CONDITION.NEW` below.
     equipment: [{ id: 'feature-phone', cond: 0 }],
+    // Who was given what by hand (v4.116, arms.js): person → weapon, or 'hands'.
+    // Everybody else holds whatever is spare.
+    carry: {},
     recruited: [],
     temporaryCrew: [],
     deployed: [],
@@ -161,6 +164,7 @@ export function restoreState(raw, content) {
     obligations: { ...fresh.obligations, ...(raw.obligations ?? {}) },
     crewStatus: { ...fresh.crewStatus, ...(raw.crewStatus ?? {}) },
     hiredCrew: { ...fresh.hiredCrew, ...(raw.hiredCrew ?? {}) },
+    carry: { ...(raw.carry ?? {}) },
     crewFights: { ...fresh.crewFights, ...(raw.crewFights ?? {}) },
     crewPerks: { ...fresh.crewPerks, ...(raw.crewPerks ?? {}) },
     crewSkills: { ...fresh.crewSkills, ...(raw.crewSkills ?? {}) },
@@ -553,12 +557,10 @@ export function train(state, data, crewId) {
 // is an ARRAY OF INSTANCES (`{id, cond}`), not a set of owned type ids — a
 // crew of four can each carry a pipe, and a good one and a wrecked one in
 // the same stash are two different things. Deliberately separate from what
-// a crew member actually wields in a fight: `makePlayer()` picks a weapon
-// off `member.initial_equipment` (the crew record's own authored kit), the
-// same way `battle_builder.gd`'s `_crew_to_unit()` reads `initial_equipment`
-// rather than `GameState.equipment` — the owned/looted stash is a fencing
-// economy, not a loadout screen. Buying market gear is `buyEquipment()` —
-// Piritori only, `isPurchasable` at the point of sale (COMBAT.md §8).
+// who holds what: that is `arms.js` (v4.116), worked out from this stash and
+// the player's own choices. Until then nothing in it ever reached a fight.
+// Buying market gear is `buyEquipment()` — Piritori only, `isPurchasable` at
+// the point of sale (COMBAT.md §8).
 export const CONDITION = { NEW: 0, USED: 1, FAULTY: 2, BROKEN: 3 };
 const CONDITION_WORD = ['New', 'Used', 'Faulty', 'Broken'];
 const CONDITION_RESALE = { 0: 1.0, 1: 0.7, 2: 0.4, 3: 0.15 };
@@ -664,6 +666,15 @@ export function buyOf(data, equipmentId) {
   if (e.buy_eur != null) return e.buy_eur;
   const resale = e.resale_eur ?? 0;
   return Math.max(resale * 3, resale + 10);
+}
+
+/** What the street seller has under the coat: weapons, and a gun only once the
+ *  night he first offers one has passed (`unlock`; GDD §10.2's weapon gate). It
+ *  used to be there on day one. Things no fight has a use for are not sold. */
+export function streetStock(state, data, usable = () => true) {
+  const night = id => (data.content.schedule ?? data.content.campaign?.schedule ?? []).findIndex(block => block.encounter_id === id);
+  return [...data.equipment.values()].filter(e => e.kind === 'weapon' && usable(e.id) && isPurchasable(data, e.id) && buyOf(data, e.id) > 0)
+    .filter(e => !/firearm/.test(e.hold ?? '') || night(e.unlock) < state.scheduleIndex).map(e => e.id);
 }
 
 /** Buy market gear at Piritori. Refuses taken-only, wrong place, short cash.

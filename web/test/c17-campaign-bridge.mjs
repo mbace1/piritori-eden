@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {campaignCrew,campaignRun,applyCampaignReceipt} from '../crew-run/campaign-adapter.js?v=25';
 import {configure,launchConfig} from '../crew-run/run.js?v=36';
-import {forecast} from '../fight-module/tactics.js?v=13';
+import {forecast} from '../fight-module/tactics.js?v=14';
 
 const content={
   id:'era1-test',
@@ -29,15 +29,12 @@ const projected=campaignCrew(state,content),byId=id=>projected.find(p=>p.id===id
 assert.equal(projected.length,3,'all campaign crew eligible for the C bridge project into its roster');
 assert.deepEqual(projected.map(p=>p.id),['c','a','b'],'campaign deployment preference leads the ready C roster');
 assert.equal(byId('a').equipment,'baseball-bat','authored campaign weapon survives the projection');
-assert.equal(byId('a').prototypeWeapon,false,'supported authored weapon remains authored');
 assert.deepEqual(byId('a').perks,{toughness:1,strength:2},'perks cross the boundary');
 assert.deepEqual(byId('a').skills,['wall'],'skills cross the boundary');
-assert.equal(byId('b').equipment,'baseball-bat','unsupported campaign loadout receives a neutral C test weapon');
-assert.equal(byId('b').prototypeWeapon,true,'fallback weapon is explicitly prototype supply, never aptitude-derived ownership');
+assert.equal(byId('b').equipment,'hands','nobody is handed a weapon he has not got');
 assert.equal(byId('b').kit,'light','an aptitude never invents free support equipment');
 assert.equal(byId('b').prototypeSupport,true,'un-authored Night Shift support stays marked as prototype supply');
 assert.equal(byId('c').equipment,'folding-knife','authored knife survives the projection');
-assert.equal(byId('c').prototypeWeapon,false);
 
 const run=campaignRun(state,content,{now:()=>12345});
 assert.equal(run.bridge.mode,'campaign-v3');

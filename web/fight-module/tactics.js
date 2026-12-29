@@ -1,10 +1,22 @@
 import {coverEdges,coverProtection,crossesCoverEdge} from './cover-edges.js?v=3';
 // C laboratory rules. The C.17 campaign adapter supplies build fields, while
 // this resolver remains deterministic and separate from the authored resolver.
+// What each thing in a hand DOES (COMBAT.md 5.2: an item changes what you can
+// do). `pierce` is how much guard a blow goes past; `over` reaches past a body
+// in the way; a `magazine` is loud, and every shot brings the police nearer.
+// `guard` is what a person holding it starts a fight with. The accuracy here
+// is the lab's; an Act I outing has its own (run.js RULES.accuracy). `does` is
+// the one line a player reads, here so the words and the rule stay together.
 export const WEAPONS={
-  'baseball-bat':{name:'Bat',range:1,damage:3,accuracy:100},
-  'folding-knife':{name:'Knife',range:1,damage:2,accuracy:100,pierce:1},
-  'first-handgun':{name:'Handgun',range:6,damage:3,accuracy:90,magazine:4}
+  'hands':{name:'Bare hands',range:1,damage:2,accuracy:100,guard:1,does:'Nothing to hit with and nothing to block with.'},
+  'baseball-bat':{name:'Bat',range:1,damage:3,accuracy:100,guard:2,does:'Hits hard. Blocks well.'},
+  'tire-iron':{name:'Tire iron',range:1,damage:3,accuracy:100,guard:1,does:'Hits as hard as a bat and lands more often.'},
+  'pipe':{name:'Pipe',range:1,damage:2,accuracy:100,guard:1,does:'Light. Lands nearly every time.'},
+  'baton':{name:'Baton',range:1,damage:2,accuracy:100,guard:2,does:'Light. Lands often. Blocks well.'},
+  'chain':{name:'Chain',range:2,damage:3,accuracy:100,guard:1,over:true,does:'Reaches two tiles, past whoever is in front.'},
+  'folding-knife':{name:'Knife',range:1,damage:2,accuracy:100,guard:1,pierce:4,does:'Goes past a guard.'},
+  'first-handgun':{name:'Handgun',range:6,damage:3,accuracy:90,guard:1,magazine:4,does:'Shoots across the yard. Every shot brings the police nearer.'},
+  'lifted-handgun':{name:'Handgun',range:6,damage:3,accuracy:90,guard:1,magazine:4,does:'Shoots across the yard. Every shot brings the police nearer.'}
 };
 const xy=c=>c.split(',').map(Number),key=(x,y)=>`${x},${y}`;
 const distance=(a,b)=>{const [x,y]=xy(a),[u,v]=xy(b);return Math.abs(x-u)+Math.abs(y-v);};
@@ -38,7 +50,7 @@ export function forecast(b,u,target,from=u?.cell){
   if(!u?.alive||!target?.alive||u.side===target.side)return fail('No opposing target');
   if(w.magazine&&u.ammo<1)return fail('Reload required');
   if(distance(from,target.cell)>w.range)return fail('Out of range');
-  const blockers=new Set(alive(b).filter(v=>v.id!==u.id&&v.id!==target.id).map(v=>v.cell));
+  const blockers=new Set(w.over?[]:alive(b).filter(v=>v.id!==u.id&&v.id!==target.id).map(v=>v.cell));
   const blocked=sightCells(from,target.cell).find(c=>b.cover.get(c)?.hardBlock||blockers.has(c));
   if(blocked)return {...fail('Line blocked'),blocked};
   // A battle may carry its own accuracy table (v4.90: Act I outings, where a
