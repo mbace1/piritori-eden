@@ -6,6 +6,7 @@
 - **The van with its engine running:** back doors open, the light on inside, one rubber boot.
 - **Steam from the basement,** by the sauna's window next to a bar that is shut. The bottle collector's trolley stands there too.
 - All three are live 3D places in the drawing of the rest, tall and wide; the two streets by day and by night.
+- **In a fight, nothing to press while a blow lands:** the row of grey buttons goes, and comes back with your turn. The floor's exit arrows no longer shine through what the panel says.
 
 ### Port
 
