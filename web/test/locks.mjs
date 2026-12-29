@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { requirementStatus, createState } from '../js/v3/state.js?v=22';
-import { whyLocked } from '../js/v3/locks.js?v=1';
+import { whyLocked } from '../js/v3/locks.js?v=2';
 
 const dir = new URL('../../content/', import.meta.url), found = new Map();
 const walk = (at, value, key) => {
