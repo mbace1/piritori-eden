@@ -69,10 +69,10 @@ export async function createFaceTalk({ area, load, murmur = () => {}, where, act
     };
     const go = () => { const now = performance.now(); if (now - last < 180) return; last = now; if (telling && !telling.over) { telling.finish(); return; } next(); };
     const stop = e => { e.preventDefault(); e.stopPropagation(); };
-    const tap = e => { stop(e); if (e.target === skip) end(); else go(); };
+    const tap = e => { stop(e); if (!end) return; if (e.target === skip) end(); else go(); };
     host.addEventListener('pointerup', tap); host.addEventListener('touchend', tap); for (const n of ['pointerdown', 'touchstart']) host.addEventListener(n, e => e.stopPropagation());
     host.addEventListener('click', e => { stop(e); if (e.detail === 0) tap(e); });   // a key or a pad on the button
-    const key = e => { if (e.key === 'Escape') { stop(e); end(); } }; addEventListener('keydown', key, true);
+    const key = e => { if (e.key === 'Escape') { stop(e); end?.(); } }; addEventListener('keydown', key, true);
     words.focus({ preventScroll: true }); follow(); next();
     try { await done; } finally {
       end = null; clearTimeout(timer); cancelAnimationFrame(raf); removeEventListener('keydown', key, true); faces.hush(); host.classList.add('leaving'); document.body.classList.remove('facing');
