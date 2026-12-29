@@ -11,6 +11,9 @@
 - **On the way it says you are on your way,** not that you are there.
 - **In a fight your people have their names over their heads,** the same as in the text below.
 - **Nobody shows up in pieces** on a slow connection: a person is drawn once head and body are both there. Two people who share a spot no longer fade through each other; the camera turns.
+- **One press fewer:** say yes to a job and he is on his way. After something on the road he is at the place, not back on the map.
+- **On an iPad held wide a place fills the screen,** and what you can do there is a card on it, as on the map.
+- **Money is shown in whole euros.**
 - **Money put away for Pasila** says that the boat still wants money in your pocket.
 
 ### Port

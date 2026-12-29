@@ -384,7 +384,7 @@
 /* ── talking: the person who speaks, over the place (talk.js) ───────────────── */
 /* Toko's own screen is his bar: he keeps the upper half of it, and speaks the way everybody does. */
 #game .ramen-layout .toko-line { margin: 2px 0 0; padding: 0; border: 0; font: 500 calc(18px*var(--u,1))/1.38 var(--body); }
-@media (max-width: 760px) and (min-height: 561px) { #game .ramen-layout .sheet { max-height: 54%; } } #game .picture-screen:not(.encounter-layout) .stage-layer { right: var(--side, 0px); } #game .ramen-layout:not(.street-layout):has(.stage-layer.here) .sign { display: none; }
+@media (max-width: 760px) and (min-height: 561px) { #game .ramen-layout .sheet { max-height: 54%; } } #game .picture-screen:not(.encounter-layout) .stage-layer { right: var(--pic, 0px); } #game .ramen-layout:not(.street-layout):has(.stage-layer.here) .sign { display: none; }
 #game .talk-layer { position: absolute; z-index: 9; inset: 0 0 calc(var(--foot, 0px) - 16px); overflow: hidden; pointer-events: none; }
 /* A live place (stage.js): it fills the picture, and the people are drawn in it. */
 #game .stage-layer { inset: 0; z-index: 1; opacity: 0; transition: opacity .35s ease; } #game .stage-layer.here { opacity: 1; } #game[data-stage][data-talk]:not([data-talk="place"]) .sign { opacity: 0; } #game .stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -573,9 +573,9 @@ body.cutting #game .sheet{transform:translateY(105%);transition:transform .34s c
 
 /* ── A tablet ── the map has the whole screen and what can be done there is a card on it, not a wall beside it. */
 @media (min-width: 761px) and (min-aspect-ratio: 1/1) and (min-height: 561px) {
-  #game .route-layout .sheet { top: auto; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: clamp(340px, 34vw, 480px); max-height: calc(100% - var(--bar) - 150px); border: 1px solid rgba(210, 225, 250, .2); border-radius: 14px; box-shadow: 0 18px 50px rgba(2, 6, 12, .6); }
+  #game :is(.route-layout, .place-layout, .road-layout) .sheet { top: auto; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: clamp(340px, 34vw, 480px); max-height: calc(100% - var(--bar) - 150px); border: 1px solid rgba(210, 225, 250, .2); border-radius: 14px; box-shadow: 0 18px 50px rgba(2, 6, 12, .6); }
   #game .route-layout .sheet:has(.place-head) { overflow: hidden; }
-  #game[data-screen="route"] .topbar { right: 12px; } #game[data-screen="route"] .mode-nav { right: 12px; }
+  #game:is([data-screen="route"], :has(.place-layout, .road-layout)) :is(.topbar, .mode-nav) { right: 12px; }
   #game .route-layout .map-wide { right: auto; left: 14px; bottom: 34px; }
 }
 @media (min-width: 740px) and (min-height: 700px) {

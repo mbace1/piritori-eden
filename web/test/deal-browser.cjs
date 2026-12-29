@@ -43,12 +43,10 @@ async function one(browser, base, run) {
   }, { door, anchor, choice, odds });
   // A job is read before it is taken; taken where he stands, it is the first thing in the place.
   await tap(`[data-action="look-door"][data-door="${door}"]`); await tap(`[data-action="take-door"][data-door="${door}"]`); await tap('[data-action="open-encounter"]');
-  // The picture on the choice, once it has grown out of the map (js/v3/passage.js).
+  // The picture on the choice, once it has grown out of the map (js/v3/passage.js): the live place itself, never an old film with another Aatami in it.
   await page.waitForFunction(() => !window.__ptv3.passage && !document.querySelector('.passage, .passing'));
-  const picture = page.locator('#modeRoot .scene-viewport .scene-image'), tag = await picture.evaluate(e => e.tagName);
-  assert.equal(tag, still ? 'IMG' : 'VIDEO', `${name}: moving, unless less motion was asked for`);
-  const shown = await picture.evaluate(async e => { const src = e.currentSrc || e.src, poster = e.poster || e.src, i = new Image(); i.src = poster; await i.decode(); const r = e.getBoundingClientRect(); return { poster: [i.naturalWidth, i.naturalHeight], loop: e.tagName === 'VIDEO' ? (await fetch(src)).status : 200, muted: e.muted ?? true, inline: e.playsInline ?? true, loops: e.loop ?? true, box: [r.width, r.height], label: e.getAttribute('alt') || e.getAttribute('aria-label') }; });
-  assert.deepEqual(shown.poster, [960, 576], name); assert.equal(shown.loop, 200, name); assert.ok(shown.muted && shown.inline && shown.loops, `${name}: plays by itself, in its place, without sound`); assert.ok(shown.box[0] > 300 && shown.box[1] > 180, `${name}: ${shown.box}`); assert.ok(shown.label, `${name}: says where it is`);
+  const shown = await page.locator('#modeRoot .scene-viewport .scene-image').evaluate(async e => { await e.decode?.(); const r = e.getBoundingClientRect(); return { tag: e.tagName, src: e.src, natural: [e.naturalWidth, e.naturalHeight], box: [r.width, r.height], label: e.alt }; });
+  assert.equal(shown.tag, 'IMG', `${name}: ${shown.tag}`); assert.match(shown.src, /art\/v3\/stages\//, `${name}: ${shown.src}`); assert.ok(shown.natural[0] > 700, name); assert.ok(shown.box[0] > 300 && shown.box[1] > 180, `${name}: ${shown.box}`); assert.ok(shown.label, `${name}: says where it is`);
   if (out) await page.screenshot({ path: `${out}/${name}-choice.png` });
   await tap(`[data-action="choose"][data-choice="${choice}"]`); await page.waitForURL(/crew-run/);
   // And the fight it turns into.

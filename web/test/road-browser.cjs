@@ -114,8 +114,8 @@ server.listen(0, '127.0.0.1', async () => {
       ok(`${name}: the event is seen once and gone`, !s2.road.pending && s2.road.seen.includes(event.id));
       ok(`${name}: the hour did not turn`, s2.scheduleIndex === before.scheduleIndex);
       ok(`${name}: CONTINUE is the one lit action, in view`, await page.locator('.road-layout .primary:visible').count() === 1 && await inView(page, '.road-card .option.primary[data-action="road-continue"]'));
-      await page.locator('[data-action="road-continue"]').click(); await page.waitForSelector('.city-map');
-      ok(`${name}: CONTINUE returns to the map with the next step lit`, await page.locator('.next-step .primary').count() === 1);
+      await page.locator('[data-action="road-continue"]').click(); await page.waitForSelector('.place-layout');
+      ok(`${name}: CONTINUE puts him where he was going, with one thing lit`, await page.locator('.place-layout .option.primary').count() === 1);
 
       // A fight: refused without a crew (shown, with a reason); with two, a
       // real battle that reports to no mission and turns no block.

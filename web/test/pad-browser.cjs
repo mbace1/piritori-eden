@@ -59,6 +59,7 @@ let failed = 0, n = 0; const ok = (what, yes) => { if (yes) console.log('  ok', 
   await p.waitForTimeout(600); await shot('job'); ok('to the job', await until('[data-action="look-door"]', 'down')); await seen(); await press('cross', 500);
   ok('it opens, and taking it is lit', await lit('[data-action="take-door"]')); await seen(); await press('cross', 700);
   ok('going there', await until('[data-action="open-encounter"]', 'down')); await seen(); await press('cross', 1500);
+  for (let i = 0; i < 25 && !await p.locator('[data-choice="take-it"]').isVisible().catch(() => false); i++) await press('cross', 350);   // a job is talked over first
   await p.waitForSelector('[data-choice="take-it"]'); await p.evaluate(() => { Date.now = () => 1761900000000; });
   ok('to the hard way', await until('[data-choice="take-it"]', 'down')); await seen(); await tap(0).catch(() => {}); // the page goes with the press
   await p.waitForURL(/crew-run/); const idle = () => p.waitForFunction(() => window.fightModule && !window.fightModule.metrics().busy && window.fightModule.metrics().renderedFrames > 0); await idle(); await p.waitForTimeout(1200);

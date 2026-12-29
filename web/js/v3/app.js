@@ -67,7 +67,7 @@ const $ = id => document.getElementById(id);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[character]);
-const money = value => `€${Number(value).toLocaleString('fi-FI', { maximumFractionDigits: 2 })}`;
+const money = value => `€${Math.floor(Number(value) + 1e-6).toLocaleString('fi-FI')}`;
 const cap = value => String(value ?? '').replaceAll('-', ' ').replaceAll('_', ' ').toUpperCase();
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -499,10 +499,10 @@ let shownCash = null, shownCashOwner = null;
 function renderCash() {
   const el = $('cashValue');
   const to = Number(state.cash);
-  const fmt = v => Math.round(v).toLocaleString('fi-FI');
+  const fmt = v => Math.floor(v + 1e-6).toLocaleString('fi-FI');   // whole euros: the cents stay in his pocket, not on the screen
   const from = shownCashOwner === state ? shownCash : null;
   shownCash = to; shownCashOwner = state;
-  if (from === null || from === to) { el.textContent = Number(to).toLocaleString('fi-FI', { maximumFractionDigits: 2 }); return; }
+  if (from === null || from === to) { el.textContent = fmt(to); return; }
   const card = el.closest('.res-cash');
   const delta = to - from;
   till(delta);
@@ -514,12 +514,12 @@ function renderCash() {
   const drop = () => pill.remove();
   pill.addEventListener('animationend', drop, { once: true });
   if (reduce) setTimeout(drop, 2400);
-  if (reduce) { el.textContent = Number(to).toLocaleString('fi-FI', { maximumFractionDigits: 2 }); return; }
+  if (reduce) { el.textContent = fmt(to); return; }
   const t0 = performance.now(), dur = 650;
   const step = now => {
     if (shownCash !== to) return; // a newer change took over
     const k = Math.min(1, (now - t0) / dur), e = 1 - (1 - k) ** 3;
-    el.textContent = k < 1 ? fmt(from + (to - from) * e) : Number(to).toLocaleString('fi-FI', { maximumFractionDigits: 2 });
+    el.textContent = k < 1 ? fmt(from + (to - from) * e) : fmt(to);
     if (k < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
@@ -659,14 +659,16 @@ function covered(root) {
   const box = root.getBoundingClientRect(), sheet = root.querySelector('.sheet:not(.gone)')?.getBoundingClientRect(), hud = $('game').querySelector('.hud').getBoundingClientRect();
   const none = { top: Math.max(0, hud.bottom - box.top), right: 0, bottom: 0 };
   if (!sheet?.width) return none;
-  return sheet.left > box.left + box.width * .3 ? { ...none, right: Math.max(0, box.right - sheet.left) } : { ...none, bottom: Math.max(0, box.bottom - sheet.top) };
+  // A sheet that floats on a large screen lies ON the picture; one that stands to the edge takes its side of it.
+  const floats = box.right - sheet.right > 8 && box.bottom - sheet.bottom > 8;
+  return sheet.left > box.left + box.width * .3 ? { ...none, right: Math.max(0, box.right - sheet.left), floats } : { ...none, bottom: Math.max(0, box.bottom - sheet.top) };
 }
 let pictureWatch = null;
 function layPicture(root) {
   pictureWatch?.disconnect(); pictureWatch = null;
   const views = [...root.querySelectorAll('.scene-viewport')], map = root.querySelector('.map-stage'), says = $('toast'), c = covered(root);
   says.style.setProperty('--foot', `${c.bottom}px`); says.style.setProperty('--side', `${c.right}px`); if (!views.length && !map && !root.querySelector('.tv-shell')) return;
-  const lay = () => { faces?.lay(); queueMicrotask(() => stage?.live?.lay()); const c = covered(root); for (const el of [root, $('toast')]) { el.style.setProperty('--foot', `${c.bottom}px`); el.style.setProperty('--side', `${c.right}px`); } for (const view of views) { const c = view.closest('.sheet') ? {} : covered(root); fitPicture(view, { right: c.right, bottom: Math.max(0, (c.bottom ?? 0) - 18) }); } };
+  const lay = () => { faces?.lay(); queueMicrotask(() => stage?.live?.lay()); const c = covered(root); for (const el of [root, $('toast')]) { el.style.setProperty('--foot', `${c.bottom}px`); el.style.setProperty('--side', `${c.right}px`); el.style.setProperty('--pic', `${c.floats ? 0 : c.right}px`); } for (const view of views) { const c = view.closest('.sheet') ? {} : covered(root); fitPicture(view, { right: c.floats ? 0 : c.right, bottom: Math.max(0, (c.bottom ?? 0) - 18) }); } };
   lay(); pictureWatch = new ResizeObserver(lay);
   for (const el of [...views, ...root.querySelectorAll('.sheet')]) pictureWatch.observe(el);
 }
@@ -723,7 +725,7 @@ function goalNow() {
   const def = data.content.chapters?.find(item => item.index === state.chapter);
   if (state.chapterGoal !== 'money' || state.chapterCleared || state.endingId || !def?.ending || !state.choices['enc-first-purchase']) return null;
   const of = state.chapterThreshold, has = chapterProgress(state);
-  return { of, has, day: def.days ?? 10, short: Math.max(0, of - has), met: chapterGoalMet(state), at: def.ending.anchor_id };
+  return { of, has, day: def.days ?? 10, short: Math.ceil(Math.max(0, of - has)), met: chapterGoalMet(state), at: def.ending.anchor_id };
 }
 /** The goal in a sentence. The number itself is always at the top of the screen, beside his money. */
 function aim() {
@@ -2724,6 +2726,7 @@ function handleRootClick(event) {
     const result = takeDoor(state, data, doors, target.dataset.door);
     if (!result.ok) { logToast(result.reason); render(); return; }
     openDoor = null; lookAt(result.offer.anchor); inPlace = result.offer.anchor === state.selectedAnchor;
+    if (currentJourney()?.ok) { commitPlannedJourney(); return; }   // he said yes to it: he is on his way
     persist(); render();
   } else if (action === 'road-choose') {
     const result = resolveRoad(state, data, roadEvents, target.dataset.choice);
@@ -2735,6 +2738,7 @@ function handleRootClick(event) {
   } else if (action === 'road-continue') {
     state.mode = 'route'; state.lastOutcome = null;
     if (state.road) state.road.last = null;
+    inPlace = true;   // whatever stopped him on the way, he is there now
     persist(); render();
   } else if (action === 'advance') {
     advanceAndSettle(); toMap({ keep: true }); persist(); render();
