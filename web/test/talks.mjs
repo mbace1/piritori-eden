@@ -61,6 +61,8 @@ for (const [id, talk] of Object.entries(talks.talks)) {   // every meeting is a 
   for (const [name, view] of Object.entries(spec.views)) for (const piece of ['', '-soft', '-data', ...(view.near ? ['-near'] : []), ...(view.rows ? ['-off'] : [])]) assert(existsSync(new URL(`${name}${piece}.webp`, dir)), `${talk.stage}: ${name}${piece}`);
   if (talk.beats.some(b => b.close)) assert(spec.opens && spec.views[spec.opens.tall] && spec.views[spec.opens.wide], `${id}: the thing it begins with has its pictures`);
   if (talk.beats.some(b => b.who && !talks.people[b.who].face)) assert(Object.values(spec.views).some(v => v.others), `${id}: strangers without a face are in the picture`);
+  for (const face of talk.beside ?? []) assert(existsSync(new URL(`../people/${face}/figure.json`, dir)) && !who.includes(face) && spec.views[spec.wide].marks[face] && spec.views[spec.tall[who.find(f => f !== 'aatami')]].marks[face], `${id}: ${face} stands beside them`);
+  for (const b of talk.beats) if (b.by) assert(b.does && talk.beside?.includes(b.by), `${id}: ${b.by} is there to do it`);
   for (const face of who) { assert(existsSync(new URL(`../people/${face}/figure.json`, dir)), `${face} has a body`); assert(spec.views[spec.wide].marks[face] && spec.views[spec.tall[face]].marks[face], `${id}: ${face} has somewhere to stand`); }
 }
 // Before a fight and when they take the way out: one of the people on the ground, and Aatami (crew-run/face-talk.js).

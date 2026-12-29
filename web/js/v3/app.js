@@ -301,7 +301,7 @@ const hourNow = () => (currentSchedule(state, data.content)?.block === 'day' ? '
 const sceneOf = id => SCENES[id]?.[hourNow() === 'day' ? 0 : 1] ?? null;
 function openStage(words, encounter) {
   if (stage?.id === encounter.id) return; stage?.live?.clear(); const mine = stage = { id: encounter.id, live: null };
-  const who = [...new Set(['aatami', ...words.beats.map(b => b.who), ...Object.values(words.answers).map(a => a.who)])].map(id => talks.people[id]?.face).filter(Boolean);
+  const who = [...new Set(['aatami', ...words.beats.map(b => b.who), ...Object.values(words.answers).map(a => a.who)])].map(id => talks.people[id]?.face).filter(Boolean).concat(words.beside ?? []);
   loadStage(who).then(({ people, url }) => createStage({ place: words.stage, url, people, reducedMotion, murmur, sound: { bell, spit, tram: tramSound } })).then(live => {
     if (stage !== mine) { live?.clear(); return; } mine.live = live; if (!live) return; faces?.clear(); mountTalk(true);
   }).catch(() => {});
@@ -327,10 +327,10 @@ function mountTalk(changed = false) {
   if (stage?.live && first && !speaks && other && !opens) here.push([face(other), 'left']);
   if (onOther) here.push([onOther, 'left']); else if (speaks === 'aatami' || (wide && !first)) here.push([face('aatami'), 'right']);
   if (changed && line) { line.finish(); }
-  cast?.mount(screen); cast?.show(here.filter(([f]) => cast.has(f)), talk.phase === 'ask' ? null : face(speaks) ?? null, talk.phase === 'ask' ? 'listen' : opens ? 'open' : speaks && !face(speaks) ? 'others' : onOther ? 'listen' : step.shot, talk.phase === 'ask' ? {} : moods);
+  cast?.mount(screen); cast?.show(here.filter(([f]) => cast.has(f)), talk.phase === 'ask' ? null : face(speaks) ?? null, talk.phase === 'ask' ? 'listen' : opens ? 'open' : speaks && !face(speaks) ? 'others' : onOther ? 'listen' : step.shot, talk.phase === 'ask' ? {} : moods, words.beside);
   const p = root.querySelector('.talk-line');
   if (talk.phase === 'ask' || talk.told === key || !cast) { cast?.hush(); line = null; return; }
-  if (step.does) cast.act?.(face(step.who) ?? face(other), step.does); if (step.jolt) { cast.jolt?.(); thud(); }
+  if (step.does) cast.act?.(step.by ?? face(step.who) ?? face(other), step.does); if (step.jolt) { cast.jolt?.(); thud(); }
   const ends = talk; talk.told = key; line = cast.say(p, sayer(step.who).voice ?? 0, () => { line = null; if (ends.last && ends.phase === 'reply') ends.wait = setTimeout(() => { if (talk === ends) toFight(); }, 1500 + p.textContent.length * 28); });
 }
 

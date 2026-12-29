@@ -328,9 +328,9 @@
       }
     },
     "enc-bear-path": {
-      "stage": "karhupuisto",
+      "stage": "karhupuisto", "beside": ["heavy"],
       "beats": [
-        { "tell": "Two McCormick buyers wait on the wrong side of the granite bear. One keeps looking up the road.", "mood": "aside", "does": "look" },
+        { "tell": "Two McCormick buyers wait on the wrong side of the granite bear. One keeps looking up the road.", "mood": "aside", "does": "look", "by": "heavy" },
         { "who": "mccormick-buyer", "say": "We paid for a *Thursday load*. Have you seen a van?", "mood": "wary" },
         { "who": "aatami", "say": "I see two people waiting.", "mood": "cold", "on": "mccormick-buyer", "hears": "angry" },
         { "who": "mccormick-buyer", "say": "Then somebody is having a bad day. *It could still be you.*", "mood": "angry", "shot": "near", "does": "lean", "jolt": true }
