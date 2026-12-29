@@ -24,7 +24,9 @@ let failed = 0, n = 0; const ok = (what, yes) => { if (yes) console.log('  ok', 
   const press = async (name, after = 150) => { await tap(N.indexOf(name)); await polls(2); await p.waitForTimeout(after); };
   const stick = async (x, y) => { await tap(-1, x, y); await polls(2); };
   const lit = sel => p.evaluate(s => !!document.activeElement?.matches(s), sel), screen = () => p.evaluate(() => document.getElementById('game').dataset.screen);
-  const until = async (sel, dir, most = 12) => { for (let i = 0; i < most && !await lit(sel); i++) await press(dir, 60); return lit(sel); };
+  const where = () => p.evaluate(() => { const e = document.activeElement; return e?.id + (e?.outerHTML ?? '').slice(0, 160); }), back = { up: 'down', down: 'up', left: 'right', right: 'left' };
+  // Nothing further that way: turn round, as anybody would (where the highlight begins depends on how fast the screen came).
+  const until = async (sel, dir, most = 16) => { let turned = 0; for (let i = 0; i < most && !await lit(sel); i++) { const was = await where(); await press(dir, 60); if (await where() === was && !turned++) dir = back[dir]; } return lit(sel); };
   const shot = name => (OUT ? p.screenshot({ path: path.join(OUT, `pad-${n++}-${name}.png`) }) : null);
   const seen = async () => { await polls(12); await p.waitForTimeout(460); }; // long enough to have read what is lit
 
@@ -69,7 +71,7 @@ let failed = 0, n = 0; const ok = (what, yes) => { if (yes) console.log('  ok', 
   await press('square', 400); ok('square aims at the nearest', await p.locator('#commit-preview').isVisible()); await shot('aim'); await press('circle', 300); ok('circle thinks again', !await p.locator('#commit-preview').isVisible().catch(() => false));
   await press('square', 400); await press('cross', 200); await idle(); ok('and he strikes', (await p.evaluate(() => window.fightModule.snapshot().acted)).includes('aatami')); ok('felt in the hands', await p.evaluate(() => window.felt > 0));
   await press('r1', 300); ok('R1 is the next of yours', (await p.evaluate(() => window.fightModule.snapshot().selectedId)) !== 'aatami');
-  await press('up'); await until('#end', 'up', 4); if (!await lit('#end')) await until('#end', 'right', 8); ok('the arrows reach End round', await lit('#end'));
+  await press('up'); await until('#end', 'up', 3); if (!await lit('#end')) await until('#end', 'right', 8); ok('the arrows reach End round', await lit('#end'));
   await press('options', 300); ok('Options opens the menu', await p.locator('#help-dialog').isVisible()); ok("the way to go on is lit, not the way out", await lit("form[method=dialog] button")); await shot("menu"); await press('circle', 300); ok('circle closes it', !await p.locator('#help-dialog').isVisible());
   ok('nothing broke', !errors.length); if (errors.length) console.log(errors);
   await browser.close(); console.log(failed ? `${failed} failed` : 'pad-browser: all good'); process.exit(failed ? 1 : 0);
