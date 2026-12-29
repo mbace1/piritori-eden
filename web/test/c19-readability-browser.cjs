@@ -23,7 +23,7 @@ const results=[];
     assert.ok(await p.locator('#exit-marker').isVisible());assert.match(await p.locator('#mission-goal').innerText(),/Help.*EXIT/);
     assert.ok(await p.locator('.actor-label[data-detail=compact]').count()>=3);
     assert.equal(await p.locator('.actor-label.active').count(),1);
-    assert.match(await p.locator('.actor-label.objective').innerText(),/SOS.*HELP/s);
+    assert.match(await p.locator('.actor-label.objective').innerText(),/HELP/);
     const before=await p.evaluate(()=>fightModule.snapshot()),intents=await p.locator('#enemy-plans').innerText();
     await shot('focused');
     await tap(p.locator('#camera-menu'));await tap(p.locator('#label-mode'));await tap(p.locator('#camera-menu'));

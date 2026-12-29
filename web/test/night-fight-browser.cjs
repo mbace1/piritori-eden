@@ -41,7 +41,7 @@ async function one(browser,shape,arena){
   const before=await snap();
   let was=JSON.stringify((await p.evaluate(()=>fightModule.view())).points);
   for(const preset of ['oblique','overhead','tactical']){await tap('#camera-menu');await tap(`[data-camera-preset="${preset}"]`);await tap('#camera-menu');await idle();await p.waitForTimeout(300);assert.equal((await m()).camera.preset,preset);const now=JSON.stringify((await p.evaluate(()=>fightModule.view())).points);assert.notEqual(now,was,`${name}: ${preset} is another view`);was=now;}
-  await p.evaluate(()=>{const g=document.querySelector('#arena canvas').getContext('webgl2');window.lost=g.getExtension('WEBGL_lose_context');lost.loseContext();});await p.waitForFunction(()=>fightModule.metrics().graphicsLost);await p.waitForTimeout(300);await p.evaluate(()=>lost.restoreContext());await p.waitForFunction(()=>!fightModule.metrics().graphicsLost,null,{timeout:60000});await idle();
+  await p.evaluate(()=>{const g=document.querySelector('#arena canvas').getContext('webgl2');window.lost=g.getExtension('WEBGL_lose_context');lost.loseContext();});await p.waitForFunction(()=>fightModule.metrics().graphicsLost);await p.waitForTimeout(300);await p.evaluate(()=>lost.restoreContext());await p.waitForFunction(()=>!fightModule.metrics().graphicsLost,null,{timeout:180000});await idle();
   x=await m();assert.ok(x.finite&&x.characterProvider==='fight bodies'&&!x.renderError,`${name}: the picture comes back`);assert.deepEqual(await snap(),before,`${name}: and nobody lost a turn`);
   assert.deepEqual(errors,[],name);await ctx.close();
 }

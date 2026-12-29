@@ -12,7 +12,7 @@ const random=seed=>()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/429496729
 export function nightLight(world,{lamps,arch=null,archTo=null,beams=[],power=1,light=false,day=false}){
   if(day)return dayLight(world,{light});
   world.background=new T.Color(0x05080e);world.fog=new T.FogExp2(0x0a121c,.026);
-  const sky=new T.HemisphereLight(0x5a80b4,0x0c1119,.85),moon=new T.DirectionalLight(0x7aa6ea,.95);moon.position.set(7,14,9);world.add(sky,moon);
+  const sky=new T.HemisphereLight(0x7a90ae,0x12141a,.92),moon=new T.DirectionalLight(0xa3b8da,.95);moon.position.set(7,14,9);world.add(sky,moon);
   const lights=[];
   for(const [i,[x,y,z,r]] of lamps.entries()){
     const out=new T.Vector3(Math.sin(r),0,Math.cos(r)),l=new T.SpotLight(WARM,(i<2?46:34)*power,14,1.12,.95,1.8);l.position.set(x+out.x*.62,y+.05,z+out.z*.62);l.target.position.set(x+out.x*3.6,0,z+out.z*3.6);

@@ -53,6 +53,8 @@ vec4 wS;float wPool,wJoint,wQuiet;vec3 wNormal;`)
   stone=pow(diffuseColor.rgb,vec3(1.25))*vec3(.40,.42,.45);`:kind===1?'stone=stone*1.35+.012;':''}
   // By day the same stones are damp, not black.
   stone=mix(stone,stone*2.4+vec3(.030,.028,.025),wetDay);
+  // Patched asphalt is the darker of the two by daylight. Paler, it read as snow.
+  stone*=1.-wetDay*${kind===1||kind===2?'.38':'.62*wQuiet'};
   diffuseColor.rgb=stone*mix(1.,.55,wPool);`)
       .replace('#include <roughnessmap_fragment>',`float roughnessFactor=mix(.50,.16,wPool);roughnessFactor=mix(roughnessFactor,.85,wJoint*(1.-wPool)*.7);`)
       .replace('#include <normal_fragment_maps>',`
@@ -78,7 +80,7 @@ vec4 wS;float wPool,wJoint,wQuiet;vec3 wNormal;`)
   vec3 mirrored=sum/total;
   float bend=.12+.95*pow(1.-facing,3.);
   float shine=bend*mix(.95,1.7,wPool)*(1.-wJoint*.72*(1.-wPool))*wetAmount;
-  shine=mix(shine,min(shine,.62)*mix(.30,.95,wPool),wetDay);
+  shine=mix(shine,min(shine,.62)*mix(.12,.72,wPool),wetDay);
   outgoingLight=outgoingLight*(1.-min(.8,shine*.7))+mirrored*shine;
 #include <opaque_fragment>`);
   };

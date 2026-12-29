@@ -26,7 +26,7 @@ import {newPeople,castFight,heldKind} from './people.js?v=7';
 import {createQuality} from './quality.js?v=2';
 import {createFightSound} from './fight-sound.js?v=5';
 import {SOUNDS} from './fight-sounds.js?v=1';
-import {blowView,soloView,clearTurn} from './blow-camera.js?v=2';
+import {blowView,soloView,clearTurn,lumps} from './blow-camera.js?v=3';
 
 const isCrew=document.body.dataset.scenario==='crew-run';
 // v4.96: an Act I outing wears the UI diet (crew-run/ui.js sets body.outing).
@@ -100,14 +100,18 @@ function buildStage(){
   stage=isCrew&&arenaId!=='park'?buildLocation(world,renderer,session.battle.cover,position,locationAssets,arenaId,{marks:crew?.state?.().outing?.marks,people:!!people,night:!!night,day:byDay(),light:touch}):isPark?buildKarhupuisto(world,renderer,session.battle.cover,position,parkAssets,artStyle,isLab,isCrew,night?{...people.night.place,light:touch,day:byDay()}:null):buildNightCourtyard(world,renderer,session.battle.cover,position);
   if(isCrew)crew.setPortraitSource(portraitStudio(renderer,people));
   if(isBear)showArtStyle();
-  bindGraphicsRecovery();fit();new ResizeObserver(fit).observe(area);
+  bindGraphicsRecovery();fit();new ResizeObserver(fit).observe(area);if(night)setTimeout(measure,1200);
 }
 // A device that is at its smallest picture and still behind draws the mirror in
 // the ground and the shadows every other time: about a quarter less to do.
 let resting=false;
 function drawScene(){
   if(night){resting=quality?.step===0&&!resting;renderer.shadowMap.autoUpdate=!resting;}
-  if(night){night.lens.from(camera,closeness());people.light.through.value=closeness()>.35?0:1;}if(!(isCrew&&safeGraphics)&&!(night&&resting))stage?.beforeRender?.(eye());
+  if(night){night.lens.from(camera,closeness());people.light.through.value=closeness()>.35?0:1;
+    // From high up people are lit to be found; near by that would bleach them.
+    if(!byDay()){const near=T.MathUtils.smoothstep(closeness(),0,1);people.light.keyAmount.value=.74-.34*near;people.light.lift.value=.2-.12*near;people.light.rimAmount.value=.7-.25*near;}
+    // The haze is for what lies behind the people. From high up it lay over them as well.
+    if(world.fog?.isFogExp2){world.fog.thick??=world.fog.density;world.fog.density=world.fog.thick*Math.min(1,8/night.lens.reach);}}if(!(isCrew&&safeGraphics)&&!(night&&resting))stage?.beforeRender?.(eye());
   renderer.setRenderTarget(null);renderer.setScissorTest(false);renderer.getSize(frameSize);renderer.setViewport(0,0,frameSize.x,frameSize.y);
   const draw=()=>{if(night?.grade.ok){const d=night.lens.reach,k=closeness();night.grade.focus.set(d*T.MathUtils.lerp(.60,.72,k),d*.34,d*T.MathUtils.lerp(1.45,1.22,k),d*T.MathUtils.lerp(1.5,.9,k));night.grade.draw(world,night.lens,canvas.width,canvas.height);}else renderer.render(world,eye());};
   if(people)people.staging.draw(eye(),{width:canvas.width,height:canvas.height,ratio:renderer.getPixelRatio(),span:frameInfo?.span},draw);else draw();
@@ -142,15 +146,18 @@ function updateStage(){
 }
 // Who the camera keeps in view: everybody still in it, the crew on the ground,
 // and while a move is being chosen, every tile it could end on.
-const closeView=(f,turn=f.turn)=>(f.kind==='blow'?blowView:soloView)(camera,{...f,turn,on:f.from,width:Math.max(1,area.clientWidth),height:Math.max(1,area.clientHeight),angle});
+const closeView=(f,turn=f.turn,lift=f.lift)=>(f.kind==='blow'?blowView:soloView)(camera,{...f,turn,lift,on:f.from,width:Math.max(1,area.clientWidth),height:Math.max(1,area.clientHeight),angle});
 // Which way round the close view is taken, once, before it opens: past the
 // scenery that is standing under that view, and past everybody else.
+const spot=new T.Vector3();let solid=null;
+// Furniture lets a finger through to the ground under it, but not a look.
+function measure(){if(solid?.of===stage)return;const furniture=[];stage?.group?.traverse(o=>{if(o.isMesh&&o.name.startsWith('things-'))furniture.push(o);});solid=Object.assign(lumps(furniture),{of:stage});}
 function clearView(f){
   const view=spare??=camera.clone(),mine=f.kind==='solo'?[f.subject]:[f.id,f.target],spots=f.kind==='solo'?[f.from]:[f.from,f.to];
   const others=actorList.filter(a=>a.group.visible&&!a.down&&!mine.includes(a.id)).map(a=>a.touch);for(const o of others)o.updateWorldMatrix(true,false);
   const ready=shot=>{view.position.copy(shot.position);view.quaternion.copy(shot.quaternion);Object.assign(view,{left:shot.left,right:shot.right,top:shot.top,bottom:shot.bottom});view.updateProjectionMatrix();view.updateMatrixWorld(true);
-    stage?.update(view,[],null);stage?.clearView?.(view,f.from);const seen=[...others];stage?.group?.traverseVisible(o=>{if(o.isMesh&&![].concat(o.material)[0].transparent)seen.push(o);});return seen;};
-  return clearTurn(turn=>closeView(f,turn),ready,spots.flatMap(p=>[.5,1.05,1.6].map(y=>p.clone().setY(y))));
+    stage?.update(view,[],null);stage?.clearView?.(view,f.from);const seen=[...others];stage?.group?.traverseVisible(o=>{if(!o.isMesh||[].concat(o.material)[0].transparent)return;if(!o.name.startsWith('things-'))seen.push(o);});measure();return {things:seen,solid,eye:night?night.lens.from(view,1).position:view.position};};
+  return clearTurn((turn,lift)=>closeView(f,turn,lift),ready,spots.flatMap(p=>[[0,1.5,0,1.6],[.3,1,.1,.7],[-.3,1,-.1,.7],[-.1,.9,.3,.7],[.1,.9,-.3,.7],[0,.35,0,.5],...(f.fall?[[f.fall.x*.7,.35,f.fall.z*.7,1],[f.fall.x*.35,.7,f.fall.z*.35,1]]:[])].map(([x,y,z,weight])=>[p.clone().add(spot.set(x,y,z)),weight])),f.kind==='solo');
 }
 // A rival who falls in this turn stays in the picture until it has been played.
 let standing=new Set();
@@ -258,7 +265,7 @@ function refresh(){
     const el=labels.get(p.id),a=actors.get(p.id),view=fighterLabel(b,p,{targetId:labUI?.targetId(),full:!isLab||fullLabels});
     el.classList.toggle('active',view.selected);el.classList.toggle('targeted',view.targeted);el.classList.toggle('objective',isCrew&&view.objective);el.classList.toggle('down',!(busy&&seen?.get(p.id)||p).alive);el.dataset.detail=view.detail;
     el.setAttribute('aria-label',view.description);el.title=view.description;el.hidden=away(p);leaders.get(p.id).style.display=el.hidden?'none':'';a.group.visible=!(night&&busy&&seen?.has(p.id)?seen.get(p.id).out:away(p));
-    el.replaceChildren();const identity=document.createElement('b');identity.textContent=unitTag(p);el.append(identity);
+    el.replaceChildren();const identity=document.createElement('b');identity.textContent=unitTag(p);if(!(view.badge==='HELP'&&p.label==='SOS'))el.append(identity);
     if(isCrew&&view.badge){const badge=document.createElement('em');badge.className='objective-badge';badge.textContent=view.badge;el.append(badge);}
     // v4.96: in an outing the rivals' plans are not written out with names;
     // what is coming at a fighter is on their own tag: the odds and the damage
@@ -624,7 +631,7 @@ async function loadPeople(){
     const lent={world:()=>world,actor:id=>actors.get(id),units:all,tween,callout:impactEffect,tracer:shotEffect,stance:coverStance,place:position,air:airOf,hear,later,
       calm:()=>matchMedia('(prefers-reduced-motion: reduce)').matches,open:p=>{for(const cell of session.battle.cover.keys()){const c=position(cell);if(Math.abs(p.x-c.x)<CELL*.5+.12&&Math.abs(p.z-c.z)<CELL*.5+.12)return false;}return Math.abs(p.x)<LANES*CELL/2+.3;},
       coverPoint:([x,y])=>new T.Vector3((x-(LANES-1)/2)*CELL,0,(3.5-y)*CELL),
-      focus:{open(f){if(!focusEnabled){cancelFocus();return focusSerial;}const held=actionFocus?.kind===f.kind&&actionFocus.id===f.id&&actionFocus.target===f.target?actionFocus.strength:0;actionFocus={...f,strength:f.strength??held,turn:clearView(f)};fit();return ++focusSerial;},
+      focus:{open(f){if(!focusEnabled){cancelFocus();return focusSerial;}const held=actionFocus?.kind===f.kind&&actionFocus.id===f.id&&actionFocus.target===f.target?actionFocus.strength:0;actionFocus={...f,strength:f.strength??held,...clearView(f)};fit();return ++focusSerial;},
         to:(v,token,seconds)=>actionFocus?animateFocus(v,token,seconds):tween(seconds,()=>{}),close(token){if(token===focusSerial){cancelFocus();fit();}},quaternion:()=>camera.quaternion,shot(shot,token){if(token===focusSerial&&actionFocus?.kind==='scene'){actionFocus.shot=shot;fit();}}}},staging=createStaging(lent);
     const scenes=createScenes({...lent,position,blocked:cell=>!!session.battle.cover.get(cell)?.hardBlock,size:()=>[LANES,totalRows()],view:()=>({camera,width:Math.max(1,area.clientWidth),height:Math.max(1,area.clientHeight)}),free:()=>{const card=document.querySelector('#crew-content h2')?.closest('article,section,#crew-content')?.getBoundingClientRect(),r=area.getBoundingClientRect();if(!card?.height)return {};return r.width>r.height?{right:Math.min(.6,Math.max(0,(r.right-card.left)/r.width))}:{bottom:Math.min(.6,Math.max(0,(r.bottom-card.top)/r.height))};},outing:()=>crew.state().outing,arch:()=>stage?.arch??null,out:()=>stage?.out??null,sight:()=>stage?.landmarks?.bear??stage?.sight??null,behind:()=>stage?.landmarks?.bear??null,standing:()=>stage?.standing??[],say:sayLine,
       focus:{...lent.focus,open(f){cancelFocus();actionFocus=f;const token=++focusSerial;fit();return token;}}});

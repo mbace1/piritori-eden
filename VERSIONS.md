@@ -11,6 +11,8 @@
 - **The iPad.** The map has the whole screen, letters and buttons are bigger, more so with a controller in hand, and held upright it is laid out as a tall screen. It can be put on the home screen. Auto battle is on R3, because an iPad keeps Create for itself. Safari starts sound only at a touch, so the game asks for one.
 - **Smoother.** No black picture when the fight changes how sharp it is drawn; a tablet's fight goes at sixty while it can; places remember how sharp this machine can draw them. A tree over the fight thins out instead of hiding it.
 - **Night light keeps its colour.** A lamp's pool on the ground is amber where it burned white, and a face under it is skin.
+- **By day a fight is clear from above.** The haze lies behind the people, not over them, and patched asphalt is darker than the stones where it looked like snow.
+- **The close view finds a clear side.** Asked to show somebody, it no longer stands behind the kegs, the crates or the table: it swings round or climbs until it sees them.
 - **Nobody stands about in a fight.** A rival stuck behind a friend walks round. In 288 measured fights the standing still went from 122 times to none; auto battle wins 66% where it won 72%.
 - **Fixed:** going back with the browser's own button could put an old save over the result of a fight.
 

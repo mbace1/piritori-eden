@@ -8,19 +8,35 @@ export function shotFrom(camera,centre,eye,points,{width,height,tall,wide}){
   const aspect=width/height,span=Math.max((maxY-minY)/tall,(maxX-minX)/(aspect*wide)),cx=(minX+maxX)/2,cy=(minY+maxY)/2;
   return {position:shot.position.clone(),quaternion:shot.quaternion.clone(),left:cx-span*aspect/2,right:cx+span*aspect/2,top:cy+span/2,bottom:cy-span/2,span};
 }
-// How far a close view may swing to see past a bin, in the order it is tried
-// (degrees). Never so far that the two people swap sides.
-const SPIN=[0,18,-18,34,-34,50,-50],UP=new T.Vector3(0,1,0),ray=new T.Raycaster();
-/** The smallest swing that leaves the least in front of the people. `view(turn)`
- *  is a close view; `ready(shot)` puts the scenery into the state it has under
- *  that view and returns what could be in the way; `see` are points on them. */
-export function clearTurn(view,ready,see){
-  let best=0,least=Infinity;const way=new T.Vector3();
-  for(const degrees of SPIN){
-    const turn=degrees*Math.PI/180,shot=view(turn);if(!shot)return 0;
-    const things=ready(shot);way.set(0,0,1).applyQuaternion(shot.quaternion);let hidden=0;
-    for(const p of see){ray.set(p,way);ray.near=.3;ray.far=9;if(ray.intersectObjects(things,false).length)hidden++;}
-    if(hidden<least){least=hidden;best=turn;if(!hidden)break;}
+// How far a close view may swing to see past a bin (degrees), never so far that
+// two people swap sides; one alone has no side, so there it may go further.
+const SPIN=[0,18,-18,34,-34,50,-50],ALONE=[...SPIN,66,-66,82,-82],LIFT=[0,1.8,3.8],UP=new T.Vector3(0,1,0),ray=new T.Raycaster();
+// Where furniture stands, in lumps of an eighth of a metre, worked out once for a
+// place. Asking the drawn shapes themselves took a tenth of a second.
+const LUMP=.125,lump=(x,y,z)=>`${Math.round(x/LUMP)},${Math.round(y/LUMP)},${Math.round(z/LUMP)}`;
+export function lumps(meshes,out=9){
+  const full=new Set(),v=[new T.Vector3(),new T.Vector3(),new T.Vector3()],at=new T.Vector3();
+  for(const m of meshes){m.updateWorldMatrix(true,false);const p=m.geometry.attributes.position,index=m.geometry.index,n=index?index.count:p.count;
+    for(let i=0;i<n;i+=3){for(let k=0;k<3;k++)v[k].fromBufferAttribute(p,index?index.getX(i+k):i+k).applyMatrix4(m.matrixWorld);
+      if(Math.abs(v[0].x)>out||Math.abs(v[0].z)>out||Math.max(v[0].y,v[1].y,v[2].y)<.14)continue;
+      const s=Math.max(1,Math.ceil(Math.max(v[0].distanceTo(v[1]),v[1].distanceTo(v[2]),v[2].distanceTo(v[0]))/LUMP));
+      for(let a=0;a<=s;a++)for(let b=0;b<=s-a;b++){at.set(0,0,0).addScaledVector(v[0],a/s).addScaledVector(v[1],b/s).addScaledVector(v[2],(s-a-b)/s);full.add(lump(at.x,at.y,at.z));}
+    }
+  }
+  return {size:full.size,blocks(from,way,far){for(let d=.3;d<far-.3;d+=LUMP*.8)if(full.has(lump(from.x+way.x*d,from.y+way.y*d,from.z+way.z*d)))return true;return false;}};
+}
+/** The smallest swing, and climb, that leaves the least in front of the people.
+ *  `view(turn,lift)` is a close view; `ready(shot)` puts the scenery into the
+ *  state it has under that view and returns what could be in the way and where
+ *  the eye really is; `see` are points on them, each with how much it matters. */
+export function clearTurn(view,ready,see,alone=false){
+  let best={turn:0,lift:0},least=Infinity;const way=new T.Vector3(),began=performance.now();
+  for(const lift of LIFT)for(const degrees of alone?ALONE:SPIN){
+    const turn=degrees*Math.PI/180,cost=Math.abs(degrees)*.011+lift*.12;if(cost>=least)continue;if(least<Infinity&&performance.now()-began>40)return best;/* a cut may not become a stop */
+    const shot=view(turn,lift);if(!shot)return best;
+    const {things,eye,solid}=ready(shot);let hidden=cost;
+    for(const [p,weight] of see){way.copy(eye).sub(p);const far=way.length();ray.set(p,way.normalize());ray.near=.25;ray.far=far;if(solid?.blocks(p,way,far)||ray.intersectObjects(things,false).length)hidden+=weight;if(hidden>=least)break;}
+    if(hidden<least){least=hidden;best={turn,lift};}
   }
   return best;
 }
@@ -30,16 +46,16 @@ const fallen=(p,way)=>[-.4,.4].flatMap(x=>[0,.5].map(y=>p.clone().addScaledVecto
 
 /** A swing: both people whole, side-on to the line between them, and room for
  *  whoever is about to go down (`fall` is the way they fall). */
-export function blowView(camera,{from,to,fall,width,height,angle,turn=0}){
+export function blowView(camera,{from,to,fall,width,height,angle,turn=0,lift=0}){
   const direction=to.clone().sub(from).setY(0);if(direction.lengthSq()<.01)return null;direction.normalize();
-  const eye=sideOf(direction,angle).multiplyScalar(11).addScaledVector(direction,-2.2);eye.y=width<height?4.4:3.6;eye.applyAxisAngle(UP,turn);
+  const eye=sideOf(direction,angle).multiplyScalar(11).addScaledVector(direction,-2.2);eye.y=(width<height?4.4:3.6)+lift;eye.applyAxisAngle(UP,turn);
   return shotFrom(camera,from.clone().lerp(to,.5).setY(.86),eye,[...box(from,.62,-.05,2.05),...box(to,.62,-.05,2.05),...(fall?fallen(to,fall):[])],{width,height,tall:.72,wide:.9});
 }
 /** One end of a shot: the person at `on`, seen three-quarters from the front.
  *  `way` is where they face, so shooter and target look at each other across
  *  the cut. */
-export function soloView(camera,{on,way,line,fall,width,height,angle,turn=0}){
-  const eye=sideOf(line,angle).multiplyScalar(9).addScaledVector(way,6.2);eye.y=width<height?3.8:3.1;eye.applyAxisAngle(UP,turn);
+export function soloView(camera,{on,way,line,fall,width,height,angle,turn=0,lift=0}){
+  const eye=sideOf(line,angle).multiplyScalar(9).addScaledVector(way,6.2);eye.y=(width<height?3.8:3.1)+lift;eye.applyAxisAngle(UP,turn);
   const reach=on.clone().addScaledVector(way,.72).setY(1.4);
   return shotFrom(camera,on.clone().setY(.95),eye,[...box(on,.46,-.05,2.0),reach,...(fall?fallen(on,fall):[])],{width,height,tall:.66,wide:.82});
 }
