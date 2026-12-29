@@ -7,7 +7,7 @@
 // head on the ground. It decides nothing and holds nobody up: a tap goes on, Escape or Skip ends it, and it goes on by
 // itself. If a picture cannot be had, the fight simply starts.
 import { createFaces } from '../js/v3/talk.js?v=4';
-import { castFight } from '../fight-module/people.js?v=5';
+import { castFight } from '../fight-module/people.js?v=6';
 
 // A stranger is called what you can see of them. The crews' names are made up by the game and nobody has said one yet.
 export const CALLED = { heavy: 'The one with the beard', lad: 'The lad', lookout: 'The one with the camera', buyer: 'The man in the scarf', muscle: 'The big one' };

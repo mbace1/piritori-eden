@@ -58,6 +58,8 @@ const collect = () => {
     const cx = (Math.max(0, r.left) + Math.min(innerWidth, r.right)) / 2, cy = (Math.max(0, r.top) + Math.min(innerHeight, r.bottom)) / 2;
     const hit = document.elementFromPoint(cx, cy);
     if (!hit || !(hit === el || el.contains(hit) || hit.contains(el))) continue;
+    // A line cut off by the edge of the screen is a sliver, and a sliver is a grid line.
+    if (Math.min(innerHeight, r.bottom) - Math.max(0, r.top) < r.height / 2) continue;
     const m = cs.color.match(/[\d.]+/g).map(Number);
     const disabled = Boolean(el.closest('button:disabled, [aria-disabled="true"]'));
     const size = parseFloat(cs.fontSize); const bold = +cs.fontWeight >= 700;

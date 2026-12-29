@@ -4,7 +4,7 @@ import {fetchPacked} from './packed.js?v=1';
 import {sample,mix} from './body-poses.js?v=4';
 import {loadMoves,recorded} from './moves.js?v=3';
 import {personMaterial,inkMaterial,hiddenMaterial} from './person-look.js?v=5';
-import {heightOf,heldKind} from './people.js?v=5';
+import {heightOf,heldKind} from './people.js?v=6';
 
 // Real bodies for a fight. All of them share one 24-joint skeleton, so one set
 // of whole-body poses (body-poses.js) drives every one: a pose says where the

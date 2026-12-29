@@ -1,3 +1,19 @@
+## v4.130 — 2026-12-29
+
+**The person in the book is the person in the fight, and the fight wears the game's own clothes.** On trial, not approved final art.
+
+- **One face each.** The book showed a dark-haired woman and the fight a bald man under the same name. Everybody with you is now drawn from the body they fight in, in the book, in the hiring list and on the result, and has a name that can be theirs. People hired off the street never look like somebody you already have, and their looks say nothing about their trade.
+- **The fight has the game's buttons, sheets and lettering,** upright, on its side and on a desktop. The brief says the sides, the way out and when the police come, on one card.
+- **The result shows people.** A picture of everyone who was there: not a scratch, hurt, went down, left behind or taken.
+- **Plain words.** What a choice costs reads "you owe the McCormicks" and "more police at Torkkelinmäki", not the names of the counters behind it.
+- **The people page** is in three parts: with you, looking for work today, and people you know of.
+
+### Port
+
+- **RULES:** `people/looks.mjs`: a look for everybody (`LOOKS`, `STREET`), and `nameFrom` rolls again until the name fits it. `hiringPool` takes who is already with you, so that no two look alike. No price, stat or fight rule reads a look.
+- **DATA:** names in `port/vectors/night.json` follow (`node port/night-vectors.mjs`); the same 85 fights.
+- **PRESENTATION:** `art/v3/characters/busts/*.webp`, drawn by `web/tools/build-busts.cjs` from the fight's bodies; `look` on a projected person and in `castFight`; `web/night3d/night.css`.
+
 ## v4.129 — 2026-12-29
 
 **The ten days end in a place, and then on the last page of the book.** On trial, not approved final art.

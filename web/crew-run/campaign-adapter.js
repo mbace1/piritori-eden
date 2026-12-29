@@ -1,9 +1,9 @@
 import {
   SAVE_KEY as CAMPAIGN_SAVE_KEY,
-  crewRecord, aptitudesOf, perksOf, skillsOf, fightsOf, ageCrew, moveCrew,
-} from '../js/v3/state.js?v=21';
+  crewRecord, aptitudesOf, perksOf, skillsOf, fightsOf, ageCrew, moveCrew, looksOf,
+} from '../js/v3/state.js?v=22';
 import {nameFrom} from '../../people/roster.mjs?v=1';
-import {outingPhase, moveOuting} from '../js/v3/outing.js?v=12';
+import {outingPhase, moveOuting} from '../js/v3/outing.js?v=13';
 
 // C.17 bridge: the authored campaign remains the source of truth. Night Shift
 // receives a small, serialisable projection and returns a receipt. The bridge
@@ -88,6 +88,7 @@ export function projectPerson(state,content,id){
       campaignCondition:condition,
       campaignMaxCondition:maxCondition,
       appearanceSeed:hash(`c17:${id}`),
+      look:looksOf(state,data).get(id)??null,
       protagonist:content.protagonist?.id===id,
     };
 }

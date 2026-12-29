@@ -1,4 +1,5 @@
 import { hiringPool } from '../../../people/hiring.mjs?v=1';
+import { crewLooks } from '../../../people/looks.mjs?v=1';
 import { rand01 } from '../../../market/model.mjs?v=2';
 import { machine, step } from './machine.js?v=1';
 
@@ -977,6 +978,9 @@ export function attemptChapterEnding(state, data) {
   return '';
 }
 
+/** What everybody with you looks like (people/looks.mjs): in the book and in a fight. */
+export const looksOf = (state, data) => crewLooks(state.recruited.filter(id => ![...(state.retiredCrew ?? []), ...(state.arrestedCrew ?? [])].includes(id)), id => crewRecord(state, data, id));
+
 /** Today's three candidates — `hiringPool()` is pure and re-derives the
  *  same people every time it is called for the same day, so nothing here
  *  is stored: walking away and coming back must not reroll the board.
@@ -986,7 +990,7 @@ export function attemptChapterEnding(state, data) {
  *  reappearing as an offer next to the person they already are. */
 export function hiringPoolFor(state, data) {
   const day = currentSchedule(state, data.content)?.day ?? 1;
-  return hiringPool(state.seed, day).filter(candidate => !state.recruited.includes(candidate.id));
+  return hiringPool(state.seed, day, 3, looksOf(state, data)).filter(candidate => !state.recruited.includes(candidate.id));
 }
 
 /** Hire a candidate off today's pool. `GameState.gd`'s `hire()`: the

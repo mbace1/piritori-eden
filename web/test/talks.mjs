@@ -55,7 +55,7 @@ for (const [id, talk] of Object.entries(talks.talks)) {   // every meeting is a 
 }
 // Before a fight and when they take the way out: one of the people on the ground, and Aatami (crew-run/face-talk.js).
 {
-  const { wordsFor, whoTalks, CALLED } = await import('../crew-run/face-talk.js?v=1'), doors = read('content/doors-v1.json'), roads = read('content/road-events-v1.json');
+  const { wordsFor, whoTalks, CALLED } = await import('../crew-run/face-talk.js?v=2'), doors = read('content/doors-v1.json'), roads = read('content/road-events-v1.json');
   const has = w => index.faces[w];
   for (const [id, f] of Object.entries(talks.fights)) {
     assert(id === 'any' || JSON.stringify([doors, roads]).includes(`"${id}"`) || meetings.has(id), `${id} is a fight somebody can get into`);

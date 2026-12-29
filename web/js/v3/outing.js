@@ -184,19 +184,19 @@ export const pulloutCost = kind => (kind === 'mission' ? ' You get half the jobâ
 /** What Act I says when the result comes back. `home`/`missing`/`carried`
  *  are the names Night Shift's receipt wrote onto the outing. */
 export function outingLines(outing) {
-  const at = outing.place ?? 'the fight';
+  const at = outing.place ?? 'the fight', there = at.replace(/^(A|An|The) /, w => w.toLowerCase());   // in the middle of a sentence
   const and = names => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join(''));
-  const lines = [outing.end === 'police' ? `The police came to ${at}.`
-    : outing.end === 'withdraw' ? `You pulled out of ${at}.${pulloutCost(outing.kind)}`
-    : outing.end === 'walk' ? (outing.goal === 'getaway' ? `They let you through. Everyone got out of ${at}.` : `They took the way out, and their own with them. ${at} is yours.`)
+  const lines = [outing.end === 'police' ? `The police came to ${there}.`
+    : outing.end === 'withdraw' ? `You pulled out of ${there}.${pulloutCost(outing.kind)}`
+    : outing.end === 'walk' ? (outing.goal === 'getaway' ? `They let you through. Everyone got out of ${there}.` : `They took the way out, and their own with them. ${at} is yours.`)
     : outing.result === 'loss' ? `They put you down. ${at} is theirs.`
-    : outing.goal === 'getaway' ? `Everyone got out of ${at}.`
+    : outing.goal === 'getaway' ? `Everyone got out of ${there}.`
     : outing.routed ? `They ran. ${at} is yours.`
     : `They are down. ${at} is yours.`];
-  if (outing.arrested?.length) lines.push(`${and(outing.arrested)} taken by the police.`);
+  if (outing.arrested?.length) lines.push(`The police took ${and(outing.arrested)}.`);
   if (outing.missing?.length) lines.push(`${and(outing.missing)} did not make it out. Missing.`);
   if (outing.carried?.length) lines.push(`${and(outing.carried)} went down and ${outing.carried.length > 1 ? 'were' : 'was'} carried out, hurt.`);
-  if (outing.wounded?.length) lines.push(`${and(outing.wounded)} hurt.`);
+  if (outing.wounded?.length) lines.push(`${and(outing.wounded)} ${outing.wounded.length > 1 ? 'are' : 'is'} hurt.`);
   if (outing.took?.length) lines.push(`Took ${and(outing.took.map(id => `${/^[aeiou]/.test(id) ? 'an' : 'a'} ${id.replace(/-/g, ' ')}`))} off them. The fence on Piritori buys.`);
   return lines;
 }

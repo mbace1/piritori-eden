@@ -25,6 +25,7 @@
  */
 import { hireling } from './roster.mjs?v=1';
 import { rand01 } from '../market/model.mjs?v=1';
+import { LOOKS, streetLook } from './looks.mjs?v=1';
 
 /** CrewGenerator.ROLES — the six the art has bodies for, plus the
  *  cheap generic "hired" body (`cast3d-hired-v01`, `render3d.js`'s own
@@ -102,8 +103,9 @@ function spread(base, ...seed) {
  * produces the same person, which is what lets a pool be regenerated on
  * demand instead of stored (walking away and back must not reroll it).
  */
-export function hireCandidate(seed, i) {
-  const person = hireling(seed, i);
+export function hireCandidate(seed, i, worn = new Set()) {
+  const look = streetLook(Math.floor(rand01(seed, 'hire-look', i) * 4), worn);
+  const person = hireling(seed, i, { looks: LOOKS[look] });
   const role = pick(ROLES, seed, 'hire-role', i);
   const base = ROLE_BASE[role];
   return {
@@ -127,6 +129,7 @@ export function hireCandidate(seed, i) {
     legs_asset_id: role === 'hired' ? '' : `legs-${role}-v03`,
     initial_equipment: [],
     aptitudes: rollAptitudes(role, seed, i),
+    look,
     named: false,
     generated: true,
   };
@@ -136,7 +139,14 @@ export function hireCandidate(seed, i) {
  * A hiring pool. Derived from the campaign seed and the day, so the same
  * day always offers the same people — coming back later must not reroll
  * the board, or the choice costs nothing.
+ *
+ * `looks` (id → look) is everybody already with you, so nobody on offer is
+ * somebody's double. Whoever was hired out of this very pool keeps their place
+ * in the queue and is only left off the list: hiring one changes no one else.
  */
-export function hiringPool(seed, day, count = 3) {
-  return Array.from({ length: count }, (_, i) => hireCandidate(seed, day * 10 + i));
+export function hiringPool(seed, day, count = 3, looks = new Map()) {
+  const today = Array.from({ length: count }, (_, i) => day * 10 + i), idOf = i => `hire-${seed}-${i}`, ours = new Set(today.map(idOf));
+  const worn = new Set([...looks].filter(([id]) => !ours.has(id)).map(([, look]) => look)), pool = [];
+  for (const i of today) { const p = hireCandidate(seed, i, worn); worn.add(p.look); if (!looks.has(p.id)) pool.push(p); }
+  return pool;
 }

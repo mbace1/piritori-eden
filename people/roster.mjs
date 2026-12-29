@@ -31,6 +31,8 @@
  * a test can assert one, and nobody re-rolls a roster by reloading.
  */
 
+import { LOOKS, slotLook, womansName } from './looks.mjs?v=1';
+
 // ── seeded ──────────────────────────────────────────────────────────────────
 function hash(str) {
   let h = 1779033703 ^ str.length;
@@ -169,9 +171,11 @@ const NICK = [
 
 /** One origin, then a given and a family name from THAT origin's pool —
  *  `_name_from()`'s own shape. Never draw `GIVEN`/`FAMILY` separately. */
-function pairedName(...seed) {
-  const origin = pick(ORIGINS, ...seed, 'origin');
-  return `${pick(GIVEN[origin], ...seed, 'first')} ${pick(FAMILY[origin], ...seed, 'last')}`;
+function pairedName(seed, look = {}) {
+  // Rolled again until it can belong to the person in the picture (looks.mjs).
+  const roll = (pool, what, fits) => { for (let k = 0; ; k++) { const got = pick(pool, ...seed, what, ...(k ? [k] : [])); if (k > 60 || fits(got)) return got; } };
+  const origin = roll(ORIGINS, 'origin', o => !look.from || look.from.includes(o));
+  return `${roll(GIVEN[origin], 'first', n => !look.who || womansName(n) === (look.who === 'woman'))} ${pick(FAMILY[origin], ...seed, 'last')}`;
 }
 
 /**
@@ -185,16 +189,19 @@ function pairedName(...seed) {
  * string the caller has to hand — `id` for a crew slot, and it produces the
  * same person every time for the same id, which is the property a
  * recurring character needs.
+ *
+ *  `look` ({who, from}) is whoever is in the picture; the six have theirs.
  */
-export function nameFrom(seed) {
-  return pairedName(seed);
+export function nameFrom(seed, look = LOOKS[slotLook(seed)]) {
+  return pairedName([seed], look);
 }
 
 // ── generate ────────────────────────────────────────────────────────────────
 /**
  * @param {string} seed   campaign seed
  * @param {number} i      which hireling — stable, so person 3 is always person 3
- * @param {object} o      {traits} how many traits to roll (the open question)
+ * @param {object} o      {traits} how many traits to roll (the open question);
+ *                        {looks} who is in the picture, so the name fits it
  */
 export function hireling(seed, i, o = {}) {
   const s = (...p) => rnd(seed, 'person', i, ...p);
@@ -233,7 +240,7 @@ export function hireling(seed, i, o = {}) {
   const nick = s('hasnick') < 0.12 + fights * 0.04;
   return {
     id: `${seed}:${i}`,
-    name: pairedName(seed, i),
+    name: pairedName([seed, i], o.looks),
     nick: nick ? pick(NICK, seed, 'nick', i) : null,
     aptitudes: apts,
     look: apts[0],                       // §9.12: appearance follows the first

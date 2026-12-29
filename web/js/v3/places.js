@@ -58,14 +58,17 @@ export function roadFightStage(last, event, scheduleIndex, places = null) {
 
 const firstName = name => String(name ?? '').split(' ')[0];
 
+/** Every body the other side has in a fight is a man's (fight-module/people.js). */
+const RIVAL = { who: 'man' };
+
 /** Generated people for a fight: deterministic from the key, and no first
  *  name twice on one board. */
 function rivals(count, by, key, avoid) {
   const taken = new Set([...avoid].map(firstName));
   const names = [];
   for (let i = 1; i <= count; i += 1) {
-    let name = nameFrom(`${by ?? 'street'}:${key}:${i}`);
-    for (let roll = 1; taken.has(firstName(name)) && roll < 12; roll += 1) name = nameFrom(`${by ?? 'street'}:${key}:${i}:${roll}`);
+    let name = nameFrom(`${by ?? 'street'}:${key}:${i}`, RIVAL);
+    for (let roll = 1; taken.has(firstName(name)) && roll < 12; roll += 1) name = nameFrom(`${by ?? 'street'}:${key}:${i}:${roll}`, RIVAL);
     taken.add(firstName(name));
     names.push(name);
   }

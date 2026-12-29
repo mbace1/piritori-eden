@@ -254,7 +254,7 @@
         "marking",
         "intent-reading"
       ],
-      "strength": "turns repeated public movement into reliable warning",
+      "strength": "notices who walks past twice",
       "liability": "refuses threats against bystanders",
       "wage_eur": 24,
       "initial_equipment": [

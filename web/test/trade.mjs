@@ -2,9 +2,9 @@
 // it may never do. Bare node: trade.js has no page and no clock.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createState, restoreState, advanceSchedule, applyEffects, requirementStatus, chapterProgress, commitRoute, costOf, saveState, loadState } from '../js/v3/state.js?v=21';
-import * as T from '../js/v3/trade.js?v=3';
-import { known, board, markSeen, INFO } from '../js/v3/board.js?v=7';
+import { createState, restoreState, advanceSchedule, applyEffects, requirementStatus, chapterProgress, commitRoute, costOf, saveState, loadState } from '../js/v3/state.js?v=22';
+import * as T from '../js/v3/trade.js?v=4';
+import { known, board, markSeen, INFO } from '../js/v3/board.js?v=8';
 import { GOODS } from '../../market/model.mjs?v=2';
 
 const read = async p => JSON.parse(await readFile(new URL(p, import.meta.url), 'utf8'));

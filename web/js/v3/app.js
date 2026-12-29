@@ -1,7 +1,7 @@
-import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from './visits.js?v=16';
-import { settleScreen, enterScreen } from './screens.js?v=6';
+import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from './visits.js?v=17';
+import { settleScreen, enterScreen } from './screens.js?v=7';
 import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
-import { renderChapterPeople } from './chapter-narrative.js?v=2';
+import { renderChapterPeople } from './chapter-narrative.js?v=3';
 import { loadGameData, loadMarketNews, loadStreet, loadTalks, loadFaces, loadStage, STAGES, shortestPath, assetUrl } from './content.js?v=10';
 import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=4';
 import { mountTitle } from './title.js?v=1';
@@ -12,7 +12,7 @@ import {
   SAVE_KEY, createState, throwDice, loadState, saveState, currentSchedule, currentEncounter,
   formatBlock, requirementStatus, choiceStatus, chooseEncounter, advanceSchedule, deployedCrew,
   applyEffects, commitRoute, costOf,
-  crewRecord, hiringPoolFor, hireFromPool,
+  crewRecord, hiringPoolFor, hireFromPool, looksOf,
   isNamed, careerLeft, careerIsVisible, ageCrew,
   levelOf, unspentPerkPoints, perkValue, skillsOf, skillOffer, spendPerk,
   learnSkill, spendPerkPointOnSkill, train,
@@ -20,8 +20,8 @@ import {
   canShopHere, buyOf, buyEquipment,
   battleCrew, chapterProgress, chapterGoalMet, chapterEndingAvailable, attemptChapterEnding, settleMission,
   forecastEnding, recordFight, fightsToday, fighters, stepBackIfReady, forOneJob,
-} from './state.js?v=21';
-import { wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } from './shelf.js?v=2';
+} from './state.js?v=22';
+import { wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } from './shelf.js?v=3';
 import { createPauseMenu } from './pause.js?v=8';
 import { createPlaylog, summarise, report as playReport } from './playlog.js?v=4';
 import { TESTS } from './testlist.js?v=5';
@@ -29,28 +29,29 @@ import { playScene, scene } from './cinema.js?v=2';
 import * as arrivalSound from './arrival-sound.js?v=2';
 import { wake as wakeSound, till, steps, sting, murmur, bell, spit, tram as tramSound, soundOn, setSound, soundState } from './sound.js?v=6';
 import { createFaces, beatsOf, onPicture } from './talk.js?v=4';
+import { slotLook } from '../../../people/looks.mjs?v=1';
 import { warmFight } from './warm.js?v=1';
 import { createStage } from './stage.js?v=9';
 import { whyLocked } from './locks.js?v=1';
-import { board, known, markSeen, INFO } from './board.js?v=7';
-import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=3';
-import { previewJourney, commitJourney } from './journey.js?v=15';
-import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=16';
+import { board, known, markSeen, INFO } from './board.js?v=8';
+import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=4';
+import { previewJourney, commitJourney } from './journey.js?v=16';
+import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=17';
 import { loadCutin, CUTINS, W as CUTIN_W, H as CUTIN_H } from './cutin-stage.js?v=5';
-import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=15';
+import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=16';
 import { turnPlan, nextChapter } from './chapter.js?v=2';
-import { loadDoors, loadDoorPictures, loadPlaceFilms, offerDoors, takeDoor, doorBlocker, templateOf, registerTaken, doorFightEffects, canFight, isDoorBlock, escalation } from './doors.js?v=15';
+import { loadDoors, loadDoorPictures, loadPlaceFilms, offerDoors, takeDoor, doorBlocker, templateOf, registerTaken, doorFightEffects, canFight, isDoorBlock, escalation } from './doors.js?v=16';
 import { loadFamilies, standings, settleStanding } from './standing.js?v=2';
-import { loadPlaces, stageFight, doorFightStage, roadFightStage, placeAt } from './places.js?v=1';
-import { doorOuting, roadOuting, missionOuting, missionStakes, outingUrl, openingLine, openOuting, settledOuting, outingLines, outingSpoils, settledFlag, moveOuting } from './outing.js?v=12';
-import { loadRoadEvents, rollRoad, resolveRoad, pendingRoad, choiceOpen, forceRoad, settleRoad } from './road.js?v=17';
+import { loadPlaces, stageFight, doorFightStage, roadFightStage, placeAt } from './places.js?v=2';
+import { doorOuting, roadOuting, missionOuting, missionStakes, outingUrl, openingLine, openOuting, settledOuting, outingLines, outingSpoils, settledFlag, moveOuting } from './outing.js?v=13';
+import { loadRoadEvents, rollRoad, resolveRoad, pendingRoad, choiceOpen, forceRoad, settleRoad } from './road.js?v=18';
 import {
   createBattleState, attachGrowth, selectedUnit, selectUnit, selectAction, playerAttack, brace, useItem,
   validMoveCells, moveUnit, endPlayerPhase, autoCommand, withdrawBattle,
   negotiateBattle, resultEffects, injuredPlayers, selectStance,
   policeAwaitingPosture, choosePolicePosture, takenByPolice, savedFromPolice, POLICE_POSTURE,
   attackTargets, syncAlliesFor, coverStandingLine, coverAttackLine,
-} from './battle.js?v=24';
+} from './battle.js?v=25';
 import { LANES, ROWS, totalRows, depthOf, parseSlotKey, slotKey, describeSlot } from './grid.js?v=2';
 import { boot as bootChrome } from './chrome.js?v=2';
 import { STANCE, STANCES } from './stance.js?v=2';
@@ -143,7 +144,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.129';
+const APP_VERSION = 'v4.130';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Waist-up cut-ins (cutin-stage.js; owner, 2026-10-23: NPCs "zoomed from waist up layered over with a text bubble and
@@ -1447,13 +1448,15 @@ function renderSharedRoute() {
   </section>`;
 }
 function renderPeople() {
+  const all = [...data.content.crew.filter(onOffer).map(member => data.crew.get(member.id)), ...Object.values(state.hiredCrew)];
+  const cards = list => `<div class="crew-grid">${list.map(renderCrewCard).join('')}</div>`, yours = all.filter(m => state.recruited.includes(m.id)), others = all.filter(m => !yours.includes(m));
   return `
     <section class="paper-panel">
       <h2 class="section-title">With you</h2>
-      <p class="dim">A fight takes Aatami and the first one or two of them.</p>
-      <div class="crew-grid">${taken.clear() ?? ''}${[...data.content.crew.filter(onOffer).map(member => data.crew.get(member.id)), ...Object.values(state.hiredCrew)].map(renderCrewCard).join('')}</div>
+      ${yours.length ? `<p class="dim">A fight takes Aatami and the first one or two of them.</p>${cards(yours)}` : '<p class="dim">Nobody yet. In a fight Aatami would stand alone.</p>'}
     </section>
     ${renderHiringPool()}
+    ${others.length ? `<section class="paper-panel"><h2 class="section-title">People you know of</h2>${cards(others)}</section>` : ''}
     ${renderChapterPeople(state, data.content)}
     ${renderFamilies()}`;
 }
@@ -1539,7 +1542,7 @@ function renderCrewCard(member) {
     ${face(member)}
     <div>
       <h3>${esc(member.name)}${member.nick ? ` <span class="dim">“${esc(member.nick)}”</span>` : ''}</h3>
-      <p>${esc(words(member.role))} · ${hired ? esc(words(status.status ?? 'available')) + (forOneJob(state, member.id) ? ' · for one job' : '')
+      <p>${esc(roleOf(member))} · ${hired ? esc(words(status.status ?? 'available')) + (forOneJob(state, member.id) ? ' · for one job' : '')
         : state.arrestedCrew.includes(member.id) ? 'Arrested'
         : state.retiredCrew.includes(member.id) ? 'Retired'
         : 'Not with you'}</p>
@@ -1550,22 +1553,10 @@ function renderCrewCard(member) {
     </div>
   </article>`;
 }
-/** A face in a ring. The coat and the legs of the old paper dolls stay in the drawer. */
-/** The face on somebody's page. Whoever is signed off the street is made up of a
- *  name, an age and a head drawn apart from each other; here the three have to fit,
- *  and two people on one page never share a face. Looks only: nothing reads it. */
-const HER = new Set('Aino Hannele Kirsti Marja Pirjo Sanna Ulla Ayaan Hodan Idil Nasra Anh Hien Lan Thuy Ivana Milena Vesna Kadri Maarja Ülle Galina Ludmila Tatjana'.split(' '));
-const HEADS = { her: ['05', '08', '12', '03'], herOld: ['11', '03', '08'], him: ['01', '02', '09', '07'], himOld: ['04', '09', '02', '07'], herSo: ['06', '12'], himSo: ['10'], herVi: ['08', '12'], himVi: ['07'] };
-const FROM = { So: 'Abdi Ayaan Farah Hodan Idil Nasra Yusuf'.split(' '), Vi: 'Anh Bao Hien Lan Minh Quang Thuy'.split(' ') };
-const taken = new Map();   // head -> whose, on the page being drawn
-function headOf(member) {
-  if (!member.age || !member.name) return member.portrait_asset_id;
-  const first = member.name.split(' ')[0], who = HER.has(first) ? 'her' : 'him', from = Object.keys(FROM).find(k => FROM[k].includes(first)), own = HEADS[who + (from ?? (member.age >= 42 ? 'Old' : ''))];
-  const at = [...member.name].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 7) % own.length, row = [...own.slice(at), ...own.slice(0, at), ...HEADS[who], ...HEADS[who + 'Old']], free = h => !taken.has(h) || taken.get(h) === member.id;
-  const head = row.find(free) ?? row[0]; taken.set(head, member.id);
-  return `head-kallio-${head}-v03`;
-}
-const face = member => `<div class="crew-portrait" aria-hidden="true"><img class="head" src="${assetUrl(data, headOf(member))}" alt=""></div>`;
+/** A face in a ring: the same person who turns up in the fight, drawn from the
+ *  same body (web/tools/build-busts.cjs, people/looks.mjs). */
+const lookOf = member => looksOf(state, data).get(member.id) ?? slotLook(member.id) ?? member.look ?? 'hired';
+const face = member => `<div class="crew-portrait" aria-hidden="true"><img class="head" src="${esc(new URL(`../../../art/v3/characters/busts/${lookOf(member)}.webp?v=1`, import.meta.url).href)}" width="200" height="200" alt=""></div>`;
 
 /** Somebody who is or was with you, or whom a scene can bring: the content
  *  holds three more people nobody can hire yet, and they are not listed. */
@@ -1582,11 +1573,12 @@ function renderHiringPool() {
   if (pool.length === 0) return '';
   return `<section class="paper-panel">
     <h2 class="section-title">Looking for work today</h2>
-    <p class="consequence-strip">Signing somebody costs one night's wage. The nightly wage is on top of that, from tonight.</p>
+    <p class="consequence-strip">You pay the first night now, and the same again every night they stay.</p>
     <div class="crew-grid">${pool.map(renderHireCandidate).join('')}</div>
   </section>`;
 }
 
+const roleOf = member => (member.role === 'hired' ? 'A pair of hands' : words(member.role));
 function renderHireCandidate(candidate) {
   const affordable = state.cash >= candidate.wage_eur;
   const flavor = candidate.traits?.[0]?.text ? `They say: ${candidate.traits[0].text}` : '';
@@ -1594,10 +1586,10 @@ function renderHireCandidate(candidate) {
     ${face(candidate)}
     <div>
       <h3>${esc(candidate.name)}${candidate.nick ? ` <span class="dim">“${esc(candidate.nick)}”</span>` : ''}</h3>
-      <p>${esc(words(candidate.role))}, ${candidate.age}</p>
+      <p>${esc(roleOf(candidate))}, ${candidate.age}</p>
       ${flavor ? `<p>${esc(flavor)}.</p>` : ''}
     </div>
-    ${option({ action: 'hire-from-pool', attrs: `data-candidate="${esc(candidate.id)}"`, cls: 'person', title: 'Hire', sub: affordable ? 'And the same every night' : 'Not enough money', right: money(candidate.wage_eur), off: !affordable })}
+    ${option({ action: 'hire-from-pool', attrs: `data-candidate="${esc(candidate.id)}"`, cls: 'person', title: 'Hire', sub: affordable ? '' : 'Not enough money', right: `${money(candidate.wage_eur)} a night`, off: !affordable })}
   </article>`;
 }
 
@@ -1668,17 +1660,21 @@ function renderStreet() {
 }
 
 /** Effects in words, for briefings and the case (never a rule of its own). */
+const WHO = { piritori_independents: 'The sellers on the square', 'karhupuisto-contact': 'The man at the bear', coat_buyer: 'the coat buyer' };
+/** Whose good or bad books it is, by the name the book has them under. */
+const theirName = id => data.families?.families?.find(f => f.id === id)?.name ?? WHO[id] ?? words(id);
+const step = n => `${Number(n) < 0 ? '−' : '+'}${Math.abs(Number(n))}`;
 function effectWords(effects) {
   const out = [];
   for (const fx of effects ?? []) {
     let m;
     if ((m = fx.match(/^cash:([+-]\d+)$/))) out.push(`${m[1].startsWith('-') ? '−' : '+'}€${Math.abs(Number(m[1]))}`);
     else if ((m = fx.match(/^exit-fund:([+-]\d+)$/))) out.push(`+€${Math.abs(Number(m[1]))} to the exit fund`);
-    else if ((m = fx.match(/^intel:([+-]\d+)$/))) out.push(`intel ${m[1]}`);
-    else if ((m = fx.match(/^stock:([^:]+):([+-]\d+)$/))) out.push(`${m[2].replace('+', '+')} pack${Math.abs(Number(m[2])) === 1 ? '' : 's'}`);
-    else if ((m = fx.match(/^relationship:([^:]+):([+-]\d+)$/))) out.push(`${cap(m[1].replaceAll('_', ' '))} ${m[2]}`);
-    else if ((m = fx.match(/^obligation:([^:]+):([+-]\d+)$/))) out.push(`owes ${cap(m[1].replaceAll('_', ' '))}`);
-    else if ((m = fx.match(/^pressure:([^:]+):([+-]\d+)$/))) out.push(`${cap(data.anchors.get(m[1])?.label ?? m[1])} heat ${m[2]}`);
+    else if ((m = fx.match(/^intel:([+-]\d+)$/))) out.push(`what you know ${step(m[1])}`);
+    else if ((m = fx.match(/^stock:([^:]+):([+-]\d+)$/))) out.push(`${step(m[2])} pack${Math.abs(Number(m[2])) === 1 ? '' : 's'}`);
+    else if ((m = fx.match(/^relationship:([^:]+):([+-]\d+)$/))) out.push(`${theirName(m[1])} ${step(m[2])}`);
+    else if ((m = fx.match(/^obligation:([^:]+):([+-]\d+)$/))) out.push(`you owe ${theirName(m[1]).replace(/^The /, 'the ')}${m[2].startsWith('-') ? ' less' : ''}`);
+    else if ((m = fx.match(/^pressure:([^:]+):([+-]\d+)$/))) out.push(`${m[2].startsWith('-') ? 'fewer' : 'more'} police at ${place(m[1])}`);
     else if (fx.startsWith('reveal:offer-')) out.push('a price revealed');
     else if (fx.startsWith('crew-outcome:')) out.push(fx.includes('critical') ? 'a critical wound possible' : 'a wound possible');
     else if (fx.startsWith('flag:') && /pattern/.test(fx)) out.push(fx.includes('incomplete') ? 'half the pattern' : 'the van pattern');
@@ -1726,7 +1722,7 @@ function renderMissions() {
 /** H5: where Aatami stands with each family, and what that rung does. */
 function renderFamilies() {
   if (!data.families) return '';
-  const ground = ids => ids.map(id => data.anchors.get(id)?.label ?? id).join(', ');
+  const ground = ids => ids.map(place).join(', ');
   return `<section class="paper-panel family-board" aria-label="The families">
     <h2 class="section-title">The families</h2>
     <div class="family-cards">${standings(state, data.families).map(s => `
@@ -1736,7 +1732,7 @@ function renderFamilies() {
         <p class="dim">Their ground: ${esc(ground(s.family.ground))}</p>
         ${s.warned ? `<p class="consequence-strip">${esc(s.family.warning)}</p>` : ''}
       </article>`).join('')}</div>
-    <p class="dim">The police are not a family. They answer heat, not standing.</p>
+    <p class="dim">The police are not a family. They come where there is trouble.</p>
   </section>`;
 }
 
@@ -2293,7 +2289,7 @@ function renderFightStrip() {
   return `<section class="fight-strip" data-fight="${esc(f.id)}" data-won="${f.won}">
     <p class="section-label">After the fight${f.place ? ` · ${esc(f.place)}` : ''}</p>
     ${f.lines.map((line, i) => (i ? `<p>${esc(line)}</p>` : `<h2>${esc(line)}</h2>`)).join('')}
-    ${f.stakes ? `<p class="consequence-strip">${esc(f.stakes)}</p>` : ''}
+    ${f.stakes ? `<p class="consequence-strip">${esc(f.stakes[0].toUpperCase() + f.stakes.slice(1))}.</p>` : ''}
   </section>`;
 }
 

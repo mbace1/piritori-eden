@@ -26,7 +26,9 @@ function storageOf(){try{return globalThis.localStorage??null;}catch{return null
 
 // ── The casting ─────────────────────────────────────────────────────────────
 // Appearance follows the FIRST aptitude (COMBAT.md §9.12), the same rule Act I
-// draws its people by. Names, stats and gear never choose a body.
+// draws its people by, unless the campaign has already said what somebody looks
+// like (`look`, people/looks.mjs): then the book and the fight show one person.
+// Names, stats and gear never choose a body.
 const LOOK={runner:'runner',watcher:'watcher',fixer:'fixer',driver:'driver',muscle:'muscle',local:'hired',
   courier:'runner',spotter:'watcher',shooter:'fixer',anchor:'driver',bruiser:'muscle',blade:'hired-b'};
 const CREW=['hired','driver','runner','watcher','fixer','muscle','hired-b'];
@@ -48,7 +50,7 @@ export function castFight({crew=[],rivals=[],lead=null}){
   const cast=new Map(),taken=new Set();
   const give=(id,wants)=>{const body=wants.find(b=>!taken.has(b))??wants[0];cast.set(id,body);taken.add(body);};
   const first=[...crew].sort((a,b)=>(b.id===lead)-(a.id===lead)),later=[];
-  for(const p of first){const want=p.id===lead?LEAD:LOOK[p.aptitudes?.[0]]??LOOK[p.role];if(want&&!taken.has(want))give(p.id,[want]);else later.push(p);}
+  for(const p of first){const want=p.id===lead?LEAD:CREW.includes(p.look)?p.look:LOOK[p.aptitudes?.[0]]??LOOK[p.role];if(want&&!taken.has(want))give(p.id,[want]);else later.push(p);}
   for(const p of later)give(p.id,turned(CREW,hash(p.id)));
   const heavy=r=>r.tough||['muscle','enforcer'].includes(r.role);
   // The heavies choose first, so a boss is never left with the last thin coat.

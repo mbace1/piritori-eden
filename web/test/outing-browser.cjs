@@ -88,7 +88,7 @@ const WIN = [
 ];
 // Stand and wait in a place that is already hot: pressure 3 reaches 6 after
 // turn 3, and the police come in after turn 4. Four rounds of standing still
-// cost someone (with the pinned dice, Lan Ho goes down), so the police ask.
+// cost someone (with the pinned dice, one of them goes down), so the police ask.
 // The police scenario is a place at its hottest (Act I pressure 3), which
 // since v4.94 starts the fight at 5 of 6: standing there two rounds brings
 // them, with the muscle down by then (found in bare node on this very id).
@@ -150,9 +150,9 @@ server.listen(0, '127.0.0.1', async () => {
       ok(`${name}: the brief says the job`, (await page.locator('#crew-content h2').first().innerText()) === 'Make them back off.');
       const facts = await page.locator('.brief-facts').innerText();
       // v4.96, the UI diet (design/UI_DIET.md step 2): the odds, not six names.
-      ok(`${name}: the odds, the way out and when the police come`, /sides\s*3 vs 3/i.test(facts) && !/Aatami|Reijo|Lan Ho|Thuy|Milena|Hodan/.test(facts) && /Pull out any time\. The job is lost/.test(facts) && new RegExp(`starts at ${kind === 'police' ? 5 : 0}`).test(facts), facts);
+      ok(`${name}: the odds, the way out and when the police come`, /sides\s*3 vs 3/i.test(facts) && !/Aatami|Reijo|Priit|Lepik|Thuy|Milena|Hodan/.test(facts) && /Pull out any time\. The job is lost/.test(facts) && await page.locator('.brief-facts .pressure-lamps i.lit').count() === (kind === 'police' ? 5 : 0), facts);
       ok(`${name}: no crew page`, !(await page.locator('.crew-card').count()) && !(await page.getByRole('button', { name: /Equip/ }).count()));
-      ok(`${name}: the scene stays in view behind the brief`, await page.evaluate(() => document.getElementById('crew-screen').getBoundingClientRect().top > innerHeight * 0.3));
+      ok(`${name}: the scene stays in view beside the brief`, await page.evaluate(() => { const b = document.getElementById('crew-screen').getBoundingClientRect(); return b.top > innerHeight * 0.3 || b.left > innerWidth * 0.45; }));
       ok(`${name}: no title, date, place or story; the way back to Kallio`, await page.locator('header h1').isHidden() && await page.locator('#crew-night').isHidden()
         && !(await page.locator('#crew-content .eyebrow, #crew-content .lead').count()) && (await page.locator('#crew-message').innerText()).trim() === ''
         && (await page.locator('.arcade-home').getAttribute('href')) === '../?outing=back');
@@ -216,15 +216,15 @@ server.listen(0, '127.0.0.1', async () => {
         ok(`${name}: nobody of theirs is left behind`, await page.evaluate(() => fightModule.snapshot().units.filter(u => u.side === 'enemy' || /^opp-/.test(u.id)).every(u => u.evacuated && !u.alive)));
       } else {
         await play(WAIT);
-        ok(`${name}: the police were announced a round early, then came`, /POLICE HERE/.test(await page.locator('#mission-pressure').innerText()) && /^The police are here/.test(await page.locator('#mission-goal').innerText()));
+        ok(`${name}: the police were announced a round early, then came`, /Police here/.test(await page.locator('#mission-pressure').textContent()) && /^The police are here/.test(await page.locator('#mission-goal').innerText()));
         const backOff = page.locator('[data-police="BACK_OFF"]');
         const cut = await page.locator('.police-ask, [data-police]').evaluateAll(es => es.map(e => { const r = e.getBoundingClientRect(); return [e.innerText.slice(0, 20), Math.round(r.left), Math.round(innerWidth - r.right)]; }).filter(v => v[1] < 0 || v[2] < 0));
         ok(`${name}: the question and both answers are inside the screen`, !cut.length, JSON.stringify(cut));
         // Someone is down by now, so the question is a real one (v4.78): two
         // answers, each naming who it costs. Aatami is never taken.
         const asked = await backOff.innerText();
-        ok(`${name}: with someone down there are two answers, each saying who is taken`, /^Back off · taken: /.test(asked) && !/taken: nobody/.test(asked) && !/Aatami/.test(asked)
-          && /^Help your friends · taken: /.test(await page.locator('[data-police="HELP_FRIENDS"]').innerText()), asked);
+        ok(`${name}: with someone down there are two answers, each saying who is taken`, /^Back off\s+Taken: /.test(asked) && !/taken: nobody/i.test(asked) && !/Aatami/.test(asked)
+          && /^Help your friends\s+Taken: /.test(await page.locator('[data-police="HELP_FRIENDS"]').innerText()), asked);
         ok(`${name}: and nothing else can be done until it is answered`, await page.locator('#end').isDisabled() || !(await page.locator('[data-mission-action]:enabled').count()));
         await shot(page, `${view}-${kind}-question`);
         await tap(backOff); await idle();
@@ -262,8 +262,8 @@ server.listen(0, '127.0.0.1', async () => {
       }
       const strip = await page.locator('.fight-strip').innerText().catch(() => '');
       ok(`${name}: what changed is a strip on the map`, won
-        ? (kind === 'walk' ? /They took the way out, and their own with them\. A Torkkelinmäki courtyard is yours\./i : /They ran\. A Torkkelinmäki courtyard is yours\./i).test(strip) && /intel \+1/i.test(strip)
-        : /The police came to A Torkkelinmäki courtyard\./i.test(strip) && /Jade Lantern Network -1/i.test(strip), strip);
+        ? (kind === 'walk' ? /They took the way out, and their own with them\. A Torkkelinmäki courtyard is yours\./i : /They ran\. A Torkkelinmäki courtyard is yours\./i).test(strip) && /what you know \+1/i.test(strip)
+        : /The police came to a Torkkelinmäki courtyard\./i.test(strip) && /The Jade Lantern −1/i.test(strip), strip);
       ok(`${name}: the job's stakes, paid`, won
         ? s.intel === (before.intel ?? 0) + 1 && s.relationships.jade_lantern_network === before.relationships.jade_lantern_network + 1
         : s.relationships.jade_lantern_network === before.relationships.jade_lantern_network - 1, JSON.stringify({ intel: [before.intel, s.intel], jade: [before.relationships.jade_lantern_network, s.relationships.jade_lantern_network] }));

@@ -7,8 +7,8 @@
 // one, and only the place and the people move — never the fight's shape.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { placeAt, stageFight, roadFightAnchor, doorFightStage, roadFightStage } from '../js/v3/places.js?v=1';
-import { doorEncounter, templateOf } from '../js/v3/doors.js?v=15';
+import { placeAt, stageFight, roadFightAnchor, doorFightStage, roadFightStage } from '../js/v3/places.js?v=2';
+import { doorEncounter, templateOf } from '../js/v3/doors.js?v=16';
 
 const read = async p => JSON.parse(await readFile(new URL(p, import.meta.url)));
 const content = await read('../../content/era1-slice-v1.json');

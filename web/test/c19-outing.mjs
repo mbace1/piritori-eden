@@ -14,11 +14,11 @@ const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url)))
 const content = read('../../content/era1-slice-v1.json');
 const places = read('../../content/places-v1.json');
 const doors = read('../../content/doors-v1.json');
-const { createState, SAVE_KEY, fighters, recordFight, fightsToday } = await import('../js/v3/state.js?v=21');
-const { stageFight, doorFightStage, roadFightStage } = await import('../js/v3/places.js?v=1');
-const { doorFightEffects, templateOf } = await import('../js/v3/doors.js?v=15');
-const O = await import('../js/v3/outing.js?v=12');
-const R = await import('../crew-run/run.js?v=35');
+const { createState, SAVE_KEY, fighters, recordFight, fightsToday } = await import('../js/v3/state.js?v=22');
+const { stageFight, doorFightStage, roadFightStage } = await import('../js/v3/places.js?v=2');
+const { doorFightEffects, templateOf } = await import('../js/v3/doors.js?v=16');
+const O = await import('../js/v3/outing.js?v=13');
+const R = await import('../crew-run/run.js?v=36');
 const { missionCue } = await import('../fight-module/readability.js?v=5');
 const { coordinate, routes, forecast, shoveView, threats, WEAPONS } = await import('../fight-module/tactics.js?v=13');
 const { nameFrom } = await import('../../people/roster.mjs?v=1');
@@ -154,7 +154,7 @@ const down = (b, id) => { const u = [...b.players, ...b.enemies].find(x => x.id 
   assert.equal(camp.crewStatus['crew-slot-runner'].status, 'missing', 'left on the ground, and no police on the way: missing');
   assert.equal(camp.outing.end, 'withdraw');
   assert.deepEqual(doorFightEffects(doors, camp.outing.door, camp.outing.result), template.fight.lose, 'pulling out pays the losing stakes');
-  assert.equal(O.outingLines(camp.outing)[0], 'You pulled out of A Torkkelinmäki courtyard. The job is lost.');
+  assert.equal(O.outingLines(camp.outing)[0], 'You pulled out of a Torkkelinmäki courtyard. The job is lost.');
 }
 
 // The police: announced at the threshold (RULES.policeAt, 6 since v4.88), in after the next
@@ -162,7 +162,7 @@ const down = (b, id) => { const u = [...b.players, ...b.enemies].find(x => x.id 
 {
   const { outing, template } = actOne('hit-courtyard-ledger', 'torkkelinmaki', { nonce: 'police', heat: 3 });
   const { run, fight } = nightShift(outing), b = fight.battle, m = b.mission;
-  // Lan Ho goes down; so does Aatami.
+  // The muscle goes down; so does Aatami.
   const lan = down(b, 'crew-slot-muscle');
   down(b, 'aatami');
   assert.ok(fight.command('select', 'crew-slot-runner').ok);
@@ -201,8 +201,8 @@ const down = (b, id) => { const u = [...b.players, ...b.enemies].find(x => x.id 
   assert.equal(camp.crewStatus.aatami.status, 'wounded', 'Aatami carried out, hurt');
   assert.deepEqual(doorFightEffects(doors, camp.outing.door, camp.outing.result), template.fight.lose, 'the police ending it pays the losing stakes');
   const lines = O.outingLines(camp.outing);
-  assert.equal(lines[0], 'The police came to A Torkkelinmäki courtyard.');
-  assert.ok(lines.some(l => /taken by the police\.$/.test(l)));
+  assert.equal(lines[0], 'The police came to a Torkkelinmäki courtyard.');
+  assert.ok(lines.some(l => /^The police took .+\.$/.test(l)));
 }
 
 // Withdraw with the police already on the way: the downed are found.
@@ -300,7 +300,7 @@ const down = (b, id) => { const u = [...b.players, ...b.enemies].find(x => x.id 
   assert.ok(b.enemies.some(e => e.alive), 'and nobody had to be beaten');
   R.settle(run, fight);
   assert.equal(run.last.title, 'Everyone got out');
-  assert.equal(O.outingLines(campaign().outing)[0], 'Everyone got out of The Linjat service yard.');
+  assert.equal(O.outingLines(campaign().outing)[0], 'Everyone got out of the Linjat service yard.');
 }
 
 // A real, unmodified fight opening, played through the board's own commands.
@@ -373,7 +373,7 @@ const down = (b, id) => { const u = [...b.players, ...b.enemies].find(x => x.id 
 
 // ── a mission battle is an outing too (§6.4 step 5, v4.79) ────────────────
 {
-  const { placeAt } = await import('../js/v3/places.js?v=1');
+  const { placeAt } = await import('../js/v3/places.js?v=2');
   const encounterOf = id => content.encounters.find(e => e.id === id);
   const missionOf = id => content.missions.find(m => m.id === id);
   for (const [encId, choiceId, kit, names] of [['enc-bear-path', 'hold-path', 'park', /Rinne|Leko/], ['enc-courtyard-last-call', 'take-positions', 'courtyard', /Kettunen|Peltola|Haddad/]]) {

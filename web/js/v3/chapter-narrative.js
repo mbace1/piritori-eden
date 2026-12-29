@@ -24,9 +24,8 @@ export function renderChapterPeople(state, content) {
   const people = chapterPeople(state, content);
   if (!people.length) return '';
   return `<section class="paper-panel" aria-label="People in this chapter">
-    <p class="section-label">ACT I · KALLIO 2003</p>
-    <h2 class="section-title">PEOPLE AND PLACES</h2>
-    <p>The people of this chapter, and what you did with them.</p>
+    <h2 class="section-title">People in this chapter</h2>
+    <p class="dim">Open a name to see what you did with them.</p>
     ${people.map(person => `<details><summary class="paper-button">${esc(person.name)} · ${esc(person.location)}</summary>
       <p>${esc(person.introduction)}</p>
       <ul>${person.beats.map(beat => `<li><strong>${esc(({remembered:'Remembered',passed:'Passed',now:'This block',ahead:'Ahead',unavailable:'Unavailable'})[beat.status])}</strong>${beat.day ? ` · Day ${beat.day}, ${esc(beat.block)}` : ''}: ${esc(beat.status === 'remembered' ? beat.recollection : beat.teaser)}</li>`).join('')}</ul>

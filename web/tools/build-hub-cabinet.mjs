@@ -72,6 +72,7 @@ const DATA = [
   ['market/model.mjs', 'market/'],
   ['people/hiring.mjs', 'people/'],
   ['people/roster.mjs', 'people/'],
+  ['people/looks.mjs', 'people/'],
 ];
 
 /** Not shipped: the local dev server, the gates, and the package manifest —
@@ -185,7 +186,7 @@ for (const [file, re, label] of [
 for (const f of ['index.html', 'fighter-test.html', 'fighter-test.css', 'js/v3/app.js',
   'js/v3/render3d.js', 'js/v3/fighter-test.js', 'art/v3/manifest.json',
   'content/era1-slice-v1.json', 'content/doors-v1.json', 'content/places-v1.json',
-  'market/model.mjs', 'people/hiring.mjs',
+  'market/model.mjs', 'people/hiring.mjs', 'people/looks.mjs', 'art/v3/characters/busts/muscle.webp',
   'crew-run/index.html', 'crew-run/startup.js', 'crew-run/fight-log.js', 'js/v3/playlog.js',
   'crew-run/assets/kallio-kit-v02.glb', 'crew-run/assets/kallio-kit-v02.glb.gz', 'crew-run/assets/painted-setts-v01.webp', 'crew-run/assets/painted-plaster-v01.webp', 'fight-module/packed.js',
   'crew-run/assets/kallio-kit-v02.manifest.json', 'fight-module/main.js', 'bear-path/park.js',
