@@ -201,7 +201,9 @@ server.listen(0, '127.0.0.1', async () => {
         ok(`${name}: nobody of theirs is left behind`, await page.evaluate(() => fightModule.snapshot().units.filter(u => u.side === 'enemy' || /^opp-/.test(u.id)).every(u => u.evacuated && !u.alive)));
       } else {
         for (let n = 0; n < 8 && !(await page.locator('[data-police]').count()); n += 1) {
-          // They go up to them and then do nothing, so somebody is down by the time the police ask.
+          // The two with him go up to them and then do nothing, while he covers up, so one of the two is down
+          // by the time the police ask. (Were it him, there would be no question: he is never taken.)
+          if (await page.evaluate(() => fightModule.snapshot().units.find(u => u.id === 'aatami').alive)) await once({ id: 'aatami', type: 'brace' });
           for (let m; (m = await page.evaluate(() => fightModule.think('win')))?.type === 'move';) await once(m);
           await once({ type: 'end' });
         }
@@ -209,11 +211,13 @@ server.listen(0, '127.0.0.1', async () => {
         const backOff = page.locator('[data-police="BACK_OFF"]');
         const cut = await page.locator('.police-ask, [data-police]').evaluateAll(es => es.map(e => { const r = e.getBoundingClientRect(); return [e.innerText.slice(0, 20), Math.round(r.left), Math.round(innerWidth - r.right)]; }).filter(v => v[1] < 0 || v[2] < 0));
         ok(`${name}: the question and both answers are inside the screen`, !cut.length, JSON.stringify(cut));
-        // Someone is down by now, so the question is a real one (v4.78): two
-        // answers, each naming who it costs. Aatami is never taken.
-        const asked = await backOff.innerText();
-        ok(`${name}: with someone down there are two answers, each saying who is taken`, /^Back off\s+Taken: /.test(asked) && !/taken: nobody/i.test(asked) && !/Aatami/.test(asked)
-          && /^Help your friends\s+Taken: /.test(await page.locator('[data-police="HELP_FRIENDS"]').innerText()), asked);
+        // The question is a real one only if somebody lies there (v4.78): then
+        // two answers, each naming who it costs. Aatami is never taken. Blows
+        // land by chance, so what is asked is held against who is down.
+        const asked = await backOff.innerText(), down = await page.evaluate(() => fightModule.snapshot().units.some(u => u.side === 'player' && u.id !== 'aatami' && !u.alive && !u.evacuated));
+        ok(`${name}: ${down ? 'with someone down there are two answers, each saying who is taken' : 'with nobody down there is one answer, and it costs nobody'}`, down
+          ? /^Back off\s+Taken: /.test(asked) && !/taken: nobody/i.test(asked) && !/Aatami/.test(asked) && /^Help your friends\s+Taken: /.test(await page.locator('[data-police="HELP_FRIENDS"]').innerText())
+          : /^Clear out\s+Taken: nobody/.test(asked), asked);
         ok(`${name}: and nothing else can be done until it is answered`, await page.locator('#end').isDisabled() || !(await page.locator('[data-mission-action]:enabled').count()));
         await shot(page, `${view}-${kind}-question`);
         await tap(backOff); await idle();
