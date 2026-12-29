@@ -1019,7 +1019,7 @@ function placeList(anchor, slot, here) {
   if (anchor.id === TOKO_ANCHOR) add({ action: 'open-ramen', cls: 'person', mark: icon('vaasankatu'), title: 'Tokon Ramen', sub: 'A bowl, and what Toko has heard', right: money(BOWL_EUR) });
   if (here && story.case && anchor.id === story.case.anchor_id && caseKnown(state, story) && !state.choices[story.case.id]) add({ action: 'open-case', cls: 'person', mark: icon('eye'), title: story.case.title, sub: 'You know enough to act' });
   if (here) for (const v of availableVisits(state, data)) add({ action: 'open-visit', attrs: `data-visit="${esc(v.id)}"`, cls: 'person', mark: icon('person'), title: nameOf(v.participants.find(id => id !== 'aatami')) || v.title, sub: 'Has a minute for you' });
-  if (openDoorAnchors().has(anchor.id)) for (const offer of offerDoors(state, data, doors).filter(o => o.anchor === anchor.id)) { const t = templateOf(doors, offer.template); items.push(fact({ cls: 'job', mark: icon('door'), title: esc(t.title), sub: `A job is open here · ${esc(t.risk)} risk` })); }
+  if (openDoorAnchors().has(anchor.id)) for (const offer of offerDoors(state, data, doors).filter(o => o.anchor === anchor.id)) { const t = templateOf(doors, offer.template); items.push(here ? doorCard(offer) : fact({ cls: 'job', mark: icon('door'), title: esc(t.title), sub: `A job is open here · ${esc(t.risk)} risk` })); }
   if (anchor.sliceState === 'training') items.push(option({ action: 'start-training', cls: 'primary', mark: icon('fight'), title: tr('start_training'), sub: 'Nothing here costs you anything' }));
   const heat = state.pressure?.[anchor.id] ?? 0, family = data.families?.families?.find(f => f.ground?.includes(anchor.id));
   if (heat) items.push(fact({ cls: 'heat', mark: icon('police'), title: ['', 'The police have been here', 'The police are watching', 'The police are close'][heat], sub: 'A fight here brings them sooner' }));
@@ -1112,7 +1112,7 @@ function renderPlace() {
       ${list.some(item => item.startsWith('<li')) ? `<ul class="facts">${list.filter(item => item.startsWith('<li')).join('')}</ul>` : ''}
       ${list.filter(item => !item.startsWith('<li')).join('')}
       ${moving ? `<div class="next-step" data-step="${moving.step}">${option({ action: 'next-step', attrs: `data-step="${moving.step}"`, cls: list.some(i => i.includes('option primary')) ? '' : 'primary', title: esc(moving.label), sub: esc(moving.hint) })}</div>`
-        : next?.step === 'doors' ? option({ action: 'to-map', cls: 'primary', title: 'See what jobs are open', sub: 'Nobody is waiting for you now' }) : ''}`,
+        : next?.step === 'doors' ? option({ action: 'to-map', cls: list.some(i => i.includes('door-card')) ? '' : 'primary', title: 'See what jobs are open', sub: 'Nobody is waiting for you now' }) : ''}`,
     `data-inspected="${esc(here.id)}" data-present="${esc(here.id)}" data-lead="${esc(slot.anchor_id ?? '')}"`)}
   </div>`;
 }
@@ -1130,22 +1130,22 @@ const DOOR_FROM = { network: 'your people', street: 'the street', toko: 'Toko', 
 /** H2: a block the spine leaves free offers 2-3 doors. Take one; it costs the
  *  block. Each is one line until you open it. */
 let openDoor = null;
+function doorCard(offer) {
+  const t = templateOf(doors, offer.template), blocked = doorBlocker(state, data, doors, offer), open = openDoor === t.id;
+  const head = option({ action: 'look-door', attrs: `data-door="${esc(t.id)}" aria-expanded="${open}"`, cls: `job risk-${esc(t.risk)}`, mark: icon(offer.anchor), title: esc(t.title), right: `${esc(t.risk)} risk`,
+    sub: `${DOOR_KIND[t.kind] ?? esc(t.kind)} for ${DOOR_FROM[t.from] ?? esc(t.from)}, ${esc(place(offer.anchor))}${t.late ? ' · tonight only' : ''}` });
+  return `<article class="door-card${open ? ' open' : ''}" data-door="${esc(t.id)}" data-kind="${esc(t.kind)}" data-anchor="${esc(offer.anchor)}">
+    ${head}
+    ${open ? `<div class="door-more">
+      <p>${esc(t.premise)}</p>
+      <p class="consequence-strip">${esc(t.stakes)}${canFight(t) && !/fight/i.test(t.stakes) ? ' It can turn into a fight.' : ''}</p>
+      ${option({ action: 'take-door', attrs: `data-door="${esc(t.id)}"`, cls: blocked ? '' : 'primary', title: blocked === 'closed' ? 'Closed for tonight' : 'Take it', off: Boolean(blocked) })}
+    </div>` : ''}
+  </article>`;
+}
 function renderDoorBoard(slot) {
   if (!slot?.door || slot.encounter_id) return '';
-  const offers = offerDoors(state, data, doors);
-  const cards = offers.map(offer => {
-    const t = templateOf(doors, offer.template), blocked = doorBlocker(state, data, doors, offer), open = openDoor === t.id;
-    const head = option({ action: 'look-door', attrs: `data-door="${esc(t.id)}" aria-expanded="${open}"`, cls: `job risk-${esc(t.risk)}`, mark: icon(offer.anchor), title: esc(t.title), right: `${esc(t.risk)} risk`,
-      sub: `${DOOR_KIND[t.kind] ?? esc(t.kind)} for ${DOOR_FROM[t.from] ?? esc(t.from)}, ${esc(place(offer.anchor))}${t.late ? ' · tonight only' : ''}` });
-    return `<article class="door-card${open ? ' open' : ''}" data-door="${esc(t.id)}" data-kind="${esc(t.kind)}" data-anchor="${esc(offer.anchor)}">
-      ${head}
-      ${open ? `<div class="door-more">
-        <p>${esc(t.premise)}</p>
-        <p class="consequence-strip">${esc(t.stakes)}${canFight(t) && !/fight/i.test(t.stakes) ? ' It can turn into a fight.' : ''}</p>
-        ${option({ action: 'take-door', attrs: `data-door="${esc(t.id)}"`, cls: blocked ? '' : 'primary', title: blocked === 'closed' ? 'Closed for tonight' : 'Take it', off: Boolean(blocked) })}
-      </div>` : ''}
-    </article>`;
-  }).join('');
+  const offers = offerDoors(state, data, doors), cards = offers.map(doorCard).join('');
   return `<div class="door-board" aria-label="Jobs open now">
     ${offers.length ? cards : option({ action: 'advance', cls: 'primary', title: 'Let the time pass', sub: 'Nothing is open. Rest.' })}
   </div>`;
@@ -2583,6 +2583,8 @@ function handleRootClick(event) {
     toMap(); persist(); render();
   } else if (action === 'look-door') {
     openDoor = openDoor === target.dataset.door ? null : target.dataset.door; render();
+    // What it says and the button that takes it are never left under the edge.
+    $('modeRoot').querySelector('.door-card.open')?.scrollIntoView({ block: 'nearest' });
   } else if (action === 'open-book') {
     openBook(target.dataset.page);
   } else if (action === 'book-page') {

@@ -5,6 +5,7 @@
 - **The best trade you know of, in one line** under the goal: where it is cheap, who pays more, and both prices. Press it to see the place. It only uses prices you have seen, so new places are still worth a look. Following it pays for the boat in 56 of 60 test games; the story alone in none.
 - **Broke is not the end of it:** with nothing to sell and nothing to buy with, the same line says what the street seller would give for your gear, or that a job pays.
 - **The way to a place is always on the screen.** Piritori has so much on its card that the button to go there lay below the edge.
+- **A job can be taken where it is.** Standing at its place, it was a line of text you could not press. And opening one no longer pushes Take it below the screen.
 - **Names on the map no longer pile up** while it moves.
 
 - **Two McCormicks wait by the bear.** The words said two; one stood there. The second is the one who keeps looking up the road.
