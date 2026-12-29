@@ -38,6 +38,7 @@ html[data-pad] .night :is([data-action="attack"], [data-action="brace"])::after 
 .pad-only, .pad-legend { display: none; }
 html[data-pad] .pad-only { display: revert; }
 html[data-pad] .pad-legend { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; margin: 16px 0 0; padding: 12px 0 0; border-top: 1px solid rgba(220, 232, 255, .16); color: #d5dce6; font: 500 calc(15px*var(--u,1))/1.35 var(--body, "Barlow", sans-serif); text-align: left; }
+#pause .pad-legend + .paper-button { margin-top: 14px; }
 .pad-legend dt { margin: 0; font-weight: 700; color: #f4ecdb; white-space: nowrap; } .pad-legend dd { margin: 0; }
 .pad-legend i { display: inline-block; width: 20px; height: 20px; vertical-align: -4px; background: center / contain no-repeat; }
 .pad-legend .s-cross { background-image: var(--cross); } .pad-legend .s-circle { background-image: var(--circle); } .pad-legend .s-square { background-image: var(--square); } .pad-legend .s-triangle { background-image: var(--triangle); }

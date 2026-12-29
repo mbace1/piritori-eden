@@ -1700,8 +1700,8 @@ function renderCrewCard(member) {
 }
 /** A face in a ring: the same person who turns up in the fight, drawn from the
  *  same body (web/tools/build-busts.cjs, people/looks.mjs). */
-const lookOf = member => looksOf(state, data).get(member.id) ?? slotLook(member.id) ?? member.look ?? 'hired';
-const face = member => `<div class="crew-portrait" aria-hidden="true"><img class="head" src="${esc(new URL(`../../../art/v3/characters/busts/${lookOf(member)}.webp?v=1`, import.meta.url).href)}" width="200" height="200" alt=""></div>`;
+const lookOf = member => member.id === 'aatami' ? 'aatami' : looksOf(state, data).get(member.id) ?? slotLook(member.id) ?? member.look ?? 'hired';
+const face = member => `<div class="crew-portrait" aria-hidden="true"><img class="head" src="${esc(new URL(`../../../art/v3/characters/busts/${lookOf(member)}.webp?v=2`, import.meta.url).href)}" width="200" height="200" alt=""></div>`;
 
 /** Somebody who is or was with you, or whom a scene can bring: the content
  *  holds three more people nobody can hire yet, and they are not listed. */

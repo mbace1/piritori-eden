@@ -234,7 +234,11 @@ function sayComing(b,u){
 }
 function clearHighlights(){for(const o of [...highlight.children]){o.geometry.dispose();o.material.dispose();highlight.remove(o);}}
 function tile(cell,color,opacity=.22,thin=false,barred=false){const p=position(cell),m=new T.Mesh(new T.PlaneGeometry(CELL*.9,CELL*.9),new T.MeshBasicMaterial({color,transparent:true,opacity:night?opacity*(byDay()?.8:.5):opacity,depthWrite:false,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.copy(p).setY(isCrew?.065:.025);highlight.add(m);
-  if(isCrew){if(night&&thin)return;const h=CELL*.45,outline=new T.LineLoop(new T.BufferGeometry().setFromPoints([new T.Vector3(-h,0,-h),new T.Vector3(h,0,-h),new T.Vector3(h,0,h),new T.Vector3(-h,0,h)]),new T.LineBasicMaterial({color,transparent:true,opacity:night?.55:.95,depthWrite:false,fog:false,toneMapped:false}));outline.position.copy(m.position).y+=.008;highlight.add(outline);
+  if(isCrew){if(night&&thin){
+    // The way out is an arrow off the board, never a filled square: a filled square is one you can walk to.
+    m.material.opacity*=.35;const w=CELL*.24,d=CELL*.15,t=CELL*.085,shape=new T.Shape([[-w,-d],[0,d],[w,-d],[w,-d+t],[0,d+t],[-w,-d+t]].map(q=>new T.Vector2(...q)));
+    for(const at of [-.16,.10]){const arrow=new T.Mesh(new T.ShapeGeometry(shape),new T.MeshBasicMaterial({color:0xa9ebe6,transparent:true,opacity:.62,depthWrite:false,side:T.DoubleSide,fog:false,toneMapped:false}));arrow.rotation.x=Math.PI/2;arrow.position.copy(m.position);arrow.position.y+=.008;arrow.position.z+=CELL*at;highlight.add(arrow);}
+    return;}const h=CELL*.45,outline=new T.LineLoop(new T.BufferGeometry().setFromPoints([new T.Vector3(-h,0,-h),new T.Vector3(h,0,-h),new T.Vector3(h,0,h),new T.Vector3(-h,0,h)]),new T.LineBasicMaterial({color,transparent:true,opacity:night?.55:.95,depthWrite:false,fog:false,toneMapped:false}));outline.position.copy(m.position).y+=.008;highlight.add(outline);
     // A square that costs something is crossed out as well as red: not everybody sees the red.
     if(barred){const k=h*.42,cross=new T.LineSegments(new T.BufferGeometry().setFromPoints([new T.Vector3(-k,0,-k),new T.Vector3(k,0,k),new T.Vector3(k,0,-k),new T.Vector3(-k,0,k)]),outline.material.clone());cross.position.copy(outline.position);highlight.add(cross);}}
 }
