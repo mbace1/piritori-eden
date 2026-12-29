@@ -32,7 +32,7 @@ export function lumps(meshes,out=9){
 export function clearTurn(view,ready,see,alone=false){
   let best={turn:0,lift:0},least=Infinity;const way=new T.Vector3(),began=performance.now();
   for(const lift of LIFT)for(const degrees of alone?ALONE:SPIN){
-    const turn=degrees*Math.PI/180,cost=Math.abs(degrees)*.011+lift*.12;if(cost>=least)continue;if(least<Infinity&&performance.now()-began>40)return best;/* a cut may not become a stop */
+    const turn=degrees*Math.PI/180,cost=Math.abs(degrees)*.007+lift*.12;if(cost>=least)continue;if(least<Infinity&&performance.now()-began>40)return best;/* a cut may not become a stop */
     const shot=view(turn,lift);if(!shot)return best;
     const {things,eye,solid}=ready(shot);let hidden=cost;
     for(const [p,weight] of see){way.copy(eye).sub(p);const far=way.length();ray.set(p,way.normalize());ray.near=.25;ray.far=far;if(solid?.blocks(p,way,far)||ray.intersectObjects(things,false).length)hidden+=weight;if(hidden>=least)break;}
