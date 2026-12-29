@@ -98,6 +98,7 @@ function names() {
   const taken = model.places.map(p => { const [x, y] = px(at(p.id).lat, at(p.id).lon), r = size(p); return { x: x - r, y: y - r, w: r * 2, h: r * 2, id: p.id }; });
   const frame = stage.getBoundingClientRect();
   for (const el of [stage.querySelector('.map-wide'), ...(model.floats?.() ?? [])]) { const r = el?.getBoundingClientRect(); if (r?.width) taken.push({ x: r.left - frame.left - 4, y: r.top - frame.top - 4, w: r.width + 8, h: r.height + 8 }); }
+  const credit = stage.querySelector('.map-credit')?.getBoundingClientRect(); if (credit?.width) taken.push({ x: credit.left - frame.left, y: credit.top - frame.top, w: credit.width, h: credit.height });
   for (const n of model.numbers) { const [x, y] = px(n.lat, n.lon); taken.push({ x: x - n.w / 2 - 1, y: y - 10, w: n.w + 2, h: 20 }); }
   const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
   const has = (p, cls) => p.el.classList.contains(cls), rank = p => (p.here ? 0 : p.selected ? 1 : p.lead ? 2 : p.door ? 3 : has(p, 'buyer') ? 4 : has(p, 'priced') && !has(p, 'dark') ? 5 : p.open ? 6 : 7);
@@ -108,7 +109,7 @@ function names() {
     // One that matters now is always written: where it covers least.
     const lies = b => taken.reduce((n, o) => n + (o.id !== p.id && hit(b, o) ? (Math.min(b.x + b.w, o.x + o.w) - Math.max(b.x, o.x)) * (Math.min(b.y + b.h, o.y + o.h) - Math.max(b.y, o.y)) : 0), 0);
     const least = () => spots.map(b => ({ ...b, x: Math.max(4, Math.min(w - c.right - tw - 4, b.x)) })).sort((a, b) => lies(a) - lies(b))[0];
-    const near = free ? null : least(), b = free ?? (rank(p) < 4 || (rank(p) < 6 && lies(near) < 160) ? near : null); // a price he knows may lie on a corner of something
+    const near = free ? null : least(), b = free ?? (rank(p) < 4 || (rank(p) < 6 && lies(near) < (rank(p) < 5 ? 160 : 40)) ? near : null); // a price he knows may lie on a corner of something
     p.el.classList.toggle('unnamed', !b); if (!b) continue;
     p.name = [b.x - x, b.y - y]; taken.push(b);
     card.setAttribute('x', p.name[0].toFixed(1)); card.setAttribute('y', p.name[1].toFixed(1)); card.setAttribute('width', tw.toFixed(1)); card.setAttribute('height', th);

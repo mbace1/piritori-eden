@@ -19,7 +19,252 @@
     "mccormick-buyer": { "name": "A McCormick buyer", "face": "buyer", "voice": 98 },
     "mei-lan": { "name": "Mei Lan", "face": "meilan", "voice": 184 },
     "across-the-yard": { "name": "Across the yard", "voice": 96 },
+    "rauno": { "name": "Rauno", "face": "heavy", "voice": 80 },
+    "orange-jacket": { "name": "The orange jacket", "face": "lad", "voice": 150 },
+    "the-painter": { "name": "The painter", "voice": 138 },
+    "bench-buyer": { "name": "The buyer", "face": "buyer", "voice": 98 },
+    "third-floor": { "name": "Third floor", "face": "dogowner", "voice": 188 },
+    "the-lawyer": { "name": "The lawyer", "voice": 110 },
+    "the-debtor": { "name": "The man at the bear", "face": "lookout", "voice": 120 },
+    "the-dealer": { "name": "The dealer", "face": "muscle", "voice": 78 },
+    "harbour-clerk": { "name": "The harbour clerk", "voice": 100 },
     "kello": { "name": "Kello", "face": "kello", "voice": 86 }
+  },
+  "jobs": {
+    "gig-rauno-cart": {
+      "beats": [
+        { "tell": "Half way up the hill a cart lies on its side. Four hundred bottles, and one wheel too few." },
+        { "who": "rauno", "say": "Do not laugh. *It was a good wheel.*", "mood": "down" },
+        { "who": "aatami", "say": "Where is it now?", "mood": "plain", "hears": "wary" },
+        { "who": "rauno", "say": "Under the bench. The return point shuts *at nine.*", "mood": "worried", "shot": "near" }
+      ],
+      "answers": {
+        "push": { "say": "You steer. I push.", "who": "rauno", "reply": "Twenty. And *twice* I count them, so do not hurry me at the top.", "mood": "bold", "replyMood": "pleased", "replyDoes": "nod" },
+        "push-and-ask": { "say": "I push, and you tell me what you see at night.", "who": "rauno", "reply": "Everything. Nobody looks at a man with *a cart.*", "mood": "aside", "replyMood": "sly", "replyShot": "near" },
+        "leave": { "say": "The hill will still be there tomorrow.", "who": "rauno", "reply": "So will I. *So will I.*", "mood": "tired", "replyMood": "sad" }
+      }
+    },
+    "gig-queue-sitter": {
+      "beats": [
+        { "tell": "A fur hat, a biscuit tin and ticket number 41. He pays by the hour to have his place kept." },
+        { "who": "teller-anne", "say": "Forty. *Forty*, please.", "mood": "tired" },
+        { "who": "aatami", "say": "That is not us yet.", "mood": "plain", "on": "teller-anne", "hears": "cold" },
+        { "who": "teller-anne", "say": "He was here yesterday as well. He argues about *markka* until we close.", "mood": "aside", "shot": "near", "does": "look" }
+      ],
+      "answers": {
+        "hold": { "say": "I have his ticket.", "who": "teller-anne", "reply": "Then stand where he stood. And please, *do not argue.*", "mood": "plain", "replyMood": "tired" },
+        "hold-and-listen": { "say": "I will stand here and hear how it ends.", "who": "teller-anne", "reply": "It ends with a tin of old money, and *new money* going out of the door.", "mood": "aside", "replyMood": "sly", "replyShot": "near" },
+        "leave": { "say": "Give it to somebody who needs it.", "who": "teller-anne", "reply": "Forty-one. *You*, madam. It is your lucky day.", "mood": "pleased", "replyMood": "pleased", "replyDoes": "nod" }
+      }
+    },
+    "pickup-fish-stall": {
+      "beats": [
+        { "tell": "Ice melts under the fish stall. Behind it stand three crates that are not fish." },
+        { "who": "mei-lan", "say": "My cousin counts to three. *You* carry to three.", "mood": "cold" },
+        { "who": "aatami", "say": "And the inspector?", "mood": "wary", "hears": "sly" },
+        { "who": "mei-lan", "say": "He goes round once more, with his clipboard. *Then* you go.", "mood": "aside", "shot": "near" }
+      ],
+      "answers": {
+        "carry": { "say": "Three. Closed, all of them.", "who": "mei-lan", "reply": "Forty, and tonight somebody says something *nice* about you.", "mood": "plain", "replyMood": "pleased", "replyDoes": "nod" },
+        "skim": { "say": "Three. On my way.", "who": "mei-lan", "reply": "The van is behind the hall. My cousin *counts* there too.", "mood": "aside", "replyMood": "wary", "replyShot": "near" },
+        "leave": { "say": "He is coming back already. Leave them.", "who": "mei-lan", "reply": "Hm. *Good eyes.* We wait.", "mood": "worried", "replyMood": "pleased", "replyDoes": "look" }
+      }
+    },
+    "pickup-yard-van": {
+      "beats": [
+        { "tell": "A van stands by the skip, tape over the back doors and a child seat in the front." },
+        { "who": "sean-mccormick", "say": "The driver quit this morning. *Family thing.*", "mood": "sly" },
+        { "who": "aatami", "say": "Whose family?", "mood": "wary", "on": "sean-mccormick", "hears": "cold" },
+        { "who": "sean-mccormick", "say": "Drive it to Siltanen. *The tape stays on.*", "mood": "cold", "shot": "near", "does": "lean" }
+      ],
+      "answers": {
+        "drive": { "say": "The long way, tape on.", "who": "sean-mccormick", "reply": "That is all we ask of *anybody.*", "mood": "plain", "replyMood": "pleased", "replyDoes": "nod" },
+        "look": { "say": "Tape on. Sure.", "who": "sean-mccormick", "reply": "Bring the keys *back here.* To me.", "mood": "aside", "replyMood": "wary", "replyShot": "near" },
+        "leave": { "say": "Not without knowing what is in it.", "who": "sean-mccormick", "reply": "Then you were never by this skip.", "mood": "bold", "replyMood": "cold" }
+      }
+    },
+    "pickup-boiler-hall": {
+      "beats": [
+        { "tell": "The gas holders stand black against the sky. A radio plays to nobody behind the old boiler hall." },
+        { "who": "sean-mccormick", "say": "A bag, in the loading bay. *Ours.*", "mood": "plain" },
+        { "who": "aatami", "say": "And the three bikes?", "mood": "wary", "on": "sean-mccormick", "hears": "sly" },
+        { "who": "sean-mccormick", "say": "They think it is *theirs.* That is all you need to know about them.", "mood": "cold", "shot": "near" }
+      ],
+      "answers": {
+        "slip-in": { "say": "Nobody will see me.", "who": "sean-mccormick", "reply": "Coal dust keeps *footprints.* Walk where they walked.", "mood": "aside", "replyMood": "sly", "replyShot": "near" },
+        "front-door": { "say": "Through the front, with my people.", "who": "sean-mccormick", "reply": "*Double*, if you come out the same way.", "mood": "bold", "replyMood": "pleased", "replyDoes": "nod" },
+        "leave": { "say": "It is spoken for. Let it go.", "who": "sean-mccormick", "reply": "I will tell my brothers you *said* so.", "mood": "tired", "replyMood": "cold" }
+      }
+    },
+    "sale-quay-shift": {
+      "beats": [
+        { "tell": "Shift change on the quay. One foreman has gone and the next is not here yet." },
+        { "who": "orange-jacket", "say": "Quick. *Before the yellow one* comes round.", "mood": "worried", "does": "look" },
+        { "who": "aatami", "say": "How many?", "mood": "plain", "hears": "wary" },
+        { "who": "orange-jacket", "say": "One. Two, if you have the *nerve.*", "mood": "sly", "shot": "near" }
+      ],
+      "answers": {
+        "sell": { "say": "One. Forty-eight.", "who": "orange-jacket", "reply": "Here. *You were never here.*", "mood": "plain", "replyMood": "pleased", "replyDoes": "nod" },
+        "sell-two": { "say": "Two, then.", "who": "orange-jacket", "reply": "Ninety. Wait, let me *count* it. It is dark.", "mood": "bold", "replyMood": "worried", "replyDoes": "look" },
+        "leave": { "say": "Another night.", "who": "orange-jacket", "reply": "There is only ever *this* minute.", "mood": "tired", "replyMood": "sad" }
+      }
+    },
+    "sale-club-backroom": {
+      "beats": [
+        { "tell": "Wet canvases with their faces to the wall. Behind the thin wall a radio plays, and it is his brother’s." },
+        { "who": "the-painter", "say": "One. And quietly, *he is next door.*", "mood": "plain" },
+        { "who": "jaska", "say": "Is that somebody in the kitchen?", "mood": "plain", "shot": "near" },
+        { "who": "aatami", "say": "Nobody, Jaska.", "mood": "worried", "on": "jaska", "hears": "wary" }
+      ],
+      "answers": {
+        "sell": { "say": "Here. Thirty-eight. Quietly.", "who": "jaska", "reply": "I know that voice. *I know that voice*, Aatami.", "mood": "aside", "replyMood": "sad", "replyShot": "near" },
+        "sell-outside": { "say": "Not in here. Outside, first.", "who": "the-painter", "reply": "It is raining. *Thirty*, then.", "mood": "plain", "replyMood": "plain" },
+        "leave": { "say": "Jaska. It is me.", "who": "jaska", "reply": "Then *come in.* You always stand in kitchens.", "mood": "pleased", "replyMood": "pleased", "replyDoes": "nod" }
+      }
+    },
+    "sale-park-bench": {
+      "beats": [
+        { "tell": "The lamp on the path is out. A man with papers under his arm stands by the granite bear." },
+        { "who": "bench-buyer", "say": "I came alone. *I came alone.*", "mood": "plain" },
+        { "who": "aatami", "say": "You said that already.", "mood": "wary", "hears": "cold" },
+        { "who": "bench-buyer", "say": "Fifty for the first one. Then we see about *the second.*", "mood": "sly", "shot": "near" }
+      ],
+      "answers": {
+        "sell": { "say": "One. Hands where I see them.", "who": "bench-buyer", "reply": "*Fifty.* You keep looking at that path.", "mood": "wary", "replyMood": "sly", "replyDoes": "look" },
+        "stand": { "say": "Tell your friends to come out.", "who": "bench-buyer", "reply": "Friends? *What* friends?", "mood": "bold", "replyMood": "worried", "replyShot": "near" },
+        "leave": { "say": "I am not alone either. Good night.", "who": "bench-buyer", "reply": "Then nobody is. *Pity.*", "mood": "cold", "replyMood": "down" }
+      }
+    },
+    "favour-toko-broth": {
+      "beats": [
+        { "tell": "A pot stands on the counter, the lid tied down with string." },
+        { "who": "toko", "say": "*Fourth floor.* Knock twice, then once.", "mood": "plain" },
+        { "who": "aatami", "say": "Who is he?", "mood": "plain", "on": "toko" },
+        { "who": "toko", "say": "Hungry. He has not been out since *the markka* went.", "mood": "aside", "shot": "near" }
+      ],
+      "answers": {
+        "carry": { "say": "I will sit with him for a while.", "who": "toko", "reply": "He drove the 3 once. *Ask him about 1991.*", "mood": "plain", "replyMood": "pleased", "replyDoes": "nod" },
+        "carry-quick": { "say": "Up and down. Five minutes.", "who": "toko", "reply": "Good. *Do not run* with it.", "mood": "plain", "replyMood": "plain", "replyDoes": "nod" },
+        "leave": { "say": "I have work.", "who": "toko", "reply": "Everybody has work.", "mood": "tired", "replyMood": "cold" }
+      }
+    },
+    "favour-find-them": {
+      "beats": [
+        { "tell": "A blood-stained glove lies on the latch of the bike shed." },
+        { "who": "third-floor", "say": "Somebody has been sitting in there *since that night.* They will not open to me.", "mood": "worried" },
+        { "who": "aatami", "say": "Which shed?", "mood": "worried", "hears": "sad" },
+        { "who": "third-floor", "say": "The green door. They have *a scarf* pressed against it, all red.", "mood": "sad", "shot": "near" }
+      ],
+      "answers": {
+        "go": { "say": "It is me. Open up. We are going home.", "who": "third-floor", "reply": "Slowly on the stairs. *Slowly.*", "mood": "sad", "replyMood": "pleased", "replyDoes": "nod" },
+        "go-thank": { "say": "We are going home. And this is for you.", "who": "third-floor", "reply": "Fifteen? I only *looked out of a window.*", "mood": "plain", "replyMood": "pleased", "replyDoes": "nod" },
+        "not-tonight": { "say": "Not tonight.", "who": "third-floor", "reply": "It is *cold* in there, young man.", "mood": "tired", "replyMood": "angry", "replyDoes": "shake" }
+      }
+    },
+    "favour-bail": {
+      "beats": [
+        { "tell": "A man stands by the kiosk, a charge sheet folded into his cigarette packet." },
+        { "who": "the-lawyer", "say": "The charge is *thin.* The bail is not.", "mood": "plain" },
+        { "who": "aatami", "say": "How much?", "mood": "worried" },
+        { "who": "the-lawyer", "say": "A hundred and twenty. *In cash*, and before my watch says six.", "mood": "plain" }
+      ],
+      "answers": {
+        "pay": { "say": "Count it somewhere else.", "who": "the-lawyer", "reply": "They walk out in Pasila. *Wait by the side door.*", "mood": "tired", "replyMood": "plain" },
+        "jaska": { "say": "Jaska will put his name on it.", "who": "the-lawyer", "reply": "A clean name. He will not have it *twice.*", "mood": "sad", "replyMood": "plain" },
+        "leave": { "say": "I cannot. Not now.", "who": "the-lawyer", "reply": "I will tell them you *asked*, at least.", "mood": "sad", "replyMood": "plain" }
+      }
+    },
+    "favour-mccormick-name": {
+      "beats": [
+        { "tell": "The kettle is empty and nobody has filled it. On the table lies a list, two names crossed out." },
+        { "who": "sean-mccormick", "say": "Somebody buys on our corner for *Mei Lan.* One name.", "mood": "cold" },
+        { "who": "aatami", "say": "Why ask me?", "mood": "wary", "on": "sean-mccormick", "hears": "sly" },
+        { "who": "sean-mccormick", "say": "Because you *looked at the floor* when I said it.", "mood": "sly", "shot": "near", "jolt": true }
+      ],
+      "answers": {
+        "give": { "say": "Write this down, then.", "who": "sean-mccormick", "reply": "There. *Was that hard?*", "mood": "sad", "replyMood": "pleased", "replyDoes": "nod" },
+        "wrong-name": { "say": "Korhonen. Tall. Bad knee.", "who": "sean-mccormick", "reply": "Forty for the knee. *We will say hello to him.*", "mood": "aside", "replyMood": "wary", "replyShot": "near" },
+        "leave": { "say": "I sell. I do not watch.", "who": "sean-mccormick", "reply": "Everybody watches. You just said *what you saw.*", "mood": "bold", "replyMood": "cold" }
+      }
+    },
+    "watch-car-41": {
+      "beats": [
+        { "tell": "The 3 comes every eight minutes. Car 41 comes when it likes." },
+        { "who": "seller-esa", "say": "You are standing where *Kello* stands.", "mood": "sly" },
+        { "who": "aatami", "say": "Is he coming?", "mood": "plain", "hears": "wary" },
+        { "who": "seller-esa", "say": "Watch the one who rides *a single stop* and walks back.", "mood": "aside", "shot": "near", "does": "look" }
+      ],
+      "answers": {
+        "watch": { "say": "I have the whole evening.", "who": "seller-esa", "reply": "So does everybody who looks *at you.*", "mood": "plain", "replyMood": "sly", "replyDoes": "look" },
+        "ride": { "say": "Then I will ride it. To the end.", "who": "seller-esa", "reply": "The end? *Nobody* goes to the end.", "mood": "bold", "replyMood": "worried" },
+        "leave": { "say": "It is only a tram.", "who": "seller-esa", "reply": "That is what *it* wants.", "mood": "tired", "replyMood": "pleased", "replyDoes": "laugh" }
+      }
+    },
+    "watch-back-door": {
+      "beats": [
+        { "tell": "After ten the back door opens for people who are not customers. A chopstick keeps it from closing." },
+        { "who": "mei-lan", "say": "I hear my door. *I do not see it.*", "mood": "cold" },
+        { "who": "aatami", "say": "Who goes in?", "mood": "plain", "hears": "wary" },
+        { "who": "mei-lan", "say": "That is what I would like to know. So would *others.*", "mood": "aside", "shot": "near" }
+      ],
+      "answers": {
+        "watch-for-mei": { "say": "I will write you the times.", "who": "mei-lan", "reply": "Only the times. *Faces* I know.", "mood": "plain", "replyMood": "pleased", "replyDoes": "nod" },
+        "watch-for-sale": { "say": "I will have a look.", "who": "mei-lan", "reply": "Come *straight back* with it.", "mood": "aside", "replyMood": "wary", "replyShot": "near" },
+        "leave": { "say": "It is late. Good night.", "who": "mei-lan", "reply": "For some people it is *early.*", "mood": "tired", "replyMood": "cold" }
+      }
+    },
+    "hit-bear-debt": {
+      "beats": [
+        { "tell": "He sits by the granite bear as if he had paid for it. Two men feed ducks that are not there." },
+        { "who": "the-debtor", "say": "The McCormicks send *you* now?", "mood": "cold" },
+        { "who": "aatami", "say": "They would rather it was not them.", "mood": "tired", "hears": "sly" },
+        { "who": "the-debtor", "say": "Then tell them the bear and I are *very comfortable.*", "mood": "sly", "shot": "near" }
+      ],
+      "answers": {
+        "talk": { "say": "Sixty, and your sister never hears of it.", "who": "the-debtor", "reply": "*You* leave her out of it.", "mood": "cold", "replyMood": "worried", "replyShot": "near", "replyDoes": "back" },
+        "lean": { "say": "My friends would like to meet your friends.", "who": "the-debtor", "reply": "They were only feeding *the ducks.*", "mood": "bold", "replyMood": "worried", "replyDoes": "look" },
+        "leave": { "say": "Sit there, then. They can come themselves.", "who": "the-debtor", "reply": "They *never* do.", "mood": "tired", "replyMood": "pleased" }
+      }
+    },
+    "hit-courtyard-ledger": {
+      "beats": [
+        { "tell": "Washing lines, a lamp, a card table. Under the ashtray lies a book." },
+        { "who": "the-dealer", "say": "You are *standing.* People here sit, or they go.", "mood": "cold" },
+        { "who": "aatami", "say": "What does a seat cost?", "mood": "plain", "hears": "wary" },
+        { "who": "the-dealer", "say": "Fifty. And you keep your eyes on *your own* cards.", "mood": "cold", "shot": "near" }
+      ],
+      "answers": {
+        "buy-in": { "say": "Fifty. Deal me in.", "who": "the-dealer", "reply": "He never looks at his cards, that one. *He looks at people.*", "mood": "plain", "replyMood": "sly", "replyShot": "near" },
+        "take-it": { "say": "I came for the book.", "who": "the-dealer", "reply": "Then *everybody* stands up.", "mood": "bold", "replyMood": "angry", "replyDoes": "lean" },
+        "leave": { "say": "Wrong yard. Sorry.", "who": "the-dealer", "reply": "It *is.* Good night.", "mood": "aside", "replyMood": "cold" }
+      }
+    },
+    "watch-harbour-clerk": {
+      "beats": [
+        { "tell": "The gatehouse is warm. Socks dry on the radiator, and the night sheets go back two years." },
+        { "who": "harbour-clerk", "say": "You are the one with *the van.* I would rather be asked than wonder.", "mood": "plain" },
+        { "who": "aatami", "say": "I brought two coffees.", "mood": "pleased" },
+        { "who": "harbour-clerk", "say": "Then sit. *First my knees*, then the boats.", "mood": "plain" }
+      ],
+      "answers": {
+        "coffee": { "say": "And something for a quiet week.", "who": "harbour-clerk", "reply": "Some things I write down *very slowly.*", "mood": "aside", "replyMood": "plain" },
+        "listen": { "say": "I have all evening.", "who": "harbour-clerk", "reply": "Good. Everybody at the gate can *see* you have.", "mood": "plain", "replyMood": "plain" },
+        "leave": { "say": "Another time. Keep the coffee.", "who": "harbour-clerk", "reply": "Both of them? *Good man.*", "mood": "tired", "replyMood": "plain" }
+      }
+    },
+    "gig-stash-house": {
+      "beats": [
+        { "tell": "One dry room, one lamp, a door that shuts. The calendar on the wall still says March 1994." },
+        { "who": "mei-lan", "say": "I hear you have *a room.*", "mood": "sly" },
+        { "who": "aatami", "say": "Since yesterday. Who told you?", "mood": "worried", "hears": "pleased" },
+        { "who": "mei-lan", "say": "The third person told me. *So far* there are three.", "mood": "sly", "shot": "near" }
+      ],
+      "answers": {
+        "let-a-shelf": { "say": "The shelf is seventy a week.", "who": "mei-lan", "reply": "Somebody will pay it. Then they are *four* who know.", "mood": "bold", "replyMood": "cold" },
+        "to-mei-lan": { "say": "Take a shelf. No money.", "who": "mei-lan", "reply": "I do not forget *who had room.*", "mood": "plain", "replyMood": "pleased", "replyDoes": "nod" },
+        "leave": { "say": "There is no room. Only a door.", "who": "mei-lan", "reply": "A *quiet* door, then. Clever.", "mood": "aside", "replyMood": "pleased" }
+      }
+    }
   },
   "fights": {
     "hit-courtyard-ledger": { 

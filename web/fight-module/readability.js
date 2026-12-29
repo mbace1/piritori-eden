@@ -24,7 +24,7 @@ export function missionCue(battle, coordinate) {
     const fallen = battle.players.find(p => !p.alive && !p.evacuated && !p.helped);
     if (m.goal === 'fight') {
       const standing = battle.enemies.filter(e => e.alive).length;
-      return {goal: `Make them back off · ${standing} still standing${fallen ? ` · help ${fallen.name}` : ''}`, exit: 'EXIT', cost: 'WITHDRAW · THE JOB IS LOST'};
+      return {goal: `${standing ? `Make them back off · ${standing} still standing` : 'Nobody is left to stop you'}${fallen ? ` · help ${fallen.name}` : ''}`, exit: 'EXIT', cost: 'WITHDRAW · THE JOB IS LOST'};
     }
     const out = battle.players.filter(p => p.extracted).length, all = battle.players.length;
     // v4.96, the UI diet: no grid codes and no action costs in an outing.

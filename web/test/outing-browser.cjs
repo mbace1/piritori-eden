@@ -217,7 +217,7 @@ server.listen(0, '127.0.0.1', async () => {
         const asked = await backOff.innerText(), down = await page.evaluate(() => fightModule.snapshot().units.some(u => u.side === 'player' && u.id !== 'aatami' && !u.alive && !u.evacuated));
         ok(`${name}: ${down ? 'with someone down there are two answers, each saying who is taken' : 'with nobody down there is one answer, and it costs nobody'}`, down
           ? /^Back off\s+Taken: /.test(asked) && !/taken: nobody/i.test(asked) && !/Aatami/.test(asked) && /^Help your friends\s+Taken: /.test(await page.locator('[data-police="HELP_FRIENDS"]').innerText())
-          : /^Clear out\s+Taken: nobody/.test(asked), asked);
+          : /^Clear out\s+Everybody gets away/.test(asked), asked);
         ok(`${name}: and nothing else can be done until it is answered`, await page.locator('#end').isDisabled() || !(await page.locator('[data-mission-action]:enabled').count()));
         await shot(page, `${view}-${kind}-question`);
         await tap(backOff); await idle();

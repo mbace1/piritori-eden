@@ -35,8 +35,14 @@ const say = (at, step, who) => {
   assert(!/[—–]|€|\{|_/.test(text), `${at}: people do not speak in signs: "${text}"`);
   if (who) { assert(talks.people[who], `${at}: nobody is called ${who}`); used.add(who); }
 };
-for (const [id, talk] of Object.entries(talks.talks)) {
-  const meeting = meetings.get(id); assert(meeting, `${id} is a meeting`);
+// A job is a meeting too: the same rules, and it is said wherever the job turns up.
+const jobs = read('content/doors-v1.json'), jobOf = new Map(jobs.templates.map(t => [t.id, t]));
+for (const t of jobs.templates) {
+  assert(talks.jobs[t.id], `${t.id} is still a card`);
+  for (const c of t.choices) if (c.escalates) assert(c.after && !/time in|times in|unless|If /.test(c.after), `${t.id}/${c.id}: once it went well, it says what happened, not what might have`);
+}
+for (const [id, talk] of [...Object.entries(talks.talks), ...Object.entries(talks.jobs)]) {
+  const meeting = meetings.get(id) ?? jobOf.get(id); assert(meeting, `${id} is a meeting`);
   assert(talk.beats.length >= 2 && talk.beats.length <= 8, `${id}: ${talk.beats.length} steps before he can answer`);
   assert(talk.beats[0].tell && !talk.beats[0].needs, `${id} opens on the place, whatever came before`);
   for (const b of talk.beats) { say(`${id}`, b, b.who); played(id, b); }
@@ -67,7 +73,7 @@ for (const [id, talk] of Object.entries(talks.talks)) {   // every meeting is a 
 }
 // Before a fight and when they take the way out: one of the people on the ground, and Aatami (crew-run/face-talk.js).
 {
-  const { wordsFor, whoTalks, CALLED } = await import('../crew-run/face-talk.js?v=4'), doors = read('content/doors-v1.json'), roads = read('content/road-events-v1.json');
+  const { wordsFor, whoTalks, CALLED } = await import('../crew-run/face-talk.js?v=5'), doors = read('content/doors-v1.json'), roads = read('content/road-events-v1.json');
   const has = w => index.faces[w];
   for (const [id, f] of Object.entries(talks.fights)) {
     assert(id === 'any' || JSON.stringify([doors, roads]).includes(`"${id}"`) || meetings.has(id), `${id} is a fight somebody can get into`);
@@ -82,4 +88,4 @@ for (const [id, talk] of Object.entries(talks.talks)) {   // every meeting is a 
   assert.equal(whoTalks({ rivals, has: () => false }), null, 'and nobody without a drawing');
 }
 assert(MOVED.size > 15, 'and most of what a face can do is done by somebody');
-console.log(`talks: ${Object.keys(talks.talks).length} meetings, ${lines} lines, ${Object.keys(index.faces).length} faces`);
+console.log(`talks: ${Object.keys(talks.talks).length} meetings, ${Object.keys(talks.jobs).length} jobs, ${lines} lines, ${Object.keys(index.faces).length} faces`);

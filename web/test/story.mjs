@@ -3,10 +3,10 @@
 //   node web/test/story.mjs
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createState, chooseEncounter, restoreState, applyEffects } from '../js/v3/state.js?v=26';
-import { chooseVisit, openVisit } from '../js/v3/visits.js?v=21';
-import { caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from '../js/v3/story.js?v=20';
-import { forceRoad, pendingRoad, resolveRoad, rollRoad } from '../js/v3/road.js?v=22';
+import { createState, chooseEncounter, restoreState, applyEffects } from '../js/v3/state.js?v=27';
+import { chooseVisit, openVisit } from '../js/v3/visits.js?v=22';
+import { caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from '../js/v3/story.js?v=21';
+import { forceRoad, pendingRoad, resolveRoad, rollRoad } from '../js/v3/road.js?v=23';
 
 const read = async p => JSON.parse(await readFile(new URL(p, import.meta.url)));
 const content = await read('../../content/era1-slice-v1.json');

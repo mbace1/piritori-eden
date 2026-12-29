@@ -1419,6 +1419,7 @@ function settleNight(state, content, day) {
     return sum + (member?.wage_eur ?? 0);
   }, 0);
   const paid = Math.min(state.cash, wages);
+  state.nightBill = { block: state.scheduleIndex + 1, wages, paid, interest: settlement.nightly_interest_eur };
   state.cash -= paid;
   if (paid < wages) {
     state.debt += wages - paid;

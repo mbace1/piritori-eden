@@ -167,6 +167,7 @@
           "id": "skim",
           "label": "Carry two, keep one",
           "forecast": "A pack for yourself. Half the time they count before you are out of the market, and it becomes a fight behind the hall.",
+          "after": "A pack for yourself. The cousin counted, and said nothing.",
           "requirements": [],
           "effects": [
             "stock:piri:+1",
@@ -235,6 +236,7 @@
           "id": "look",
           "label": "Peel back the tape at a red light",
           "forecast": "You know what is in it. They will know you looked, and a third of the time they are waiting in the yard: a fight.",
+          "after": "€55, and you know what is in it. They know you looked.",
           "requirements": [],
           "effects": [
             "cash:+55",
@@ -306,6 +308,7 @@
           "id": "slip-in",
           "label": "Slip in by the gas holders",
           "forecast": "€45. A third of the time somebody is looking, and it becomes a fight.",
+          "after": "€45. Nobody looked up.",
           "requirements": [
             "intel>=1"
           ],
@@ -379,6 +382,7 @@
           "id": "sell-two",
           "label": "Sell two, and stay a minute too long",
           "forecast": "€90, and the harbour gets hotter. Four times in ten the yellow jacket's friends follow you, and it becomes a fight.",
+          "after": "€90. The harbour is hotter for it.",
           "requirements": [
             "stock:piri>=2"
           ],
@@ -513,6 +517,7 @@
           "id": "sell",
           "label": "Sell one and keep your eyes on the path",
           "forecast": "€50. A quarter of the time his friends come out anyway, and it becomes a fight.",
+          "after": "€50. The path stayed empty.",
           "requirements": [
             "stock:piri>=1"
           ],
@@ -752,6 +757,7 @@
           "id": "wrong-name",
           "label": "Give them a name that is nobody's",
           "forecast": "They pay €40 for it. Three times in ten they check the same night, and it becomes a fight.",
+          "after": "€40, for a man who is not there.",
           "requirements": [],
           "effects": [
             "cash:+40",
@@ -872,6 +878,7 @@
           "id": "watch-for-sale",
           "label": "Time it and sell it to the McCormicks",
           "forecast": "€45 from the McCormicks. Three times in ten Mei Lan's people see you leave the yard, and it becomes a fight.",
+          "after": "€45 from the McCormicks. Nobody saw you leave the yard.",
           "requirements": [],
           "effects": [
             "cash:+45",
@@ -940,6 +947,7 @@
           "id": "talk",
           "label": "Talk him into paying",
           "forecast": "€60, if you know enough about him. One time in five his friends stop feeding the ducks anyway, and it becomes a fight.",
+          "after": "€60. He counted it out on the back of the bear.",
           "requirements": [
             "intel>=2"
           ],
@@ -1013,6 +1021,7 @@
           "id": "buy-in",
           "label": "Buy into the game and lose the ledger on purpose",
           "forecast": "€50 for a seat. The ledger leaves with you, unless the player who never looks at his cards looks at you: a quarter of the time, a fight.",
+          "after": "€50 for the seat, and the ledger under your jacket.",
           "requirements": [
             "cash>=50"
           ],

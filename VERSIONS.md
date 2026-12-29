@@ -1,3 +1,22 @@
+## v4.139 — 2026-12-29
+
+**Every job is a scene.** The eighteen jobs were a card over an old film with another man in it. Now they are talks like the rest: at the place and hour they turn up, with the people who give them. On trial.
+
+- **Eighteen jobs, 75 lines and an answer for each choice.** Rauno and his cart, Sean by the van, the orange jacket on the quay. Six speakers with no face yet are a voice at the place.
+- **When a deal goes well it says what happened,** not again what might have.
+- **Last night's bill is said in the morning:** what the crew was paid, what went on the debt, and how the debt grew.
+- **What you owe stands beside what the boat still needs,** on a phone too.
+- **Jobs come first on the map's sheet,** before prices and gossip.
+- **The map shows the good your best tip is about,** and says which number you pay and which they pay you. Fewer labels lie on top of each other.
+- **On the way it says you are on your way,** not that you are there.
+- **In a fight your people have their names over their heads,** the same as in the text below.
+- **Money put away for Pasila** says that the boat still wants money in your pocket.
+
+### Port
+
+- **CONTENT:** `jobs` in `talks-v1.json`, by the job's own id; `after` on nine choices in `doors-v1.json`.
+- **RULES:** none. `nightBill` in the save is only for the line that says it.
+
 ## v4.138 — 2026-12-29
 
 **The last days count on the last night.** Days 7 and 8 were good scenes that led nowhere: whatever you told Jaska and Kello, the boat did not care. On trial.

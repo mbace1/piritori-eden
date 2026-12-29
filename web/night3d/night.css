@@ -175,3 +175,5 @@ body.night{--body:Barlow,"Segoe UI",sans-serif;--sheet:#131c2b;--sheet-2:#1c2839
 @media(min-width:740px) and (min-height:700px) and (orientation:portrait){.night.crew-brief #crew-screen{padding-left:max(24px,calc(50% - 340px));padding-right:max(24px,calc(50% - 340px))}}
 @media(min-width:1000px) and (min-height:700px) and (orientation:landscape){.night .command-console{grid-template-columns:250px minmax(0,1fr) auto}.night #tactical-preview:has(.order){flex-wrap:wrap}.night #tactical-preview:has(.order) p{flex:1 1 100%}}
 @media(min-width:740px) and (min-height:700px) and (pointer:fine){.night{--fine:1}}
+/* Nobody is left behind: the good answer looks like one. */
+.night #mission-actions [data-police].all-away{border-color:#7fe0ae}.night [data-police].all-away small{color:#7fe0ae}

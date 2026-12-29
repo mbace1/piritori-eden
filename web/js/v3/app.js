@@ -1,13 +1,13 @@
-import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from './visits.js?v=21';
+import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from './visits.js?v=22';
 import { settleScreen, enterScreen } from './screens.js?v=9';
 import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
 import { renderChapterPeople } from './chapter-narrative.js?v=4';
 import { loadGameData, loadMarketNews, loadStreet, loadTalks, loadFaces, loadStage, STAGES, shortestPath, assetUrl } from './content.js?v=11';
-import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=6';
+import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=7';
 import { mountTitle } from './title.js?v=1';
 import { pictureHtml, fitPicture, sceneClock, SQUARES } from './scenery.js?v=2';
 import { icon, markOf, hasMark } from './icons.js?v=1';
-import { nudge as moveMap, mountCityBoard, travel, finish as finishTrip, travelling, toggleWide, isWide, waysOf, cityBoard, linesAt, rideFilm, drawChip } from './city-board.js?v=7';
+import { nudge as moveMap, mountCityBoard, travel, finish as finishTrip, travelling, toggleWide, isWide, waysOf, cityBoard, linesAt, rideFilm, drawChip } from './city-board.js?v=8';
 import {
   SAVE_KEY, createState, throwDice, loadState, saveState, currentSchedule, currentEncounter,
   formatBlock, requirementStatus, choiceStatus, chooseEncounter, advanceSchedule, deployedCrew,
@@ -21,8 +21,8 @@ import {
   canShopHere, buyOf, buyEquipment, streetStock,
   battleCrew, chapterProgress, chapterGoalMet, chapterEndingAvailable, attemptChapterEnding, settleMission,
   forecastEnding, recordFight, fightsToday, fighters, stepBackIfReady, forOneJob,
-} from './state.js?v=26';
-import { wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } from './shelf.js?v=7';
+} from './state.js?v=27';
+import { wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } from './shelf.js?v=8';
 import { createPauseMenu } from './pause.js?v=9';
 import { createPlaylog, summarise, report as playReport } from './playlog.js?v=4';
 import { TESTS } from './testlist.js?v=5';
@@ -35,28 +35,28 @@ import { slotLook } from '../../../people/looks.mjs?v=1';
 import { storyPad } from './pad-story.js?v=3';
 import { rumbleOn, setRumble } from '../pad.js?v=1';
 import { warmFight } from './warm.js?v=2';
-import { createStage } from './stage.js?v=11';
+import { createStage } from './stage.js?v=12';
 import { whyLocked } from './locks.js?v=3';
-import { board, bestTrade, known, markSeen, INFO } from './board.js?v=12';
-import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=8';
-import { previewJourney, commitJourney } from './journey.js?v=20';
-import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=21';
+import { board, bestTrade, known, markSeen, INFO } from './board.js?v=13';
+import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=9';
+import { previewJourney, commitJourney } from './journey.js?v=21';
+import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=22';
 import { loadCutin, CUTINS, W as CUTIN_W, H as CUTIN_H } from './cutin-stage.js?v=5';
-import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=20';
+import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=21';
 import { turnPlan, nextChapter, chapterResult, chapterTiers, replayChapter, keepBest } from './chapter.js?v=4';
-import { loadDoors, loadDoorPictures, loadPlaceFilms, offerDoors, takeDoor, doorBlocker, templateOf, registerTaken, doorFightEffects, canFight, isDoorBlock, standAtScene, homeOf, escalation } from './doors.js?v=20';
+import { loadDoors, loadDoorPictures, loadPlaceFilms, offerDoors, takeDoor, doorBlocker, templateOf, registerTaken, doorFightEffects, canFight, isDoorBlock, standAtScene, homeOf, escalation } from './doors.js?v=21';
 import { loadFamilies, standings, settleStanding } from './standing.js?v=2';
 import { loadPlaces, stageFight, doorFightStage, roadFightStage, placeAt } from './places.js?v=2';
-import { whoCarries, giveTo, usable, weaponName, weaponDoes, whoHasIt, pieceHolders, firstName, BARE } from './arms.js?v=4';
+import { whoCarries, giveTo, usable, weaponName, weaponDoes, whoHasIt, pieceHolders, firstName, BARE } from './arms.js?v=5';
 import { doorOuting, roadOuting, missionOuting, missionStakes, outingUrl, openingLine, openOuting, settledOuting, outingLines, outingSpoils, settledFlag, moveOuting } from './outing.js?v=15';
-import { loadRoadEvents, rollRoad, resolveRoad, pendingRoad, choiceOpen, forceRoad, settleRoad } from './road.js?v=22';
+import { loadRoadEvents, rollRoad, resolveRoad, pendingRoad, choiceOpen, forceRoad, settleRoad } from './road.js?v=23';
 import {
   createBattleState, attachGrowth, selectedUnit, selectUnit, selectAction, playerAttack, brace, useItem,
   validMoveCells, moveUnit, endPlayerPhase, autoCommand, withdrawBattle,
   negotiateBattle, resultEffects, injuredPlayers, selectStance,
   policeAwaitingPosture, choosePolicePosture, takenByPolice, savedFromPolice, POLICE_POSTURE,
   attackTargets, syncAlliesFor, coverStandingLine, coverAttackLine,
-} from './battle.js?v=29';
+} from './battle.js?v=30';
 import { LANES, ROWS, totalRows, depthOf, parseSlotKey, slotKey, describeSlot } from './grid.js?v=2';
 import { boot as bootChrome } from './chrome.js?v=2';
 import { STANCE, STANCES } from './stance.js?v=2';
@@ -149,7 +149,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.138';
+const APP_VERSION = 'v4.139';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Waist-up cut-ins (cutin-stage.js; owner, 2026-10-23: NPCs "zoomed from waist up layered over with a text bubble and
@@ -227,7 +227,9 @@ const behind = id => (SQUARES[id] ? { plateUrl: placeFilms[SQUARES[id]]?.poster 
 let talks = { people: {}, talks: {} }, faces = null, talk = null, line = null, stage = null;
 const quickTalk = (query => query.has('skip') && query.get('talk') !== 'on')(new URLSearchParams(location.search));
 const WIDE = '(min-width: 560px) and (min-aspect-ratio: 1/1)';   // room for the two of them side by side
-const talkOf = encounter => (encounter && !quickTalk && talks.talks[encounter.id]) || null;
+const talkOf = encounter => (encounter && !quickTalk && wordsOf(encounter)) || null;
+/** The words of a meeting; a job's are written once and said wherever and whenever it turns up. */
+const wordsOf = encounter => talks.talks[encounter.id] ?? (encounter.door && talks.jobs?.[encounter.door] ? { ...talks.jobs[encounter.door], stage: sceneOf(encounter.anchor_override_id ?? data.sites.get(encounter.site_id)?.anchorId ?? state.selectedAnchor) } : null);
 const sayer = id => talks.people[id] ?? { name: nameOf(id) };
 /** Where the talk stands. It is a way of looking, never saved: a talk come back to opens at its end. */
 function talkNow(encounter) {
@@ -252,7 +254,7 @@ function talkSheet(encounter, now, choice, pendingBattle) {
   if (talk.phase === 'answer' || (talk.last && talk.phase === 'reply')) return `${words}<div class="talk-row">${on('Next')}</div>`;
   if (talk.phase === 'ask') return `${words}${renderChoices(encounter)}
     ${visit ? '<button class="option quiet" data-action="leave-visit"><strong>Leave without choosing</strong></button>' : ''}${lookAround(encounter)}`;
-  return `${words}<div class="outcome-card">${visit ? '' : `<div class="talk-came">${(state.lastOutcome?.length ? state.lastOutcome : [choice?.forecast ?? '']).map(item => `<p>${esc(item)}</p>`).join('')}</div>`}
+  return `${words}<div class="outcome-card">${visit ? '' : `<div class="talk-came">${(state.lastOutcome?.length ? state.lastOutcome : [choice?.after ?? choice?.forecast ?? '']).map(item => `<p>${esc(item)}</p>`).join('')}</div>`}
     ${wayOn(visit, pendingBattle)}</div>`;
 }
 /** One step on, or the rest of a line that is still being said. */
@@ -684,7 +686,14 @@ function mountMap() {
 
 // ── prices on the map ──────────────────────────────────────────────────────
 /** The good whose prices the map shows, or null: none until the first pack. */
-const shownGood = () => { const good = state.market?.show; return good === undefined ? (state.flags.includes('first-purchase-made') ? 'piri' : null) : good; };
+// Until he picks one it is the good the best trade is in, so the tip and the map speak of the same thing.
+const shownGood = () => { const good = state.market?.show; return good === undefined ? (state.flags.includes('first-purchase-made') ? tipGood() : null) : good; };
+let tipped = { key: '', good: 'piri' };
+function tipGood() {
+  const key = `${state.scheduleIndex}|${state.selectedAnchor}|${state.cash}|${JSON.stringify([state.stock, state.market, state.revealedOffers.length])}`;
+  if (tipped.key !== key) tipped = { key, good: bestTrade(state, data)?.good ?? 'piri' };
+  return tipped.good;
+}
 /** What a place's card says about the good on show. Green: it pays more than his
  *  packs cost him. Blue: nobody he knows of asks less. */
 function priceMark(anchor) {
@@ -707,7 +716,7 @@ function bag() {
   return `<div class="bag" role="group" aria-label="What you carry. Press one to see its prices on the map.">
     ${goodsOf(state).map(good => `<button class="chip good-${good}" type="button" data-action="show-prices" data-good="${good}" aria-pressed="${show === good}">${icon(good)}<b>${nameOfGood(good)}</b><i>${held(state, good)}</i></button>`).join('')}
     <span class="room" title="Room">${carried(state)} of ${state.capacity}</span>
-  </div>`;
+  </div>${show ? `<p class="price-key">On the map: ${nameOfGood(show)}, <i class="asks">what you pay</i> / <i class="pays">what they pay you</i></p>` : ''}`;
 }
 /** What the money is for, once somebody has told him: the boat on the tenth night. Null before that, and after it. */
 function goalNow() {
@@ -719,7 +728,12 @@ function goalNow() {
 /** The goal in a sentence. The number itself is always at the top of the screen, beside his money. */
 function aim() {
   const g = goalNow(); if (!g) return '';
-  return `<p class="aim">${icon('star')}<span>${g.met ? `You have the money for the boat. Keep ${money(g.of)} until day ${g.day}, at night.` : `The boat, day ${g.day} at night. <b>${money(g.short)}</b> to go.`}</span></p>`;
+  return `<p class="aim">${icon('star')}<span>${g.met ? `You have the money for the boat. Keep ${money(g.of)} until day ${g.day}, at night.` : `The boat, day ${g.day} at night. <b>${money(g.short)}</b> to go.`}${state.debt > 0 ? ` <i class="owe">You owe <b>${money(state.debt)}</b>.</i>` : ''}</span></p>`;
+}
+/** The night's bill, for as long as the next block lasts: money that goes while he sleeps is said, not only taken. */
+function nightLine() {
+  const n = state.nightBill; if (!n || n.block !== state.scheduleIndex) return '';
+  return `<p class="night-bill talk">${icon('coin')}<span>Last night: ${n.wages ? `the crew was paid <b>${money(n.paid)}</b>${n.paid < n.wages ? `, and ${money(n.wages - n.paid)} you did not have went on the debt` : ''}. The` : 'the'} debt grew by <b>${money(n.interest)}</b>.</span></p>`;
 }
 /** Nothing in his pocket to sell and no money to buy with: where the next euro comes from. */
 function brokeLine() {
@@ -867,6 +881,7 @@ function sign(name, { lines = [], under = '' } = {}) {
  *  on desktop and 5 on a phone had no lit action in view. */
 function nextStep(slot) {
   if (!slot || state.endingId) return null;
+  if (travelling() || onTheWay) return null;   // still on his way: nothing happens before he is there
   const journey = currentJourney();
   if (slot.door && !slot.encounter_id && !journey?.ok) {
     return { step: 'doors', label: 'Choose who to see', hint: 'There is time for one of these.' };
@@ -994,15 +1009,17 @@ function renderRoute() {
 
 /** Nothing tapped: one line about what is next, and the button that does it. */
 function renderNow(slot, present) {
+  if (travelling() || onTheWay) return sheet('now', `<p class="say on-the-way">On your way to ${esc(place(present.id))}.</p>`);
   const next = nextStep(slot), doorsNow = renderDoorBoard(slot), p = progress(slot);
   const say = !next ? p.body : next.step === 'enter' && !Object.keys(state.choices).length ? p.body : next.hint;
   // Once he trades, the sheet carries his pockets too: the line goes under the button.
   const trades = Boolean(shownGood()) || state.flags.includes('first-purchase-made'), folded = trades && Boolean(next) && next.step !== 'doors';
   return sheet('now', `
     ${renderFightStrip()}
-    ${aim()}${trades ? dealLine() + bag() : ''}${withYou()}${trades ? `${tips()}${cityTalk()}` : ''}
-    ${folded ? '' : `<p class="say">${esc(say)}</p>`}
-    ${doorsNow}
+    ${aim()}${nightLine()}
+    ${doorsNow ? `<p class="say">${esc(say)}</p>${doorsNow}` : ''}
+    ${trades ? dealLine() + bag() : ''}${withYou()}${trades ? `${tips()}${cityTalk()}` : ''}
+    ${folded || doorsNow ? '' : `<p class="say">${esc(say)}</p>`}
     ${next && next.step !== 'doors' ? `<div class="next-step" data-step="${next.step}">${option({ action: 'next-step', attrs: `data-step="${next.step}"`, cls: 'primary', title: esc(next.label), sub: folded ? esc(say) : '' })}</div>` : ''}
     ${option({ action: 'open-place', mark: icon(present.id), title: esc(place(present.id)), sub: isMarket(present) ? 'You are here. Buy, sell, look around.' : 'You are here. Look around.' })}`);
 }
@@ -1253,7 +1270,7 @@ function renderEncounter() {
   const now = talkNow(encounter), standing = isJaska && !now ? '<i class="jaska-contact" aria-hidden="true"></i><div class="scene-speaker jaska-standing" data-speaker="jaska" data-asset="cast3d-jaska-v01" aria-label="Jaska"></div>' : '';
   return `
     <div class="picture-screen encounter-layout">
-      ${sceneCard(talks.talks[encounter.id]?.stage ? stagePicture(talks.talks[encounter.id].stage, site?.label ?? anchor?.label, encounter.id) : scenePicture(encounter, site?.label ?? anchor?.label, standing))}
+      ${sceneCard(wordsOf(encounter)?.stage ? stagePicture(wordsOf(encounter).stage, site?.label ?? anchor?.label, encounter.id) : scenePicture(encounter, site?.label ?? anchor?.label, standing))}
       ${sign(anchor?.label, { under: encounterTitle(encounter) })}
       ${sheet('encounter-copy', `
         ${now ? talkSheet(encounter, now, choice, pendingBattle) : resolved ? renderEncounterOutcome(choice, pendingBattle) : `
@@ -1316,11 +1333,11 @@ function renderChoices(encounter) {
     // The UI diet: a choice you cannot take yet is one line, its label and why, so it does not push the open ones off the screen.
     return option({ action: 'choose', attrs: `data-choice="${esc(choice.id)}"`, cls: `choice-card${status.ok ? '' : ' locked'}${bad ? ' risk' : cash ? (cash.startsWith('−') ? ' spend' : ' money') : ''}`,
       title: esc(cash ? choice.label.replace(/\s+[—–-]\s+€\d+$/, '') : choice.label), right: cash, sub: status.ok ? esc(choice.forecast) : '',
-      more: choice.escalates ? `<small class="road-time">${esc(goesBad(encounter, choice))}</small>` : '', off: !status.ok, why: status.ok ? '' : esc(status.reasons.map(readableReason).join(' · ')) });
+      more: choice.escalates ? `<small class="road-time">${esc(goesBad(encounter, choice))}</small>` : '', off: !status.ok, why: status.ok ? '' : esc([...new Set(status.reasons.map(readableReason))].join(' · ')) });
   }), shut = cards.filter((_, i) => !fights(encounter.choices[i]) && !choiceStatus(encounter.choices[i], state, data).ok);
   // Two or more doors that are closed fold into one line below the open ones: the picture and what you can do come first.
   // A closed fight stays in sight: its reason ("needs 2 who can fight") is something to go and do.
-  const fold = shut.length > 1 && shut.length < cards.length;
+  const fold = shut.length > 1 && shut.length < cards.length - 1;
   return `<div class="choice-list">${(fold ? cards.filter(c => !shut.includes(c)) : cards).join('')}${fold ? `<details class="shut-choices"><summary>${shut.length} ways that are not open to you</summary>${shut.join('')}</details>` : ''}</div>`;
 }
 
@@ -1416,7 +1433,7 @@ function shipmentLeaves() {
 }
 
 function renderEncounterOutcome(choice, pendingBattle) {
-  const visit = state.mode === 'visit', messages = visit ? [choice?.forecast] : state.lastOutcome?.length ? state.lastOutcome : [choice?.forecast ?? 'Kallio will remember it.'];
+  const visit = state.mode === 'visit', messages = visit ? [choice?.forecast] : state.lastOutcome?.length ? state.lastOutcome : [choice?.after ?? choice?.forecast ?? 'Kallio will remember it.'];
   return `<div class="outcome-card">
     <h3>${esc(choice?.label ?? 'It is done')}</h3>
     <div class="paper">${messages.map(item => `<p>${esc(item)}</p>`).join('')}</div>
@@ -1863,7 +1880,7 @@ function effectWords(effects) {
   for (const fx of effects ?? []) {
     let m;
     if ((m = fx.match(/^cash:([+-]\d+)$/))) out.push(`${m[1].startsWith('-') ? '−' : '+'}€${Math.abs(Number(m[1]))}`);
-    else if ((m = fx.match(/^exit-fund:([+-]\d+)$/))) out.push(`+€${Math.abs(Number(m[1]))} to the exit fund`);
+    else if ((m = fx.match(/^exit-fund:([+-]\d+)$/))) out.push(`+€${Math.abs(Number(m[1]))} put away for Pasila. The boat wants money in your pocket`);
     else if ((m = fx.match(/^intel:([+-]\d+)$/))) out.push(`what you know ${step(m[1])}`);
     else if ((m = fx.match(/^stock:([^:]+):([+-]\d+)$/))) out.push(`${step(m[2])} pack${Math.abs(Number(m[2])) === 1 ? '' : 's'}`);
     else if ((m = fx.match(/^relationship:([^:]+):([+-]\d+)$/))) out.push(`${theirName(m[1])} ${step(m[2])}`);

@@ -1,13 +1,13 @@
-import {fighterLabel} from './readability.js?v=5';
+import {fighterLabel} from './readability.js?v=6';
 import {gunView,blendGunView} from './aim-camera.js?v=2';
 import {loadLocationAssets,buildLocation,locationId} from '../crew-run/locations.js?v=17';
-import {mountCrew} from '../crew-run/ui.js?v=53';
+import {mountCrew} from '../crew-run/ui.js?v=54';
 import {portraitStudio} from '../crew-run/portraits.js?v=3';
 import {EDGES,coverEdges} from './cover-edges.js?v=3';
 import * as T from 'three';
-import {createSession,checkpoint,restoreSession} from './session.js?v=37';
+import {createSession,checkpoint,restoreSession} from './session.js?v=38';
 import {makeActor,updateActor,disposeActor} from './actors.js?v=11';
-import {attackTargets,validMoveCells,coverStandingLine,policeAwaitingPosture} from './resolver.js?v=23';
+import {attackTargets,validMoveCells,coverStandingLine,policeAwaitingPosture} from './resolver.js?v=24';
 import {LANES,totalRows,parseSlotKey} from '../js/v3/grid.js?v=2';
 import {renderProfile,pixelRatioFor,limitTextures} from './render-profile.js?v=5';
 import {createEdgeSmoothing} from './edge-smoothing.js?v=2';
@@ -214,7 +214,7 @@ function layoutTags(){
 }
 // Faces over the ground (crew-run/face-talk.js): one of theirs and Aatami, before the first turn and when they take the way out.
 let faceTalk=null;
-function loadFaceTalk(){if(!isCrew||!people||!crew.state().outing)return;faceTalk=import('../crew-run/face-talk.js?v=4').then(m=>m.createFaceTalk({area,load:()=>Promise.all([import('../js/v3/content.js?v=11').then(c=>c.loadFaces()),fetch('../../content/talks-v1.json').then(r=>{if(!r.ok)throw Error('No words');return r.json();})]),murmur:(hz,vowel)=>{if(voice?.on)import('../js/v3/sound.js?v=8').then(s=>s.murmur(hz,vowel));},where:id=>{const a=actors.get(id);return a?.group.visible?project(a.group.position.clone().setY(a.height+.32)):null;},tone:byDay()?[1,1,1]:[.90,.86,.90],blow:()=>{if(voice?.on)import('../js/v3/sound.js?v=8').then(s=>s.thud());},act:id=>{const a=actors.get(id);if(!a||a.down)return;a.play('talk',1.3);later(1300,()=>{if(!a.down)a.play('idle');});}})).then(talk=>{const said=facesFor('lines',talk);if(said)talk.warm(said.them.face);return talk;}).catch(()=>null);}
+function loadFaceTalk(){if(!isCrew||!people||!crew.state().outing)return;faceTalk=import('../crew-run/face-talk.js?v=5').then(m=>m.createFaceTalk({area,load:()=>Promise.all([import('../js/v3/content.js?v=11').then(c=>c.loadFaces()),fetch('../../content/talks-v1.json').then(r=>{if(!r.ok)throw Error('No words');return r.json();})]),murmur:(hz,vowel)=>{if(voice?.on)import('../js/v3/sound.js?v=8').then(s=>s.murmur(hz,vowel));},where:id=>{const a=actors.get(id);return a?.group.visible?project(a.group.position.clone().setY(a.height+.32)):null;},tone:byDay()?[1,1,1]:[.90,.86,.90],blow:()=>{if(voice?.on)import('../js/v3/sound.js?v=8').then(s=>s.thud());},act:id=>{const a=actors.get(id);if(!a||a.down)return;a.play('talk',1.3);later(1300,()=>{if(!a.down)a.play('idle');});}})).then(talk=>{const said=facesFor('lines',talk);if(said)talk.warm(said.them.face);return talk;}).catch(()=>null);}
 // Who says it: somebody of theirs who is standing there. `null` when nobody can, and then the fight simply goes on.
 function facesFor(which,talk){const lead=content.protagonist?.id,outing=crew?.state().outing,words=outing&&talk?.words(outing);if(!words?.[which])return null;const roster=crew.state().crew||[],known=new Set(roster.map(p=>p.id)),up=u=>{const a=actors.get(u.id);return !!a&&!a.down&&a.group.visible;},them=talk.who({crew:[...roster,...session.battle.players.filter(p=>!known.has(p.id))],rivals:session.battle.enemies.map(u=>({...u,alive:up(u)})),lead,want:words.want});return them&&{lead,lines:words[which],them:{...them,called:them.face===words.want?words.called:null}};}
 async function facesSay(which){const lead=content.protagonist?.id;if(actors.get(lead)?.down!==false)return;const talk=await Promise.race([Promise.resolve(faceTalk),new Promise(r=>setTimeout(r,1500,null))]),said=talk&&facesFor(which,talk);if(said)await talk.speak(said.lines,said.them,{lead});}
@@ -269,7 +269,7 @@ function refresh(){
     const el=labels.get(p.id),a=actors.get(p.id),view=fighterLabel(b,p,{targetId:labUI?.targetId(),full:!isLab||fullLabels});
     el.classList.toggle('active',view.selected);el.classList.toggle('targeted',view.targeted);el.classList.toggle('objective',isCrew&&view.objective);el.classList.toggle('down',!(busy&&seen?.get(p.id)||p).alive);el.dataset.detail=view.detail;
     el.setAttribute('aria-label',view.description);el.title=view.description;el.hidden=away(p);leaders.get(p.id).style.display=el.hidden?'none':'';a.group.visible=!(night&&busy&&seen?.has(p.id)?seen.get(p.id).out:away(p));
-    el.replaceChildren();const identity=document.createElement('b');identity.textContent=unitTag(p);if(!(view.badge==='HELP'&&p.label==='SOS'))el.append(identity);
+    el.replaceChildren();const identity=document.createElement('b');identity.textContent=night&&isOuting&&p.side==='player'?p.name.split(' ')[0]:unitTag(p);if(!(view.badge==='HELP'&&p.label==='SOS'))el.append(identity);
     if(isCrew&&view.badge){const badge=document.createElement('em');badge.className='objective-badge';badge.textContent=view.badge;el.append(badge);}
     // v4.96: in an outing the rivals' plans are not written out with names;
     // what is coming at a fighter is on their own tag: the odds and the damage

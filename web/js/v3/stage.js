@@ -134,9 +134,21 @@ void main() {
   if (uShade > 2.5) { float a = uShade > 3.5 ? smoothstep(1., .8, length(uv * 2. - 1.)) : max(wisp(1. - uv.y, 0.), wisp(1. - uv.y, 1.9) * .7) * .62, ink = uShade > 3.5 ? smoothstep(.45, .95, length(uv * 2. - 1.)) * .45 : 0.; o = vec4(mix(vec3(.80, .83, .82) * uTone, vec3(.2), ink), 1.) * a * uA; return; }
   vec4 c = uShade > 1.5 ? vec4(.05, .06, .08, smoothstep(1., .15, length(uv * 2. - 1.)) * .5) : texture(t, uMouth.w > 0. ? bent() : uv, uLod); float f = uFade.y > uFade.x ? smoothstep(uFade.y, uFade.x, uv.y) : 1.; o = vec4(c.rgb * uTone * uShade_(uShade), 1.) * c.a * uA * f; }`.replace('uShade_(uShade)', '(uShade > 1.5 ? 1. : uShade)');
 
+/** A spot on the ground for whoever has none of his own here: an arm's length off to one side, as the marked ones stand
+ *  (a job's people turn up in any place, at any hour). Aatami to the right, the other to the left, or where there is room. */
+function room(spec, faces) {
+  const near = { pair: { z: .1, lens: 1.16, blur: .42, air: .12 }, talk: { z: .2, lens: 1.5, blur: .5, air: .14 }, listen: { z: .1, lens: 1.16, blur: .4, air: .12 } }; spec.shots = { ...near, ...spec.shots };
+  const spot = (v, along, away, side, front) => { const b = v.bearing * Math.PI / 180; return [v.at[0] + Math.cos(b) * along + Math.sin(b) * away, v.at[1] - Math.sin(b) * along + Math.cos(b) * away, v.at[2] - 1.5, side, front]; };
+  const wide = spec.views[spec.wide], taken = Object.values(wide.marks ?? {}).map(m => (m[0] - wide.at[0]) * Math.cos(wide.bearing * Math.PI / 180) - (m[1] - wide.at[1]) * Math.sin(wide.bearing * Math.PI / 180));
+  for (const face of faces) {
+    const me = face === 'aatami', tall = spec.views[spec.tall[face] ?? spec.tall.first], right = taken.length === 1 ? taken[0] < 0 : me; if (!wide.marks?.[face]) taken.push(right ? 1 : -1);
+    if (tall.shots && !tall.marks?.[face]) tall.shots = { ...near, ...tall.shots }; (tall.marks ??= {})[face] ??= spot(tall, me ? .2 : .1, 3.15); (wide.marks ??= {})[face] ??= spot(wide, (right ? 1 : -1) * 1.2, me ? 3.9 : 4.3, right ? 'left' : 'right', me ? 1 : 0);
+  }
+}
 export async function createStage({ place, url, people, reducedMotion = false, murmur = () => {}, sound = null, over = null }) {
   // `over`: there is no place, only the people, over somebody else's picture (a fight's ground: crew-run/face-talk.js).
   const spec = over ? { near: 1, tone: over.tone, views: { over: { at: [0, 0, 0], bearing: 0, pitch: 0, hfov: 40, size: [1000, 1000], sway: 0, marks: {} } }, shots: { whole: {}, pair: {} }, tall: { first: 'over' }, wide: 'over' } : await fetch(url(`stages/${place}/stage.json`)).then(r => (r.ok ? r.json() : null)).catch(() => null); if (!spec) return null;
+  if (!over) room(spec, Object.keys(people));
   const canvas = document.createElement('canvas'), gl = canvas.getContext('webgl2', { alpha: Boolean(over), antialias: false, powerPreference: 'default' }); if (!gl) return null;
   const layer = document.createElement('div'); layer.className = 'talk-layer stage-layer'; layer.setAttribute('aria-hidden', 'true'); canvas.className = 'stage-canvas'; layer.append(canvas);
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);

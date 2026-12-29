@@ -23,6 +23,8 @@ const SIZES = [['phone', 390, 844, true], ['small', 320, 568, true], ['side', 84
     await page.waitForSelector('.bag'); await page.waitForTimeout(900); await shot('map');
     ok(/€100 to go/.test(await page.locator('.aim').innerText()), `${name}: and what the money is for`);
     const label = id => page.locator(`.map-node[data-anchor-group="${id}"]`);
+    const tip = page.locator('.deal[data-good]'); if (await tip.count()) ok(await page.locator(`.bag [data-good="${await tip.first().getAttribute('data-good')}"]`).getAttribute('aria-pressed') === 'true', `${name}: the map shows the prices of the good in the tip`);
+    if (await page.locator('.bag [data-good="piri"]').getAttribute('aria-pressed') !== 'true') { await press('.bag [data-good="piri"]'); await page.waitForTimeout(250); }
     ok(/^\d+ \/ \d+$/.test((await label('siltasaari').locator('.map-node-price').textContent()).trim()) && await label('torkkelinmaki').locator('.map-node-price').count() === 0, `${name}: the prices he knows are on the map and the others are not`);
     ok(await page.evaluate(() => [...document.querySelectorAll('.map-node.current, .map-node.present, .map-node.buyer')].every(g => !g.classList.contains('unnamed'))), `${name}: the places he deals with are named`);
     await fits('.bag .chip', 'the goods');
