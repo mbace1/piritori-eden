@@ -67,32 +67,11 @@ const fixture = (page, body, arg) => page.evaluate(([b, a]) => { const s = struc
 const campaign = page => page.evaluate(() => JSON.parse(localStorage.getItem('piritori-to-eden:v3')));
 const shot = async (page, name) => { if (OUT) await page.screenshot({ path: path.join(OUT, `${name}.png`) }); };
 
-// A real win, found by playing the courtyard opening in bare node (the "played
-// opening" in c19-outing.mjs, recorded) with the outing id the pinned clock
-// gives: close in on the tough one, then on the next. They break at two-thirds
-// of their weight (RULES.rout, v4.88), and since v4.90 blows can miss, so the
-// line is only good for these dice: Aatami's first swing misses and the tough
-// one takes a third. The ids are the generated people the door's key always
-// gives.
+// The fight is played by what auto battle would do (fight-module/brain.js), one real tap at a time: a list of moves
+// written down by hand is only good until the next change of a weapon or a wall (v4.132). The clock is pinned, so the
+// dice, and with them the whole fight, are the same every run.
 const PINNED = 1761900000000;
-const R = n => `opp-door-15-hit-courtyard-ledger-${n}`;
-const WIN = [
-  ['select', 'aatami'], ['move', '2,3'], ['attack', R(1)],
-  ['select', 'crew-slot-runner'], ['move', '3,4'], ['attack', R(1)],
-  ['end'],
-  ['select', 'aatami'], ['attack', R(1)],
-  ['select', 'crew-slot-runner'], ['attack', R(1)],
-  ['select', 'crew-slot-muscle'], ['move', '1,3'], ['attack', R(2)],
-  ['end'],
-  ['select', 'aatami'], ['move', '2,4'], ['attack', R(2)],
-];
-// Stand and wait in a place that is already hot: pressure 3 reaches 6 after
-// turn 3, and the police come in after turn 4. Four rounds of standing still
-// cost someone (with the pinned dice, one of them goes down), so the police ask.
-// The police scenario is a place at its hottest (Act I pressure 3), which
-// since v4.94 starts the fight at 5 of 6: standing there two rounds brings
-// them, with the muscle down by then (found in bare node on this very id).
-const WAIT = [['select', 'aatami'], ['end'], ['select', 'crew-slot-runner'], ['end']];
+// The police scenario is a place at its hottest (Act I pressure 3): the fight starts at 5 of 6, and standing there brings them.
 
 server.listen(0, '127.0.0.1', async () => {
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -126,7 +105,7 @@ server.listen(0, '127.0.0.1', async () => {
       await page.goto(`${base}${APP}?skip`);
       await page.waitForFunction(() => Boolean(window.__ptv3?.data && window.__ptv3.story?.case));
       await page.locator('#beginButton').click(); await page.waitForSelector('.city-map');
-      await fixture(page, `s.scheduleIndex = 15; s.selectedAnchor = "torkkelinmaki"; s.recruited = a.slice(0, 2); s.deployed = [...s.recruited]; s.pressure.torkkelinmaki = ${kind === 'police' ? 3 : 0}; s.doors = { offers: { 15: [{ template: "hit-courtyard-ledger", anchor: "torkkelinmaki" }, { template: "gig-rauno-cart", anchor: "harju" }] }, taken: {} }; s.fightsByDay = {};`,
+      await fixture(page, `s.scheduleIndex = 15; s.selectedAnchor = "torkkelinmaki"; s.recruited = a.slice(0, 2); s.deployed = [...s.recruited]; s.pressure.torkkelinmaki = ${kind === 'police' ? 3 : 0}; ${kind === 'police' ? 'for (const id of s.recruited) s.crewStatus[id].condition = 1;' : ''} s.doors = { offers: { 15: [{ template: "hit-courtyard-ledger", anchor: "torkkelinmaki" }, { template: "gig-rauno-cart", anchor: "harju" }] }, taken: {} }; s.fightsByDay = {};`,
         await page.evaluate(() => window.__ptv3.data.content.crew.map(c => c.id)));
       const before = await S(page);
       // A job is read before it is taken; taken where he stands, it is the first thing in the place.
@@ -166,7 +145,7 @@ server.listen(0, '127.0.0.1', async () => {
       const costs = await page.locator('#actions .command-cost').allInnerTexts();
       const badges = await page.locator('.threat-badge').allInnerTexts();
       ok(`${name}: the fight says only what changes a decision`, await page.locator('#selected-unit .unit-portrait').isHidden() && await page.locator('#selected-unit h2').isVisible() !== await page.locator('#roster').isVisible()
-        && costs.every(t => t === '' || t === 'USED') && /^EXIT/.test(await page.locator('#exit-marker').innerText()) && !/A1/.test(await page.locator('#exit-marker').innerText())
+        && costs.every((t, i) => t === '' || t === 'USED' || i === 0 && t === 'Bare hands') && /^EXIT/.test(await page.locator('#exit-marker').innerText()) && !/A1/.test(await page.locator('#exit-marker').innerText())
         && await page.locator('#mission-count').isHidden() && !(await page.locator('.enemy-plan:visible').count()), JSON.stringify({ costs }));
       ok(`${name}: what is coming at a fighter is on their tag`, badges.length > 0 && badges.every(t => /^(\d+%|\d+×) −\d+( · MAY FALL)?$/.test(t)), JSON.stringify(badges));
       await tap(page.locator('#help'));
@@ -175,23 +154,29 @@ server.listen(0, '127.0.0.1', async () => {
       await shot(page, `${view}-${kind}-fight`);
 
       const selectCrew = id => pickCrew(page, tap, id);
-      const play = async (route) => {
-        for (const [index, [type, value]] of route.entries()) {
-          if (type === 'select') await selectCrew(value);
+      const once = async ({ id, type, value }) => {
+        if (type === 'end') await tap(page.locator('#end'));
+        else {
+          if (await page.evaluate(() => fightModule.snapshot().selectedId) !== id) await selectCrew(id);
+          if (type === 'brace') await tap(page.locator('[data-action="brace"]'));
           else if (type === 'move') { await tap(page.locator('[data-action="move"]')); await touchCell(page, value); await tap(page.locator('#commit-preview')); }
-          else if (type === 'attack') { if (await page.locator('[data-action=attack]').getAttribute('aria-pressed') !== 'true') await tap(page.locator('[data-action="attack"]')); await touchPerson(page, value); await tap(page.locator('#commit-preview')); }
-          else if (type === 'end') await tap(page.locator('#end'));
-          else if (type === 'brace') await tap(page.locator('[data-action="brace"]'));
-          await idle();
-          if (index === 2) {
+          else { if (await page.locator('[data-action=attack]').getAttribute('aria-pressed') !== 'true') await tap(page.locator('[data-action="attack"]')); await touchPerson(page, value); await tap(type === 'shove' ? page.locator('#tactical-preview button', { hasText: /shove/i }).first() : page.locator('#commit-preview')); }
+        }
+        await idle();
+      };
+      const play = async done => {
+        for (let taps = 0; taps < 70 && !(await done()); taps += 1) {
+          await once(await page.evaluate(() => fightModule.think('win')) ?? { type: 'end' });
+          if (taps === 2) {
             const mid = await page.evaluate(() => fightModule.snapshot());
             await page.reload(); await idle();
             ok(`${name}: a reload mid-fight resumes it exactly`, JSON.stringify(await page.evaluate(() => fightModule.snapshot())) === JSON.stringify(mid));
           }
         }
       };
+      const over = () => page.evaluate(() => crewRun.snapshot().phase !== 'battle'), lit = () => page.locator('#way-out').evaluate(el => el.classList.contains('ready')).catch(() => false);
       if (kind === 'win') {
-        await play(WIN);
+        await play(over);
       } else if (kind === 'walk') {
         // v4.109, the way out. Asked too early it says why, and costs nothing.
         const was = await page.evaluate(() => JSON.stringify(fightModule.snapshot()));
@@ -201,7 +186,7 @@ server.listen(0, '127.0.0.1', async () => {
         await tap(page.locator('#tactical-preview button'));
         ok(`${name}: and asking cost nothing`, was === await page.evaluate(() => JSON.stringify(fightModule.snapshot())));
         // The tough one is down and they are fewer: the button says so by itself.
-        await play(WIN.slice(0, 12));
+        await play(async () => await lit() || await over());
         const button = page.locator('#way-out');
         ok(`${name}: the button lights when they have had enough`, await button.evaluate(el => el.classList.contains('ready')) && /they would take it/.test(await button.getAttribute('aria-label')));
         const box = await button.boundingBox();
@@ -215,7 +200,7 @@ server.listen(0, '127.0.0.1', async () => {
         await shot(page, `${view}-${kind}-offer`); await idle();
         ok(`${name}: nobody of theirs is left behind`, await page.evaluate(() => fightModule.snapshot().units.filter(u => u.side === 'enemy' || /^opp-/.test(u.id)).every(u => u.evacuated && !u.alive)));
       } else {
-        await play(WAIT);
+        for (let n = 0; n < 5 && !(await page.locator('[data-police]').count()); n += 1) await once({ type: 'end' });
         ok(`${name}: the police were announced a round early, then came`, /Police here/.test(await page.locator('#mission-pressure').textContent()) && /^The police are here/.test(await page.locator('#mission-goal').innerText()));
         const backOff = page.locator('[data-police="BACK_OFF"]');
         const cut = await page.locator('.police-ask, [data-police]').evaluateAll(es => es.map(e => { const r = e.getBoundingClientRect(); return [e.innerText.slice(0, 20), Math.round(r.left), Math.round(innerWidth - r.right)]; }).filter(v => v[1] < 0 || v[2] < 0));

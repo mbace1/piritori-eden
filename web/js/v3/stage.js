@@ -10,6 +10,13 @@
 import { typeLine } from './talk.js?v=5';
 import { dialsOf, MOVES } from './moods.js?v=1';
 
+// How sharp a place could be drawn here the last time, so the next one does not begin by stuttering its way down to it.
+// It starts a little above that: a tablet that was only hot for a while finds its way back up.
+const SHARP = {
+  read() { try { const n = Number(localStorage.getItem('piritori-place-sharpness')); return n >= .4 && n < 1 ? Math.min(1, n * 1.12) : 1; } catch { return 1; } },
+  keep(n) { try { localStorage.setItem('piritori-place-sharpness', n.toFixed(2)); } catch { /* a private window */ } },
+};
+
 const rad = d => d * Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const PIECES = ['body', 'head', 'mouth1', 'mouth2', 'mouth3', 'lid0', 'lid1', 'collar', 'cig'];
 
@@ -150,7 +157,7 @@ export async function createStage({ place, url, people, reducedMotion = false, m
   const viewPictures = v => { if (over) return []; const f = `stages/${place}/${v}`; if (spec.walk && !still) texture('stages/people/walkers.webp'); const all = [texture(`${f}.webp`), texture(`${f}-soft.webp`, { mip: false }), texture(`${f}-data.webp`, { mip: false, data: true })]; if (spec.views[v].rows) all.push(texture(`${f}-off.webp`)); if (spec.views[v].near) all.push(texture(`${f}-near.webp`)); return all; };
   const facePictures = face => PIECES.filter(k => people[face].pieces[k]).map(k => texture(`stages/people/${face}/${k}.webp`));
   const views = Object.fromEntries(Object.entries(spec.views).map(([name, v]) => { const b = rad(v.bearing), p = rad(v.pitch), W = [Math.sin(b) * Math.cos(p), Math.cos(b) * Math.cos(p), Math.sin(p)], R = [Math.cos(b), -Math.sin(b), 0], U = [R[1] * W[2] - R[2] * W[1], R[2] * W[0] - R[0] * W[2], R[0] * W[1] - R[1] * W[0]]; return [name, { ...v, name, W, R, U, f: v.size[0] / 2 / Math.tan(rad(v.hfov) / 2) }]; }));
-  const figures = new Map(); let sharp = 1, pace = 33, speaking = null, watch = null, size = { w: 0, h: 0, open: 0 }, raf = 0, last = 0, clock = 0, view = null, next = null, whip = 0, dips = false, shot = 'whole', frames = 0, still = reducedMotion, began = null, dead = false;
+  const figures = new Map(); let sharp = SHARP.read(), pace = 33, speaking = null, watch = null, size = { w: 0, h: 0, open: 0 }, raf = 0, last = 0, clock = 0, view = null, next = null, whip = 0, dips = false, shot = 'whole', frames = 0, still = reducedMotion, began = null, dead = false;
   const cam = { x: 0, y: 0, z: 0, f: 1, cx: 0, cy: 0, blur: 0, focus: 4 }; let want = null;
   let told = 0, creep = 0, jolted = -9, parted = false;
   const tram = { x: 0, v: 0, on: false, at: 0 };
@@ -275,7 +282,7 @@ export async function createStage({ place, url, people, reducedMotion = false, m
     raf = requestAnimationFrame(tick); if (document.hidden || !layer.isConnected) { last = now; return; } if (now - last < 26) return;   // thirty a second is a drawing's own pace, and half the heat
     const dt = Math.min(.07, (now - last) / 1000 || .033); last = now; if (!ready(view) && frames < 2) return; if (began === null) { began = clock; layer.classList.add('here'); if (spec.tram && shot === 'whole') Object.assign(tram, { on: true, x: spec.tram.stands, v: spec.tram.v ?? 0, at: clock }); }
     // A telephone that cannot keep up gets a slightly softer picture instead of a jerky one.
-    if (frames > 20 && !over) { pace += (Math.min(200, dt * 1000) - pace) * .06; if (pace > 46 && sharp > .4) { sharp = Math.max(.4, sharp * Math.max(.6, Math.sqrt(36 / pace))); pace = 33; frames = 2; lay(); } }
+    if (frames > 20 && !over) { pace += (Math.min(200, dt * 1000) - pace) * .06; if (pace > 46 && sharp > .4) { sharp = Math.max(.4, sharp * Math.max(.6, Math.sqrt(36 / pace))); pace = 33; frames = 2; SHARP.keep(sharp); lay(); } }
     clock += dt;
     if (shot === 'open' && spec.opens.seconds && clock - (began ?? clock) > spec.opens.seconds) { shot = 'whole'; lay(); }   // it began with a thing; now the place round it
     ride(dt); walk(dt);
