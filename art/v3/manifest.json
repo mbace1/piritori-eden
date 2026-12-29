@@ -2260,6 +2260,26 @@
       "triangle_count": 8610
     },
     {
+      "id": "prop-karhupuisto-bear-v02",
+      "kind": "mesh-3d",
+      "file": "environment3d/bear-landmark-v02.glb",
+      "source": "web/tools/stage/kw/bear-glb.py",
+      "source_version": "2",
+      "approval_status": "unreviewed-prototype",
+      "review_status": "not-owner-approved",
+      "production_status": "playable-test-only",
+      "layer": "location-stage",
+      "era": "2003",
+      "role": "Karhupuisto landmark",
+      "format": "glb",
+      "sha256": "72ec1a4f7c6822ee93a3a1388951b57a2e209b0f551f97e1efc14acd0ce10aba",
+      "bytes": 190332,
+      "baked_text": false,
+      "baked_ui": false,
+      "note": "The bear of the talks (web/tools/stage/kw/bear.py), after the statue in the park, for the fight. On trial.",
+      "triangle_count": 8600
+    },
+    {
       "id": "surface-karhupuisto-gravel-v01",
       "kind": "texture-3d",
       "file": "environment3d/park-ground-study-v01.png",

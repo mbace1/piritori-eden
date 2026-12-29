@@ -15,7 +15,7 @@ export function buildKarhupuisto(world,renderer,cover,position,assets,initialSty
   const geometries={box:new T.BoxGeometry(1,1,1),round:new T.IcosahedronGeometry(1,2),
     trunk:new T.CylinderGeometry(.7,1,1,12),rod:new T.CylinderGeometry(1,1,1,10),
     canopy:new T.PlaneGeometry(2,2),leaf:new T.IcosahedronGeometry(1,0)};
-  const palette={stone:0x79796d,granite:0x594b4d,iron:0x293e3d,wood:0x644b32,
+  const palette={stone:0x79796d,granite:0x594b4d,plinth:0x40292a,iron:0x293e3d,wood:0x644b32,
     soil:0x303b30,grass:0x4a5739,bark:0x483d30,gold:0x94753b,ochre:0x665d34,
     olive:0x3f5036,plaster:0x667176,brick:0x675c51,night:0x223239,window:0x152b32,
     trim:0x465354,leaf:0x987641,cream:0xd0b87e,wet:0x314650,rust:0x7e5038,
@@ -128,10 +128,10 @@ export function buildKarhupuisto(world,renderer,cover,position,assets,initialSty
   bench(-5.7,3.5);bench(5.6,3.8);bench(3.6,-6.6);
   const bearCell=[...cover].find(([,v])=>v.propId==='bear-plinth')?.[0]||(development?'2,9':'2,6');
   const bp=position(bearCell),bx=bp.x,bz=bp.z-.66;
-  box('granite',bx,.43,bz,1.67,.78,.94);box('stone',bx,.85,bz,1.78,.08,1.02);
-  box('stone',bx,.045,bz,1.85,.09,1.10);box('iron',bx,.39,bz+.475,.61,.16,.012);
-  const bear=assets.bear,bounds=new T.Box3().setFromObject(bear),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3()),scale=1.72/size.x;
-  bear.scale.setScalar(scale);bear.position.set(bx-center.x*scale,.89-bounds.min.y*scale,bz-center.z*scale);bear.name='Karhupuisto carved bear';group.add(bear);
+  // Two steps of the same red granite as the bear, as in the park and in the talks.
+  box('plinth',bx,.24,bz,1.95,.48,1.12);box('plinth',bx,.63,bz,1.64,.32,.94);
+  const bear=assets.bear,bounds=new T.Box3().setFromObject(bear),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3()),scale=1.36/size.x;
+  bear.scale.setScalar(scale);bear.position.set(bx-center.x*scale,.77-bounds.min.y*scale,bz-center.z*scale);bear.name='Karhupuisto carved bear';group.add(bear);
   bear.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.material=o.material.clone();}});
   const benchCell=[...cover].find(([,v])=>v.propId==='park-bench')?.[0]||(development?'0,9':'1,6'),bb=position(benchCell);
   bench(bb.x-.3,bb.z-.55);
@@ -208,7 +208,7 @@ export function buildKarhupuisto(world,renderer,cover,position,assets,initialSty
     for(const [i,light] of lamps.entries()){light.color.setHex(development?(i===1?0x8bc5db:0xffd3a0):cold?0xffd9aa:0xffbd6d);light.intensity=development?77:cold?46:73;}
     for(const [i,name] of ['gold','ochre','olive'].entries()){mats[name+'Foliage'].color.setHex((cold?[0x929879,0x777e64,0x5e7864]:[0xf4b953,0xc8a661,0x8ca267])[i]);mats[name+'Foliage'].emissiveIntensity=cold?.05:.13;}
     mats.wet.opacity=cold?.25:.09;points.material.color.setHex(cold?0x9b9274:0xddad55);
-    bear.traverse(o=>{if(!o.isMesh)return;o.material.flatShading=!cold;o.material.roughness=cold?.84:1;o.material.color.setHex(cold?0x9cabb7:0xacb1b5);o.material.needsUpdate=true;});
+    bear.traverse(o=>{if(!o.isMesh)return;o.material.roughness=.86;o.material.color.setHex(0x7f7c7a);o.material.needsUpdate=true;});
   }
   setStyle(initialStyle);
   if(directed){

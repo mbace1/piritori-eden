@@ -8,7 +8,7 @@ try{for(const spec of [{name:'desktop',width:1280,height:850},{name:'phone',widt
  const ready=()=>page.waitForFunction(()=>window.bearPath&&!fightModule.metrics().busy&&!fightModule.metrics().graphicsLost),tap=s=>page.locator(s)[spec.touch?'tap':'click'](),metrics=()=>page.evaluate(()=>fightModule.metrics());
  const state=()=>page.evaluate(()=>({fight:fightModule.snapshot(),story:bearPath.snapshot(),camera:fightModule.view().frame}));
  await page.goto(base+'?look=ink');await ready();await page.waitForTimeout(500);
- assert.equal((await metrics()).environment.style,'ink');assert.equal((await metrics()).environment.bearTriangles,8610);assert.deepEqual((await metrics()).environment.groundSize,[1024,1024]);
+ assert.equal((await metrics()).environment.style,'ink');assert.equal((await metrics()).environment.bearTriangles,8600);assert.deepEqual((await metrics()).environment.groundSize,[1024,1024]);
  const box=await page.locator('#art-toggle').boundingBox();assert(box.width>=44&&box.height>=44);
  // Both looks compile before checking repeated switching for resource growth.
  const before=await state();await tap('#art-toggle');await page.waitForTimeout(320);assert.deepEqual(await state(),before);const warm=await metrics();
