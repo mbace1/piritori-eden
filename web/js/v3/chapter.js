@@ -45,6 +45,53 @@ export function turnPlan(state, content) {
   });
 }
 
+/** How the chapter ended: its tier (0 is failed), whether that is a win, and what the content says of it. Null while it runs. */
+export function chapterResult(state, content) {
+  if (!state.chapterCleared || !state.lastEndingOutcome) return null;
+  const said = chapterTiers(state, content).find(t => t.id === state.lastEndingOutcome);
+  return said ? { ...said, win: said.tier > 0, best: Math.max(said.tier, state.chapterBest?.[state.chapter] ?? 0) } : null;
+}
+
+/** Every way this chapter can end, the best last. A win opens what it says and what every lesser win says. */
+export function chapterTiers(state, content) {
+  const results = content?.chapters?.find(c => c.index === state.chapter)?.ending?.results ?? {};
+  return Object.entries(results).filter(([, r]) => Number.isInteger(r?.tier)).map(([id, r]) => ({ id, ...r })).sort((a, b) => a.tier - b.tier);
+}
+
+/** The best this chapter ever went, kept. */
+export function recordResult(state, content) {
+  const r = chapterResult(state, content);
+  if (r?.win) state.chapterBest = { ...(state.chapterBest ?? {}), [state.chapter]: r.best };
+}
+
+/**
+ * The same ten days again. `fresh` is a new campaign. What you built comes with
+ * you and what you were granted does not (GDD, 2026-08-22): people, gear, who
+ * knows you and what you built, by the chapter turn's own rules, and every door
+ * a better ending opened. Money, stock, debts and the days begin as they began.
+ */
+export function replayChapter(state, content, fresh) {
+  const r = rules(content);
+  recordResult(state, content);
+  if (r.gear === 'carry') fresh.equipment = structuredClone(state.equipment ?? fresh.equipment);
+  if (r.upgrades === 'carry') fresh.upgrades = [...(state.upgrades ?? [])];
+  if (r.relationships === 'carry') fresh.relationships = { ...fresh.relationships, ...state.relationships };
+  if (r.crew === 'carry') {
+    // Help hired for one job does not come along, as at a chapter turn.
+    fresh.recruited = (state.recruited ?? []).filter(id => !state.temporaryCrew?.includes(id));
+    for (const key of ['crewStatus', 'hiredCrew', 'crewFights', 'retiredCrew', 'arrestedCrew', 'crewPerks', 'crewSkills', 'crewPerkPoints', 'crewAptitudes', 'trainedCrew', 'carry']) {
+      if (state[key]) fresh[key] = structuredClone(state[key]);
+    }
+  }
+  return keepBest(state, fresh);
+}
+
+/** A new campaign still knows how well the chapters have gone before. */
+export function keepBest(state, fresh) {
+  fresh.chapterBest = { ...(state?.chapterBest ?? {}) };
+  return fresh;
+}
+
 /** Where the next chapter is authored, or null (the slice authors one). */
 export function nextChapter(state, content) {
   return content?.chapters?.find(c => c.index === state.chapter + 1) ?? null;
@@ -56,6 +103,7 @@ export function nextChapter(state, content) {
  */
 export function turnChapter(state, content) {
   if (!state.chapterCleared) return { ok: false, reason: 'chapter-not-cleared' };
+  if (chapterResult(state, content)?.win === false) return { ok: false, reason: 'chapter-failed' };
   const plan = turnPlan(state, content);
   const r = rules(content);
   if (r.cash === 'stake') state.cash = content.chapter_turn.opening_cash_eur ?? 0;

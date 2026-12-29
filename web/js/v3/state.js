@@ -2,6 +2,7 @@ import { hiringPool } from '../../../people/hiring.mjs?v=1';
 import { crewLooks } from '../../../people/looks.mjs?v=1';
 import { rand01 } from '../../../market/model.mjs?v=2';
 import { machine, step } from './machine.js?v=1';
+import { recordResult } from './chapter.js?v=2';
 
 export const SAVE_KEY = 'piritori-to-eden:v3';
 export const STATE_VERSION = 3;
@@ -114,6 +115,9 @@ export function createState(content) {
     chapterLootTaken: 0,
     chapterFightsWon: 0,
     lastEndingOutcome: '',
+    // The best way each chapter has ever ended for this player, chapter → tier
+    // (chapter.js). It outlives the campaign: starting over never shuts a door.
+    chapterBest: {},
     // Built or bought, so it carries a chapter boundary (a stash house
     // upgrade earned from the shipment operation, once chapters chain —
     // §13 of the persistence ledger; unreachable with one authored
@@ -1045,6 +1049,7 @@ export function attemptChapterEnding(state, data, plan = state.shipmentPlan ?? d
   state.lastEndingCost = '';
   state.lastEndingOutcome = resolveOperation(state, data, ending, plan);
   delete state.shipmentPlan;
+  recordResult(state, data.content);
   // A chapter you finished is a thing the city remembers (§9.8: memories
   // are the seam every later system reads) — the same `memory:` convention
   // `applyEffects()` and `retireCrew()` already write into `state.flags`.
@@ -1127,6 +1132,8 @@ export function requirementStatus(requirement, state, data) {
     // v4.92, a way home: who never made it back, and who the police took.
     ?? numeric('missing-crew', state.recruited.filter(id => state.crewStatus[id]?.status === 'missing').length)
     ?? numeric('arrested-crew', state.arrestedCrew.length)
+    // What a better ending opened (owner, 2026-12-29).
+    ?? numeric('chapter-best', state.chapterBest?.[state.chapter] ?? 0)
     ?? numeric('fights-today', data?.content ? fightsToday(state, data.content) : 0);
   if (result) return result;
   if (requirement === 'chapter-goal-met') return { ok: chapterGoalMet(state), reason: state.chapterGoal === 'money' ? `needs €${state.chapterThreshold}` : 'the chapter goal is not met' };
@@ -1367,7 +1374,7 @@ export function applyEffects(state, effects, data, label = 'choice') {
       if (!state.chapterCleared) {
         state.chapterCleared = true;
         state.lastEndingOutcome = 'missed'; state.lastEndingCash = state.cash;
-        addUnique(state.flags, `memory:chapter-cleared:${state.chapter}:missed`);
+        addUnique(state.flags, `memory:chapter-failed:${state.chapter}`);
         message('The boat leaves without Aatami on it.');
       }
       continue;

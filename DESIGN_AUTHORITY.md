@@ -2,6 +2,12 @@
 
 > **Plan of record, 2026-10-25: [ROADMAP.md](ROADMAP.md).** Owner: *"Check all documentation to see if we are going with the plans, adjust pipeline roadmap and plan accordingly. Act as a super producer focused on gameplay."* The rulings below stand; the roadmap orders the work and names the decisions still open (its §8).
 
+## Owner ruling, 2026-12-29 — a chapter can be failed, and won in tiers
+
+Asked whether missing the boat should end chapter 1 the way a win does: *"It depends if the boat is the chapter goal. Chapters always have a fail state and different tiers of win states. Win states unlock next chapter and better tiers also unlock more content"*.
+
+- **Read as:** the boat is chapter 1's goal, so not making it is a failed chapter, played again. Every ruling on chapters, and where they disagree, is in [design/CHAPTER_RULES.md](design/CHAPTER_RULES.md).
+
 ## Owner direction, 2026-12-25 (night) — time is not a price; faces that talk
 
 *"Piritori gameplay doesn't rely as much on time as a variable as Toko Moved. There can be a clock but choices shouldn't usually have time impact like Move"*, then *"Sometimes you can wait for a dealer or get delayed but it's not as time critical. So minutes on the options look weird."*, and of the pictures: *"in the fight scene, a character name is on many lines, plus the characters could use an upgrade pass. Maybe environments too. Still looking for a conversation scene where 2d faces are talking like a jrpg (this was in the design)."*

@@ -1045,6 +1045,118 @@
           ]
         }
       ]
+    },
+    {
+      "id": "watch-harbour-clerk",
+      "kind": "watch",
+      "from": "network",
+      "anchors": [
+        "sornainen_harbour"
+      ],
+      "risk": "low",
+      "requires": [
+        "chapter-best>=2"
+      ],
+      "title": "The Harbour Clerk",
+      "premise": "The clerk who stamps the night sheets remembers a van that left in a hurry and a quay that was swept by morning. He would rather be asked than wonder.",
+      "steps": [
+        "Bring two coffees to the gatehouse",
+        "Let him talk about his knees first",
+        "Ask what he writes down, and what he does not"
+      ],
+      "stakes": "He sees every boat. Whoever sits with him is seen too.",
+      "inspectables": [
+        "a stamp worn smooth on one side",
+        "the night sheets, two years of them",
+        "a radiator with socks on it"
+      ],
+      "choices": [
+        {
+          "id": "coffee",
+          "label": "Pay for the coffee, and for a quiet week",
+          "forecast": "€30. The harbour looks the other way a little more.",
+          "requirements": [
+            "cash>=30"
+          ],
+          "effects": [
+            "cash:-30",
+            "pressure:sornainen_harbour:-1",
+            "flag:harbour-clerk-asked"
+          ]
+        },
+        {
+          "id": "listen",
+          "label": "Only listen",
+          "forecast": "You learn two things worth knowing. Somebody sees you there.",
+          "requirements": [],
+          "effects": [
+            "intel:+2",
+            "pressure:sornainen_harbour:+1"
+          ]
+        },
+        {
+          "id": "leave",
+          "label": "Leave him to his radiator",
+          "forecast": "Nothing.",
+          "requirements": [],
+          "effects": []
+        }
+      ]
+    },
+    {
+      "id": "gig-stash-house",
+      "kind": "gig",
+      "from": "street",
+      "anchors": [
+        "sornainen_harbour"
+      ],
+      "risk": "medium",
+      "requires": [
+        "chapter-best>=3"
+      ],
+      "title": "The Room Behind the Rope Works",
+      "premise": "You have a key now: one dry room, one lamp, a door that shuts. By the second evening three different people have heard that Aatami has a room.",
+      "steps": [
+        "Air it out",
+        "Decide who gets a shelf",
+        "Change the lock before you sleep"
+      ],
+      "stakes": "A room earns while you are somewhere else. It also gives people a place to look for you.",
+      "inspectables": [
+        "a coil of rope nobody came back for",
+        "a calendar from 1994, still on March",
+        "a second keyhole, filled with putty"
+      ],
+      "choices": [
+        {
+          "id": "let-a-shelf",
+          "label": "Let out a shelf for the week",
+          "forecast": "€70. More people know the door.",
+          "requirements": [],
+          "effects": [
+            "cash:+70",
+            "pressure:sornainen_harbour:+1"
+          ]
+        },
+        {
+          "id": "to-mei-lan",
+          "label": "Give Mei Lan the shelf for nothing",
+          "forecast": "No money. She remembers who had room for her.",
+          "requirements": [],
+          "effects": [
+            "relationship:jade_lantern_network:+1"
+          ]
+        },
+        {
+          "id": "leave",
+          "label": "Keep the room to yourself",
+          "forecast": "Quiet, and nobody knows. The harbour cools a little.",
+          "requirements": [],
+          "effects": [
+            "pressure:sornainen_harbour:-1"
+          ]
+        }
+      ]
     }
   ]
 }

@@ -94,6 +94,9 @@ export function offerDoors(state, data, doors) {
   }
   // ...and is always on the board while they are lost.
   for (const [i] of urgent.entries()) pick(urgent, `urgent:${i}`);
+  // What a better ending opened is on the first board it can be on, not a matter of luck.
+  const opened = pool.filter(t => t.requires?.some(req => req.startsWith('chapter-best')));
+  if (opened.length && picked.length < count) pick(opened, 'opened');
   // H5: a Friendly family's work comes first.
   const favoured = pool.filter(t => doorFavoured(state, data.families, t));
   if (favoured.length && picked.length < count) pick(favoured, 'favoured');

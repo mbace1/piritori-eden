@@ -2211,7 +2211,7 @@
           "id": "let-it-go",
           "label": "Watch the boat leave without you",
           "requirements": [],
-          "forecast": "No stake, no upgrade. The chapter still closes; the square will say you missed it.",
+          "forecast": "The boat was what the ten days were for. The chapter is failed, and you play it again.",
           "effects": [
             "chapter-ending:missed"
           ]
@@ -2222,7 +2222,7 @@
           "requirements": [
             "relationship:mccormick_family>=1"
           ],
-          "forecast": "€120 and nothing moved. The chapter closes on someone else's operation.",
+          "forecast": "€120, and the boat is theirs. The chapter is failed, and you play it again.",
           "effects": [
             "cash:+120",
             "chapter-ending:missed",
@@ -2470,6 +2470,13 @@
         "brief": "A container comes off a ship at Sörnäinen. Pay for it, move it, and be somewhere else by morning.",
         "stake_eur": 400,
         "grants_upgrade": "stash-house-sornainen",
+        "results": {
+          "authority": "Owner, 2026-12-29: a chapter always has a fail state and tiers of win. A win unlocks the next chapter; a better tier unlocks more content as well.",
+          "missed": { "tier": 0, "label": "Missed the boat" },
+          "lost": { "tier": 1, "label": "On the boat, at a price", "opens": "Chapter 2" },
+          "messy": { "tier": 2, "label": "It got away", "opens": "The harbour clerk's job" },
+          "clean": { "tier": 3, "label": "Clean", "opens": "The stash house, and the job that comes with it" }
+        },
         "authority": "Owner, 2026-11-09: the finale is a crew-and-route choice with the odds shown; the EUR 400 stays; a chapter's ending sets up the next chapter. The routes are the ones the day-9 families meeting already promised.",
         "routes": [
           {
