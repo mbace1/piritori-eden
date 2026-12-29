@@ -47,7 +47,9 @@
         { "tell": "The tram unloads twice. One man stays, with a hand in his pocket." },
         { "who": "seller-esa", "say": "You have been counting trams. People who wait for a tram get on it." },
         { "who": "aatami", "say": "What is in the pocket?" },
-        { "who": "seller-esa", "say": "A small bag. Forty-five. Somebody at Siltasaari gives more for it tonight." }
+        { "who": "seller-esa", "say": "A small bag. Forty-five. Somebody at Siltasaari gives more for it tonight." },
+        { "who": "aatami", "say": "And after that?" },
+        { "who": "seller-esa", "say": "Again. On the tenth night a boat comes in at Sörnäinen. Bring four hundred, and some of it is yours." }
       ],
       "answers": {
         "buy": { "say": "One, then.", "who": "seller-esa", "reply": "Siltasaari, tonight. She stands outside the queue, not in it." },

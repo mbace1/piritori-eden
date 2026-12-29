@@ -199,10 +199,10 @@ function atDoor(index = 15, mutate) {
   ok(choiceStatus(k.choices.find(c => c.id === 'ask-kello'), s, data).ok, 'the case outcome opens its own reckoning');
   const ship = beat('enc-shipment-night');
   const run = ship.choices.find(c => c.id === 'run-shipment');
-  const t = atDoor(19, x => { x.selectedAnchor = 'sornainen_harbour'; x.cash = 500; });
-  ok(!choiceStatus(run, t, data).ok && requirementStatus('chapter-goal-met', t, data).ok === false, 'the shipment needs the chapter goal');
-  t.chapterEarned = t.chapterThreshold;
-  ok(choiceStatus(run, t, data).ok, 'earned, it can run');
+  const t = atDoor(19, x => { x.selectedAnchor = 'sornainen_harbour'; x.cash = 399; });
+  ok(!choiceStatus(run, t, data).ok && requirementStatus('chapter-goal-met', t, data).ok === false, 'the shipment needs the money in his pocket');
+  t.cash = 500;
+  ok(choiceStatus(run, t, data).ok, 'with it, it can run');
   ok(chooseEncounter(t, ship, run, data).ok && t.chapterCleared && ['clean', 'messy', 'lost'].includes(t.lastEndingOutcome) && t.cash === 100, 'the shipment runs for its stake');
   const m = atDoor(19, x => { x.selectedAnchor = 'sornainen_harbour'; });
   ok(chooseEncounter(m, ship, ship.choices.find(c => c.id === 'let-it-go'), data).ok && m.chapterCleared && m.lastEndingOutcome === 'missed', 'missing the boat still closes the chapter');

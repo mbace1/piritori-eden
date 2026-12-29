@@ -6,6 +6,7 @@ const DONE = {
   'thursday cut': 'you took money to keep quiet', 'thursday route': 'you took the tram route over',
   'kello sold': 'you sold Kello', 'kello told toko': 'you told Toko about Kello', 'kello named': 'you know who Kello is',
   'honest ending open': 'you asked what Eden costs', 'mccormicks know skim': 'the McCormicks know about your cut',
+  'mccormick escort': 'you stood with the McCormicks', 'jade warehouse': 'you took Mei Lan’s warehouse',
   'road accordion lookout': 'the accordion player keeps watch for you',
 };
 const s = (n, one, many = `${one}s`) => `${n} ${+n === 1 ? one : many}`;

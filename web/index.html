@@ -8,7 +8,7 @@
   <title>Piritori → Eden · Era I</title>
   <link rel="stylesheet" href="v3.css?v=17">
   <link rel="stylesheet" href="lantern.css?v=13">
-  <link rel="stylesheet" href="stage.css?v=8">
+  <link rel="stylesheet" href="stage.css?v=9">
   <link rel="stylesheet" href="pad.css?v=1">
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js?v=2" } }
@@ -26,12 +26,13 @@
       <div class="hud">
         <div class="time-card" aria-live="polite"><span id="blockLabel">DAY 1 · DAY</span></div>
         <dl class="resource-strip" aria-label="Campaign resources">
-          <div class="res-cash"><dt>€</dt><dd id="cashValue">160</dd></div>
+          <div class="res-cash"><dt>€</dt><dd id="cashValue">160</dd><dd class="goal-of" id="goalOf" hidden></dd></div>
           <div class="res-stock"><dt>PACKS</dt><dd id="stockValue">0</dd></div>
           <div class="res-markka"><dt>mk</dt><dd id="markkaValue">300</dd></div>
           <div class="res-debt"><dt>DEBT</dt><dd id="debtValue">350</dd></div>
           <div class="res-intel"><dt>INTEL</dt><dd id="intelValue">0</dd></div>
         </dl>
+        <button class="goal-line" id="goalButton" type="button" hidden><i></i></button>
       </div>
       <button class="round" id="pauseButton" type="button" aria-label="Pause: language, start over and things to test"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4.400v16H6zM13.600 4H18v16h-4.400z"/></svg></button>
     </header>
@@ -67,7 +68,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/v3/app.js?v=90"></script>
+  <script type="module" src="js/v3/app.js?v=91"></script>
   <!-- The arcade's HOME button, which lives in the Suds-Jack site root and
        not in this repository. Correct once this deploys to gh-pages/piritori/,
        one level under the arcade hub — ../hub/shell.js then reaches the hub's

@@ -20,7 +20,7 @@ assert.equal([...html.matchAll(/data-mode-target="/g)].length, 5, 'five mode con
 for (const mode of ['route', 'encounter', 'ledger', 'battle', 'news']) {
   assert(html.includes(`data-mode-target="${mode}"`), `${mode} is reachable`);
 }
-assert(html.includes('js/v3/app.js?v=90'));
+assert(html.includes('js/v3/app.js?v=91'));
 for (const file of ['app.js','battle.js','doors.js','road.js','story.js','toko.js','visits.js']) {
   const source=await read(`../js/v3/${file}`);
   assert(source.includes('state.js?v=22') && !source.includes('state.js?v=21'), `${file} uses the same campaign rules version`);

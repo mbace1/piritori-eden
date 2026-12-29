@@ -343,7 +343,7 @@
 #game .bag .chip { flex: 1 1 0; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; padding: 0 8px; color: var(--mute); background: var(--sheet-2); border: 0; border-radius: 22px; box-shadow: inset 0 0 0 1px var(--edge); font: 600 14.5px/1 var(--body); cursor: pointer; }
 #game .bag .chip .icon { width: 17px; height: 17px; flex: none; } #game .bag .chip b { font-weight: 600; } #game .bag .chip i { font-style: normal; font-weight: 700; color: var(--cream); font-variant-numeric: tabular-nums; }
 #game .bag .chip[aria-pressed="true"] { color: var(--cream); background: var(--slate-2); box-shadow: inset 0 0 0 2px var(--good); }
-#game .aim { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; color: var(--mute); font: 500 14px/1.25 var(--body); } #game .aim b { color: var(--cream); font-weight: 700; font-variant-numeric: tabular-nums; } #game .aim .goal { grid-column: 1 / -1; height: 5px; }
+#game .aim { display: flex; align-items: center; gap: 9px; margin: 0; color: var(--cream); font: 500 15px/1.3 var(--body); } #game .aim .icon { width: 18px; height: 18px; color: var(--amber); } #game .aim b { color: var(--mint); font-weight: 700; font-variant-numeric: tabular-nums; }
 #game .bag .room { flex: none; color: var(--mute); font: 600 14px/1 var(--body); font-variant-numeric: tabular-nums; }
 #game { --good: #7fdcab; } #game .good-pilvi { --good: #9fd6c0; } #game .good-piri { --good: #ffc36b; } #game .good-koka { --good: #a9c8ff; } #game .good-subu { --good: #f2a7a0; } #game .good-hasis { --good: #cfb27a; } #game .good-hepo { --good: #c6a6e6; }
 #game .bag .chip .icon, #game .good > .icon, #game .price-line .icon { color: var(--good); }
@@ -501,3 +501,36 @@
 #game .swap button { display: grid; align-content: center; min-height: 44px; margin: 0; padding: 4px 13px; color: var(--ink); background: rgba(74, 58, 36, .1); border: 1px solid rgba(74, 58, 36, .5); border-radius: 4px; font: 600 14.5px/1.15 var(--body); cursor: pointer; }
 #game .swap button[aria-pressed="true"] { color: #f6ecd2; background: #2b2417; border-color: #2b2417; }
 #game .swap i { font: 500 12.5px/1.1 var(--body); }
+
+/* The goal: beside his money, on every screen, with how far along he is under it. */
+#game .hud { position: relative; }
+#game .resource-strip > div > .goal-of { font: 600 14px/1 var(--body); color: var(--mute); } #game .goal-of[hidden] { display: none; }
+#game .goal-line { position: absolute; inset: 0; min-height: 0; margin: 0; padding: 0; background: none; border: 0; border-radius: inherit; overflow: hidden; cursor: pointer; }
+#game .goal-line[hidden] { display: none; }
+#game .goal-line::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255, 255, 255, .13); }
+#game .goal-line i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--mint); transition: width .65s cubic-bezier(.2, .7, .3, 1); }
+#game .goal-line.met i { background: var(--amber); }
+#game .goal-line:focus-visible { outline: 3px solid var(--cyan); outline-offset: 1px; }
+#game .hud.goal-told { animation: goal-told 1.3s ease-out 2; }
+@keyframes goal-told { 0%, 100% { box-shadow: 0 4px 14px rgba(0, 0, 0, .35); } 40% { box-shadow: 0 0 0 4px rgba(255, 187, 92, .75), 0 0 26px rgba(255, 187, 92, .55); } }
+@media (prefers-reduced-motion: reduce) { #game .hud.goal-told { animation: none; } #game .goal-line i { transition: none; } }
+
+/* Who is with him, on the map: their faces and what is in their hands. */
+#game .with-you { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 11px; width: 100%; min-height: 44px; margin: 0; padding: 0; color: var(--cream); background: none; border: 0; text-align: left; cursor: pointer; }
+#game .with-you .faces { display: flex; padding-left: 9px; } #game .with-you .crew-portrait { width: 40px; height: 40px; margin-left: -9px; }
+#game .with-you span { font: 500 14.5px/1.3 var(--body); color: var(--mute); } #game .with-you b { color: var(--cream); font-weight: 700; } #game .with-you u { text-decoration: none; }
+#game .with-you:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+
+/* The night of the boat: the chances first, and what each of them means. Every tap below moves them. */
+#game .odds { display: flex; gap: 3px; height: 18px; } #game .odds i { flex: 1 1 0; min-width: 0; border-radius: 3px; transition: flex-grow .35s ease-out; } #game .odds i[hidden] { display: none; }
+#game .odds .clean, #game .odds-words .clean dt::before { background: var(--mint); } #game .odds .messy, #game .odds-words .messy dt::before { background: var(--amber); } #game .odds .lost, #game .odds-words .lost dt::before { background: #e4704a; }
+#game .odds-words { display: grid; gap: 5px; margin: 2px 0 4px; } #game .odds-words > div { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; align-items: baseline; } #game .odds-words [data-none] { opacity: .62; }
+#game .odds-words dt { display: flex; align-items: center; gap: 7px; font: 700 15px/1.3 var(--body); color: var(--cream); } #game .odds-words dt::before { content: ""; width: 10px; height: 10px; border-radius: 2px; }
+#game .odds-words dd { display: flex; margin: 0; font: 500 14.5px/1.35 var(--body); color: var(--mute); } #game .odds-words dd b { flex: none; width: 41px; color: var(--cream); font-weight: 700; font-variant-numeric: tabular-nums; }
+#game .who-goes { display: flex; flex-wrap: wrap; gap: 8px; } #game .who-goes p { margin: 0; color: var(--mute); font: 500 15px/1.35 var(--body); }
+#game .who-goes button { flex: 1 1 88px; max-width: 132px; display: grid; justify-items: center; gap: 3px; margin: 0; padding: 9px 6px 8px; color: var(--mute); background: var(--sheet-2); border: 0; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--edge); cursor: pointer; }
+#game .who-goes .crew-portrait { opacity: .55; } #game .who-goes b { font: 700 15px/1.2 var(--body); } #game .who-goes small { font: 600 13px/1.2 var(--body); }
+#game .who-goes button[aria-pressed="true"] { color: var(--cream); background: var(--slate-2); box-shadow: inset 0 0 0 2px var(--mint); } #game .who-goes button[aria-pressed="true"] .crew-portrait { opacity: 1; } #game .who-goes button[aria-pressed="true"] small { color: var(--mint); }
+#game .who-goes button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+#game .option.picked { box-shadow: inset 0 0 0 2px var(--mint); }
+#game .tips-it { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; font: 500 14px/1.35 var(--body); color: var(--mute); } #game .tips-it li::before { content: "▲ "; color: var(--mint); font-size: 11px; } #game .tips-it .down::before { content: "▼ "; color: #e4704a; }

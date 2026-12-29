@@ -173,7 +173,7 @@ function play(policy, seed) {
   function turn() {
     const ended = S.currentSchedule(s, content);
     if (!tally.goalDay && S.chapterGoalMet(s)) tally.goalDay = `day ${ended.day} ${ended.block}`;
-    if (ended?.block === 'night') say(`night ends: cash €${Math.round(s.cash)}, earned €${S.chapterProgress(s)}, stock ${s.stock.piri ?? 0}, crew ${s.recruited.length}`);
+    if (ended?.block === 'night') say(`night ends: cash €${Math.round(s.cash)}, earned €${s.chapterEarned}, stock ${s.stock.piri ?? 0}, crew ${s.recruited.length}`);
     S.advanceSchedule(s, data);
     if (ended?.block !== 'night') return;
     const cut = settleCut(s, story);
@@ -216,7 +216,7 @@ function play(policy, seed) {
     turn();
   }
   return {
-    policy, earned: S.chapterProgress(s), goal: s.chapterThreshold, goalMet: S.chapterGoalMet(s),
+    policy, earned: s.chapterEarned, goal: s.chapterThreshold, goalMet: S.chapterGoalMet(s),
     cash: s.cash, debt: s.debt, outcome: s.lastEndingOutcome ?? 'not reached', blocks: s.scheduleIndex,
     forecast: S.forecastEnding(s, data)?.id ?? '', ...tally, log,
   };

@@ -277,11 +277,11 @@ console.log(`V3 STATE OK: ${content.schedule.length} blocks, deferred purchase, 
   const trader = createState(content), at = (place, good = 'piri') => { trader.selectedAnchor = place; return priceAt(trader, data, place, good); };
   const cost = at('piritori').asks;
   assert.equal(buyPack(trader, data, 'piri').ok, true);
-  assert.equal(chapterProgress(trader), 0, 'purchases do not count as income');
+  assert.equal(trader.chapterEarned, 0, 'purchases do not count as income');
   const price = at('siltasaari').pays;
   assert(price > cost, 'the first lesson holds: across the bridge it is worth more');
   assert.equal(sellPack(trader, data, 'piri').ok, true);
-  assert.equal(chapterProgress(trader), price - cost, 'what he made counts once: the price less what it cost');
+  assert.equal(trader.chapterEarned, price - cost, 'what he made counts once: the price less what it cost');
   const afterSale = JSON.stringify(trader);
   assert.equal(sellPack(trader, data, 'piri').ok, false);
   assert.equal(JSON.stringify(trader), afterSale, 'failed sale changes nothing');
@@ -290,27 +290,27 @@ console.log(`V3 STATE OK: ${content.schedule.length} blocks, deferred purchase, 
   carry(1);
   trader.revealedOffers.push(buyer.id);
   commitRoute(trader, ['piritori', buyer.anchor_id]);
-  const beforeDelivery = chapterProgress(trader), far = priceAt(trader, data, buyer.anchor_id, 'piri').pays;
+  const beforeDelivery = trader.chapterEarned, far = priceAt(trader, data, buyer.anchor_id, 'piri').pays;
   assert.equal(sendPack(trader, data, 'piri').ok, true);
-  assert.equal(chapterProgress(trader), beforeDelivery + far - 30, 'and so does a pack sent, at the far end\'s price');
+  assert.equal(trader.chapterEarned, beforeDelivery + far - 30, 'and so does a pack sent, at the far end\'s price');
   // And the chapter panel says so. Until v4.97 it told the player that
   // market sales did not count, the opposite of the rule just checked.
   const panel = await readFile(new URL('../js/v3/app.js', import.meta.url), 'utf8');
-  assert(/What you make counts: a pack’s price less what it cost you, wherever you sell it, and what you took and sold to the street seller\. Pay for a job does not\./.test(panel)
-    && !/market sales and mission payouts do not count/.test(panel), 'the chapter panel names every way of earning that counts');
+  assert(/It is what you have in your pocket that counts, wherever it came from\. What you spend on the way is that much further to go\./.test(panel)
+    && !/Pay for a job does not/.test(panel), 'the chapter panel says what counts: the money he has');
   const afterDelivery = JSON.stringify(trader);
   assert.equal(sendPack(trader, data, 'piri').ok, false);
   assert.equal(JSON.stringify(trader), afterDelivery, 'failed delivery changes nothing');
   trader.selectedAnchor = 'hakaniemi';
   const last = priceAt(trader, data, 'hakaniemi', 'piri').pays - 30;
-  trader.chapterEarned = trader.chapterThreshold - last;
   carry(1);
+  trader.cash = trader.chapterThreshold - last - 30;
   assert.equal(chapterEndingAvailable(trader, data), false);
   assert.equal(sellPack(trader, data, 'piri').ok, true);
   assert.equal(chapterEndingAvailable(trader, data), true, 'trade unlocks the existing climax');
   assert.equal(trader.chapterCleared, false, 'earning the threshold does not force an ending');
   const restored = restoreState(JSON.parse(JSON.stringify(trader)), content);
-  assert.equal(chapterProgress(restored), trader.chapterThreshold, 'progress survives save/load');
+  assert.equal(chapterProgress(restored), chapterProgress(trader), 'progress survives save/load');
 }
 console.log('PASS chapter progress through sales and route deliveries');
 
@@ -367,7 +367,7 @@ console.log('PASS a board battle survives a reload');
   for (let i = 0; i < 6; i += 1) {
     u.selectedAnchor = 'piritori'; while (buyPack(u, data, 'piri').ok);
     commitJourney(u, data, previewJourney(u, data, 'siltasaari')); while (sellPack(u, data, 'piri').ok);
-    made.push(chapterProgress(u)); u.scheduleIndex += 1;
+    made.push(u.chapterEarned); u.scheduleIndex += 1;
   }
   assert.ok(made[0] > 0 && Math.max(...made) < 60 && made.at(-1) < made[0], `the first trip pays and the sixth over the same bridge does not (${made.join(', ')})`);
 }
@@ -397,10 +397,10 @@ console.log('PASS time is not a price');
   assert.equal(r.route.hidden, 0, 'the block turning frees the route');
   assert.equal(r.route.block, r.scheduleIndex);
   assert.ok(r.route.ordinary >= 1 && r.route.ordinary <= 3, 'and rolls its ordinary traffic for the new block');
-  const before = chapterProgress(r);
+  const before = r.chapterEarned;
   r.stock.piri = 1; r.paid.piri = { n: 1, eur: 30 };
   assert.equal(sendPack(r, data, 'piri').ok, true, 'the new block sends again');
-  assert.ok(chapterProgress(r) > before, 'a pack goes down it again');
+  assert.ok(r.chapterEarned > before, 'a pack goes down it again');
   const old = createState(content);
   old.revealedOffers.push(sell.id);
   old.route = { path, capacity: 4, ordinary: 1, hidden: 3 };

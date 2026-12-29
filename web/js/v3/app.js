@@ -13,6 +13,7 @@ import {
   formatBlock, requirementStatus, choiceStatus, chooseEncounter, advanceSchedule, deployedCrew,
   applyEffects, commitRoute, costOf,
   crewRecord, hiringPoolFor, hireFromPool, looksOf,
+  shipmentCrew, shipmentRoutes, shipmentOdds, defaultShipmentPlan, crewState,
   isNamed, careerLeft, careerIsVisible, ageCrew,
   levelOf, unspentPerkPoints, perkValue, skillsOf, skillOffer, spendPerk,
   learnSkill, spendPerkPointOnSkill, train,
@@ -396,6 +397,9 @@ function resetInspection() { inspectionFocus = null; inspectionOwner = null; jou
 // M2: a journey PREVIEW is local like the cursor — Cancel, a reload or any
 // change of ground throws it away, and a thrown-away preview was never saved.
 let journeyDraft = null;
+// The shipment plan being drawn up (owner, 2026-11-09: "a choice, odds shown").
+// Local like journeyDraft: a reload goes back to the night's choices.
+let shipmentDraft = null;
 function currentJourney() {
   if (!journeyDraft) return null;
   if (journeyDraft.owner !== state || journeyDraft.preview.scheduleIndex !== state.scheduleIndex
@@ -497,6 +501,15 @@ function renderCash() {
 function renderHud() {
   renderCash();
   $('markkaValue').textContent = Math.round(state.markka).toLocaleString('fi-FI');
+  const goal = goalNow(), line = $('goalButton'), told = !line.hidden;
+  $('goalOf').hidden = line.hidden = !goal;
+  if (goal) {
+    $('goalOf').textContent = `of ${goal.of}`;
+    line.firstElementChild.style.width = `${Math.min(100, Math.round(goal.has / Math.max(1, goal.of) * 100))}%`;
+    line.classList.toggle('met', goal.met);
+    line.setAttribute('aria-label', `The boat, day ${goal.day} at night: ${money(goal.has)} of ${money(goal.of)}. Open your jobs`);
+    if (!told && shownCashOwner === state && line.dataset.seen !== String(state.startedAt ?? state.seed)) { line.dataset.seen = String(state.startedAt ?? state.seed); line.closest('.hud').classList.add('goal-told'); setTimeout(() => line.closest('.hud').classList.remove('goal-told'), 2600); }
+  }
   $('debtValue').textContent = Math.round(state.debt).toLocaleString('fi-FI');
   $('intelValue').textContent = state.intel;
   $('stockValue').textContent = state.stock.piri ?? 0;
@@ -671,12 +684,25 @@ function bag() {
     <span class="room" title="Room">${carried(state)} of ${state.capacity}</span>
   </div>`;
 }
-/** What the money is for: the chapter's goal, from the first sale until it is met. */
+/** What the money is for, once somebody has told him: the boat on the tenth night. Null before that, and after it. */
+function goalNow() {
+  const def = data.content.chapters?.find(item => item.index === state.chapter);
+  if (state.chapterGoal !== 'money' || state.chapterCleared || state.endingId || !def?.ending || !state.choices['enc-first-purchase']) return null;
+  const of = state.chapterThreshold, has = chapterProgress(state);
+  return { of, has, day: def.days ?? 10, short: Math.max(0, of - has), met: chapterGoalMet(state), at: def.ending.anchor_id };
+}
+/** The goal in a sentence. The number itself is always at the top of the screen, beside his money. */
 function aim() {
-  const def = data.content.chapters?.find(item => item.index === state.chapter), made = chapterProgress(state);
-  if (state.chapterGoal !== 'money' || state.chapterCleared || !def?.ending || !(state.choices['enc-first-sale'] || made)) return '';
-  return `<div class="aim"><span>${chapterGoalMet(state) ? 'You have made enough for the shipment' : 'Make enough for the shipment'}, day ${def.days ?? 10}</span><b>${money(made)} of ${money(state.chapterThreshold)}</b>
-    <div class="goal" aria-hidden="true"><i style="width:${Math.min(100, Math.round(made / Math.max(1, state.chapterThreshold) * 100))}%"></i></div></div>`;
+  const g = goalNow(); if (!g) return '';
+  return `<p class="aim">${icon('star')}<span>${g.met ? `You have the money for the boat. Keep ${money(g.of)} until day ${g.day}, at night.` : `The boat, day ${g.day} at night. <b>${money(g.short)}</b> to go.`}</span></p>`;
+}
+/** Who is with him, and what each of them would hold in a fight. It opens the book where that can be changed. */
+function withYou() {
+  if (!state.recruited.length && !state.equipment.some(item => usable(item.id))) return '';
+  const held = [...whoCarries(state, data)].filter(([, h]) => !h.missing).slice(0, 4);
+  return `<button class="with-you" type="button" data-action="open-book" data-page="gear" aria-label="Who is with you and what they hold">
+    <i class="faces">${held.map(([id]) => face(data.crew.get(id) ?? state.hiredCrew[id] ?? { id })).join('')}</i>
+    <span>${held.map(([id, h]) => `<b>${esc(firstName(state, data, id))}</b> ${esc((h.weapon === BARE ? 'bare hands' : weaponName(h.weapon).toLowerCase()))}`).join('<u>,</u> ')}</span></button>`;
 }
 /** What people say is happening, one line each. */
 const cityTalk = () => newsNow(state, data).map(e => { const inner = `${icon('talk')}<span>${esc(e.line)}</span>`;
@@ -931,7 +957,7 @@ function renderNow(slot, present) {
   const trades = Boolean(shownGood()) || state.flags.includes('first-purchase-made'), folded = trades && Boolean(next) && next.step !== 'doors';
   return sheet('now', `
     ${renderFightStrip()}
-    ${trades ? `${bag()}${aim()}${tips()}${cityTalk()}` : ''}
+    ${aim()}${trades ? bag() : ''}${withYou()}${trades ? `${tips()}${cityTalk()}` : ''}
     ${folded ? '' : `<p class="say">${esc(say)}</p>`}
     ${doorsNow}
     ${next && next.step !== 'doors' ? `<div class="next-step" data-step="${next.step}">${option({ action: 'next-step', attrs: `data-step="${next.step}"`, cls: 'primary', title: esc(next.label), sub: folded ? esc(say) : '' })}</div>` : ''}
@@ -1175,6 +1201,7 @@ function renderEncounter() {
   const anchor = data.anchors.get(anchorId);
   const isJaska = encounter.participants?.includes('jaska');
   const resolved = state.choices[encounter.id];
+  if (shipmentDraft?.owner === state && !resolved && encounter.choices.some(c => c.effects?.includes('chapter-ending:attempt'))) return renderShipmentPlan(encounter);
   const choice = encounter.choices.find(item => item.id === resolved);
   const pendingBattle = state.battle?.status === 'active';
   if (state.mode === 'encounter' && !pendingBattle && !presentAtLead()) return renderAwayFromLead(slot);
@@ -1295,6 +1322,56 @@ function renderAwayFromLead(slot) {
   </div>`;
 }
 
+/** The shipment night, planned: who goes, which way, and the chances before the money is paid. */
+const ROUTE_WANTS = { 'flag:mccormick-escort': 'You did not stand with the McCormicks on day 9.', 'flag:jade-warehouse': 'You did not take Mei Lan’s warehouse on day 9.' };
+function renderShipmentPlan(encounter) {
+  const ending = data.content.chapters?.find(c => c.index === state.chapter)?.ending ?? {}, anchor = data.anchors.get(ending.anchor_id);
+  const plan = { crew: [...shipmentDraft.crew], route: shipmentDraft.route }, odds = shipmentOdds(state, data, plan), able = new Set(shipmentCrew(state));
+  const routes = shipmentRoutes(state, data), route = routes.find(r => r.id === plan.route), stake = ending.stake_eur ?? 0;
+  const someone = id => crewRecord(state, data, id), last = state.equipment.at(-1);
+  const cannot = { critical: 'Too badly hurt', missing: 'Missing', arrested: 'In jail', dead: 'Gone' };
+  const outcomes = { clean: ending.grants_upgrade ? 'It all gets away, and the stash house is yours.' : 'It all gets away.',
+    messy: route?.keeps_stash ? 'It gets away. Nothing is left behind.' : last ? `It gets away. The ${esc((weaponName(last.id) || words(last.id)).toLowerCase())} is left on the quay.` : 'It gets away, but not all of it.',
+    lost: plan.crew.length ? 'The container is gone, and one of those who went.' : 'The container is gone.' };
+  return `<div class="picture-screen encounter-layout">
+    ${sceneCard(stagePicture('quay', anchor?.label ?? 'The quay', encounter.id))}
+    ${sign(anchor?.label ?? '', { under: 'The plan' })}
+    ${sheet('encounter-copy shipment-plan', `
+      <div class="odds" role="img" aria-label="Clean ${odds.clean} percent, messy ${odds.messy} percent, lost ${odds.lost} percent">${['clean', 'messy', 'lost'].map(k => `<i class="${k}" style="flex-grow:${odds[k]}"${odds[k] ? '' : ' hidden'}></i>`).join('')}</div>
+      <dl class="odds-words">${['clean', 'messy', 'lost'].map(k => `<div class="${k}"${odds[k] ? '' : ' data-none'}><dt>${words(k)}</dt><dd><b>${odds[k]}%</b> ${outcomes[k]}</dd></div>`).join('')}</dl>
+      <p class="section-label">Who goes</p>
+      <div class="who-goes">${state.recruited.length ? state.recruited.map(id => { const on = shipmentDraft.crew.has(id), ok = able.has(id), how = crewState(state, id);
+        return `<button type="button" id="ship-${esc(id)}" data-action="ship-crew" data-crew="${esc(id)}" aria-pressed="${on}" ${ok ? '' : 'disabled'}>${face(someone(id) ?? { id })}<b>${esc(firstName(state, data, id))}</b><small>${ok ? on ? 'Goes' : 'Stays' : esc(cannot[how] ?? words(how))}</small></button>`; }).join('')
+        : '<p>Nobody but you. One pair of hands for a whole container.</p>'}</div>
+      <p class="section-label">Which way</p>
+      <div class="choice-list">${routes.map(r => option({ action: 'ship-route', attrs: `id="way-${esc(r.id)}" data-route="${esc(r.id)}" aria-pressed="${r.id === plan.route}"`, cls: r.id === plan.route ? 'picked' : '', title: esc(r.label),
+        sub: r.open ? esc(r.detail ?? '') : '', right: r.open && r.edge ? 'Safer' : '', off: !r.open, why: r.open ? '' : esc((r.requirements ?? []).map(q => ROUTE_WANTS[q] ?? readableReason(q)).join(' ')) })).join('')}</div>
+      ${odds.parts.length ? `<ul class="tips-it">${odds.parts.map(part => `<li class="${part.edge > 0 ? 'up' : 'down'}">${esc(part.label)}</li>`).join('')}</ul>` : ''}
+      ${option({ action: 'ship-run', cls: 'primary', title: 'Pay, and go', right: money(stake), sub: `You keep ${money(Math.max(0, state.cash - stake))}. The money is spent whatever happens.`, off: !route?.open })}
+      ${option({ action: 'ship-cancel', cls: 'quiet', title: 'Not yet' })}`)}
+  </div>`;
+}
+
+/** Another plan: the same screen, where he was reading it. */
+function replan(id) {
+  const at = document.querySelector('.shipment-plan .sheet-in')?.scrollTop ?? 0;
+  render(); const inner = document.querySelector('.shipment-plan .sheet-in'); if (inner) inner.scrollTop = at;
+  $(id)?.focus({ preventScroll: true });
+}
+/** What the night leaves for chapter 2 (owner, 2026-11-09: a chapter's ending sets up the next). */
+function shipmentLeaves() {
+  const last = state.lastShipment;
+  if (!last) return [];
+  const route = shipmentRoutes(state, data).find(r => r.id === last.route);
+  const lines = [];
+  if (route) lines.push(`${route.label}.`);
+  if (route?.effects?.some(e => e.startsWith('obligation:mccormick_family'))) lines.push('The McCormicks will want their favour for the van.');
+  if (last.taken) lines.push(`${crewRecord(state, data, last.taken)?.name ?? 'Someone'} was taken at the quay.`);
+  if (last.left) lines.push(`The ${(weaponName(last.left.id) || words(last.left.id)).toLowerCase()} was left on the quay.`);
+  if (last.outcome === 'messy' && route?.keeps_stash) lines.push("Nothing was left behind: it is all at Mei Lan's.");
+  return lines;
+}
+
 function renderEncounterOutcome(choice, pendingBattle) {
   const visit = state.mode === 'visit', messages = visit ? [choice?.forecast] : state.lastOutcome?.length ? state.lastOutcome : [choice?.forecast ?? 'Kallio will remember it.'];
   return `<div class="outcome-card">
@@ -1339,6 +1416,7 @@ function renderChapter() {
       <p class="section-label">Chapter ${state.chapter}${def.label ? ` · ${esc(def.label)}` : ''}</p>
       <h2 class="section-title">${esc(ending.label ?? 'The operation')}: ${esc(state.lastEndingOutcome)}</h2>
       <p>${esc(outcomeCopy[state.lastEndingOutcome] ?? '')}</p>
+      ${shipmentLeaves().map(line => `<p class="consequence-strip">${esc(line)}</p>`).join('')}
       ${renderChapterTurn()}
     </section>`;
   }
@@ -1349,12 +1427,12 @@ function renderChapter() {
   // still sails and the chapter still closes.
   return `<section class="paper-panel">
     <p class="section-label">Chapter ${state.chapter}${def.label ? ` · ${esc(def.label)}` : ''}</p>
-    <h2 class="section-title">${esc(words(state.chapterGoal))}: ${fmt(progress)} of ${fmt(state.chapterThreshold)}</h2>
+    <h2 class="section-title">${esc(ending.label ?? 'The goal')}: ${fmt(progress)} of ${fmt(state.chapterThreshold)}</h2>
     <div class="goal" aria-hidden="true"><i style="width:${Math.min(100, Math.round(progress / Math.max(1, state.chapterThreshold) * 100))}%"></i></div>
     <p>${esc(ending.brief ?? '')}</p>
     <p class="consequence-strip">${goalMet
-      ? `Earned. ${esc((ending.label ?? 'The operation'))} runs on day ${def.days ?? 10}'s night at ${esc(anchor?.label ?? 'the harbour')}, for ${money(ending.stake_eur ?? 0)}.`
-      : `What you make counts: a pack’s price less what it cost you, wherever you sell it, and what you took and sold to the street seller. Pay for a job does not. Short of it on day ${def.days ?? 10}, the boat sails without you.`}</p>
+      ? `You have it. ${esc((ending.label ?? 'The operation'))} runs on day ${def.days ?? 10}'s night at ${esc(anchor?.label ?? 'the harbour')}, for ${money(ending.stake_eur ?? 0)}.`
+      : `It is what you have in your pocket that counts, wherever it came from. What you spend on the way is that much further to go. Short of it on day ${def.days ?? 10}, the boat sails without you.`}</p>
   </section>`;
 }
 
@@ -1406,6 +1484,12 @@ function renderBoard() {
 /** The book: everything that is not where you are or what you do next. One tall
  *  sheet with four pages, so nothing in it has to be scrolled past to be found. */
 let bookPage = 'money';
+/** The book, open at a page. */
+function openBook(page) {
+  finishTrip(); const moved = enterScreen(state, 'ledger');
+  if (!moved.ok) { logToast(moved.reason); return; }
+  bookPage = page; persist(); render(); $('modeRoot').scrollTo({ top: 0 });
+}
 const BOOK = [['money', 'Money'], ['people', 'People'], ['gear', 'Gear'], ['jobs', 'Jobs']];
 function renderLedger() {
   const pages = { money: renderMoney, people: renderPeople, gear: renderGear, jobs: renderJobs };
@@ -2166,7 +2250,7 @@ function renderChapterClose() {
   const [scene, where] = outcome === 'missed' ? ['piritori-night', place('piritori')] : ['quay', place('sornainen_harbour')];
   return endScreen(scene, where, `Day ${def?.days ?? 10}, night`, `
     <div class="paper end-words"><p>${esc(words[outcome] ?? 'The ten days are over.')}</p></div>
-    <p class="end-sum"><b>${money(chapterProgress(state))}</b> made in ten days.${state.chapterThreshold ? ` The boat asked ${money(state.chapterThreshold)}.` : ''}</p>
+    <p class="end-sum"><b>${money(state.chapterEarned)}</b> made in ten days.${state.chapterThreshold ? ` The boat asked ${money(state.chapterThreshold)}.` : ''}</p>
     ${option({ action: 'last-page', cls: 'primary', title: 'The last page', sub: 'What you chose, and what comes with you' })}`);
 }
 
@@ -2459,6 +2543,8 @@ function handleRootClick(event) {
     toMap(); persist(); render();
   } else if (action === 'look-door') {
     openDoor = openDoor === target.dataset.door ? null : target.dataset.door; render();
+  } else if (action === 'open-book') {
+    openBook(target.dataset.page);
   } else if (action === 'book-page') {
     bookPage = target.dataset.page; render();
   } else if (action === 'cancel-journey') {
@@ -2510,6 +2596,11 @@ function handleRootClick(event) {
     }
     const encounter = (state.mode === 'visit' ? activeVisit(state, data) : currentEncounter(state, data));
     const choice = encounter.choices.find(item => item.id === target.dataset.choice);
+    if (state.mode === 'encounter' && choice?.effects?.includes('chapter-ending:attempt') && !state.shipmentPlan) {
+      const plan = defaultShipmentPlan(state, data);
+      shipmentDraft = { owner: state, choice: choice.id, crew: new Set(plan.crew), route: plan.route };
+      render(); return;
+    }
     const outingBefore = state.outing?.id ?? null;
     const result = state.mode === 'visit' ? chooseVisit(state, data, target.dataset.choice) : chooseEncounter(state, encounter, choice, data);
     if (!result.ok) logToast(result.reason);
@@ -2617,6 +2708,21 @@ function handleRootClick(event) {
     const result = buyEquipment(state, data, target.dataset.equipment);
     logToast(result.ok ? `Bought for ${money(result.paid)}.` : 'Cannot buy — wrong place, taken-only, or short on cash.');
     persist(); render();
+  } else if (action === 'ship-crew' && shipmentDraft?.owner === state) {
+    const id = target.dataset.crew;
+    if (shipmentDraft.crew.has(id)) shipmentDraft.crew.delete(id); else shipmentDraft.crew.add(id);
+    replan(`ship-${id}`);
+  } else if (action === 'ship-route' && shipmentDraft?.owner === state) {
+    shipmentDraft.route = target.dataset.route; replan(`way-${target.dataset.route}`);
+  } else if (action === 'ship-cancel') {
+    shipmentDraft = null; render();
+  } else if (action === 'ship-run' && shipmentDraft?.owner === state) {
+    // The plan rides on the save for the one choice that reads it; the
+    // ordinary choose path then pays the stake and resolves the night.
+    state.shipmentPlan = { crew: [...shipmentDraft.crew], route: shipmentDraft.route };
+    const choiceId = shipmentDraft.choice; shipmentDraft = null;
+    const button = document.createElement('button'); button.dataset.action = 'choose'; button.dataset.choice = choiceId;
+    handleRootClick({ target: { closest: () => button } });
   } else if (action === 'attempt-chapter-ending') {
     const reason = attemptChapterEnding(state, data);
     if (reason) logToast({ 'not-available': 'Not ready yet.', 'cannot-afford': 'Not enough cash for the stake.', 'wrong-place': 'Wrong place for this.' }[reason] ?? reason);
@@ -2797,6 +2903,7 @@ async function boot() {
       render();
       $('modeRoot').focus();
     });
+    $('goalButton').addEventListener('click', () => openBook('jobs'));
     $('modeNav').addEventListener('click', event => {
       const button = event.target.closest('[data-mode-target]');
       if (!button) return;

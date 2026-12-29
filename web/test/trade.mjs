@@ -52,16 +52,16 @@ const city = (dice = 7, extra = {}) => Object.assign(createState(content), { dic
   eq(s.cash, 1000 - a.eur - b.eur, 'he pays what it said');
   eq(costOf(s, 'piri'), (a.eur + b.eur) / 2, 'the book knows what each cost him');
   ok(s.flags.includes('first-purchase-made'), 'and that he has started');
-  eq(chapterProgress(s), 0, 'buying earns nothing');
+  eq(s.chapterEarned, 0, 'buying earns nothing');
   // Carried to where it is worth more.
   s.scheduleIndex = 1;
   const there = open.map(id => [id, T.priceAt(s, data, id, 'piri').pays]).sort((x, y) => y[1] - x[1])[0];
   s.selectedAnchor = there[0]; const cost = costOf(s, 'piri'), had = s.cash, sold = T.sellPack(s, data, 'piri');
   eq([sold.eur, s.cash], [there[1], had + there[1]], 'the place pays what it said');
-  eq([sold.made, chapterProgress(s)], [Math.round(there[1] - cost), Math.max(0, Math.round(there[1] - cost))], 'and what counts is what he made, not what he took');
+  eq([sold.made, s.chapterEarned], [Math.round(there[1] - cost), Math.max(0, Math.round(there[1] - cost))], 'and what counts is what he made, not what he took');
   // A bad sale takes some of it back, and never below nothing.
   const poor = city(9, { selectedAnchor: 'piritori', chapterEarned: 30, stock: { piri: 2 }, paid: { piri: { n: 2, eur: 400 } } }), bad = T.sellPack(poor, data, 'piri');
-  ok(bad.made < 0 && chapterProgress(poor) === 0, 'a loss is taken off the chapter, down to nothing and no further');
+  ok(bad.made < 0 && poor.chapterEarned === 0, 'a loss is taken off the chapter, down to nothing and no further');
 }
 // ── what he does to a place, and that it forgets ───────────────────────────
 {
@@ -143,14 +143,14 @@ const city = (dice = 7, extra = {}) => Object.assign(createState(content), { dic
   ok(!T.sendPack(s, data, 'koka').ok, 'not without a route');
   commitRoute(s, ['piritori', 'vaasankatu', 'harju']); const pays = T.priceAt(s, data, 'harju', 'koka').pays, had = s.cash;
   eq([T.sendPack(s, data, 'koka').eur, s.cash], [pays, had + pays], 'a pack sent is sold at the far end, at the far end\'s price');
-  eq(chapterProgress(s), Math.max(0, pays - 90), 'and what he made counts');
+  eq(s.chapterEarned, Math.max(0, pays - 90), 'and what he made counts');
 }
 {
   // "Any" is any: the dearest goes first, because that is what they look for.
   const s = city(2, { stock: { pilvi: 1, piri: 2, koka: 1 }, paid: { pilvi: { n: 1, eur: 18 }, piri: { n: 2, eur: 90 }, koka: { n: 1, eur: 110 } } });
   ok(requirementStatus('stock:any>=4', s, data).ok && !requirementStatus('stock:any>=5', s, data).ok);
   applyEffects(s, ['stock:any:-2'], data); eq([s.stock.koka, s.stock.piri, s.stock.pilvi], [0, 1, 1]);
-  eq(chapterProgress(s), 0, 'and what is taken from him is not a sale');
+  eq(s.chapterEarned, 0, 'and what is taken from him is not a sale');
   const store = { getItem() { return this.v ?? null; }, setItem(k, v) { this.v = v; } }; s.market.trod['harju|piri'] = { n: 3, at: 0 }; saveState(s, store);
   const back = loadState(content, store); eq([back.paid, back.market, costOf(back, 'piri')], [s.paid, s.market, 45], 'a save keeps what he paid and where he has been selling');
   const old = copy(createState(content)); delete old.paid; delete old.market; old.stock.piri = 2;

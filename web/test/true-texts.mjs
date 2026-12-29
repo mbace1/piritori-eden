@@ -155,8 +155,8 @@ for (const [id, c] of choices) {
   for (let seed = 0; seed < 40; seed += 1) for (const hired of [0, 1, 2, 4]) {
     const s = createState(content); s.seed = 1000 + seed;
     for (let i = 0; i < hired; i += 1) s.hiredCrew[`hired-${i}`] = { id: `hired-${i}`, name: `Hired ${i}`, wage_eur: 1 };
-    s.recruited = Object.keys(s.hiredCrew); s.equipment = seed % 2 ? [{ id: 'first-handgun', cond: 0 }] : [];
-    s.cash = 5000; s.chapterEarned = 5000; s.scheduleIndex = content.schedule.length - 1; s.selectedAnchor = ending.anchor_id;
+    s.recruited = Object.keys(s.hiredCrew); for (const id of s.recruited) s.crewStatus[id] = { condition: 4, maxCondition: 4, nerve: 4, status: 'available', critical: false }; s.equipment = seed % 2 ? [{ id: 'first-handgun', cond: 0 }] : [];
+    s.cash = 5000; s.scheduleIndex = content.schedule.length - 1; s.selectedAnchor = ending.anchor_id;
     const crew = s.recruited.length, gear = s.equipment.length;
     if (attemptChapterEnding(s, data)) continue;
     const lost = crew - s.recruited.length, left = gear - s.equipment.length;
