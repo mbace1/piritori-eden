@@ -228,7 +228,7 @@ Choices / declared consequences:
 
 - **Name the empty van** — Avoid battle and complete a controlled handover.
 - **Let the fixer speak** — A readable negotiation check; failure starts the 2v2 with neutral formation.
-- **Hold the path** — Begin the 2v2. No death outcome; wounds and missing status are possible.
+- **Hold the path** — A fight, two against two. Nobody dies, but somebody can be hurt or go missing.
 - **Leave with the package** — Fail safely; lose the contact for one day.
 
 These are declared content consequences. Integration must verify dispatch, single settlement and reload behavior; the atlas does not certify them.
@@ -283,7 +283,7 @@ Inspectable facts: porttikongi withdrawal lane; lit residential windows; receipt
 Choices / declared consequences:
 
 - **Trade the Jade introduction** — Start negotiation before the 3v3; a partial account is possible.
-- **Take positions** — Start the 3v3. Critical wounds are possible and telegraphed; retreat remains available.
+- **Take positions** — A fight, three against three. Somebody can be badly hurt. You can still walk out of it.
 - **Leave the receipts** — Fail the recovery without combat; protect Jaska's home and reduce pressure.
 
 These are declared content consequences. Integration must verify dispatch, single settlement and reload behavior; the atlas does not certify them.
@@ -303,7 +303,7 @@ Choices / declared consequences:
 - **Pay debt before the exit fund** — Reduce immediate threat; Pasila remains farther away in cash.
 - **Ring-fence the exit fund** — Move €120 toward Pasila; debt pressure persists.
 - **Treat critical wounds first** — Prevent a known death risk; accept a weaker financial ending.
-- **Ask Jaska what Eden costs** — Gain no money; unlock the honest final conversation.
+- **Ask Jaska what Eden costs** — No money. Jaska will have more to say tonight.
 
 These are declared content consequences. Integration must verify dispatch, single settlement and reload behavior; the atlas does not certify them.
 
@@ -355,8 +355,8 @@ Inspectable facts: Toko's repaired radio; night tram through the window.
 
 Choices / declared consequences:
 
-- **Ask how the evening went** — Remember a conversation about his shop. No information or money reward.
-- **Keep him company quietly** — Remember sharing a quiet moment. No information or money reward.
+- **Ask how the evening went** — A talk about his shop. Nothing to gain, and he will remember it.
+- **Keep him company quietly** — A quiet minute together. Nothing to gain, and he will remember it.
 
 These are declared content consequences. Integration must verify dispatch, single settlement and reload behavior; the atlas does not certify them.
 

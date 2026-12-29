@@ -1235,7 +1235,6 @@ function renderEncounter() {
       ${sceneCard(talks.talks[encounter.id]?.stage ? stagePicture(talks.talks[encounter.id].stage, site?.label ?? anchor?.label, encounter.id) : scenePicture(encounter, site?.label ?? anchor?.label, standing))}
       ${sign(anchor?.label, { under: encounterTitle(encounter) })}
       ${sheet('encounter-copy', `
-        ${encounter.source_status === 'fiction' || !encounter.source_status ? '' : '<p class="section-label">Mixed source</p>'}
         ${now ? talkSheet(encounter, now, choice, pendingBattle) : resolved ? renderEncounterOutcome(choice, pendingBattle) : `
         <div class="paper">${who ? `<b class="who">${esc(who)}</b>` : ''}<p class="encounter-opening">${esc(encounter.opening)}</p></div>
         ${renderChoices(encounter)}
@@ -1290,11 +1289,11 @@ function choiceMoney(choice) {
   return cash ? `${cash > 0 ? '+' : '−'}${money(Math.abs(cash))}` : '';
 }
 function renderChoices(encounter) {
-  const fights = choice => Boolean(choice.escalates || (choice.effects ?? []).some(fx => /^(battle|crew-outcome):/.test(fx)));
+  const fights = choice => Boolean(choice.escalates || (choice.effects ?? []).some(fx => /^(start-battle|start-negotiation|battle-on-failure|crew-outcome):/.test(fx)));
   const cards = encounter.choices.map(choice => {
     const status = choiceStatus(choice, state, data), cash = choiceMoney(choice), bad = fights(choice);
     // The UI diet: a choice you cannot take yet is one line, its label and why, so it does not push the open ones off the screen.
-    return option({ action: 'choose', attrs: `data-choice="${esc(choice.id)}"`, cls: `choice-card${status.ok ? '' : ' locked'}${bad ? ' risk' : cash ? ' money' : ''}`,
+    return option({ action: 'choose', attrs: `data-choice="${esc(choice.id)}"`, cls: `choice-card${status.ok ? '' : ' locked'}${bad ? ' risk' : cash ? (cash.startsWith('−') ? ' spend' : ' money') : ''}`,
       title: esc(cash ? choice.label.replace(/\s+[—–-]\s+€\d+$/, '') : choice.label), right: cash, sub: status.ok ? esc(choice.forecast) : '',
       more: choice.escalates ? `<small class="road-time">${esc(goesBad(encounter, choice))}</small>` : '', off: !status.ok, why: status.ok ? '' : esc(status.reasons.map(readableReason).join(' · ')) });
   }), shut = cards.filter((_, i) => !fights(encounter.choices[i]) && !choiceStatus(encounter.choices[i], state, data).ok);

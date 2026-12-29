@@ -1643,7 +1643,7 @@
           "requirements": [
             "crew-role:fixer"
           ],
-          "forecast": "35% to settle it with €70 and no fight, 15% more for each intel you hold, 80% at most. Otherwise it is the 2v2.",
+          "forecast": "35% to settle it with €70 and no fight, 15% more for each thing you know, 80% at most. Otherwise it is a fight, two against two.",
           "effects": [
             "resolve:fixer-negotiation",
             "battle-on-failure:battle-karhupuisto-2v2"
@@ -1655,7 +1655,7 @@
           "requirements": [
             "fighters>=2"
           ],
-          "forecast": "Begin the 2v2. No death outcome; wounds and missing status are possible.",
+          "forecast": "A fight, two against two. Nobody dies, but somebody can be hurt or go missing.",
           "effects": [
             "start-battle:battle-karhupuisto-2v2"
           ]
@@ -1849,7 +1849,7 @@
             "relationship:jade_lantern_network>=1",
             "fighters>=3"
           ],
-          "forecast": "You talk first, and it still becomes the 3v3.",
+          "forecast": "You talk first. It still comes to a fight, three against three.",
           "effects": [
             "start-negotiation:battle-courtyard-3v3",
             "opponent-nerve:-1"
@@ -1861,7 +1861,7 @@
           "requirements": [
             "fighters>=3"
           ],
-          "forecast": "Start the 3v3. Critical wounds are possible and telegraphed; retreat remains available.",
+          "forecast": "A fight, three against three. Somebody can be badly hurt. You can still walk out of it.",
           "effects": [
             "start-battle:battle-courtyard-3v3"
           ]
@@ -1955,7 +1955,7 @@
           "requirements": [
             "relationship:jaska>=1"
           ],
-          "forecast": "Gain no money; unlock the honest final conversation.",
+          "forecast": "No money. Jaska will have more to say tonight.",
           "effects": [
             "flag:honest-ending-open"
           ]
@@ -3316,7 +3316,7 @@
         {
           "id": "toko-ordinary-evening",
           "label": "Ask how the evening went",
-          "forecast": "Remember a conversation about his shop. No information or money reward.",
+          "forecast": "A talk about his shop. Nothing to gain, and he will remember it.",
           "requirements": [],
           "effects": [
             "memory:toko-ordinary-evening"
@@ -3325,7 +3325,7 @@
         {
           "id": "toko-quiet-company",
           "label": "Keep him company quietly",
-          "forecast": "Remember sharing a quiet moment. No information or money reward.",
+          "forecast": "A quiet minute together. Nothing to gain, and he will remember it.",
           "requirements": [],
           "effects": [
             "memory:toko-quiet-company"
