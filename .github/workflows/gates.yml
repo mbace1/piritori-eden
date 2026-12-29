@@ -210,6 +210,8 @@ jobs:
           node web/test/street.mjs
           node web/test/talks.mjs
           node web/test/pack-fight.mjs
+          node web/test/looks.mjs
+          node web/test/pad.mjs
           node web/test/locks.mjs
           node web/test/one-copy.mjs
           node web/test/hub-cabinet.mjs
@@ -383,7 +385,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [crew-run-browser.cjs desktop, crew-run-browser.cjs phone, crew-run-browser.cjs phone-landscape, crew-run-browser.cjs tablet, crew-gamepad.cjs, fight-people-browser.cjs, fight-sound-browser.cjs]
+        part: [crew-run-browser.cjs desktop, crew-run-browser.cjs phone, crew-run-browser.cjs phone-landscape, crew-run-browser.cjs tablet, crew-gamepad.cjs, pad-browser.cjs, fight-people-browser.cjs, fight-sound-browser.cjs]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

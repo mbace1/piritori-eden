@@ -21,7 +21,10 @@ const BUILD_LABEL = {
   both: { tag: 'BOTH', hint: 'jump here, then check the same screen in the port' },
 };
 
-export function createPauseMenu({ root, version, jump, onClose, sound, language, reset, playtest }) {
+const PAD_WORDS = [['<i class="s-cross"></i>', 'press what is lit'], ['<i class="s-circle"></i>', 'back'], ['<i class="s-triangle"></i>', 'the book'], ['<i class="s-square"></i>', 'the television, when it is on'],
+  ['L1 R1', 'next place, next page'], ['L2 R2', 'the map further off, nearer'], ['Right stick', 'move the map, or read on']];
+
+export function createPauseMenu({ root, version, jump, onClose, sound, language, reset, playtest, rumble }) {
   let view = 'menu';        // 'menu' | 'tests' | 'playtest'
   let playtestSaid = '';    // what SEND or COPY last did, said in the panel
   let showDone = false;
@@ -52,12 +55,14 @@ export function createPauseMenu({ root, version, jump, onClose, sound, language,
       <div class="pause-actions">
         <button class="paper-button primary" data-pause="resume" type="button">Go on</button>
         ${sound ? `<button class="paper-button" data-pause="sound" type="button" aria-pressed="${sound.get()}">Sound: ${sound.get() ? 'on' : 'off'}</button>` : ''}
+        ${rumble ? `<button class="paper-button pad-only" data-pause="rumble" type="button" aria-pressed="${rumble.get()}">Vibration: ${rumble.get() ? 'on' : 'off'}</button>` : ''}
         ${language ? `<button class="paper-button" data-pause="language" type="button">Language: ${esc(language.get().toUpperCase())}</button>` : ''}
         <button class="paper-button" data-pause="tests" type="button">
           Things to test <span class="pause-count">${open.length}</span>
         </button>
         ${playtest ? '<button class="paper-button" data-pause="playtest" type="button">Playtest notes</button>' : ''}
       </div>
+      <dl class="pad-legend" aria-label="The controller">${PAD_WORDS.map(([sign, says]) => `<dt>${sign}</dt><dd>${says}</dd>`).join('')}</dl>
       ${reset ? '<button class="paper-button ghost" data-pause="reset" type="button">Start over</button>' : ''}
       <p class="pause-foot">${done.length
         ? `${done.length} approved. An item comes back if the screen it points at moves.`
@@ -175,6 +180,7 @@ export function createPauseMenu({ root, version, jump, onClose, sound, language,
     }
     else if (what === 'pt-clear') { playtest.clear(); playtestSaid = 'Cleared. The next play starts a fresh log.'; render(); }
     else if (what === 'sound') { sound?.set(!sound.get()); render(); }
+    else if (what === 'rumble') { rumble?.set(!rumble.get()); render(); }
     else if (what === 'language') { language?.toggle(); render(); }
     else if (what === 'reset') { close(); reset?.(); }
     else if (what === 'menu') { view = 'menu'; render(); }

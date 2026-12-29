@@ -12,7 +12,7 @@ for(const [isCrew,safeGraphics,smoothing,expected] of [[true,false,true,false],[
 }
 assert.ok(main.includes("function resumeGraphics(){busy=false;action='';labUI?.cancel();"),'recovery clears the interrupted preview with its action');
 const html=readFileSync(new URL('../crew-run/index.html',import.meta.url),'utf8');
-assert.deepEqual([...html.matchAll(/rel="stylesheet" href="([^?"]+)/g)].map(m=>m[1]),['./style.css','../night3d/night.css'],'one sheet for the page, one for the night look, each once');
+assert.deepEqual([...html.matchAll(/rel="stylesheet" href="([^?"]+)/g)].map(m=>m[1]),['./style.css','../night3d/night.css','../pad.css'],'one sheet for the page, one for the night look, one for a controller, each once');
 assert.equal((html.match(/id="roundbar"/g)||[]).length,1);
 assert.equal((html.match(/id="camera-tools"/g)||[]).length,1);
 assert.ok(/style\.css\?v=\d+/.test(html)&&/startup\.js\?v=\d+/.test(html));

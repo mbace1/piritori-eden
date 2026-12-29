@@ -3,11 +3,11 @@ import { settleScreen, enterScreen } from './screens.js?v=7';
 import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
 import { renderChapterPeople } from './chapter-narrative.js?v=3';
 import { loadGameData, loadMarketNews, loadStreet, loadTalks, loadFaces, loadStage, STAGES, shortestPath, assetUrl } from './content.js?v=10';
-import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=4';
+import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=5';
 import { mountTitle } from './title.js?v=1';
 import { pictureHtml, fitPicture, sceneClock, SQUARES } from './scenery.js?v=2';
 import { icon, markOf, hasMark } from './icons.js?v=1';
-import { mountCityBoard, travel, finish as finishTrip, travelling, toggleWide, isWide, waysOf, cityBoard, linesAt, rideFilm, drawChip } from './city-board.js?v=5';
+import { nudge as moveMap, mountCityBoard, travel, finish as finishTrip, travelling, toggleWide, isWide, waysOf, cityBoard, linesAt, rideFilm, drawChip } from './city-board.js?v=6';
 import {
   SAVE_KEY, createState, throwDice, loadState, saveState, currentSchedule, currentEncounter,
   formatBlock, requirementStatus, choiceStatus, chooseEncounter, advanceSchedule, deployedCrew,
@@ -22,7 +22,7 @@ import {
   forecastEnding, recordFight, fightsToday, fighters, stepBackIfReady, forOneJob,
 } from './state.js?v=22';
 import { wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } from './shelf.js?v=3';
-import { createPauseMenu } from './pause.js?v=8';
+import { createPauseMenu } from './pause.js?v=9';
 import { createPlaylog, summarise, report as playReport } from './playlog.js?v=4';
 import { TESTS } from './testlist.js?v=5';
 import { playScene, scene } from './cinema.js?v=2';
@@ -30,6 +30,8 @@ import * as arrivalSound from './arrival-sound.js?v=2';
 import { wake as wakeSound, till, steps, sting, murmur, bell, spit, tram as tramSound, soundOn, setSound, soundState } from './sound.js?v=6';
 import { createFaces, beatsOf, onPicture } from './talk.js?v=4';
 import { slotLook } from '../../../people/looks.mjs?v=1';
+import { storyPad } from './pad-story.js?v=1';
+import { rumbleOn, setRumble } from '../pad.js?v=1';
 import { warmFight } from './warm.js?v=1';
 import { createStage } from './stage.js?v=9';
 import { whyLocked } from './locks.js?v=1';
@@ -144,7 +146,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.130';
+const APP_VERSION = 'v4.131';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Waist-up cut-ins (cutin-stage.js; owner, 2026-10-23: NPCs "zoomed from waist up layered over with a text bubble and
@@ -2883,12 +2885,14 @@ async function boot() {
       version: APP_VERSION,
       jump: jumpTo,
       sound: { get: soundOn, set: setSound },
+      rumble: { get: rumbleOn, set: setRumble },
       // The UI diet: language and starting over live here, not on every screen's header.
       language: { get: () => state.locale, toggle: () => { state.locale = state.locale === 'en' ? 'fi' : 'en'; persist(); render(); } },
       reset: resetCampaign,
       playtest,
     });
     $('pauseButton').addEventListener('click', () => pause.toggle());
+    storyPad({ pause, moveMap, travelling, arrive: finishTrip, busy: () => Boolean(passage()) || Boolean(document.querySelector('.passage, .passing')) });
     // Esc pauses from anywhere. The menu handles Esc itself once it is open,
     // where it backs out one level instead of closing.
     window.addEventListener('keydown', event => {

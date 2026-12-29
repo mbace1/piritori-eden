@@ -1,0 +1,43 @@
+/* Only while a controller is in use (html[data-pad], js/pad.js): where the
+   highlight is, and what the buttons on the screen are on the controller.
+   The signs are drawn, not typed: fonts disagree about a triangle. */
+html[data-pad="ps"] {
+  --cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239cc4ff' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E");
+  --circle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff8d86' stroke-width='3'%3E%3Ccircle cx='12' cy='12' r='7'/%3E%3C/svg%3E");
+  --square: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f0a6dc' stroke-width='3' stroke-linejoin='round'%3E%3Cpath d='M6 6h12v12H6z'/%3E%3C/svg%3E");
+  --triangle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237fe0b8' stroke-width='3' stroke-linejoin='round'%3E%3Cpath d='M12 5l8 14H4z'/%3E%3C/svg%3E");
+}
+html[data-pad="xbox"] {
+  --cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237fe0b8' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.500 18L12 5.500 17.500 18M8.500 14h7'/%3E%3C/svg%3E");
+  --circle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff8d86' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 6h4.500a3 3 0 0 1 0 6H8zM8 12h5.200a3 3 0 0 1 0 6H8z'/%3E%3C/svg%3E");
+  --square: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239cc4ff' stroke-width='2.8' stroke-linecap='round'%3E%3Cpath d='M7 6l10 12M17 6L7 18'/%3E%3C/svg%3E");
+  --triangle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffd27a' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 6l5 6 5-6M12 12v6'/%3E%3C/svg%3E");
+}
+html[data-pad] { --options: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23f4ecdb' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M6 8h12M6 12h12M6 16h12'/%3E%3C/svg%3E"); }
+
+/* The highlight: seen from a sofa. A ring inside the button, never cut off by it. */
+html[data-pad] :is(button, a, select, summary, [role="tab"]):focus { outline: 4px solid #5fe0ea !important; outline-offset: -4px !important; }
+html[data-pad] #game .book :is(button, a):focus { outline-color: #0f6e8c !important; }
+html[data-pad] .map-anchor-hit:focus { stroke: #5fe0ea; stroke-width: 5; outline: none; }
+
+/* A sign on the corner of what a button of the controller would press. */
+html[data-pad] :is(#pauseButton, #modeNav [data-mode-target="ledger"], #modeNav [data-mode-target="news"]) { position: relative; overflow: visible; }
+html[data-pad] .night :is(#help, [data-action="attack"], [data-action="brace"]) { position: relative; overflow: visible; }
+html[data-pad] :is(#pauseButton, #modeNav [data-mode-target="ledger"], #modeNav [data-mode-target="news"])::after,
+html[data-pad] .night :is(#help, [data-action="attack"], [data-action="brace"])::after {
+  content: ""; position: absolute; right: -6px; bottom: -5px; width: 20px; height: 20px; border-radius: 50%; pointer-events: none;
+  background: #0c1420 var(--sign) center / 14px 14px no-repeat; box-shadow: 0 0 0 1px rgba(220, 232, 255, .28);
+}
+html[data-pad] :is(#pauseButton, #help) { --sign: var(--options); }
+html[data-pad] #modeNav [data-mode-target="ledger"] { --sign: var(--triangle); }
+html[data-pad] #modeNav [data-mode-target="news"], html[data-pad] .night [data-action="attack"] { --sign: var(--square); }
+html[data-pad] .night [data-action="brace"] { --sign: var(--triangle); }
+html[data-pad] .night :is([data-action="attack"], [data-action="brace"])::after { left: 4px; right: auto; bottom: auto; top: 4px; }
+
+/* In the pause menu: what does what. */
+.pad-only, .pad-legend { display: none; }
+html[data-pad] .pad-only { display: revert; }
+html[data-pad] .pad-legend { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; margin: 16px 0 0; padding: 12px 0 0; border-top: 1px solid rgba(220, 232, 255, .16); color: #d5dce6; font: 500 15px/1.35 var(--body, "Barlow", sans-serif); text-align: left; }
+.pad-legend dt { margin: 0; font-weight: 700; color: #f4ecdb; white-space: nowrap; } .pad-legend dd { margin: 0; }
+.pad-legend i { display: inline-block; width: 20px; height: 20px; vertical-align: -4px; background: center / contain no-repeat; }
+.pad-legend .s-cross { background-image: var(--cross); } .pad-legend .s-circle { background-image: var(--circle); } .pad-legend .s-square { background-image: var(--square); } .pad-legend .s-triangle { background-image: var(--triangle); }

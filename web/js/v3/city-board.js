@@ -273,6 +273,9 @@ export function mountCityBoard(root, view) {
 // ── by hand ────────────────────────────────────────────────────────────────
 // Drag it, pinch it or turn the wheel. The map stays where it was put until
 // another place is tapped, he goes somewhere, or the corner button is pressed.
+let byHand = null;
+/** The same, from a stick: so far across and down in pixels, and so much nearer. */
+export const nudge = (dx, dy, k = 1) => { if (!trip && cam && stage?.isConnected) byHand?.(dx, dy, k); };
 function handle(root) {
   const fingers = new Map(); let from = null, dragged = false;
   const spread = () => { const [a, b] = [...fingers.values()]; return b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) } : { ...a, d: 0 }; };
@@ -282,6 +285,7 @@ function handle(root) {
     own = cam = { cx: clamp(wx - (next.x - w / 2) * d / sc, Math.min(...lon), Math.max(...lon)), cy: clamp(wy + (next.y - h / 2) * d / sc, Math.min(...lat), Math.max(...lat)), sc, up: 0 };
     move = null; if (board) board.hold = false; wake();
   };
+  byHand = (dx, dy, k) => { const { w, h } = box(); put({ x: w / 2 - dx, y: h / 2 - dy }, w / 2, h / 2, k, { ...cam }); };
   const local = e => { const r = root.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   root.addEventListener('pointerdown', e => { if (trip || e.button) return; if (!fingers.size) dragged = false; fingers.set(e.pointerId, local(e)); from = { ...spread(), cam: { ...cam } }; });
   root.addEventListener('pointermove', e => {

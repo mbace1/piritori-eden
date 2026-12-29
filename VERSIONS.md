@@ -1,3 +1,20 @@
+## v4.131 — 2026-12-29
+
+**The whole game on a controller, DualSense first.** Owner: *"No dual sense support, can you add"*. Tried with a pretend controller only.
+
+- **The story had none at all.** Now the left stick or the arrows move a highlight to whatever lies that way, ✕ presses it, ○ goes back, △ is the book, □ the television when it is on, L1 and R1 walk the places on the map and turn the pages of the book, the right stick moves the map and L2 and R2 take it further off or nearer. Options pauses. Held, Options is still the arcade's way home.
+- **The fight has a marker on the ground.** The left stick walks it a square at a time, the way the camera looks. ✕ asks what a finger there would ask, and ✕ again does it. □ goes round the rivals, nearest first, △ braces, L1 and R1 change who acts, the arrows walk the buttons, the right stick looks round.
+- **It says which button is which,** with PlayStation's signs on a PlayStation controller and letters on others, only while one is being used. A finger, a mouse or a key takes them away again. The pause menu lists them all.
+- **Pressing on through a talk never picks an answer.** A choice has to have been seen lit first.
+- **You feel a blow land.** Vibration, with a switch in the pause menu.
+- A square too far to walk to, and somebody who has already moved, now say so.
+
+### Port
+
+- **RULES:** nothing.
+- **DATA:** nothing.
+- **PRESENTATION:** `web/js/pad.js` reads the controller, `web/js/v3/pad-story.js` drives the story and `web/fight-module/fight-pad.js` the fight; `web/pad.css`. Godot has its own controller; the button layout above is the one to match.
+
 ## v4.130 — 2026-12-29
 
 **The person in the book is the person in the fight, and the fight wears the game's own clothes.** On trial, not approved final art.
