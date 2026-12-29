@@ -8,7 +8,7 @@ import {LAYOUTS,dress,lay,facing,footprint} from './layouts.js?v=9';
 import {createThings} from './things.js?v=1';
 import {workshop,harbour,plate} from './painted.js?v=1';
 import {fetchPacked} from '../fight-module/packed.js?v=1';
-import {nightLight,nightMaterials,nightAir,wetFloor,MIRROR} from '../night3d/night.js?v=2';
+import {nightLight,nightMaterials,dayMaterials,nightAir,wetFloor,MIRROR,SKY} from '../night3d/night.js?v=3';
 
 export const LOCATIONS={courtyard:'Porttikongi · rain courtyard',yard:'Linjat · service yard',street:'Kallio · tram street',quay:'Sörnäinen · quay',park:'Karhupuisto · park'};
 export function locationId(){const id=new URLSearchParams(location.search).get('arena');return Object.hasOwn(LOCATIONS,id)?id:'courtyard';}
@@ -245,16 +245,16 @@ export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
  // The same place lit for a night fight (night3d/): wet cobbles that mirror the
  // lamps, the windows and the people, one lit passage, drizzle and leaves.
  function nightPlace(){
-  const light=!!opts.light,still=matchMedia?.('(prefers-reduced-motion: reduce)').matches,arch=layout.arch??null,beams=layout.beams??[];
-  floorMat.dispose();group.remove(floor);const box=layout.floor??[-23,23,-25,25],ground=wetFloor(renderer,world,{light,box});group.add(ground.mesh);for(const m of more)m.material=ground.material;
-  nightMaterials(mats);group.traverse(o=>{const m=o.material;if(o.name==='road'){m.dispose();o.material=ground.wetMaterial('asphalt');}else if(m?.name==='pane'){m.color.setHex(0x2e1c0c);m.emissive.setHex(0xffa348);m.emissiveIntensity=2.4;o.layers.enable(MIRROR);}else if(m?.name==='water'){m.dispose();o.material=ground.wetMaterial('water');}else if([things,tram,tug].includes(o.parent))o.layers.enable(MIRROR);else if(m?.name==='shows')o.layers.enable(MIRROR);});
+  const light=!!opts.light,day=!!opts.day,still=matchMedia?.('(prefers-reduced-motion: reduce)').matches,arch=layout.arch??null,beams=layout.beams??[];
+  floorMat.dispose();group.remove(floor);const box=layout.floor??[-23,23,-25,25],ground=wetFloor(renderer,world,{light,box,sky:day?SKY:null});group.add(ground.mesh);for(const m of more)m.material=ground.material;
+  (day?dayMaterials:nightMaterials)(mats);group.traverse(o=>{const m=o.material;if(o.name==='road'){m.dispose();o.material=ground.wetMaterial('asphalt');}else if(m?.name==='pane'){m.color.setHex(day?0x35434b:0x2e1c0c);m.emissive.setHex(day?0x26343c:0xffa348);m.emissiveIntensity=day?.5:2.4;o.layers.enable(MIRROR);}else if(m?.name==='water'){m.dispose();o.material=ground.wetMaterial('water');}else if([things,tram,tug].includes(o.parent))o.layers.enable(MIRROR);else if(m?.name==='shows')o.layers.enable(MIRROR);});
   // The waiting tram's two headlamps.
   if(tram)for(const dz of [-.66,.66]){const l=new T.Mesh(new T.CircleGeometry(.105,24),new T.MeshBasicMaterial({color:new T.Color(0xffe6b8).multiplyScalar(6)}));l.position.set(layout.tram.x-3.594,.86,layout.tram.z+dz);l.rotation.y=-Math.PI/2;l.layers.enable(MIRROR);l.raycast=()=>{};tram.add(l);}
   // The wet shows what is bright and what is big; only what stands in the yard,
   // and the passage the light comes out of, throws a shadow.
   const mirrored=new Set([mats.window_lit,mats.lit,mats.plaster,mats.curtain,mats.green,mats.stone]),casts=/^(container|low_wall|planter|pallets|bicycle|bike_rack|archway)/;
   group.traverse(o=>{if(!o.isMesh||o===ground.mesh)return;if(mirrored.has(o.material)||o.material.isMeshBasicMaterial)o.layers.enable(MIRROR);if(o.isInstancedMesh)o.castShadow=o.castShadow&&casts.test(o.name);});for(const m of [things,tram,tug].flatMap(g=>g?.children??[]))if(m.material.envMapIntensity!==undefined)m.material.envMapIntensity=.12;
-  const lit=nightLight(world,{lamps,arch,archTo:layout.archTo,beams,light}),air=nightAir(world,group,{lamps,arch,beams,light,still,...(layout.leaves?{board:layout.leaves}:{})});
+  const lit=nightLight(world,{lamps,arch,archTo:layout.archTo,beams,light,day}),air=nightAir(world,group,{lamps,arch,beams,light,still,day,...(layout.leaves?{board:layout.leaves}:{})});
   return {police:lit.police,update(){},beforeRender:camera=>ground.reflect(camera),recover(){},tick(dt){ground.tick(dt);air.tick(dt);lit.tick(dt);},metrics:()=>({look:'lantern noir',floor:ground.metrics(),lights:lit.lights.length})};
  }
  const lab=night?nightPlace():developmentLook(world,renderer,group,floorMat,mats,true,{courtyard:true,dots:!!opts.people,pavingTexture:assets.pavingTexture,lights:lamps.map(([x,y,z])=>[x,y,z])});let clock=0;

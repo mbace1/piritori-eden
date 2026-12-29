@@ -105,6 +105,8 @@ export function doorOuting(state, encounter, staged, fighterIds, { opening = '',
     encounter: encounter.id,
     scheduleIndex: state.scheduleIndex,
     when,
+    // The hour of the meeting it came out of: the fight is lit like it (v4.132).
+    hour: state.scheduleIndex % 2 ? 'night' : 'day',
     battle: staged.id,
     anchor,
     goal: goal === 'getaway' ? 'getaway' : 'fight',

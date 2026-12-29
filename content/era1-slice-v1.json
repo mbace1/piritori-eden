@@ -1661,6 +1661,17 @@
           ]
         },
         {
+          "id": "promise-to-ask",
+          "label": "Say you will ask about the van",
+          "requirements": [],
+          "forecast": "No fight and no money. The McCormicks like you a little more, and you owe them a favour.",
+          "effects": [
+            "fail:mission-bear-path",
+            "relationship:mccormick_family:+1",
+            "obligation:mccormick_family:+1"
+          ]
+        },
+        {
           "id": "withdraw",
           "label": "Walk away from it",
           "requirements": [],
@@ -1716,6 +1727,16 @@
             "equipment:+first-handgun",
             "flag:battle-capable",
             "obligation:mccormick_family:+1"
+          ]
+        },
+        {
+          "id": "ask-whose",
+          "label": "Ask whose it was",
+          "requirements": [],
+          "forecast": "Keep the money, and learn one thing worth knowing.",
+          "effects": [
+            "intel:+1",
+            "flag:first-firearm-refused"
           ]
         },
         {
@@ -1843,6 +1864,16 @@
           "forecast": "Start the 3v3. Critical wounds are possible and telegraphed; retreat remains available.",
           "effects": [
             "start-battle:battle-courtyard-3v3"
+          ]
+        },
+        {
+          "id": "watch-the-gate",
+          "label": "Wait in the dark and watch",
+          "requirements": [],
+          "forecast": "No fight and no receipts. You learn one thing worth knowing.",
+          "effects": [
+            "fail:mission-courtyard-receipts",
+            "intel:+1"
           ]
         },
         {

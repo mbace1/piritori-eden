@@ -14,6 +14,8 @@ import {skin,tube,curve,ring,soft} from '../crew-run/shapes.js?v=1';
 // "More like drug deal gone wrong. Card table is fun but not usual in the rain".
 const RUN=2.9,WALK=1.6,swing=t=>t*t*(3-2*t),turnTo=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 
+/** Part of the way from one shot to another. */
+export const blendShots=(a,b,t)=>({position:a.position.clone().lerp(b.position,t),quaternion:a.quaternion.clone().slerp(b.quaternion,t),...Object.fromEntries(['left','right','top','bottom',...(a.depth&&b.depth?['depth']:[])].map(k=>[k,a[k]+(b[k]-a[k])*t]))});
 export function createScenes(at){
   const middle=list=>list.reduce((m,a)=>m.add(a.group.position),new T.Vector3()).multiplyScalar(1/list.length);
   const box=(p,r,low,high)=>[-r,r].flatMap(x=>[-r,r].flatMap(z=>[low,high].map(y=>new T.Vector3(p.x+x,y,p.z+z))));
@@ -24,7 +26,30 @@ export function createScenes(at){
     const eye=way.multiplyScalar(-back).addScaledVector(side,aside).setY(lift);
     return shotFrom(camera,centre,eye,people.flatMap(a=>box(a.group.position,.55,low,high)),{width,height,tall,wide});
   }
-  const between=(a,b,t)=>({position:a.position.clone().lerp(b.position,t),quaternion:a.quaternion.clone().slerp(b.quaternion,t),...Object.fromEntries(['left','right','top','bottom',...(a.depth&&b.depth?['depth']:[])].map(k=>[k,a[k]+(b[k]-a[k])*t]))});
+  const between=blendShots;
+  /** How far off the line to stand so that nobody in the picture is behind somebody else. */
+  function apart(people,from){
+    const centre=middle(people),way=centre.clone().sub(from).setY(0).normalize(),side=new T.Vector3(-way.z,0,way.x);let best=3.4,most=-1;
+    for(const aside of [3.4,1.6,-1.6,-3.4,5,-5]){const look=way.clone().multiplyScalar(7.5).addScaledVector(side,-aside).normalize(),across=new T.Vector3(-look.z,0,look.x),xs=people.map(a=>a.group.position.dot(across)).sort((a,b)=>a-b);
+      const gap=Math.min(1.1,...xs.slice(1).map((x,i)=>x-xs[i]));if(gap>most+.08){most=gap;best=aside;}}
+    return best;
+  }
+
+  // ── Before it starts ──
+  // The page opens on the people the talk was with, at their height, and the card with the job lies under them
+  // (v4.132). Nothing has been decided yet: nobody has turned round, and a deal is still a deal. `free` is how much
+  // of the picture the card leaves. Pressing Fight builds everybody again where the fight begins, and `opening`
+  // goes on from this picture.
+  function prelude(world){
+    const side=v=>at.units().filter(u=>u.side===v&&u.alive&&!u.waiting).map(u=>at.actor(u.id)),rivals=side('enemy'),crew=side('player'),outing=at.outing();if(!rivals.length||!crew.length||!outing)return null;
+    bare();unseen.clear();const free=shot=>{const {bottom=0,left=0}=at.free?.()??{},wide=(shot.right-shot.left)/(1-left),tall=(shot.top-shot.bottom)/(1-bottom);return {...shot,left:shot.right-wide,bottom:shot.top-tall};};
+    if(outing.turned){const m=gather(world,outing.turned,rivals,crew);for(const a of m.others)hide(a);if(m.bag){m.lead.play('item',2);m.lead.at('item',.35);m.lead.stop(1e6);}
+      return at.focus.open({kind:'scene',strength:1,make:()=>free(twoShot(m.spot,m.view,m.side,m.pair,{back:Math.min(4.6,m.back),aside:m.back*.2,lift:.6,tall:.72,wide:.84,low:.1,high:m.bag?1.4:1.95}))});}
+    const them=middle(rivals);let ours=middle(crew);if(ours.z<them.z)ours=them.clone().add(new T.Vector3(1.2,0,4));
+    // They were talking to him a moment ago: they stand as they stood, looking at him.
+    const spoke=outing.kind==='mission';rivals.forEach(a=>{a.covered=false;a.staged=a.calm=true;a.play('idle');const to=(spoke?ours:them).clone().sub(a.group.position);if(to.lengthSq()>.05)a.group.rotation.y=Math.atan2(to.x,to.z);});const aside=apart(rivals,ours);
+    return at.focus.open({kind:'scene',strength:1,make:()=>free(picture(rivals,ours,{lift:1.5,aside,back:7.5,tall:.62,wide:.86,high:2.0}))});
+  }
 
   // ── A deal that goes wrong ──
   // It opens on what was going on, which is the door's own kind: a sale is a
@@ -175,9 +200,10 @@ export function createScenes(at){
     // Yours are on the far side when they have to get out past them; the
     // picture is still taken from where the fight is seen.
     if(ours.z<them.z)ours=them.clone().add(new T.Vector3(1.2,0,4));
-    // Turned in on their own business.
-    rivals.forEach((a,i)=>{const in_=them.clone().sub(a.group.position);a.covered=false;a.staged=a.calm=true;a.play('idle');if(in_.lengthSq()>.05)a.group.rotation.y=Math.atan2(in_.x,in_.z);});
-    const near=picture(rivals,ours,{lift:1.5,aside:3.4,back:7.5,tall:.50,wide:.92,high:2.0}),far=picture(rivals,ours,{lift:2.5,aside:1.2,back:9.5,tall:.42,wide:.80});
+    // Turned in on their own business, unless it is a talk that has just ended.
+    const aside=apart(rivals,ours);
+    rivals.forEach((a,i)=>{const in_=(outing.kind==='mission'?ours:them).clone().sub(a.group.position);a.covered=false;a.staged=a.calm=true;a.play('idle');if(in_.lengthSq()>.05)a.group.rotation.y=Math.atan2(in_.x,in_.z);});
+    const near=picture(rivals,ours,{lift:1.5,aside,back:7.5,tall:.50,wide:.92,high:2.0}),far=picture(rivals,ours,{lift:2.5,aside:1.2,back:9.5,tall:.42,wide:.80});
     const token=at.focus.open({kind:'scene',shot:near,strength:1}),hush=at.say(outing.opening);
     try{
       await at.tween(1.25,t=>at.focus.shot(between(near,far,.45*swing(t)),token));
@@ -248,5 +274,5 @@ export function createScenes(at){
     }else await at.tween(.4,()=>{});
     await leave(ids,WALK,shot);
   }
-  return {opening,meet,leave,offer,clear:bare};
+  return {prelude,opening,meet,leave,offer,clear:bare};
 }

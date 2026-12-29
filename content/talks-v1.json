@@ -22,23 +22,193 @@
     "kello": { "name": "Kello", "face": "kello", "voice": 86 }
   },
   "fights": {
-    "hit-courtyard-ledger": { "lines": [{"who": "them", "say": "The game is over. The book stays here."}, {"who": "aatami", "say": "I only came for the reading."}, {"who": "them", "say": "Then you have read enough."}], "yes": [{"who": "aatami", "say": "Leave the book. Take your friends."}, {"who": "them", "say": "It was never a good book."}] },
-    "hit-bear-debt": { "lines": [{"who": "them", "say": "He owes the McCormicks. He does not owe you."}, {"who": "aatami", "say": "Tonight that is the same thing."}, {"who": "them", "say": "Then the ducks can wait."}], "yes": [{"who": "aatami", "say": "Pick them up. Go home."}, {"who": "them", "say": "Somebody else can have this corner."}] },
-    "sale-park-bench": { "want": "buyer", "called": "The buyer", "lines": [{"who": "them", "say": "We will have the bag. You can keep the bench."}, {"who": "aatami", "say": "It was fifty a minute ago."}, {"who": "them", "say": "That was the price for customers."}], "yes": [{"who": "aatami", "say": "Is this worth it to you?"}, {"who": "them", "say": "No. Not any more."}] },
-    "sale-quay-shift": { "lines": [{"who": "them", "say": "You sold two. So you have a third."}, {"who": "aatami", "say": "I have a tram to catch."}, {"who": "them", "say": "Not from this side of the gate."}], "yes": [{"who": "aatami", "say": "That is enough. Take them and go."}, {"who": "them", "say": "You did not see us here."}] },
-    "pickup-fish-stall": { "lines": [{"who": "them", "say": "Three crates came in. Two went out."}, {"who": "aatami", "say": "Count them again."}, {"who": "them", "say": "We did. Twice."}], "yes": [{"who": "aatami", "say": "Pick them up. Go home."}, {"who": "them", "say": "Somebody else can have this corner."}] },
-    "pickup-yard-van": { "lines": [{"who": "them", "say": "That tape was straight when it left us."}, {"who": "aatami", "say": "It is an old van."}, {"who": "them", "say": "It is new tape."}], "yes": [{"who": "aatami", "say": "Is this worth it to you?"}, {"who": "them", "say": "No. Not any more."}] },
-    "pickup-boiler-hall": { "lines": [{"who": "them", "say": "You are looking for a bag. So were we. We looked faster."}, {"who": "aatami", "say": "It has somebody's name on it."}, {"who": "them", "say": "Not any more."}], "yes": [{"who": "aatami", "say": "That is enough. Take them and go."}, {"who": "them", "say": "You did not see us here."}] },
-    "favour-mccormick-name": { "lines": [{"who": "them", "say": "That name you sold us. Nobody answers to it."}, {"who": "aatami", "say": "Did you ask politely?"}, {"who": "them", "say": "We asked everybody."}], "yes": [{"who": "aatami", "say": "Pick them up. Go home."}, {"who": "them", "say": "Somebody else can have this corner."}] },
-    "watch-back-door": { "lines": [{"who": "them", "say": "Two evenings across the road, and never once came in to eat."}, {"who": "aatami", "say": "I was not hungry."}, {"who": "them", "say": "You had a notebook."}], "yes": [{"who": "aatami", "say": "Is this worth it to you?"}, {"who": "them", "say": "No. Not any more."}] },
-    "road-underpass": { "lines": [{"who": "them", "say": "Whose corner do you think you are working?"}, {"who": "aatami", "say": "It is an underpass. It has no corners."}, {"who": "them", "say": "It has now."}], "yes": [{"who": "aatami", "say": "That is enough. Take them and go."}, {"who": "them", "say": "You did not see us here."}] },
-    "road-cut-found-out": { "lines": [{"who": "them", "say": "Good watch, this. Runs fast. So did our Thursdays."}, {"who": "aatami", "say": "He will want it back."}, {"who": "them", "say": "Then come and wind it."}], "yes": [{"who": "aatami", "say": "Pick them up. Go home."}, {"who": "them", "say": "Somebody else can have this corner."}] },
-    "road-bad-pack": { "lines": [{"who": "them", "say": "I opened it under the lamp. You should have stayed in the dark."}, {"who": "aatami", "say": "I sold you what was sold to me."}, {"who": "them", "say": "Then we both feel stupid."}], "yes": [{"who": "aatami", "say": "Is this worth it to you?"}, {"who": "them", "say": "No. Not any more."}] },
-    "road-retaliation-mccormick": { "lines": [{"who": "them", "say": "You know what this is about."}, {"who": "aatami", "say": "I know what you think it is about."}, {"who": "them", "say": "That will do."}], "yes": [{"who": "aatami", "say": "That is enough. Take them and go."}, {"who": "them", "say": "You did not see us here."}] },
-    "road-retaliation-jade": { "lines": [{"who": "them", "tell": "Nobody says a word about the invoice."}, {"who": "aatami", "say": "I can read it myself."}, {"who": "them", "tell": "He leans the bicycle on the wall, so that it does not fall."}], "yes": [{"who": "aatami", "say": "That is enough. Take them home."}, {"who": "them", "tell": "He nods, once, and picks up the bicycle."}] },
-    "enc-bear-path": { "want": "buyer", "called": "The buyer", "lines": [{"who": "them", "say": "Last time. Have you seen a van?"}, {"who": "aatami", "say": "I see two people waiting."}, {"who": "them", "say": "Then stop looking."}], "yes": [{"who": "aatami", "say": "Is this worth it to you?"}, {"who": "them", "say": "No. Not any more."}] },
-    "enc-courtyard-last-call": { "lines": [{"who": "them", "say": "That was the last window. Nobody saw you come."}, {"who": "aatami", "say": "Nobody will see you leave."}, {"who": "them", "say": "Good. Then we agree on something."}], "yes": [{"who": "aatami", "say": "That is enough. Take them and go."}, {"who": "them", "say": "You did not see us here."}] },
-    "any": { "lines": [{"who": "them", "say": "Wrong street."}, {"who": "aatami", "say": "It is the only one that goes home."}, {"who": "them", "say": "Not tonight."}], "yes": [{"who": "aatami", "say": "Pick them up. Go home."}, {"who": "them", "say": "Somebody else can have this corner."}] }
+    "hit-courtyard-ledger": { 
+      "lines": [
+        { "who": "them", "say": "The game is over. *The book stays here.*", "mood": "cold" },
+        { "who": "aatami", "say": "I only came for the reading.", "mood": "wary" },
+        { "who": "them", "say": "Then you have read *enough.*", "mood": "angry", "shot": "near", "jolt": true, "does": "lean" }
+      ],
+      "yes": [
+        { "who": "aatami", "say": "Leave the book. Take your friends.", "mood": "bold" },
+        { "who": "them", "say": "It was never a good book.", "mood": "down", "shot": "near" }
+      ]
+    },
+    "hit-bear-debt": { 
+      "lines": [
+        { "who": "them", "say": "He owes the McCormicks. He does not owe *you.*", "mood": "cold" },
+        { "who": "aatami", "say": "Tonight that is the same thing.", "mood": "bold", "hears": "wary" },
+        { "who": "them", "say": "Then the ducks can *wait.*", "mood": "angry", "shot": "near", "jolt": true }
+      ],
+      "yes": [
+        { "who": "aatami", "say": "Pick them up. Go home.", "mood": "bold" },
+        { "who": "them", "say": "Somebody else can have this corner.", "mood": "sad", "shot": "near", "does": "back" }
+      ]
+    },
+    "sale-park-bench": { "want": "buyer", "called": "The buyer", 
+      "lines": [
+        { "who": "them", "say": "We will have the bag. You can keep the *bench.*", "mood": "sly" },
+        { "who": "aatami", "say": "It was fifty a minute ago.", "mood": "worried", "hears": "pleased" },
+        { "who": "them", "say": "That was the price for *customers.*", "mood": "cold", "shot": "near", "jolt": true, "does": "lean" }
+      ],
+      "yes": [
+        { "who": "aatami", "say": "Is this worth it to you?", "mood": "tired" },
+        { "who": "them", "say": "No. *Not any more.*", "mood": "sad", "shot": "near", "does": "shake" }
+      ]
+    },
+    "sale-quay-shift": { 
+      "lines": [
+        { "who": "them", "say": "You sold two. So you have a *third.*", "mood": "sly" },
+        { "who": "aatami", "say": "I have a tram to catch.", "mood": "wary" },
+        { "who": "them", "say": "*Not from this side of the gate.*", "mood": "angry", "shot": "near", "jolt": true, "does": "shake" }
+      ],
+      "yes": [
+        { "who": "aatami", "say": "That is enough. Take them and go.", "mood": "bold" },
+        { "who": "them", "say": "You did not see us here.", "mood": "wary", "shot": "near", "does": "look" }
+      ]
+    },
+    "pickup-fish-stall": { 
+      "lines": [
+        { "who": "them", "say": "Three crates came in. *Two* went out.", "mood": "cold" },
+        { "who": "aatami", "say": "Count them again.", "mood": "aside" },
+        { "who": "them", "say": "We did. *Twice.*", "mood": "angry", "shot": "near", "jolt": true }
+      ],
+      "yes": [
+        { "who": "aatami", "say": "Pick them up. Go home.", "mood": "bold" },
+        { "who": "them", "say": "Somebody else can have this corner.", "mood": "sad", "shot": "near", "does": "back" }
+      ]
+    },
+    "pickup-yard-van": { 
+      "lines": [
+        { "who": "them", "say": "That tape was straight when it left us.", "mood": "cold" },
+        { "who": "aatami", "say": "It is an old van.", "mood": "aside" },
+        { "who": "them", "say": "It is *new* tape.", "mood": "angry", "shot": "near", "jolt": true, "does": "shake" }
+      ],
+      "yes": [
+        { "who": "aatami", "say": "Is this worth it to you?", "mood": "tired" },
+        { "who": "them", "say": "No. *Not any more.*", "mood": "sad", "shot": "near", "does": "shake" }
+      ]
+    },
+    "pickup-boiler-hall": { 
+      "lines": [
+        { "who": "them", "say": "You are looking for a bag. So were we. We looked *faster.*", "mood": "sly" },
+        { "who": "aatami", "say": "It has somebody's name on it.", "mood": "worried" },
+        { "who": "them", "say": "*Not any more.*", "mood": "cold", "shot": "near", "jolt": true }
+      ],
+      "yes": [
+        { "who": "aatami", "say": "That is enough. Take them and go.", "mood": "bold" },
+        { "who": "them", "say": "You did not see us here.", "mood": "wary", "shot": "near", "does": "look" }
+      ]
+    },
+    "favour-mccormick-name": { 
+      "lines": [
+        { "who": "them", "say": "That name you sold us. *Nobody* answers to it.", "mood": "angry" },
+        { "who": "aatami", "say": "Did you ask politely?", "mood": "aside", "hears": "angry" },
+        { "who": "them", "say": "We asked *everybody.*", "mood": "angry", "shot": "near", "jolt": true, "does": "lean" }
+      ],
+      "yes": [
+        { "who": "aatami", "say": "Pick them up. Go home.", "mood": "bold" },
+        { "who": "them", "say": "Somebody else can have this corner.", "mood": "sad", "shot": "near", "does": "back" }
+      ]
+    },
+    "watch-back-door": { 
+      "lines": [
+        { "who": "them", "say": "Two evenings across the road, and never once came in to eat.", "mood": "cold" },
+        { "who": "aatami", "say": "I was not hungry.", "mood": "wary" },
+        { "who": "them", "say": "You had a *notebook.*", "mood": "sly", "shot": "near", "jolt": true }
+      ],
+      "yes": [
+        { "who": "aatami", "say": "Is this worth it to you?", "mood": "tired" },
+        { "who": "them", "say": "No. *Not any more.*", "mood": "sad", "shot": "near", "does": "shake" }
+      ]
+    },
+    "road-underpass": { 
+      "lines": [
+        { "who": "them", "say": "Whose corner do you think you are working?", "mood": "angry" },
+        { "who": "aatami", "say": "It is an underpass. It has no corners.", "mood": "aside", "hears": "cold" },
+        { "who": "them", "say": "It has *now.*", "mood": "cold", "shot": "near", "jolt": true, "does": "lean" }
+      ],
+      "yes": [
+        { "who": "aatami", "say": "That is enough. Take them and go.", "mood": "bold" },
+        { "who": "them", "say": "You did not see us here.", "mood": "wary", "shot": "near", "does": "look" }
+      ]
+    },
+    "road-cut-found-out": { 
+      "lines": [
+        { "who": "them", "say": "Good watch, this. Runs fast. So did our *Thursdays.*", "mood": "sly" },
+        { "who": "aatami", "say": "He will want it back.", "mood": "cold" },
+        { "who": "them", "say": "Then come and *wind it.*", "mood": "bold", "shot": "near", "jolt": true }
+      ],
+      "yes": [
+        { "who": "aatami", "say": "Pick them up. Go home.", "mood": "bold" },
+        { "who": "them", "say": "Somebody else can have this corner.", "mood": "sad", "shot": "near", "does": "back" }
+      ]
+    },
+    "road-bad-pack": { 
+      "lines": [
+        { "who": "them", "say": "I opened it under the lamp. You should have stayed *in the dark.*", "mood": "angry" },
+        { "who": "aatami", "say": "I sold you what was sold to me.", "mood": "worried" },
+        { "who": "them", "say": "Then we *both* feel stupid.", "mood": "angry", "shot": "near", "jolt": true }
+      ],
+      "yes": [
+        { "who": "aatami", "say": "Is this worth it to you?", "mood": "tired" },
+        { "who": "them", "say": "No. *Not any more.*", "mood": "sad", "shot": "near", "does": "shake" }
+      ]
+    },
+    "road-retaliation-mccormick": { 
+      "lines": [
+        { "who": "them", "say": "You know what this is about.", "mood": "cold" },
+        { "who": "aatami", "say": "I know what you think it is about.", "mood": "wary" },
+        { "who": "them", "say": "*That will do.*", "mood": "angry", "shot": "near", "jolt": true }
+      ],
+      "yes": [
+        { "who": "aatami", "say": "That is enough. Take them and go.", "mood": "bold" },
+        { "who": "them", "say": "You did not see us here.", "mood": "wary", "shot": "near", "does": "look" }
+      ]
+    },
+    "road-retaliation-jade": { 
+      "lines": [
+        { "who": "them", "tell": "Nobody says a word about the invoice.", "mood": "cold" },
+        { "who": "aatami", "say": "I can read it myself.", "mood": "down" },
+        { "who": "them", "tell": "He leans the bicycle on the wall, so that it does not fall.", "mood": "cold", "shot": "near" }
+      ],
+      "yes": [
+        { "who": "aatami", "say": "That is enough. Take them home.", "mood": "sad" },
+        { "who": "them", "tell": "He nods, once, and picks up the bicycle.", "mood": "down", "does": "nod" }
+      ]
+    },
+    "enc-bear-path": { "want": "buyer", "called": "A McCormick buyer", 
+      "lines": [
+        { "who": "them", "say": "Two of you. *Two of us.*", "mood": "cold" },
+        { "who": "aatami", "say": "And a bear.", "mood": "aside", "hears": "angry" },
+        { "who": "them", "say": "*He is on our side.*", "mood": "angry", "shot": "near", "jolt": true, "does": "lean" }
+      ],
+      "yes": [
+        { "who": "aatami", "say": "Is this worth it to you?", "mood": "tired" },
+        { "who": "them", "say": "No. *Not any more.*", "mood": "sad", "shot": "near", "does": "shake" }
+      ]
+    },
+    "enc-courtyard-last-call": { 
+      "lines": [
+        { "who": "them", "say": "That was the last window. Nobody saw you come.", "mood": "cold" },
+        { "who": "aatami", "say": "Nobody will see you leave.", "mood": "bold" },
+        { "who": "them", "say": "Good. Then we agree on something.", "mood": "sly", "shot": "near", "jolt": true }
+      ],
+      "yes": [
+        { "who": "aatami", "say": "That is enough. Take them and go.", "mood": "bold" },
+        { "who": "them", "say": "You did not see us here.", "mood": "wary", "shot": "near", "does": "look" }
+      ]
+    },
+    "any": { 
+      "lines": [
+        { "who": "them", "say": "Wrong street.", "mood": "cold" },
+        { "who": "aatami", "say": "It is the only one that goes home.", "mood": "tired" },
+        { "who": "them", "say": "*Not tonight.*", "mood": "angry", "shot": "near", "jolt": true, "does": "shake" }
+      ],
+      "yes": [
+        { "who": "aatami", "say": "Pick them up. Go home.", "mood": "bold" },
+        { "who": "them", "say": "Somebody else can have this corner.", "mood": "sad", "shot": "near", "does": "back" }
+      ]
+    }
   },
   "talks": {
     "enc-first-purchase": {
@@ -169,6 +339,7 @@
         "name-empty-van": { "say": "Your van is empty. It was empty when they sold it to you.", "who": "mccormick-buyer", "reply": "Air. We paid for air. Go home. This is not about you any more.", "mood": "bold", "on": "mccormick-buyer", "hears": "startled", "replyMood": "tired", "replyDoes": "shake" },
         "send-fixer": { "say": "Somebody here talks better than I do.", "who": "mccormick-buyer", "reply": "Let us hear it, then.", "mood": "sly", "replyMood": "wary" },
         "hold-path": { "say": "We are staying here.", "who": "mccormick-buyer", "reply": "So are we.", "mood": "angry", "shot": "near", "replyMood": "angry", "replyShot": "near", "replyDoes": "lean", "jolt": true },
+        "promise-to-ask": { "say": "I can ask about it.", "mood": "aside", "who": "mccormick-buyer", "reply": "Then ask. *Now it is your van as well.*", "replyMood": "sly", "replyShot": "near", "replyDoes": "lean" },
         "withdraw": { "say": "It is your bear.", "who": "mccormick-buyer", "reply": "It was always our bear.", "mood": "down", "replyMood": "sly" }
       }
     },
@@ -183,6 +354,7 @@
       "answers": {
         "buy-handgun": { "say": "Give it to me.", "who": "seller-esa", "reply": "Look round. They have all stopped looking at you. That is how you know they saw.", "mood": "worried", "shot": "near", "replyMood": "cold", "replyShot": "near", "jolt": true },
         "trade-favour": { "say": "Put it on the McCormicks' page.", "who": "seller-esa", "reply": "Their page. *Your name.*", "mood": "aside", "replyMood": "sly", "replyShot": "near" },
+        "ask-whose": { "say": "Whose was it?", "mood": "wary", "shot": "near", "who": "seller-esa", "reply": "*Somebody who counted trams.* Go home. I never showed you anything.", "replyMood": "worried", "replyShot": "near", "replyDoes": "look" },
         "refuse": { "say": "No.", "who": "seller-esa", "reply": "Cheapest thing you have said all week.", "mood": "bold", "shot": "near", "replyMood": "pleased", "replyDoes": "laugh" }
       }
     },
@@ -213,6 +385,7 @@
       "answers": {
         "trade-favour": { "say": "You know Mei Lan. So do I.", "who": "across-the-yard", "reply": "Then we are sorry about this. It still happens.", "mood": "bold" },
         "take-positions": { "say": "Everybody find a wall.", "who": "across-the-yard", "reply": "Good. I was getting cold.", "mood": "angry", "shot": "near", "jolt": true },
+        "watch-the-gate": { "say": "I am only passing through.", "mood": "cold", "who": "across-the-yard", "reply": "Then pass. *You did not see who carried it.*" },
         "leave-receipts": { "say": "It is only paper.", "who": "across-the-yard", "reply": "Then go home. So will they, up there.", "mood": "down" }
       }
     },

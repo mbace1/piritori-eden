@@ -8,7 +8,7 @@
   <title>Piritori → Eden · Era I</title>
   <link rel="stylesheet" href="v3.css?v=17">
   <link rel="stylesheet" href="lantern.css?v=13">
-  <link rel="stylesheet" href="stage.css?v=9">
+  <link rel="stylesheet" href="stage.css?v=10">
   <link rel="stylesheet" href="pad.css?v=1">
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js?v=2" } }
@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="scene-speaker.css?v=1">
 </head>
 <body>
+<script src="./js/cut.js?v=1"></script>
   <div id="game" class="game-shell" data-mode="route">
     <header class="topbar">
       <a class="round home" href="https://mbace1.github.io/Suds-Jack/#piritori" aria-label="Return to Suds Jack hub"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.800 2.600 11h2.800v10h5v-6h3.200v6h5V11h2.800z"/></svg></a>
@@ -68,7 +69,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/v3/app.js?v=91"></script>
+  <script type="module" src="js/v3/app.js?v=92"></script>
   <!-- The arcade's HOME button, which lives in the Suds-Jack site root and
        not in this repository. Correct once this deploys to gh-pages/piritori/,
        one level under the arcade hub — ../hub/shell.js then reaches the hub's

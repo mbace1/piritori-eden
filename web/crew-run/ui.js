@@ -1,5 +1,5 @@
 import {missionCue} from '../fight-module/readability.js?v=5';
-import {LOCATIONS,locationId} from './locations.js?v=15';
+import {LOCATIONS,locationId} from './locations.js?v=16';
 import {wayOut,saveKey,OUTING_SAVE_KEY,policeOutcome,POLICE_AT,RULES,startHeat,carrierOf,newRun,available,rescueTarget,configure,toggleCrew,launch,launchConfig,waitNight,callReserve,makeMission,restoreMission,missionCheckpoint,settle,continueRun,loadRun} from './run.js?v=36';
 import {icon} from './icons.js?v=4';
 import {coordinate,weapon} from '../fight-module/tactics.js?v=14';
@@ -20,7 +20,7 @@ export function mountCrew({content,button,replaceSession,getSession,refresh,run,
    :why.down?'Not yet. Too few of theirs are down.':'They won’t. None of theirs is down.';
   return {takes,text};
  }
- const home=()=>location.assign(new URL('../?outing=back',location.href).href);
+ const home=()=>{const last=window.fightModule?.still?.();if(last)window.piritoriCut?.keep(last);location.assign(new URL('../?outing=back',location.href).href);};
  function face(p){const wrap=document.createElement('span');wrap.className='unit-portrait';const src=portrait(p);if(src){const img=document.createElement('img');img.src=src;img.alt='';img.width=80;img.height=94;wrap.append(img);}return wrap;}
  function stamp(value,kind=''){return text('span',value,'state-stamp '+kind);}
  function pictButton(label,kind,fn,attrs={}){const b=button(label,fn,attrs);b.prepend(icon(kind));return b;}

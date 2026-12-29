@@ -234,16 +234,17 @@ export function buildKarhupuisto(world,renderer,cover,position,assets,initialSty
   // A night fight (night3d/): wet slabs that hold the lamps, rain, long shadows
   // out of a work lamp at the tram stop, and the bear lit from in front.
   function nightPark(){
-    const {nightLight,nightAir,wetFloor,MIRROR,light}=night,still=matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const {nightLight,nightAir,wetFloor,MIRROR,light,day,SKY}=night,still=matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const posts=[[-4.7,3.5,1.2,0],[4.8,3.5,-2.1,0],[-5.5,3.5,-6.7,0],[5.9,3.5,5.8,0]],beams=[{at:[-1.6,3.7,-9.4],to:[.3,-.3,1.2],color:0xffa850,power:150,angle:.62,shadow:true,halo:2.4},{at:[bx+1.5,.25,bz+2.6],to:[bx,1.7,bz],color:0xffc27a,power:26,reach:7,angle:.6}];
     standing.push(...posts.map(([x,,z])=>[x,z]));
     for(const o of [hemisphere,sky,...lamps])o.removeFromParent();for(const o of [...world.children])if(o.isPointLight)o.removeFromParent();
-    group.remove(ground);const wet=wetFloor(renderer,world,{light,box:[-20,20,-22,22],surface:'slabs',map:assets.ground});group.add(wet.mesh);groundMaterial.dispose();
+    group.remove(ground);const wet=wetFloor(renderer,world,{light,box:[-20,20,-22,22],surface:'slabs',map:assets.ground,sky:day?SKY:null});group.add(wet.mesh);groundMaterial.dispose();
     for(const [k,m] of Object.entries(mats)){if(m.envMapIntensity!==undefined)m.envMapIntensity=.12;if(k.endsWith('Foliage'))m.emissiveIntensity=.03;}
     mats.lit.color.setHex(0x2a1a0c);mats.lit.emissive.setHex(0xff9136);mats.lit.emissiveIntensity=1.9;mats.glow.color.setHex(0xffd08a).multiplyScalar(4);mats.wet.visible=false;
+    if(day){mats.lit.color.setHex(0x35434b);mats.lit.emissiveIntensity=0;mats.glow.color.setHex(0xcfcab8);for(const [k,c] of Object.entries({plaster:0xb0a58e,brick:0x9a6a55,stone:0xa39c8c,granite:0x8a6e62,wood:0x9a6b3f,grass:0x6b7444,soil:0x4d4433,trim:0x6f7d78,cream:0xcfc3a5,iron:0x2d373a}))mats[k].color.setHex(c);}
     const shows=new Set([mats.lit,mats.glow,mats.plaster,mats.brick,mats.cream,mats.tram,mats.granite]),casts=new Set([mats.granite,mats.wood,mats.bark,mats.stone,mats.iron]);
     group.traverse(o=>{if(!o.isMesh)return;if(shows.has(o.material))o.layers.enable(MIRROR);if(o.isInstancedMesh)o.castShadow=casts.has(o.material);});bear.traverse(o=>o.layers.enable(MIRROR));for(const m of things?.children??[]){m.layers.enable(MIRROR);m.material.envMapIntensity=.12;}
-    const lit=nightLight(world,{lamps:posts,beams,power:.55,light}),air=nightAir(world,group,{lamps:posts,beams,light,still,seed:11});points.visible=false;
+    const lit=nightLight(world,{lamps:posts,beams,power:.55,light,day}),air=nightAir(world,group,{lamps:posts,beams,light,still,seed:11,day});points.visible=false;
     return {update(){},recover(){},police:lit.police,beforeRender:camera=>wet.reflect(camera),tick(dt){wet.tick(dt);air.tick(dt);lit.tick(dt);},metrics:()=>({look:'lantern noir',floor:wet.metrics(),lights:lit.lights.length})};
   }
   const lab=night?nightPark():development?developmentLook(world,renderer,group,groundMaterial,mats,directed):null;

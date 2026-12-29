@@ -7,6 +7,9 @@
 // head on the ground. It decides nothing and holds nobody up: a tap goes on, Escape or Skip ends it, and it goes on by
 // itself. If a picture cannot be had, the fight simply starts.
 import { createFaces } from '../js/v3/talk.js?v=5';
+import { loadStage } from '../js/v3/content.js?v=11';
+import { createStage } from '../js/v3/stage.js?v=10';
+import { marked } from '../js/v3/moods.js';
 import { castFight } from '../fight-module/people.js?v=6';
 
 // A stranger is called what you can see of them. The crews' names are made up by the game and nobody has said one yet.
@@ -30,29 +33,36 @@ export function whoTalks({ crew = [], rivals = [], lead = null, has = () => true
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 
-export async function createFaceTalk({ area, load, murmur = () => {}, where, act = () => {} }) {
+/** A line's words with the one that matters set heavier (moods.js `marked`). */
+function write(line, text) { const { plain, loud } = marked(text); let at = 0; line.replaceChildren(); for (const [a, b] of loud) { line.append(plain.slice(at, a), el('b', '', plain.slice(a, b))); at = b; } line.append(plain.slice(at)); }
+
+export async function createFaceTalk({ area, load, murmur = () => {}, where, act = () => {}, tone = [1, 1, 1], blow = () => {} }) {
   const [{ index, url }, talks] = await load(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const faces = createFaces({ index, url, reducedMotion: calm, murmur, over: true });
-  let end = null;
+  const flat = createFaces({ index, url, reducedMotion: calm, murmur, over: true });
+  let end = null, alive = null, faces = flat;
+  /** The same people the meetings are played by, moods and all; where they cannot be drawn, the flat faces say it. */
+  const cast = face => alive ??= loadStage([face, 'aatami']).then(({ people, url }) => createStage({ url, people, reducedMotion: calm, murmur, over: { tone } })).catch(() => null);
   /** Have the pictures ready before they are wanted: the brief is being read meanwhile. */
-  const warm = face => { for (const f of [face, 'aatami']) for (const piece of ['body', 'head', 'mouth1', 'mouth2', 'mouth3', 'lid0', 'lid1']) if (index.faces[f]?.pieces[piece]) new Image().src = url(`${f}/${piece}.webp`); };
-  /** Say `lines` ({who: 'them'|'aatami', say} or {tell}) between Aatami and `them` ({id, face, name}). */
+  const warm = face => { cast(face).then(live => live?.show([[face, 'left'], ['aatami', 'right']], null)); };
+  /** Say `lines` ({who: 'them'|'aatami', say} or {tell}, played as `mood`, `hears`, `shot`, `does`, `jolt` say) between Aatami and `them` ({id, face, name}). */
   async function speak(lines, them, { lead = 'aatami' } = {}) {
     if (!lines?.length || !them || end) return false;
-    const host = el('section', 'face-off'), words = el('button', 'face-words'), who = el('b', 'who'), line = el('span', 'talk-line'), more = el('i', 'more'), skip = el('button', 'face-skip', 'Skip'), mark = el('i', 'face-mark');
+    end = () => {}; const live = await Promise.race([cast(them.face), new Promise(r => setTimeout(r, 1500, null))]); faces = live?.has(them.face) && live.has('aatami') ? live : flat;
+    const host = el('section', 'face-off'), said = el('div', 'face-said'), words = el('button', 'face-words'), who = el('b', 'who'), line = el('span', 'talk-line'), more = el('i', 'more'), skip = el('button', 'face-skip', 'Skip'), mark = el('i', 'face-mark');
     host.setAttribute('aria-label', 'Before the fight'); words.type = skip.type = 'button'; mark.setAttribute('aria-hidden', 'true'); more.setAttribute('aria-hidden', 'true');
-    line.setAttribute('aria-live', 'polite'); words.append(who, line, more); host.append(mark, words, skip); document.body.append(host);
+    line.setAttribute('aria-live', 'polite'); words.append(line, more); said.append(who, words); host.append(mark, said, skip); document.body.append(host);
     faces.mount(host); document.body.classList.add('facing');
-    const foot = () => host.style.setProperty('--foot', `${words.offsetHeight + (host.clientHeight - words.offsetTop - words.offsetHeight)}px`);
+    const foot = () => host.style.setProperty('--foot', `${host.getBoundingClientRect().bottom - words.getBoundingClientRect().top}px`);
     let i = -1, telling = null, timer = 0, on = null, raf = 0, last = 0;
     const follow = () => { const p = on && where(on), r = area.getBoundingClientRect(); if (p) mark.style.transform = `translate(${Math.round(p.x + r.left)}px, ${Math.round(p.y + r.top)}px)`; mark.hidden = !p; raf = requestAnimationFrame(follow); };
     const done = new Promise(resolve => { end = resolve; });
     const next = () => {
       clearTimeout(timer); i += 1; if (i >= lines.length) { end(); return; }
       const b = lines[i], mine = b.who === 'aatami', face = mine ? 'aatami' : them.face, wide = host.clientWidth > host.clientHeight;
-      on = mine ? lead : them.id; who.textContent = b.say ? mine ? 'Aatami' : them.called ?? CALLED[them.face] ?? them.name : ''; words.toggleAttribute('data-tells', !b.say); line.textContent = b.say ?? b.tell; line.removeAttribute('data-said');
-      const both = [[them.face, 'left'], ['aatami', 'right']], speaker = b.say ? face : null;
-      faces.show(wide ? both : [[face, mine ? 'right' : 'left']], speaker); foot(); faces.lay(); if (b.say) act(on);
+      on = mine ? lead : them.id; who.textContent = b.say ? mine ? 'Aatami' : them.called ?? CALLED[them.face] ?? them.name : ''; said.toggleAttribute('data-me', mine); words.toggleAttribute('data-tells', !b.say); write(line, b.say ?? b.tell); line.removeAttribute('data-said');
+      const both = [[them.face, 'left'], ['aatami', 'right']], speaker = b.say ? face : null, hears = mine ? them.face : 'aatami';
+      foot(); faces.show(wide ? both : [[face, mine ? 'right' : 'left']], speaker, b.shot ?? 'talk', { [face]: b.mood ?? 'plain', ...(b.hears ? { [hears]: b.hears } : {}) }); faces.lay(); if (b.say) act(on);
+      if (b.does) faces.act?.(face, b.does); if (b.jolt) { faces.jolt?.(); blow(); }
       // It goes on by itself, at the pace somebody reads it.
       telling = faces.say(line, b.say ? VOICE[face] ?? 110 : 0, () => { telling = null; timer = setTimeout(next, 1100 + line.textContent.length * (calm ? 62 : 30)); });
       if (telling?.over) telling = null;
@@ -66,9 +76,9 @@ export async function createFaceTalk({ area, load, murmur = () => {}, where, act
     words.focus({ preventScroll: true }); follow(); next();
     try { await done; } finally {
       end = null; clearTimeout(timer); cancelAnimationFrame(raf); removeEventListener('keydown', key, true); faces.hush(); host.classList.add('leaving'); document.body.classList.remove('facing');
-      setTimeout(() => { faces.clear(); host.remove(); }, calm ? 0 : 260);
+      const spent = faces; setTimeout(() => { spent.clear(); host.remove(); if (spent !== flat) alive = null; }, calm ? 0 : 260);
     }
     return true;
   }
-  return { speak, warm, stop: () => end?.(), who: people => whoTalks({ ...people, has: faces.has }), words: outing => wordsFor(talks, outing), get open() { return !!end; } };
+  return { speak, warm, stop: () => end?.(), who: people => whoTalks({ ...people, has: flat.has }), words: outing => wordsFor(talks, outing), get open() { return !!end; } };
 }

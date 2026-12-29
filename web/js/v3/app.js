@@ -2,7 +2,7 @@ import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from
 import { settleScreen, enterScreen } from './screens.js?v=7';
 import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
 import { renderChapterPeople } from './chapter-narrative.js?v=3';
-import { loadGameData, loadMarketNews, loadStreet, loadTalks, loadFaces, loadStage, STAGES, shortestPath, assetUrl } from './content.js?v=10';
+import { loadGameData, loadMarketNews, loadStreet, loadTalks, loadFaces, loadStage, STAGES, shortestPath, assetUrl } from './content.js?v=11';
 import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=5';
 import { mountTitle } from './title.js?v=1';
 import { pictureHtml, fitPicture, sceneClock, SQUARES } from './scenery.js?v=2';
@@ -60,7 +60,7 @@ import {
 import { LANES, ROWS, totalRows, depthOf, parseSlotKey, slotKey, describeSlot } from './grid.js?v=2';
 import { boot as bootChrome } from './chrome.js?v=2';
 import { STANCE, STANCES } from './stance.js?v=2';
-import { mountBattleStage3D, disposeBattleStage3D, setBattleLights } from './render3d.js?v=20';
+import { mountBattleStage3D, disposeBattleStage3D, setBattleLights } from './render3d.js?v=21';
 import { positionBattleDOM } from './stage-camera.js?v=5';
 
 const $ = id => document.getElementById(id);
@@ -249,7 +249,7 @@ function talkSheet(encounter, now, choice, pendingBattle) {
   const words = `<div class="talk-said"${step.who === 'aatami' ? ' data-me' : ''}>${who ? `<b class="who">${esc(who)}</b>` : ''}<div class="paper talk-paper"${who ? '' : ' data-tells'}><p class="talk-line">${loudly(step.say ?? step.tell)}</p></div></div>`;
   const on = title => option({ action: 'talk-on', cls: 'primary', title });
   if (talk.phase === 'lines') return `${words}<div class="talk-row">${on('Next')}${option({ action: 'talk-skip', cls: 'quiet', title: 'Skip' })}</div>`;
-  if (talk.phase === 'answer') return `${words}<div class="talk-row">${on('Next')}</div>`;
+  if (talk.phase === 'answer' || (talk.last && talk.phase === 'reply')) return `${words}<div class="talk-row">${on('Next')}</div>`;
   if (talk.phase === 'ask') return `${words}${renderChoices(encounter)}
     ${visit ? '<button class="option quiet" data-action="leave-visit"><strong>Leave without choosing</strong></button>' : ''}${lookAround(encounter)}`;
   return `${words}<div class="outcome-card">${visit ? '' : `<div class="talk-came">${(state.lastOutcome?.length ? state.lastOutcome : [choice?.forecast ?? '']).map(item => `<p>${esc(item)}</p>`).join('')}</div>`}
@@ -259,7 +259,11 @@ function talkSheet(encounter, now, choice, pendingBattle) {
 function talkOn(skip = false) {
   if (!talk) return;
   if (line && !line.over && !skip) { line.finish(); return; }
-  if (talk.phase === 'lines') { talk.i += 1; if (skip) talk.i = Infinity; } else if (talk.phase === 'answer') talk.phase = 'reply'; else return;
+  if (talk.phase === 'lines') { talk.i += 1; if (skip) talk.i = Infinity; } else if (talk.phase === 'answer') talk.phase = 'reply'; else { if (talk.last) toFight(); return; }
+  tellOn();
+}
+/** The words for where the talk stands now, on the sheet that is already there. */
+function tellOn() {
   const inner = document.querySelector('.encounter-copy .sheet-in'), encounter = state.mode === 'visit' ? activeVisit(state, data) : currentEncounter(state, data);
   if (!inner || !encounter) { render(); return; }
   const held = inner.contains(document.activeElement);
@@ -267,6 +271,21 @@ function talkOn(skip = false) {
   inner.scrollTop = 0; layPicture($('modeRoot')); mountTalk();
   if (held) inner.querySelector('button:not([disabled])')?.focus({ preventScroll: true });
 }
+/** A choice became a fight (v4.132): the last two lines are said first, and then the picture they were said in is what the
+ *  fight's page opens on (js/cut.js). The fight is already saved, so nothing is lost if somebody leaves in the middle. */
+function partTalk(encounter, choice) {
+  const answer = state.mode === 'encounter' && talk?.id === encounter.id && talkOf(encounter)?.answers[choice.id]; if (!answer) return false;
+  talk.last = true; talk.phase = answer.say ? 'answer' : 'reply'; tellOn(); return true;
+}
+let leaving = false;
+function toFight() {
+  const outing = openOuting(state); if (!outing || leaving) return; leaving = true; clearTimeout(talk?.wait); const live = stage?.live;
+  const go = () => { const last = live?.still?.(); if (last) window.piritoriCut?.keep(last); location.assign(outingUrl(outing)); };
+  if (!live?.still || reducedMotion) { go(); return; }
+  // The sheet goes down and he fills the picture; that is the last of the talk.
+  document.body.classList.add('cutting'); live.part?.(); setTimeout(go, 520);
+}
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });   // back from the fight's page by the browser's own button: read what became of it
 function closeTalk() { faces?.clear(); stage?.live?.clear(); stage = null; talk = line = null; delete $('game').dataset.talk; $('game').removeAttribute('data-stage'); }
 /** The place of this meeting, alive (stage.js), for a meeting that has one. Until it is here, and wherever it cannot be
  *  drawn, its picture stands still with the faces in front of it. */
@@ -312,7 +331,7 @@ function mountTalk(changed = false) {
   const p = root.querySelector('.talk-line');
   if (talk.phase === 'ask' || talk.told === key || !cast) { cast?.hush(); line = null; return; }
   if (step.does) cast.act?.(face(step.who) ?? face(other), step.does); if (step.jolt) { cast.jolt?.(); thud(); }
-  talk.told = key; line = cast.say(p, sayer(step.who).voice ?? 0, () => { line = null; });
+  const ends = talk; talk.told = key; line = cast.say(p, sayer(step.who).voice ?? 0, () => { line = null; if (ends.last && ends.phase === 'reply') ends.wait = setTimeout(() => { if (talk === ends) toFight(); }, 1500 + p.textContent.length * 28); });
 }
 
 /** Nobody is talking: the place he stands in, alive, with nobody in it but whoever is always there. */
@@ -2512,7 +2531,7 @@ function handleRootClick(event) {
   // A tap while he is on his way is the end of the way; if something was waiting there, that is all it is.
   if (travelling()) { const waiting = onTheWay; finishTrip(); if (waiting) return; }
   const target = event.target.closest('[data-action]');
-  if (!target && talk && ['lines', 'answer'].includes(talk.phase) && event.target.closest('.encounter-layout')) { talkOn(); return; }
+  if (!target && talk && (talk.last || ['lines', 'answer'].includes(talk.phase)) && event.target.closest('.encounter-layout')) { talkOn(); return; }
   if (!target || target.disabled) return;
   const action = target.dataset.action;
   if (action === 'talk-on' || action === 'talk-skip') { talkOn(action === 'talk-skip'); return; }
@@ -2626,7 +2645,7 @@ function handleRootClick(event) {
       }
     }
     // v4.75: a choice that became a fight goes straight to it.
-    if (openOuting(state) && openOuting(state).id !== outingBefore) { persist(); location.assign(outingUrl(state.outing)); return; }
+    if (openOuting(state) && openOuting(state).id !== outingBefore) { persist(); if (!partTalk(encounter, choice)) toFight(); return; }
     persist(); render();
   } else if (action === 'take-door') {
     const result = takeDoor(state, data, doors, target.dataset.door);
@@ -2638,7 +2657,7 @@ function handleRootClick(event) {
     if (!result.ok) { logToast(result.reason); render(); return; }
     if (result.event.trigger === 'trade') { inPlace = true; if (result.choice.id === 'go') talkedAbout(state, state.selectedAnchor); }
     // §6.4 step 2: a road fight goes straight to Night Shift, like a door's.
-    if (result.startBattle && startRoadOuting(result.event, result.startBattle)) { persist(); location.assign(outingUrl(state.outing)); return; }
+    if (result.startBattle && startRoadOuting(result.event, result.startBattle)) { persist(); toFight(); return; }
     persist(); render();
   } else if (action === 'road-continue') {
     state.mode = 'route'; state.lastOutcome = null;
@@ -3065,7 +3084,7 @@ async function boot() {
     const back = new URLSearchParams(location.search).get('outing');
     if (hasSave && back === 'board' && fightOutingOnBoard()) { persist(); render(); }
     if (hasSave && ['back', 'board'].includes(back)) {
-      $('splash').hidden = true;
+      $('splash').hidden = true; requestAnimationFrame(() => requestAnimationFrame(() => window.piritoriCut?.end()));
       $('modeRoot').focus();
     }
 

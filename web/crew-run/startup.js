@@ -38,6 +38,7 @@ for(const delay of [0,350,900]){
 canvas.removeEventListener('webglcontextcreationerror',contextError);
 
 if(!gl){
+  window.piritoriCut?.end();
   message.textContent='Unable to start 3D graphics.';
   detail.textContent=status||'Chrome could not create a WebGL2 context. Close other 3D/game tabs if needed, then retry.';
   retry.textContent='Retry graphics';

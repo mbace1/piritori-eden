@@ -35,7 +35,7 @@ const T = await import('../js/v3/trade.js?v=4');
 const { nodeProfile } = await import('../../market/model.mjs?v=2');
 const D = await import('../js/v3/doors.js?v=16');
 const R = await import('../js/v3/road.js?v=18');
-const { shortestPath } = await import('../js/v3/content.js?v=10');
+const { shortestPath } = await import('../js/v3/content.js?v=11');
 const { settleCut } = await import('../js/v3/story.js?v=16');
 const { settleStanding } = await import('../js/v3/standing.js?v=2');
 

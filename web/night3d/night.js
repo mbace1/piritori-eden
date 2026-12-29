@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {wetFloor,MIRROR} from './floor.js?v=2';
+import {wetFloor,MIRROR} from './floor.js?v=3';
 // A place at night: which lamps are on, what they do to the walls, the ground
 // and the air. locations.js builds the walls and what stands in the yard; this
 // lights it. The mark to hit is design/concepts/c16-stylized/03-lantern-noir.png.
@@ -9,7 +9,8 @@ const random=seed=>()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/429496729
 
 /** Lamps and sky. `lamps` are [x,y,z,rotation]; rotation turns the lamp's face
  *  away from its wall. `arch` is the lit passage, or null. */
-export function nightLight(world,{lamps,arch=null,archTo=null,beams=[],power=1,light=false}){
+export function nightLight(world,{lamps,arch=null,archTo=null,beams=[],power=1,light=false,day=false}){
+  if(day)return dayLight(world,{light});
   world.background=new T.Color(0x05080e);world.fog=new T.FogExp2(0x0a121c,.026);
   const sky=new T.HemisphereLight(0x5a80b4,0x0c1119,.85),moon=new T.DirectionalLight(0x7aa6ea,.95);moon.position.set(7,14,9);world.add(sky,moon);
   const lights=[];
@@ -39,6 +40,27 @@ export function nightLight(world,{lamps,arch=null,archTo=null,beams=[],power=1,l
   return {lights,sky,moon,police(l,side){level=l;end=side;blue.position.z=side*8.6;},tick(dt){clock+=dt;const turn=clock*5.2,beat=Math.max(0,Math.sin(turn*2))**3+.5*Math.max(0,Math.sin(turn*2+1.1))**6;blue.intensity=level?level*(dt?30+230*beat:120):0;blue.target.position.set(Math.sin(turn)*5,.6,end*(dt?-1+Math.cos(turn)*1.5:0));}};
 }
 
+// The same place at two in the afternoon in October: a white sky that lights
+// everything a little, and a low sun behind it that only just throws a shadow.
+// A fight that began as a meeting by daylight is fought in it (v4.132).
+export const SKY=0xaab8c0;
+function dayLight(world,{light}){
+  world.background=new T.Color(SKY);world.fog=new T.FogExp2(SKY,.021);
+  const sky=new T.HemisphereLight(0xdfe9f2,0x5d574e,2.5),sun=new T.DirectionalLight(0xffe2bd,2.5);sun.position.set(-7,10.5,6.5);
+  sun.castShadow=true;sun.shadow.mapSize.set(light?1024:2048,light?1024:2048);sun.shadow.normalBias=.035;sun.shadow.bias=-.0005;sun.shadow.radius=5;Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:1,far:32});
+  world.add(sky,sun,sun.target);
+  const blue=new T.SpotLight(0x2f6bff,0,26,1.15,.9,1.5);blue.position.set(0,1.9,9);blue.target.position.set(0,.6,0);world.add(blue,blue.target);let level=0,end=1,clock=0;
+  return {lights:[sun],sky,moon:sun,police(l,side){level=l;end=side;blue.position.z=side*8.6;},tick(dt){clock+=dt;const turn=clock*5.2,beat=Math.max(0,Math.sin(turn*2))**3;blue.intensity=level?level*(dt?20+260*beat:120):0;blue.target.position.set(Math.sin(turn)*5,.6,end*(dt?-1+Math.cos(turn)*1.5:0));}};
+}
+/** Give the kit's own materials their day: nobody has a light on. */
+export function dayMaterials(mats){
+  const set=(name,o)=>{const m=mats[name];if(!m)return;for(const [k,v] of Object.entries(o))m[k]?.setHex?m[k].setHex(v):m[k]=v;m.envMapIntensity=.2;};
+  set('window_lit',{color:0x35434b,roughness:.22,emissive:0x26343c,emissiveIntensity:.5});set('lit',{color:0xb8b3a4,emissive:0x000000,emissiveIntensity:0});
+  set('room',{color:0x2c2f31,emissive:0x000000,emissiveIntensity:0});set('curtain',{color:0x8f8a7c,emissive:0x000000,emissiveIntensity:0});
+  set('pane',{color:0x35434b,emissive:0x26343c,emissiveIntensity:.5});set('plaster',{roughness:.93});set('stone',{roughness:.88});set('brick',{roughness:.86});set('cream',{roughness:.8});set('wood',{roughness:.7});
+  set('iron',{color:0x2a3035,roughness:.5,metalness:.4});set('green',{roughness:.45,metalness:.15,color:0x3d6f5d});set('glass',{roughness:.08,metalness:0,opacity:.12,transparent:true});
+}
+
 /** Give the kit's own materials their night. */
 export function nightMaterials(mats){
   const set=(name,o)=>{const m=mats[name];if(!m)return;for(const [k,v] of Object.entries(o))m[k]?.setHex?m[k].setHex(v):m[k]=v;m.envMapIntensity=.12;};
@@ -62,7 +84,8 @@ function roomGlow(m){if(!m)return;
   m.customProgramCacheKey=()=>key+'-room';m.needsUpdate=true;}
 
 /** Everything in the air and lying about: haloes, shafts, mist, rain, leaves. */
-export function nightAir(world,group,{lamps,arch,beams=[],shafts=true,light=false,still=false,seed=7,board=[4.2,5.2]}){
+export function nightAir(world,group,{lamps,arch,beams=[],shafts=true,light=false,still=false,seed=7,board=[4.2,5.2],day=false}){
+  if(day){lamps=[];arch=null;beams=[];}
   const rnd=random(seed*7919),halo=canvas(128,128,(x,w)=>{const g=x.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);for(let k=0;k<=16;k++){const r=k/16;g.addColorStop(r,`rgba(255,255,255,${((1-r)**3.4*.72+(1-r)**14*.28).toFixed(4)})`);}x.fillStyle=g;x.fillRect(0,0,w,w);});
   const glow=(x,y,z,size,color,opacity)=>{const s=new T.Sprite(new T.SpriteMaterial({map:halo,color:new T.Color(color).multiplyScalar(2.2),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity,fog:false}));s.position.set(x,y,z);s.scale.setScalar(size);s.layers.enable(MIRROR);s.raycast=()=>{};group.add(s);return s;};
   for(const [x,y,z,r] of lamps)glow(x+Math.sin(r)*.42,y-.1,z+Math.cos(r)*.42,3.1,0xffa550,.55);
@@ -83,9 +106,9 @@ export function nightAir(world,group,{lamps,arch,beams=[],shafts=true,light=fals
   const drops=light?260:620,p=new Float32Array(drops*6),o=new Float32Array(drops*4);for(let i=0;i<drops;i++){const x=(rnd()-.5)*22,z=(rnd()-.5)*24,y=rnd()*9,k=.75+rnd()*.5;p.set([x,0,z,x,1,z],i*6);o.set([y,k,y,k],i*4);}
   const rainG=new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(p,3)).setAttribute('fall',new T.BufferAttribute(o,2)),rainM=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{time:{value:0},power:{value:1}},
     vertexShader:'attribute vec2 fall;uniform float time;varying float a;void main(){float y=mod(fall.x-time*8.5*fall.y,9.);vec3 p=vec3(position.x+y*.05,y+position.y*.34,position.z);a=(1.-position.y*.8)*(.35+.65*fract(fall.x*7.));gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
-    fragmentShader:'varying float a;uniform float power;void main(){gl_FragColor=vec4(vec3(.42,.52,.66)*a*.20*power,1.);}'}),rain=new T.LineSegments(rainG,rainM);rain.frustumCulled=false;rain.raycast=()=>{};rain.visible=!still;group.add(rain);
+    fragmentShader:'varying float a;uniform float power;void main(){gl_FragColor=vec4(vec3(.42,.52,.66)*a*.20*power,1.);}'}),rain=new T.LineSegments(rainG,rainM);rain.frustumCulled=false;rain.raycast=()=>{};rain.visible=!still&&!day;group.add(rain);
   // Mist that lies along the ground and drifts.
-  const wisps=[];for(let i=0;i<(light?5:9);i++){const m=new T.SpriteMaterial({map:halo,color:0x5f7690,transparent:true,opacity:.07,depthWrite:false,fog:false}),s=new T.Sprite(m);s.userData={x:(rnd()-.5)*13,z:-7+rnd()*9,k:rnd()*9};s.position.set(s.userData.x,.35,s.userData.z);s.scale.set(5+rnd()*4,1.3+rnd(),1);s.raycast=()=>{};group.add(s);wisps.push(s);}
+  const wisps=[];for(let i=0;i<(day?0:light?5:9);i++){const m=new T.SpriteMaterial({map:halo,color:0x5f7690,transparent:true,opacity:.07,depthWrite:false,fog:false}),s=new T.Sprite(m);s.userData={x:(rnd()-.5)*13,z:-7+rnd()*9,k:rnd()*9};s.position.set(s.userData.x,.35,s.userData.z);s.scale.set(5+rnd()*4,1.3+rnd(),1);s.raycast=()=>{};group.add(s);wisps.push(s);}
   let clock=0;
   return {rain,tick(dt){clock+=dt;rainM.uniforms.time.value=clock;for(const s of wisps){const u=s.userData;s.position.x=u.x+Math.sin(clock*.11+u.k)*1.2;s.material.opacity=.045+.03*Math.sin(clock*.23+u.k*2);}}};
 }

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { beatsOf, onPicture } from '../js/v3/talk.js?v=5';
+import { MOODS, MOVES, SHOTS, marked } from '../js/v3/moods.js';
 
 const root = new URL('../../', import.meta.url), read = p => JSON.parse(readFileSync(new URL(p, root)));
 const content = read('content/era1-slice-v1.json'), talks = read('content/talks-v1.json'), index = read('art/v3/talk/talk.json');
@@ -20,8 +21,16 @@ for (const [face, f] of Object.entries(index.faces)) for (const piece of ['body'
   assert(existsSync(file) && statSync(file).size > 100, `${face}/${piece}.webp`); assert.equal(f.pieces[piece].length, 4, `${face}: where ${piece} goes`);
 }
 let lines = 0;
+// How a line is played: only moods, moves and shots that exist, for somebody who is there to be looked at.
+const MOVED = new Set(), played = (at, b, last = '') => {
+  for (const [k, from] of [[last ? `${last}Mood` : 'mood', MOODS], ['hears', MOODS], [last ? `${last}Does` : 'does', MOVES]]) if (b[k] !== undefined) { assert(b[k] in from, `${at}: ${k} "${b[k]}"`); MOVED.add(b[k]); }
+  const shot = b[last ? `${last}Shot` : 'shot']; if (shot) assert(SHOTS.includes(shot), `${at}: a shot called ${shot}`);
+  if (b.on) assert(talks.people[b.on]?.face, `${at}: ${b.on} has a face to look at`);
+};
+for (const face of Object.keys(index.faces)) { const { rig, pieces } = read(`art/v3/stages/people/${face}/figure.json`); assert(rig?.E > 20 && rig.brows.length === 4 && rig.eyes.length === 4 && rig.mouth.length === 3, `${face}: nobody has marked the brows and the mouth (web/tools/stage/rig.py)`); assert(rig.mouth[1] > rig.eyes[1] && rig.eyes[1] > rig.brows[1] && rig.brows[1] > pieces.head[1], `${face}: brows, eyes, mouth, from the top`); }
+assert.deepEqual(marked('A *b c* d.'), { plain: 'A b c d.', loud: [[2, 5]] });
 const say = (at, step, who) => {
-  const text = step.say ?? step.tell ?? step.reply; lines += 1;
+  const written = step.say ?? step.tell ?? step.reply, text = written && marked(written).plain; lines += 1; assert((written.match(/\*/g) ?? []).length % 2 === 0, `${at}: a heavy word that never ends`);
   assert(text && text.length <= 150, `${at}: a line is one breath, not ${text?.length} letters`);
   assert(!/[—–]|€|\{|_/.test(text), `${at}: people do not speak in signs: "${text}"`);
   if (who) { assert(talks.people[who], `${at}: nobody is called ${who}`); used.add(who); }
@@ -30,10 +39,11 @@ for (const [id, talk] of Object.entries(talks.talks)) {
   const meeting = meetings.get(id); assert(meeting, `${id} is a meeting`);
   assert(talk.beats.length >= 2 && talk.beats.length <= 8, `${id}: ${talk.beats.length} steps before he can answer`);
   assert(talk.beats[0].tell && !talk.beats[0].needs, `${id} opens on the place, whatever came before`);
-  for (const b of talk.beats) say(`${id}`, b, b.who);
+  for (const b of talk.beats) { say(`${id}`, b, b.who); played(id, b); }
   for (const c of meeting.choices) {
     if (SILENT.has(`${id}/${c.id}`)) continue;
     const a = talk.answers[c.id]; assert(a, `${id}/${c.id}: nobody answers`); assert(a.reply || a.tell, `${id}/${c.id}: he speaks and nothing comes back`);
+    played(`${id}/${c.id}`, a); played(`${id}/${c.id}`, a, 'reply');
     if (a.say) say(`${id}/${c.id}`, { say: a.say }); if (a.reply) say(`${id}/${c.id}`, { say: a.reply }, a.who); if (a.tell) say(`${id}/${c.id}`, { tell: a.tell });
   }
   for (const said of Object.keys(talk.answers)) assert(meeting.choices.some(c => c.id === said), `${id}: ${said} is no longer a choice`);
@@ -60,7 +70,7 @@ for (const [id, talk] of Object.entries(talks.talks)) {   // every meeting is a 
   for (const [id, f] of Object.entries(talks.fights)) {
     assert(id === 'any' || JSON.stringify([doors, roads]).includes(`"${id}"`) || meetings.has(id), `${id} is a fight somebody can get into`);
     assert(f.lines.length >= 2 && f.lines.length <= 3, `${id}: a word before a fight, not a speech`); assert(f.yes.length === 2, `${id}: he offers and they answer`); assert.equal(f.yes[0].who, 'aatami');
-    for (const b of [...f.lines, ...f.yes]) { assert(['them', 'aatami'].includes(b.who), `${id}: ${b.who}`); say(`fights/${id}`, b); assert((b.say ?? b.tell).length <= 80, `${id}: short`); }
+    for (const b of [...f.lines, ...f.yes]) { assert(['them', 'aatami'].includes(b.who), `${id}: ${b.who}`); say(`fights/${id}`, b); played(`fights/${id}`, b); assert((b.say ?? b.tell).length <= 80, `${id}: short`); }
     if (f.want) assert(has(f.want) && f.called, `${id}: ${f.want} is drawn, and called something`);
   }
   for (const face of Object.keys(CALLED)) assert(has(face), `${face} has a face`);
@@ -69,4 +79,5 @@ for (const [id, talk] of Object.entries(talks.talks)) {   // every meeting is a 
   assert.equal(one.id, 'b', 'the tough one talks'); assert(CALLED[whoTalks({ rivals, has }).face], 'or whoever has been drawn'); assert.notEqual(whoTalks({ rivals: rivals.map(r => ({ ...r, alive: r.id !== 'b' })), has: all }).id, 'b', 'unless he is on the ground');
   assert.equal(whoTalks({ rivals, has: () => false }), null, 'and nobody without a drawing');
 }
+assert(MOVED.size > 15, 'and most of what a face can do is done by somebody');
 console.log(`talks: ${Object.keys(talks.talks).length} meetings, ${lines} lines, ${Object.keys(index.faces).length} faces`);

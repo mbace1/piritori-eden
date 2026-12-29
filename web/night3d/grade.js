@@ -25,7 +25,7 @@ void main(){
   float bend=max(abs(a.x+a.y-2.*c),abs(a.z+a.w-2.*c))*z*z/h;
   gl_FragColor=vec4(smoothstep(.55,1.7,bend),0.,0.,1.);
 }`;
-const LAST=`varying vec2 vUv;uniform sampler2D scene,soft,softer,glow,drawn;uniform float ink;uniform sampler2D depth;uniform vec2 range,size;uniform vec4 focus;uniform float time,flash;uniform vec3 tint;
+const LAST=`varying vec2 vUv;uniform sampler2D scene,soft,softer,glow,drawn;uniform float ink;uniform sampler2D depth;uniform vec2 range,size;uniform vec4 focus;uniform float time,flash,day;uniform vec3 tint;
 float far(float d){return range.x*range.y/(range.y-d*(range.y-range.x));}
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 vec3 film(vec3 x){x*=.86;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
@@ -36,16 +36,16 @@ void main(){
   c=mix(c,texture2D(soft,vUv).rgb,smoothstep(.02,.5,blur));c=mix(c,texture2D(softer,vUv).rgb,smoothstep(.4,1.,blur));
   vec2 p=.55/size;float line=(texture2D(drawn,vUv+p).r+texture2D(drawn,vUv-p).r+texture2D(drawn,vUv+vec2(p.x,-p.y)).r+texture2D(drawn,vUv+vec2(-p.x,p.y)).r)*.25;
   c*=1.-min(1.,line*1.25)*ink*(1.-smoothstep(.0,.7,blur)*.75);
-  c+=texture2D(glow,vUv).rgb*.16;
+  c+=texture2D(glow,vUv).rgb*mix(.16,.05,day);
   c+=flash*tint;
   // Night: shadows lean blue, lamplight leans amber.
-  float l=dot(c,vec3(.2126,.7152,.0722));c=mix(c*vec3(.86,1.,1.22),c*vec3(1.07,1.,.92),smoothstep(.02,.45,l));
+  float l=dot(c,vec3(.2126,.7152,.0722));c=mix(mix(c*vec3(.86,1.,1.22),c*vec3(1.07,1.,.92),smoothstep(.02,.45,l)),mix(c*vec3(.93,1.,1.08),c*vec3(1.05,1.,.93),smoothstep(.03,.6,l)),day);
   c=film(c*1.18);
-  vec2 v=vUv-.5;v.x*=min(1.,size.x/size.y);c*=1.-smoothstep(.34,.92,length(v))*.62;
+  vec2 v=vUv-.5;v.x*=min(1.,size.x/size.y);c*=1.-smoothstep(.34,.92,length(v))*mix(.62,.30,day);
   c=pow(c,vec3(1./2.2));c+=(h(gl_FragCoord.xy+fract(time)*61.)-.5)*.022;
   gl_FragColor=vec4(c,1.);
 }`;
-export function createGrade(renderer,{light=false}={}){
+export function createGrade(renderer,{light=false,day=false}={}){
   const gl=renderer.getContext(),half=gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'),make=(w,h,extra={})=>new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false,...extra});
   if(!half)return {ok:false};
   const main=make(4,4,{depthBuffer:true,samples:light?2:4});main.depthTexture=new T.DepthTexture(4,4,T.UnsignedIntType);
@@ -54,7 +54,7 @@ export function createGrade(renderer,{light=false}={}){
   const pass=(fragmentShader,uniforms)=>new T.ShaderMaterial({vertexShader:quad,fragmentShader,uniforms,depthTest:false,depthWrite:false,toneMapped:false});
   const mDown=pass(DOWN,{map:{value:null},texel:{value:new T.Vector2()},first:{value:0}}),mUp=pass(UP,{map:{value:null},add:{value:null},texel:{value:new T.Vector2()},mixing:{value:1}});
   const drawn=new T.WebGLRenderTarget(4,4,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false}),mInk=pass(INK,{depth:{value:main.depthTexture},range:{value:new T.Vector2()},size:{value:new T.Vector2()},pixel:{value:.001},width:{value:1}});
-  const mLast=pass(LAST,{drawn:{value:drawn.texture},ink:{value:.9},scene:{value:main.texture},soft:{value:null},softer:{value:null},glow:{value:null},depth:{value:main.depthTexture},range:{value:new T.Vector2()},size:{value:new T.Vector2()},focus:{value:new T.Vector4(6,4,20,14)},time:{value:0},flash:{value:0},tint:{value:new T.Color(1,.8,.55)}});
+  const mLast=pass(LAST,{drawn:{value:drawn.texture},ink:{value:.9},scene:{value:main.texture},soft:{value:null},softer:{value:null},glow:{value:null},depth:{value:main.depthTexture},range:{value:new T.Vector2()},size:{value:new T.Vector2()},focus:{value:new T.Vector4(6,4,20,14)},time:{value:0},flash:{value:0},day:{value:day?1:0},tint:{value:new T.Color(1,.8,.55)}});
   const blit=(m,to)=>{mesh.material=m;renderer.setRenderTarget(to);renderer.render(scene,cam);};let W=0,H=0;
   function fit(w,h){if(w===W&&h===H)return;W=w;H=h;main.setSize(w,h);drawn.setSize(w,h);down.forEach((t,i)=>t.setSize(Math.max(2,w>>i+1),Math.max(2,h>>i+1)));up.forEach((t,i)=>t.setSize(Math.max(2,w>>i+1),Math.max(2,h>>i+1)));}
   const api={ok:true,ink:mLast.uniforms.ink,focus:mLast.uniforms.focus.value,flash:mLast.uniforms.flash,
