@@ -1,0 +1,88 @@
+// How somebody who is paying attention would play a turn (Act I v4.132). Auto battle plays by it, a tap on a rival a few
+// steps off asks it where to stand, and the balance bot (tools/fight-balance.mjs) measures it: one head, not three.
+// Pure: it reads the battle, never rolls a die and never knows more than a player can see on the screen.
+//
+// Each fighter weighs every square they can reach, and everything they can do from it, by what it leaves behind: harm
+// done, whose plan is broken, and what the plans that still stand would do to the crew. An ORDER says how much a bruise
+// matters and where everybody is going.
+import { routes, forecast, shoveView, threats } from './tactics.js?v=14';
+
+// The two are measured apart (tools/fight-balance.mjs, 36 fights × 30 seeds): `win` wins 73% and costs two health;
+// `safe` loses next to nothing and puts nobody on the ground, but the police are there first more often, so it wins 57%.
+// On the way out there is one plan that beats the others at both, so there is nothing to choose (83%, half a health).
+export const ORDERS = {
+  win: { name: 'Win it', says: 'They back off sooner. Somebody will get hurt.', fear: .5, close: .25, hurry: .5 },
+  safe: { name: 'Nobody gets hurt', says: 'Behind things, guard up. The police may get here first.', fear: 2.2, close: .1 },
+  out: { name: 'Everybody out', says: 'Whoever carries it goes first.', fear: 2 },
+};
+/** The orders that make sense for the job. */
+export const ordersFor = battle => battle.mission?.goal === 'getaway' ? ['out'] : ['win', 'safe'];
+
+const row = cell => Number(cell.split(',')[1]), apart = (a, b) => Math.abs(a.split(',')[0] - b.split(',')[0]) + Math.abs(row(a) - row(b));
+const all = b => b.players.concat(b.enemies), standing = u => u.alive && !u.evacuated;
+/** What `f` reads if these people were like this. They are put back whatever happens. */
+function trial(changes, f) { const was = changes.map(([u]) => ({ ...u })); for (const [u, to] of changes) Object.assign(u, to); try { return f(); } finally { changes.forEach(([u], i) => Object.assign(u, was[i])); } }
+
+/** The best thing `p` can do now: {cell, act, on} (act: attack, shove, brace, extract or nothing). */
+export function best(b, p, { order = 'win', canShove = true, fear = ORDERS[order].fear, home: pull = ORDERS[order].home ?? 1, close = ORDERS[order].close ?? .25, hurry = ORDERS[order].hurry ?? 0 } = {}) {
+  const getaway = b.mission?.goal === 'getaway', weight = e => (e.tough ? 2 : 1), law = b.mission?.police;
+  // The police are the clock: the nearer they are, the less a bruise matters.
+  const left = law ? (law.afterRound === null ? law.at - b.mission.heat : 0) : 5, afraid = fear * Math.max(.25, Math.min(1, left / 5));
+  const danger = () => afraid * Object.values(threats(b).totals).reduce((n, t) => n + t.hp + t.guard * .35, 0);
+  const near = () => Math.min(...b.enemies.filter(e => e.alive).map(e => apart(e.cell, p.cell)), 9);
+  const way = () => getaway ? row(p.cell) * (p.carrying ? 2 : 1) * -.9 * pull : -close * near();
+  const canMove = !b.moved.includes(p.id), canAct = !b.acted.includes(p.id), home = p.cell; let top = null;
+  const offer = (n, plan) => { if (!top || n > top.n + 1e-9) top = { n, ...plan }; };
+  try {
+    for (const cell of canMove ? routes(b, p).keys() : [home]) {
+      p.cell = cell;
+      if (getaway && canAct && row(cell) === 0) offer(6 * pull + (p.carrying ? 3 : 0), { cell, act: 'extract' });
+      const at = way() - (cell === home ? 0 : .02);
+      offer(at - danger(), { cell }); if (!canAct) continue;
+      if (p.guard < 4) offer(at - trial([[p, { guard: Math.min(4, p.guard + 2) }]], danger) - .05, { cell, act: 'brace' });
+      for (const e of b.enemies.filter(v => v.alive)) {
+        const f = forecast(b, p, e);
+        if (f.valid) {
+          const c = f.chance / 100, hp = e.hp - f.hpDamage, down = hp <= 0, after = trial([[e, { hp, guard: e.guard - f.guardDamage, alive: !down }]], danger);
+          offer(at + c * (f.hpDamage + f.guardDamage * .5 + (down ? (2.5 + hurry) * weight(e) : 0) + hurry * .5 * weight(e) - after) - (1 - c) * danger(), { cell, act: 'attack', on: e.id });
+        }
+        if (!canShove) continue;
+        const v = shoveView(b, p, e); if (!v.valid) continue;
+        const other = all(b).find(x => x.id === v.other), hurt = x => ({ hp: x.hp - v.hpDamage, alive: x.hp > v.hpDamage }), fallen = [e, other].filter(x => x && x.side === 'enemy' && v.hpDamage >= x.hp).reduce((n, x) => n + 2.5 * weight(x), 0);
+        const after = trial([[e, { cell: v.to, ...hurt(e) }], ...(other ? [[other, hurt(other)]] : [])], danger);
+        offer(at + v.hpDamage * (1 + (other ? (other.side === 'enemy' ? 1 : -1.5) : 0)) + fallen - after, { cell, act: 'shove', on: e.id, hits: v.hits });
+      }
+    }
+  } finally { p.cell = home; }
+  return top;
+}
+
+/** Whose turn it is next and what they should do, or null when everybody has gone. Whoever carries it goes first. */
+export function next(b, options) {
+  if (b.status !== 'active') return null;
+  for (const p of [...b.players].sort((a, c) => (c.carrying ? 1 : 0) - (a.carrying ? 1 : 0)).filter(standing)) {
+    const moved = b.moved.includes(p.id), acted = b.acted.includes(p.id); if (moved && acted) continue;
+    const plan = best(b, p, options); if (!plan) continue;
+    if (!moved && plan.cell !== p.cell) return { id: p.id, type: 'move', value: plan.cell };
+    if (!acted && plan.act) return { id: p.id, type: plan.act, value: plan.on };
+  }
+  return null;
+}
+
+/** Where to stand to reach a rival who is out of reach from here: the square it costs least to stand on. */
+export function stepUp(b, p, target) {
+  if (!p?.alive || !target?.alive || b.moved.includes(p.id) || b.acted.includes(p.id)) return null;
+  const found = [...routes(b, p)].filter(([cell, path]) => path.length && forecast(b, p, target, cell).valid)
+    .map(([cell, path]) => { const t = threats(b, { id: p.id, cell }).totals[p.id], f = forecast(b, p, target, cell); return { cell, f, harm: t?.hp ?? 0, n: f.chance / 20 - (t ? t.hp * 1.2 + t.guard * .3 : 0) - path.length * .1 }; })
+    .sort((x, y) => y.n - x.n);
+  return found[0] ?? null;
+}
+
+/** What is coming, in one line, for whoever is looking at `p`. `name` says what to call somebody. */
+export function coming(b, name = u => u.name.split(' ')[0]) {
+  const { views, totals } = threats(b), at = Object.entries(totals).map(([id, t]) => ({ u: b.players.find(p => p.id === id), t })).filter(v => v.u?.alive && !v.u.evacuated && v.t.hp + v.t.guard > 0);
+  if (!at.length) return { text: 'Nobody can get at you this round.', calm: true };
+  const { u, t } = at.sort((x, y) => (y.t.hp >= y.u.hp) - (x.t.hp >= x.u.hp) || y.t.hp - x.t.hp)[0], from = views.filter(v => v.valid && v.type === 'attack' && v.target === u.id), who = from.map(v => b.enemies.find(e => e.id === v.id).label), fatal = t.hp >= u.hp;
+  const harm = t.hp ? `${from.length > 1 ? 'up to ' : ''}−${t.hp} health` : 'it stops at the guard';
+  return { id: u.id, fatal, more: at.length - 1, text: `${who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who.at(-1)} are` : `${who[0]} is`} coming at ${name(u)}: ${from.length === 1 ? `${from[0].chance}%, ` : ''}${harm}.${fatal ? ` That could put ${name(u)} down.` : ''}` };
+}

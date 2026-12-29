@@ -6,6 +6,7 @@
 //   L1 R1       who acts               square    attack, and the next rival
 //   L2 R2       further off, nearer    triangle  brace
 //   right stick turn the camera        Options   the menu
+//                                      Create    auto, and stop it
 //
 // It decides nothing: `at` is the fight's own answer to a finger on that square.
 import { createPad, holdPad, letGo, usable, ahead, light, rumble } from '../js/pad.js?v=1';
@@ -39,6 +40,7 @@ export function fightPad(f) {
     mark();
     const modal = top(), fighting = f.fighting() && !modal, buttons = list(modal), on = document.activeElement, walks = fighting && !f.busy();
     if (s.hit('options')) { const open = document.querySelector('dialog[open]'); if (open) open.close(); else if (!modal) document.getElementById('help')?.click(); return; }
+    if (fighting && s.hit('create')) { f.auto(); return; }
     if (fighting && f.busy()) { if (s.hit('cross') || s.hit('circle')) f.hurry(); return; }
     if (s.dir) {
       if (walks && s.dir.by === 'stick') walk(s.dir.x, s.dir.y);

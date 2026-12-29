@@ -37,7 +37,8 @@ const { stageFight, doorFightStage, roadFightStage, placeAt } = await import('..
 const { templateOf } = await import('../js/v3/doors.js?v=17');
 const O = await import('../js/v3/outing.js?v=14');
 const R = await import('../crew-run/run.js?v=37');
-const { threats, routes, forecast, shoveView } = await import('../fight-module/tactics.js?v=14');
+const { threats, routes, forecast } = await import('../fight-module/tactics.js?v=14');
+const { next, ORDERS } = await import('../fight-module/brain.js?v=1');
 if (process.env.RULES) Object.assign(R.RULES, JSON.parse(process.env.RULES));
 const { nameFrom } = await import('../../people/roster.mjs?v=1');
 const crewData = { content, crew: new Map(content.crew.map(c => [c.id, { ...c, name: c.name ?? nameFrom(c.id) }])) };
@@ -166,44 +167,12 @@ const offering = policy => fight => {
 // has the shove, `thinking-hands-off` is the same head without it: the
 // difference between the two is what the shove is worth.
 const TALLY = process.env.TALLY ? {} : null, FEAR = Number(process.env.FEAR ?? 1);
-const thinking = canShove => fight => {
-  const b = fight.battle, all = () => b.players.concat(b.enemies), getaway = b.mission.goal === 'getaway';
-  const weight = e => (e.tough ? 2 : 1);
-  // The police are the clock: the nearer they are, the less a bruise matters.
-  const m = b.mission, left = m.police.afterRound === null ? m.police.at - m.heat : 0, fear = FEAR * Math.max(.25, Math.min(1, left / 5));
-  const danger = () => fear * Object.values(threats(b).totals).reduce((n, t) => n + t.hp + t.guard * .35, 0);
-  const trial = (changes, f) => { const was = changes.map(([u]) => ({ ...u })); for (const [u, to] of changes) Object.assign(u, to); const n = f(); changes.forEach(([u], i) => Object.assign(u, was[i])); return n; };
-  const way = p => (getaway ? (rowOf(p.cell) + (p.carrying ? rowOf(p.cell) : 0)) * -.9 : -.25 * Math.min(...b.enemies.filter(e => e.alive).map(e => Math.abs(e.cell.split(',')[0] - p.cell.split(',')[0]) + Math.abs(rowOf(e.cell) - rowOf(p.cell)))));
-  for (const p of [...b.players].sort((a, c) => (c.carrying ? 1 : 0) - (a.carrying ? 1 : 0)).filter(u => u.alive && !u.evacuated)) {
-    if (b.status !== 'active') return;
-    if (!p.alive || p.evacuated) continue;
-    fight.command('select', p.id);
-    let best = null; const home = p.cell, offer = (n, plan) => { if (!best || n > best.n) best = { n, ...plan }; };
-    for (const cell of routes(b, p).keys()) {
-      p.cell = cell;
-      if (getaway && rowOf(cell) === 0) offer(6 + (p.carrying ? 3 : 0), { cell, act: 'extract' });
-      const at = way(p) - (cell === home ? 0 : .02);
-      offer(at - danger(), { cell });
-      const guard = Math.min(4, p.guard + 2);
-      offer(at - trial([[p, { guard }]], danger) - .05, { cell, act: 'brace' });
-      for (const e of b.enemies.filter(v => v.alive)) {
-        const f = forecast(b, p, e);
-        if (f.valid) {
-          const c = f.chance / 100, hp = e.hp - f.hpDamage, down = hp <= 0, hit = trial([[e, { hp, guard: e.guard - f.guardDamage, alive: !down }]], danger);
-          offer(at + c * (f.hpDamage + f.guardDamage * .5 + (down ? 2.5 * weight(e) : 0) - hit) - (1 - c) * danger(), { cell, act: 'attack', on: e.id });
-        }
-        if (!canShove) continue;
-        const v = shoveView(b, p, e);
-        if (v.valid) {
-          const other = all().find(x => x.id === v.other), hurt = x => ({ hp: x.hp - v.hpDamage, alive: x.hp > v.hpDamage }), fallen = [e, other].filter(x => x && x.side === 'enemy' && v.hpDamage >= x.hp).reduce((n, x) => n + 2.5 * weight(x), 0);
-          const left = trial([[e, { cell: v.to, ...hurt(e) }], ...(other ? [[other, hurt(other)]] : [])], danger);
-          offer(at + v.hpDamage * (1 + (other ? (other.side === 'enemy' ? 1 : -1.5) : 0)) + fallen - left, { cell, act: 'shove', on: e.id, hits: v.hits });
-        }
-      }
-    }
-    p.cell = home;
-    if (best?.cell !== home) fight.command('move', best.cell);
-    if (best?.act) { const ok = fight.command(best.act, best.on).ok; if (TALLY) { const k = `${canShove ? 'with' : 'without'}:${ok ? best.act : 'refused'}${best.hits ? ':' + best.hits : ''}`; TALLY[k] = (TALLY[k] ?? 0) + 1; } }
+if (process.env.ORDER) for (const [k, v] of Object.entries(JSON.parse(process.env.ORDER))) Object.assign(ORDERS[k], v);   // try an order's numbers
+const thinking = (canShove, order = null) => fight => {
+  const b = fight.battle; let plan;
+  for (let n = 0; n < 24 && (plan = next(b, { canShove, ...(order ? { order } : { fear: FEAR, close: .25, hurry: 0 }) })); n += 1) {
+    fight.command('select', plan.id); const ok = fight.command(plan.type, plan.value).ok;
+    if (TALLY && plan.type !== 'move') { const k = `${canShove ? 'with' : 'without'}:${ok ? plan.type : 'refused'}`; TALLY[k] = (TALLY[k] ?? 0) + 1; } if (!ok) break;
   }
 };
 function play(outing, policy) {
@@ -265,11 +234,13 @@ if (process.env.TRACE) {
   console.log('RESULT', b.result, 'round', b.round);
   process.exit(0);
 }
-const POLICIES = { run: runPolicy, fight: fightPolicy, careful: carefulPolicy, focused: focusedPolicy, escort: escortPolicy, thinking: thinking(true), 'thinking-hands-off': thinking(false) };
+const POLICIES = { run: runPolicy, fight: fightPolicy, careful: carefulPolicy, focused: focusedPolicy, escort: escortPolicy, thinking: thinking(true), 'thinking-hands-off': thinking(false),
+  // Auto battle's own orders (brain.js ORDERS): what a player gets who presses Auto and watches.
+  'auto-win': thinking(true, 'win'), 'auto-safe': thinking(true, 'safe'), 'auto-out': thinking(true, 'out') };
 for (const [name, policy] of Object.entries(POLICIES)) POLICIES[`${name}+offer`] = offering(policy);
 const SEEDS = Number(process.env.SEEDS || 12);
 const rows = [];
-for (const f of fights) for (const heat of [0, 2, 3]) for (const policyName of (f.goal === 'getaway' ? ['run', 'fight', 'careful', 'escort', 'thinking-hands-off', 'thinking'] : ['fight', 'careful', 'focused', 'thinking-hands-off', 'thinking']).filter(n => !process.env.ONLY || process.env.ONLY.split(',').includes(n)).flatMap(n => (process.env.OFFER === '0' ? [n] : [n, `${n}+offer`]))) {
+for (const f of fights) for (const heat of [0, 2, 3]) for (const policyName of (f.goal === 'getaway' ? ['run', 'fight', 'careful', 'escort', 'thinking-hands-off', 'thinking', 'auto-out'] : ['fight', 'careful', 'focused', 'thinking-hands-off', 'thinking', 'auto-win', 'auto-safe']).filter(n => !process.env.ONLY || process.env.ONLY.split(',').includes(n)).flatMap(n => (process.env.OFFER === '0' ? [n] : [n, `${n}+offer`]))) {
   const res = [];
   for (let s = 0; s < SEEDS; s += 1) res.push(play(f.make(heat, `m${s}h${heat}`), POLICIES[policyName]));
   const n = res.length, pct = k => Math.round(100 * res.filter(k).length / n);
