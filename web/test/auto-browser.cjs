@@ -1,7 +1,7 @@
 // Auto battle in a real browser (Act I v4.132): a door fight from Kallio, played by nobody but Auto. It has to finish,
 // give the fight back when something is the player's to decide, stop when told to, and be paid for once back in Kallio.
 const assert = require('node:assert/strict'); const { chromium } = require('playwright');
-const root = process.env.PIRITORI_TEST_URL || 'http://localhost:8791/web/', only = process.argv[2];
+const root = process.env.PIRITORI_TEST_URL || process.env.CREW_RUN_URL?.replace(/crew-run\/$/, '') || 'http://localhost:8791/web/', only = process.argv[2];
 const RUNS = [['fight', 'hit-courtyard-ledger', 'torkkelinmaki', 'buy-in', .25, 390, 780], ['getaway', 'pickup-fish-stall', 'hakaniemi', 'skim', .5, 780, 390]];
 async function play(browser, [name, door, anchor, choice, odds, W, H]) {
   const context = await browser.newContext({ viewport: { width: W, height: H }, hasTouch: true }), p = await context.newPage(), errors = []; p.setDefaultTimeout(30000); p.on('pageerror', e => errors.push(e.stack || e.message));

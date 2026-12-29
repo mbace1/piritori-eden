@@ -1115,7 +1115,7 @@ func _test_time_is_the_webs() -> void:
 			"shop": ok = GameState.buy_equipment(arg)
 			"turn": GameState.block_index += 1
 		var got := {"ok": ok, "cash": GameState.cash_eur,
-			"stock": int(GameState.stock.get("piri", 0)), "earned": GameState.chapter_earned}
+			"stock": int(GameState.stock.get("piri", 0)), "earned": GameState.chapter_progress()}
 		for k in got:
 			if str(got[k]) != str(int(w[k]) if w[k] is float else w[k]):
 				bad.append("%d %s %s: %s %s, web %s" % [i, w["act"], arg, k, got[k], w[k]])
@@ -1282,11 +1282,11 @@ func _test_spine_beats_and_the_look_ahead() -> void:
 	var last := ContentRegistry.schedule().size() - 1
 	_at_block(last)
 	GameState.current_anchor_id = "sornainen_harbour"
-	GameState.cash_eur = 500
+	GameState.cash_eur = GameState.chapter_threshold - 1
 	check("the shipment needs the chapter goal", not GameState.meets_requirement("chapter-goal-met")
 		and not GameState.meets_all(ship["choices"][0]["requirements"]))
-	GameState.chapter_earned = GameState.chapter_threshold
-	check("earned, it can run", GameState.meets_all(ship["choices"][0]["requirements"]))
+	GameState.cash_eur = 500
+	check("with the money in his pocket, it can run", GameState.meets_all(ship["choices"][0]["requirements"]))
 	check("the shipment runs for its stake", GameState.resolve_encounter("enc-shipment-night", "run-shipment")
 		and GameState.chapter_cleared and ["clean", "messy", "lost"].has(GameState.last_ending_outcome)
 		and GameState.cash_eur == 100, "%s %s €%d" % [GameState.chapter_cleared, GameState.last_ending_outcome, GameState.cash_eur])

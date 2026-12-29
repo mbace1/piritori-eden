@@ -343,16 +343,17 @@ chapters (GDD: run structure)")
 	GameState.new_campaign()
 	check("a campaign starts in chapter one", GameState.chapter == 1)
 	check("on the first day of it", GameState.day_of_chapter() == 1)
-	check("with no progress", GameState.chapter_progress() == 0)
+	check("with the money in his pocket and nothing more", GameState.chapter_progress() == int(GameState.cash_eur))
 	check("and the goal unmet", not GameState.chapter_goal_met())
 
-	# Progress is counted centrally so a new way of earning cannot fail to count.
+	# A money chapter asks what is in his pocket (v4.132): one number, and
+	# what he spends is that much further to go.
 	GameState.chapter_goal = GameState.ChapterGoal.MONEY
 	GameState.chapter_threshold = 100
-	GameState.record_chapter_income(60)
-	check("income counts toward a money chapter", GameState.chapter_progress() == 60)
+	GameState.cash_eur = 60
+	check("cash is what a money chapter counts", GameState.chapter_progress() == 60)
 	check("and 60 is not yet 100", not GameState.chapter_goal_met())
-	GameState.record_chapter_income(40)
+	GameState.cash_eur = 100
 	check("meeting the threshold opens the ending", GameState.chapter_goal_met())
 
 	# The type is what varies between chapters, so the counters must not bleed.
@@ -394,7 +395,7 @@ chapters (GDD: run structure)")
 	# What you were GRANTED.
 	eq("money opens on the standard stake", GameState.cash_eur, int(turn.get("opening_cash_eur", -1)))
 	check("mission unlocks do not carry", not GameState.is_revealed("mission-paper-bag"))
-	check("and chapter progress starts again", GameState.chapter_progress() == 0)
+	check("and what was made starts again", GameState.chapter_earned == 0)
 
 	# It has to survive a save, or the ledger is only true until you close the
 	# tab.
@@ -516,7 +517,7 @@ the chapter ends at the docks")
 	check("and attempting it is refused",
 		GameState.attempt_chapter_ending() == "not-available")
 
-	GameState.record_chapter_income(GameState.chapter_threshold)
+	GameState.cash_eur = GameState.chapter_threshold
 	check("meeting the goal opens it", GameState.chapter_ending_available())
 
 	# Place and stake both matter: the threshold buys entry, the operation
@@ -529,7 +530,7 @@ the chapter ends at the docks")
 	GameState.current_anchor_id = "sornainen_harbour"
 	GameState.cash_eur = 0
 	check("nor without the stake",
-		GameState.attempt_chapter_ending() == "cannot-afford")
+		GameState.attempt_chapter_ending() == "not-available")
 
 	GameState.cash_eur = int(ending.get("stake_eur", 0)) + 25
 	check("but it runs when both are true",

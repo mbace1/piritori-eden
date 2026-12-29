@@ -157,16 +157,17 @@ for (const [i, t] of doors.templates.filter(t => t.fight).entries()) for (const 
 for (const [i, c] of MADE.entries()) for (const [j, style] of Object.keys(STYLE).filter(s => !['leaver', 'talker', 'shover'].includes(s)).entries()) RUNS.push([`${c.id}-${style}`, { ...c, id: `${c.id}-${style}`, outing: { ...c.outing, id: `${c.id}-${style}` } }, style, 101 + i * 13 + j]);
 
 // Seeds found by trying them: one each for who is left lying, and when.
-for (const [i, seed, name] of [[MADE.findIndex(c => c.id === 'made-strong'), 9, 'left-crew-early'], [0, 9, 'left-crew-late'], [2, 13, 'left-hero-late']]) RUNS.push([name, MADE[i], 'leaver', seed]);
+for (const [i, seed, name] of [[MADE.findIndex(c => c.id === 'made-strong'), 9, 'left-crew-early'], [0, 2, 'left-crew-late'], [2, 13, 'left-hero-late']]) RUNS.push([name, MADE[i], 'leaver', seed]);
 { const i = doors.templates.filter(t => t.fight).findIndex(t => t.id === 'pickup-yard-van'); RUNS.push(['left-hero-early', doorConfig(doors.templates.filter(t => t.fight)[i], 0, `v${i}`), 'leaver', 20]); }
 
 // The way out: taken in a fight and in a getaway, with one of them on the ground
 // and with one of yours, before the sirens and after.
 for (const [i, c] of MADE.entries()) for (const seed of [3, 8]) RUNS.push([`${c.id}-talker-${seed}`, { ...c, id: `${c.id}-talker-${seed}`, outing: { ...c.outing, id: `${c.id}-talker-${seed}` } }, 'talker', 301 + i * 13 + seed]);
+for (const [i, seed] of [[2, 21], [4, 4], [5, 4]]) RUNS.push([`${MADE[i].id}-talker-${seed}`, { ...MADE[i], id: `${MADE[i].id}-talker-${seed}`, outing: { ...MADE[i].outing, id: `${MADE[i].id}-talker-${seed}` } }, 'talker', 301 + i * 13 + seed]);
 
 // Shoves, in every made-up fight, a few times each.
 const shoves = new Set();
-for (const [i, c] of MADE.entries()) for (const seed of [2, 77]) RUNS.push([`${c.id}-shover-${seed}`, { ...c, id: `${c.id}-shover-${seed}`, outing: { ...c.outing, id: `${c.id}-shover-${seed}` } }, 'shover', 601 + i * 13 + seed]);
+for (const [i, c] of MADE.entries()) for (const seed of i === 4 ? [2, 26, 29] : [2, 77]) RUNS.push([`${c.id}-shover-${seed}`, { ...c, id: `${c.id}-shover-${seed}`, outing: { ...c.outing, id: `${c.id}-shover-${seed}` } }, 'shover', 601 + i * 13 + seed]);
 
 function play([name, config, style, seed], explain = -1) {
   const session = R.makeMission(content, config), b = session.battle, next = driver(session, style, seed), rows = [];

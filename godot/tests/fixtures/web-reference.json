@@ -17384,7 +17384,7 @@
    "ok": true,
    "cash": 115,
    "stock": 1,
-   "earned": 0
+   "earned": 115
   },
   {
    "act": "buy",
@@ -17392,7 +17392,7 @@
    "ok": true,
    "cash": 70,
    "stock": 2,
-   "earned": 0
+   "earned": 70
   },
   {
    "act": "go",
@@ -17400,7 +17400,7 @@
    "ok": true,
    "cash": 70,
    "stock": 2,
-   "earned": 0
+   "earned": 70
   },
   {
    "act": "sell",
@@ -17408,7 +17408,7 @@
    "ok": true,
    "cash": 138,
    "stock": 1,
-   "earned": 68
+   "earned": 138
   },
   {
    "act": "sell",
@@ -17416,7 +17416,7 @@
    "ok": true,
    "cash": 206,
    "stock": 0,
-   "earned": 136
+   "earned": 206
   },
   {
    "act": "go",
@@ -17424,7 +17424,7 @@
    "ok": true,
    "cash": 206,
    "stock": 0,
-   "earned": 136
+   "earned": 206
   },
   {
    "act": "buy",
@@ -17432,7 +17432,7 @@
    "ok": true,
    "cash": 161,
    "stock": 1,
-   "earned": 136
+   "earned": 161
   },
   {
    "act": "find",
@@ -17440,7 +17440,7 @@
    "ok": true,
    "cash": 161,
    "stock": 1,
-   "earned": 136
+   "earned": 161
   },
   {
    "act": "fence",
@@ -17448,7 +17448,7 @@
    "ok": true,
    "cash": 171,
    "stock": 1,
-   "earned": 146
+   "earned": 171
   },
   {
    "act": "shop",
@@ -17456,7 +17456,7 @@
    "ok": true,
    "cash": 139,
    "stock": 1,
-   "earned": 146
+   "earned": 139
   },
   {
    "act": "go",
@@ -17464,7 +17464,7 @@
    "ok": true,
    "cash": 139,
    "stock": 1,
-   "earned": 146
+   "earned": 139
   },
   {
    "act": "turn",
@@ -17472,7 +17472,7 @@
    "ok": true,
    "cash": 139,
    "stock": 1,
-   "earned": 146
+   "earned": 139
   },
   {
    "act": "go",
@@ -17480,7 +17480,7 @@
    "ok": true,
    "cash": 139,
    "stock": 1,
-   "earned": 146
+   "earned": 139
   },
   {
    "act": "fence",
@@ -17488,7 +17488,7 @@
    "ok": false,
    "cash": 139,
    "stock": 1,
-   "earned": 146
+   "earned": 139
   },
   {
    "act": "buy",
@@ -17496,7 +17496,7 @@
    "ok": true,
    "cash": 94,
    "stock": 2,
-   "earned": 146
+   "earned": 94
   },
   {
    "act": "shop",
@@ -17504,7 +17504,7 @@
    "ok": true,
    "cash": 62,
    "stock": 2,
-   "earned": 146
+   "earned": 62
   },
   {
    "act": "go",
@@ -17512,7 +17512,7 @@
    "ok": true,
    "cash": 62,
    "stock": 2,
-   "earned": 146
+   "earned": 62
   },
   {
    "act": "sell",
@@ -17520,7 +17520,7 @@
    "ok": true,
    "cash": 130,
    "stock": 1,
-   "earned": 214
+   "earned": 130
   },
   {
    "act": "turn",
@@ -17528,7 +17528,7 @@
    "ok": true,
    "cash": 130,
    "stock": 1,
-   "earned": 214
+   "earned": 130
   },
   {
    "act": "sell",
@@ -17536,7 +17536,7 @@
    "ok": true,
    "cash": 198,
    "stock": 0,
-   "earned": 282
+   "earned": 198
   },
   {
    "act": "go",
@@ -17544,7 +17544,7 @@
    "ok": true,
    "cash": 198,
    "stock": 0,
-   "earned": 282
+   "earned": 198
   },
   {
    "act": "buy",
@@ -17552,7 +17552,7 @@
    "ok": true,
    "cash": 153,
    "stock": 1,
-   "earned": 282
+   "earned": 153
   },
   {
    "act": "buy",
@@ -17560,7 +17560,7 @@
    "ok": true,
    "cash": 108,
    "stock": 2,
-   "earned": 282
+   "earned": 108
   }
  ],
  "standing_nights": [

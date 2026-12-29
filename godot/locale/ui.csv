@@ -419,6 +419,11 @@ night.carries_it,carries it,kantaa saalista,荷物を持つ
 night.bat,Bat,Maila,バット
 night.knife,Knife,Puukko,ナイフ
 night.gun,Handgun,Pistooli,拳銃
+night.hands,Bare hands,Paljaat kädet,てぶら
+night.iron,Tire iron,Rengasrauta,タイヤレバー
+night.pipe,Pipe,Putki,鉄パイプ
+night.baton,Baton,Pamppu,警棒
+night.chain,Chain,Ketju,チェーン
 night.reload,Reload %d/%d,Lataa %d/%d,装填 %d/%d
 night.bandage,Bandage,Sido haava,包帯を巻く
 night.sprint,Move again,Liiku uudestaan,もう一度動く

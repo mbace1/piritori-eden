@@ -15,13 +15,9 @@ const COATS := [0x4d8f85, 0x778ba9, 0xa99164, 0x877697, 0x76966d, 0xb69272, 0x8f
 const RUNNERS := ["runner", "courier", "spotter", "shooter"]
 
 
-## Act I's weapons onto the three a Night Shift fight has.
+## Everybody fights with the thing itself. A phone is not a weapon.
 static func weapon_for(equipment: String) -> String:
-	if equipment.contains("handgun"):
-		return "first-handgun"
-	if equipment in ["folding-knife", "feature-phone"]:
-		return "folding-knife"
-	return "baseball-bat"
+	return equipment if NightRules.WEAPONS.has(equipment) else "hands"
 
 
 ## One of yours as the fight sees them. Only a weapon or kit the record itself
@@ -31,7 +27,7 @@ static func person(id: String) -> Dictionary:
 	if rec.is_empty():
 		return {}
 	var carried: Array = rec.get("initial_equipment", [])
-	var equipment := "baseball-bat"
+	var equipment := "hands"
 	var kit := "light"
 	for item in carried:
 		if NightRules.WEAPONS.has(String(item)):

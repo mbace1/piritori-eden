@@ -10,7 +10,7 @@ extends RefCounted
 ##   plans              what each rival has announced for the coming enemy turn
 ##   accuracy           weapon -> chance, where it differs from the weapon's own
 ##
-## `port/vectors/night.json` is the proof: 85 whole fights played on the web,
+## `port/vectors/night.json` is the proof: 89 whole fights played on the web,
 ## and `tests/test_night.gd` must reach the same board after every command.
 ## Arithmetic keeps the web's order of operations on purpose: a rival's choice
 ## is the highest of a list of floating scores, and a sum taken in another
@@ -19,10 +19,18 @@ extends RefCounted
 const LANES := 6
 const ROWS := 8
 
+## `guard` is what somebody holding it starts with, `pierce` how much guard a
+## blow goes past, and `over` reaches past a body in the way (v4.132).
 const WEAPONS := {
-	"baseball-bat": {"name": "Bat", "range": 1, "damage": 3, "accuracy": 100, "magazine": 0, "pierce": 0},
-	"folding-knife": {"name": "Knife", "range": 1, "damage": 2, "accuracy": 100, "magazine": 0, "pierce": 1},
-	"first-handgun": {"name": "Handgun", "range": 6, "damage": 3, "accuracy": 90, "magazine": 4, "pierce": 0},
+	"hands": {"name": "Bare hands", "range": 1, "damage": 2, "accuracy": 100, "guard": 1, "magazine": 0, "pierce": 0, "over": false},
+	"baseball-bat": {"name": "Bat", "range": 1, "damage": 3, "accuracy": 100, "guard": 2, "magazine": 0, "pierce": 0, "over": false},
+	"tire-iron": {"name": "Tire iron", "range": 1, "damage": 3, "accuracy": 100, "guard": 1, "magazine": 0, "pierce": 0, "over": false},
+	"pipe": {"name": "Pipe", "range": 1, "damage": 2, "accuracy": 100, "guard": 1, "magazine": 0, "pierce": 0, "over": false},
+	"baton": {"name": "Baton", "range": 1, "damage": 2, "accuracy": 100, "guard": 2, "magazine": 0, "pierce": 0, "over": false},
+	"chain": {"name": "Chain", "range": 2, "damage": 3, "accuracy": 100, "guard": 1, "magazine": 0, "pierce": 0, "over": true},
+	"folding-knife": {"name": "Knife", "range": 1, "damage": 2, "accuracy": 100, "guard": 1, "magazine": 0, "pierce": 4, "over": false},
+	"first-handgun": {"name": "Handgun", "range": 6, "damage": 3, "accuracy": 90, "guard": 1, "magazine": 4, "pierce": 0, "over": false},
+	"lifted-handgun": {"name": "Handgun", "range": 6, "damage": 3, "accuracy": 90, "guard": 1, "magazine": 4, "pierce": 0, "over": false},
 }
 
 ## Grid north is the increasing row. One wall is stored once and shelters the
@@ -214,7 +222,7 @@ static func forecast(b: Dictionary, u: Dictionary, target: Dictionary, from: Str
 		return no
 	var bodies := {}
 	for v in alive(b):
-		if v["id"] != u["id"] and v["id"] != target["id"]:
+		if not w["over"] and v["id"] != u["id"] and v["id"] != target["id"]:
 			bodies[v["cell"]] = true
 	for cell in sight_cells(from, target["cell"]):
 		if is_wall(b, cell) or bodies.has(cell):
@@ -251,6 +259,39 @@ static func legal_path(b: Dictionary, u: Dictionary, path: Array) -> bool:
 
 # ── what the rivals will do ────────────────────────────────────────────────
 
+## A friend standing in the way is as good as three more steps, so somebody
+## stuck behind one goes round instead of standing there all fight (v4.132).
+const IN_THE_WAY := 3
+
+## How far it really is from every square to this one, walls and fences counted.
+static func walking(b: Dictionary, u: Dictionary, goal: String) -> Dictionary:
+	var friends := {}
+	for v in alive(b):
+		if v["side"] == u["side"] and v["id"] != u["id"]:
+			friends[v["cell"]] = true
+	var far := {goal: 0}
+	var open: Array = [goal]
+	while not open.is_empty():
+		var at := 0
+		for i in range(1, open.size()):
+			if far[open[i]] < far[open[at]]:
+				at = i
+		var cell: String = open[at]
+		open.remove_at(at)
+		var here := xy(cell)
+		var cost: int = int(far[cell]) + 1 + (IN_THE_WAY if friends.has(cell) else 0)
+		for step in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1)]:
+			var to: Vector2i = here + step
+			var n := key(to)
+			if to.x < 0 or to.x >= LANES or to.y < 0 or to.y >= ROWS or is_wall(b, n) \
+					or crosses_cover_edge(b, cell, n) or (far.has(n) and cost >= int(far[n])):
+				continue
+			if not far.has(n):
+				open.append(n)
+			far[n] = cost
+	return far
+
+
 ## The best cell to act from and who to act on.
 static func choose_plan(b: Dictionary, u: Dictionary) -> Dictionary:
 	var w := weapon(u)
@@ -260,6 +301,9 @@ static func choose_plan(b: Dictionary, u: Dictionary) -> Dictionary:
 		return hold
 	var opponents := alive(b).filter(func(v): return v["side"] != u["side"])
 	var best := {}
+	var ways := {}
+	for v in opponents:
+		ways[v["id"]] = walking(b, u, v["cell"])
 	var reach := routes(b, u)
 	for to in reach:
 		var path: Array = reach[to]
@@ -267,7 +311,8 @@ static func choose_plan(b: Dictionary, u: Dictionary) -> Dictionary:
 			var f := forecast(b, u, target, to)
 			var valid: bool = f["valid"]
 			var score: float = (100.0 + f["hp"] * 3 + f["chance"] / 10.0) if valid else 0.0
-			score -= distance(to, target["cell"]) * (0.6 if valid else 1.3)
+			var beeline := distance(to, target["cell"])
+			score -= beeline * 0.6 if valid else int(ways[target["id"]].get(to, beeline + 20)) * 1.3
 			score -= path.size() * 0.8
 			if w["magazine"] > 0 and not cover_protection(b, target["cell"], to).is_empty():
 				score += 4.0

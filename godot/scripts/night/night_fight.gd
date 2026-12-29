@@ -30,7 +30,7 @@ const ROUT := 2.0 / 3.0
 const WAY_OUT := 3
 const RIVAL_HARM := 1
 const CARRY_REACH := 3
-const ACCURACY := {"baseball-bat": 70, "folding-knife": 70}
+const ACCURACY := {"hands": 80, "baseball-bat": 70, "tire-iron": 75, "pipe": 90, "baton": 85, "chain": 65, "folding-knife": 90}
 const POSTURES := ["BACK_OFF", "HELP_FRIENDS"]
 const RESCUE_REACH := 1
 
@@ -116,7 +116,7 @@ static func _crew_unit(p: Dictionary, i: int, cell: String) -> Dictionary:
 	return _unit({"id": p["id"], "name": p["name"], "label": str(i + 1), "side": "player", "role": p["role"],
 		"equipment": p["equipment"], "kit": p["kit"], "color": int(p.get("color", 0)),
 		"appearance_seed": int(p.get("appearanceSeed", 0)), "hp": hp, "max_hp": hp,
-		"guard": 2 if p["equipment"] == "baseball-bat" else 1,
+		"guard": int(NightRules.weapon(p)["guard"]),
 		"harm_bonus": maxi(0, int(perks.get("strength", 0))), "cell": cell,
 		"items": ["training-bandage"] if p["kit"] == "light" else []})
 

@@ -838,7 +838,8 @@ func chapter_progress() -> int:
 	match chapter_goal:
 		ChapterGoal.LOOT: return chapter_loot_taken
 		ChapterGoal.FIGHTS: return chapter_fights_won
-	return chapter_earned
+	# Money is what he has in his pocket (v4.132): one number, the one on the screen.
+	return maxi(0, roundi(cash_eur))
 
 
 ## Has the player earned their way into the ending mission?

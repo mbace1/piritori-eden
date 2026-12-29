@@ -168,7 +168,7 @@ body.night{--body:Barlow,"Segoe UI",sans-serif;--sheet:#131c2b;--sheet-2:#1c2839
 .night .action-budget{display:none!important}
 @media(min-width:740px) and (min-height:700px){
  html:not([data-pad]) .night{--u:var(--fine,1.42)}html[data-pad] .night{--u:1.42}.night #actions button{min-height:76px}.night #utility-actions button,.night #tactical-preview button{min-height:64px!important}.night .command-console{gap:14px 18px}
- .night #panel{padding:16px 22px max(18px,env(safe-area-inset-bottom))}.night #auto-fight{min-width:104px}.night #utility-actions #end{min-width:150px}.night #crew-picker{display:none}
+ .night #panel{padding:16px 22px max(18px,env(safe-area-inset-bottom))}.night #auto-fight{min-width:104px}.night #utility-actions #end{min-width:150px}.night.outing #crew-picker{display:none}
 }
 @media(min-width:740px) and (min-height:700px) and (orientation:portrait){.night.crew-brief #crew-screen{padding-left:max(24px,calc(50% - 340px));padding-right:max(24px,calc(50% - 340px))}}
 @media(min-width:1000px) and (min-height:700px) and (orientation:landscape){.night .command-console{grid-template-columns:220px minmax(0,1fr) auto}}

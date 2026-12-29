@@ -78,11 +78,26 @@ export function shoveView(b,u,target,from=u?.cell){
 export const targets=(b,u,from=u.cell)=>b.enemies.filter(v=>forecast(b,u,v,from).valid);
 function copyBattle(b){return {...structuredClone({...b,cover:undefined}),cover:b.cover};}
 function legalPath(b,u,path){let at=u.cell;for(const c of path){if(distance(at,c)!==1||b.cover.get(c)?.hardBlock||crossesCoverEdge(b,at,c)||alive(b).some(v=>v.id!==u.id&&v.cell===c))return false;at=c;}return path.length<=4;}
+// How far it really is from every square to this one, walls and fences counted.
+// A friend standing in the way is as good as three more steps, so somebody
+// stuck behind one goes round instead of standing there all fight (v4.132).
+export const IN_THE_WAY=3;
+export function walking(b,u,goal){
+  const friends=new Set(alive(b).filter(v=>v.side===u.side&&v.id!==u.id).map(v=>v.cell)),far=new Map([[goal,0]]),open=[goal];
+  while(open.length){
+    let at=0;for(let i=1;i<open.length;i+=1)if(far.get(open[i])<far.get(open[at]))at=i;
+    const cell=open.splice(at,1)[0],[x,y]=xy(cell),cost=far.get(cell)+1+(friends.has(cell)?IN_THE_WAY:0);
+    for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]]){const nx=x+dx,ny=y+dy,n=key(nx,ny);
+      if(nx<0||nx>=6||ny<0||ny>=8||b.cover.get(n)?.hardBlock||crossesCoverEdge(b,cell,n)||cost>=(far.get(n)??Infinity))continue;
+      if(!far.has(n))open.push(n);far.set(n,cost);
+    }
+  }return far;
+}
 export function choosePlan(b,u,{canMove=true}={}){
   const opponents=alive(b).filter(v=>v.side!==u.side),w=weapon(u);
   if(w.magazine&&!u.ammo)return {id:u.id,type:'reload',path:[],to:u.cell};
-  let best=null;
-  for(const [to,path] of (canMove?routes(b,u):new Map([[u.cell,[]]])))for(const target of opponents){const f=forecast(b,u,target,to),d=distance(to,target.cell);
+  let best=null;const ways=b.mission?new Map(opponents.map(v=>[v.id,walking(b,u,v.cell)])):null;
+  for(const [to,path] of (canMove?routes(b,u):new Map([[u.cell,[]]])))for(const target of opponents){const f=forecast(b,u,target,to),d=f.valid||!ways?distance(to,target.cell):ways.get(target.id).get(to)??distance(to,target.cell)+20;
     const score=(f.valid?100+f.hpDamage*3+f.chance/10:0)-d*(b.mission&&!f.valid?1.3:.6)-path.length*.8+(w.magazine&&coverProtection(b,target.cell,to)?4:0);
     if(!best||score>best.score)best={id:u.id,type:f.valid?'attack':path.length?'advance':'hold',target:target.id,aim:target.cell,path,to,score};
   }return best||{id:u.id,type:'hold',path:[],to:u.cell};

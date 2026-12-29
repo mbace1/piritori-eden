@@ -22,7 +22,7 @@ export function mountCrew({content,button,replaceSession,getSession,refresh,run,
    :why.down?'Not yet. Too few of theirs are down.':'They won’t. None of theirs is down.';
   return {takes,text};
  }
- const home=()=>{const last=window.fightModule?.still?.();if(last)window.piritoriCut?.keep(last);location.assign(new URL('../?outing=back',location.href).href);};
+ let leaving=false;const home=()=>{if(leaving)return;leaving=true;setTimeout(()=>{leaving=false;},4000);const last=window.fightModule?.still?.();if(last)window.piritoriCut?.keep(last);location.assign(new URL('../?outing=back',location.href).href);};
  function face(p){const wrap=document.createElement('span');wrap.className='unit-portrait';const src=portrait(p);if(src){const img=document.createElement('img');img.src=src;img.alt='';img.width=80;img.height=94;wrap.append(img);}return wrap;}
  function stamp(value,kind=''){return text('span',value,'state-stamp '+kind);}
  function pictButton(label,kind,fn,attrs={}){const b=button(label,fn,attrs);b.prepend(icon(kind));return b;}

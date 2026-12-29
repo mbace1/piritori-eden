@@ -188,7 +188,7 @@ static func held_kind(equipment: String) -> String:
 		return "gun"
 	if equipment == "folding-knife":
 		return "knife"
-	for empty: String in ["fist", "unarmed", "none"]:
+	for empty: String in ["fist", "hands", "unarmed", "none"]:
 		if equipment.contains(empty):
 			return "fists"
 	return "fists" if equipment == "" else "bat"

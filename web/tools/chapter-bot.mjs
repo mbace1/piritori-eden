@@ -234,7 +234,8 @@ if (SEEDS) {
     for (const r of runs) { count[r.outcome] = (count[r.outcome] ?? 0) + 1; for (const [g, n] of Object.entries(r.goods)) goods[g] = (goods[g] ?? 0) + n; }
     const spread = key => [.1, .5, .9].map(q => `€${Math.round(at(runs.map(r => r[key]), q))}`).join(' / ');
     console.log(`${policy.padEnd(7)} made ${spread('earned')} · goal ${Math.round(100 * runs.filter(r => r.goalMet).length / SEEDS)}% · cash ${spread('cash')} · room ${at(runs.map(r => r.room), .5)} · ${Object.entries(count).map(([o, n]) => `${o} ${Math.round(100 * n / SEEDS)}%`).join(', ')} · bought ${Object.entries(goods).map(([g, n]) => `${g} ${(n / SEEDS).toFixed(1)}`).join(', ') || 'nothing'}`);
-    const goal = runs.filter(r => r.goalMet).length / SEEDS, most = at(runs.map(r => r.earned), .5);
+    // The goal is the boat: having the €400 in his pocket on the last night, however it got there (v4.132).
+    const goal = 1 - (count.missed ?? 0) / SEEDS, most = at(runs.map(r => r.earned), .5);
     seen[policy] = { goal, most };
   }
   // CHECK=1 (CI): the money goal is there to be traded for. Somebody who only

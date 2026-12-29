@@ -10,11 +10,13 @@
 - **Auto battle,** with two orders: *Win it*, or *Nobody gets hurt*. It gives the turn back when the police come, when they would leave if you let them, or when somebody could fall.
 - **The iPad.** The map has the whole screen, letters and buttons are bigger, more so with a controller in hand, and held upright it is laid out as a tall screen. It can be put on the home screen. Auto battle is on R3, because an iPad keeps Create for itself. Safari starts sound only at a touch, so the game asks for one.
 - **Smoother.** No black picture when the fight changes how sharp it is drawn; a tablet's fight goes at sixty while it can; places remember how sharp this machine can draw them. A tree over the fight thins out instead of hiding it.
+- **Nobody stands about in a fight.** A rival stuck behind a friend walks round. In 288 measured fights the standing still went from 122 times to none; auto battle wins 66% where it won 72%.
 - **Fixed:** going back with the browser's own button could put an old save over the result of a fight.
 
 ### Port
 
 - **RULES:** `RULES.accuracy` and `WEAPONS` in `web/fight-module/tactics.js` (what is held); `web/fight-module/brain.js` (`ORDERS`, `best`, `next`, `stepUp`, `coming`) is auto battle and the hints, pure. Three choices in chapter 1 are always open. Godot's vectors for these are still to be renewed.
+  `walking` in `tactics.js` is how far a rival thinks it is (a friend in the way counts as three steps). Godot has all of this now: the nine weapons, their chances and `walking`, 89 fights the same after every command (`port/vectors/night.json` rev 6). A money chapter asks what is in his pocket in both. **Not in Godot yet:** auto battle, the hints, the plan for the last night; pipe, chain, baton and tire iron are drawn as a bat there.
 - **DATA:** `content/talks-v1.json`: `mood`, `shot`, `does`, `on` and `hears` on a line, `fights` for the talk before a fight. `port/vectors/night.json`.
 - **PRESENTATION:** `web/js/cut.js`, `web/js/v3/moods.js`, `web/js/v3/arms.js`, `web/js/pad-sound.js`, `web/app.webmanifest`; `--u` in `web/pad.css` is the one number all letters and buttons follow.
 

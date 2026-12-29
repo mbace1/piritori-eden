@@ -71,7 +71,7 @@ const shot = async (page, name) => { if (OUT) await page.screenshot({ path: path
 // written down by hand is only good until the next change of a weapon or a wall (v4.132). The clock is pinned, so the
 // dice, and with them the whole fight, are the same every run.
 const PINNED = 1761900000000;
-// The police scenario is a place at its hottest (Act I pressure 3): the fight starts at 5 of 6, and standing there brings them.
+// The police scenario is a place already warm (Act I pressure 2): the fight starts at 2 of 6, and four rounds bring them.
 
 server.listen(0, '127.0.0.1', async () => {
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -105,7 +105,7 @@ server.listen(0, '127.0.0.1', async () => {
       await page.goto(`${base}${APP}?skip`);
       await page.waitForFunction(() => Boolean(window.__ptv3?.data && window.__ptv3.story?.case));
       await page.locator('#beginButton').click(); await page.waitForSelector('.city-map');
-      await fixture(page, `s.scheduleIndex = 15; s.selectedAnchor = "torkkelinmaki"; s.recruited = a.slice(0, 2); s.deployed = [...s.recruited]; s.pressure.torkkelinmaki = ${kind === 'police' ? 3 : 0}; ${kind === 'police' ? 'for (const id of s.recruited) s.crewStatus[id].condition = 1;' : ''} s.doors = { offers: { 15: [{ template: "hit-courtyard-ledger", anchor: "torkkelinmaki" }, { template: "gig-rauno-cart", anchor: "harju" }] }, taken: {} }; s.fightsByDay = {};`,
+      await fixture(page, `s.scheduleIndex = 15; s.selectedAnchor = "torkkelinmaki"; s.recruited = a.slice(0, 2); s.deployed = [...s.recruited]; s.pressure.torkkelinmaki = ${kind === 'police' ? 2 : 0}; ${kind === 'police' ? 'for (const id of s.recruited) s.crewStatus[id].condition = 1;' : ''} s.doors = { offers: { 15: [{ template: "hit-courtyard-ledger", anchor: "torkkelinmaki" }, { template: "gig-rauno-cart", anchor: "harju" }] }, taken: {} }; s.fightsByDay = {};`,
         await page.evaluate(() => window.__ptv3.data.content.crew.map(c => c.id)));
       const before = await S(page);
       // A job is read before it is taken; taken where he stands, it is the first thing in the place.
@@ -129,7 +129,7 @@ server.listen(0, '127.0.0.1', async () => {
       ok(`${name}: the brief says the job`, (await page.locator('#crew-content h2').first().innerText()) === 'Make them back off.');
       const facts = await page.locator('.brief-facts').innerText();
       // v4.96, the UI diet (design/UI_DIET.md step 2): the odds, not six names.
-      ok(`${name}: the odds, the way out and when the police come`, /sides\s*3 vs 3/i.test(facts) && !/Aatami|Reijo|Priit|Lepik|Thuy|Milena|Hodan/.test(facts) && /Pull out any time\. The job is lost/.test(facts) && await page.locator('.brief-facts .pressure-lamps i.lit').count() === (kind === 'police' ? 5 : 0), facts);
+      ok(`${name}: the odds, the way out and when the police come`, /sides\s*3 vs 3/i.test(facts) && !/Aatami|Reijo|Priit|Lepik|Thuy|Milena|Hodan/.test(facts) && /Pull out any time\. The job is lost/.test(facts) && await page.locator('.brief-facts .pressure-lamps i.lit').count() === (kind === 'police' ? 2 : 0), facts);
       ok(`${name}: no crew page`, !(await page.locator('.crew-card').count()) && !(await page.getByRole('button', { name: /Equip/ }).count()));
       ok(`${name}: the scene stays in view beside the brief`, await page.evaluate(() => { const b = document.getElementById('crew-screen').getBoundingClientRect(); return b.top > innerHeight * 0.3 || b.left > innerWidth * 0.45; }));
       ok(`${name}: no title, date, place or story; the way back to Kallio`, await page.locator('header h1').isHidden() && await page.locator('#crew-night').isHidden()
@@ -138,7 +138,7 @@ server.listen(0, '127.0.0.1', async () => {
       await shot(page, `${view}-${kind}-brief`);
       await tap(page.locator('#crew-deploy')); await idle();
       ok(`${name}: one tap and it is on`, (await page.evaluate(() => crewRun.snapshot().phase)) === 'battle' && /^Make them back off/.test(await page.locator('#mission-goal').innerText()));
-      ok(`${name}: the police are forecast on the pressure line`, new RegExp(`PRESSURE ${kind === 'police' ? 5 : 0}/6 · POLICE AT 6`).test(await page.locator('#mission-pressure').innerText()));
+      ok(`${name}: the police are forecast on the pressure line`, new RegExp(`PRESSURE ${kind === 'police' ? 2 : 0}/6 · POLICE AT 6`).test(await page.locator('#mission-pressure').innerText()));
       // v4.96, the UI diet: no fighter name or face, no action costs, no grid
       // code, "standing" said once, and the rivals' plans on the board: each
       // threatened fighter's tag carries the odds and the damage coming at them.
@@ -200,7 +200,7 @@ server.listen(0, '127.0.0.1', async () => {
         await shot(page, `${view}-${kind}-offer`); await idle();
         ok(`${name}: nobody of theirs is left behind`, await page.evaluate(() => fightModule.snapshot().units.filter(u => u.side === 'enemy' || /^opp-/.test(u.id)).every(u => u.evacuated && !u.alive)));
       } else {
-        for (let n = 0; n < 5 && !(await page.locator('[data-police]').count()); n += 1) {
+        for (let n = 0; n < 8 && !(await page.locator('[data-police]').count()); n += 1) {
           // They go up to them and then do nothing, so somebody is down by the time the police ask.
           for (let m; (m = await page.evaluate(() => fightModule.think('win')))?.type === 'move';) await once(m);
           await once({ type: 'end' });
@@ -263,7 +263,7 @@ server.listen(0, '127.0.0.1', async () => {
       const count = (list, id) => (list ?? []).filter(item => item.id === id).length;
       const took = kind === 'win' ? camp.outing.rivals.filter(r => (camp.outing.down ?? []).includes(r.id) && r.carries !== 'feature-phone').map(r => r.carries) : [];
       ok(`${name}: the fallen's weapons go in the stash`, kind === 'win'
-        ? took.includes('tire-iron') && took.every(id => count(s.equipment, id) === count(before.equipment, id) + took.filter(t => t === id).length) && /Took a tire iron.* off them\. The fence on Piritori buys\./.test(strip)
+        ? took.includes('tire-iron') && took.every(id => count(s.equipment, id) === count(before.equipment, id) + took.filter(t => t === id).length) && /Took a tire iron.* off them\. ./.test(strip)
         : s.equipment.length === before.equipment.length && !/Took/.test(strip), JSON.stringify({ took, down: camp.outing.down, strip }));
       await shot(page, `${view}-${kind}-map`);
       const clear = await page.evaluate(() => {

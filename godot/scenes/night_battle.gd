@@ -644,7 +644,12 @@ func _call(u: Dictionary) -> String:
 func _weapon(u: Dictionary) -> String:
 	match u["equipment"]:
 		"folding-knife": return tr("night.knife")
-		"first-handgun": return tr("night.gun")
+		"first-handgun", "lifted-handgun": return tr("night.gun")
+		"hands": return tr("night.hands")
+		"tire-iron": return tr("night.iron")
+		"pipe": return tr("night.pipe")
+		"baton": return tr("night.baton")
+		"chain": return tr("night.chain")
 	return tr("night.bat")
 
 
@@ -837,11 +842,7 @@ func air(a: NightActor, seconds: float) -> Callable:
 
 func _held(a: NightActor) -> String:
 	var id: String = _actors.find_key(a)
-	match String(NightRules.find(NightRules.units(fight.b), id)["equipment"]):
-		"folding-knife": return "knife"
-		"first-handgun": return "gun"
-		"", "none", "fists", "unarmed": return "fists"
-	return "bat"
+	return NightPerson.held_kind(String(NightRules.find(NightRules.units(fight.b), id)["equipment"]))
 
 
 ## The wall a shot went into: the middle of the edge that stopped it.
