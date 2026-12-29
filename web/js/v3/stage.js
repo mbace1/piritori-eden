@@ -228,7 +228,8 @@ export async function createStage({ place, url, people, reducedMotion = false, m
   /** Which picture of the place: a wide screen has both people on one, a tall one has a picture for each of them. */
   // From one side of a place to the other the camera swings; out of the thing it began with it goes dark for a moment instead.
   const pan = () => (dips ? 0 : whip);
-  function pick() { const face = [...figures.values()].find(i => i.to > 0 && !i.extra)?.face, name = shot === 'open' ? spec.opens[wide() ? 'wide' : 'tall'] : wide() ? spec.wide : spec.tall[face] ?? spec.tall.first; const v = views[name]; if (!view || !frames) { view = v; viewPictures(name); return; } if (v !== view && next !== v) { next = v; dips = Boolean(spec.opens) && Object.values(spec.opens).some(n => views[n] === view); viewPictures(name); if (still) { view = next; next = null; } } }
+  function pick() { const face = [...figures.values()].find(i => i.to > 0 && !i.extra)?.face, name = shot === 'open' ? spec.opens[wide() ? 'wide' : 'tall'] : wide() ? spec.wide : spec.tall[face] ?? spec.tall.first; const v = views[name]; if (!view || !frames) { view = v; viewPictures(name); return; } const swap = v === view && !wide() && !still && !whip && [...figures.values()].some(i => i.to && i.on < .1) && [...figures.values()].some(i => !i.to && i.on > .4);   // two who share a spot: the same turn of the head as between two views
+    if ((v !== view || swap) && next !== v) { next = v; dips = Boolean(spec.opens) && Object.values(spec.opens).some(n => views[n] === view); viewPictures(name); if (still) { view = next; next = null; } } }
   // A telephone that cannot keep up draws the place a little softer; the people and the words stay sharp.
   const back = { fb: gl.createFramebuffer(), t: gl.createTexture(), w: 0, h: 0 };
   function softer(W, H) {
@@ -265,6 +266,7 @@ export async function createStage({ place, url, people, reducedMotion = false, m
     const side = over ? (it.on - 1) * (it.side === 'right' ? -34 : 34) : m[0] ? (it.on - 1) * (wide() ? 60 : 0) : 0, x = at.x + side - pan() * cam.f * .55, breath = (still ? 0 : Math.sin(clock * 1.5 + it.phase) * .0035) + it.bob, flip = f.looks && m[3] && m[3] !== f.looks ? -1 : 1, sway = still ? 0 : Math.sin(clock * .55 + it.phase) * .004;
     const A = [px * flip, 0, 0, sway * px * -flip, px * (1 + breath), 0, x - f.feet[0] * px * flip + sway * px * flip * f.feet[1], at.y - f.feet[1] * px * (1 + breath), 1];
     gl.useProgram(p); gl.uniform2f(u.uSize, size.w, size.h); gl.uniform1i(u.t, 0); gl.uniform3fv(u.uTone, spec.tone ?? [1, 1, 1]); gl.activeTexture(gl.TEXTURE0); gl.uniform1f(u.uLod, Math.abs(pan()) * 5 + soft); gl.uniform1f(u.uA, it.on); gl.uniform1f(u.uShade, listens ? .86 : 1); gl.uniform2f(u.uFade, 0, 0); gl.uniform4f(u.uMouth, 0, 0, 0, 0);
+    if (!['body', 'head'].every(k => texture(`stages/people/${it.face}/${k}.webp`).ok)) return;   // a slow line: nobody is seen until he is all there
     const quad = (name, box, M = A) => { const t = texture(`stages/people/${it.face}/${name}.webp`); if (!t.ok) return; gl.bindTexture(gl.TEXTURE_2D, t.t); gl.uniformMatrix3fv(u.uM, false, M); gl.uniform4fv(u.uBox, box); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
     // His feet on the wet ground: a soft dark, and the drawing upside down in it.
     if (!over && texture(`stages/people/${it.face}/body.webp`).ok) {

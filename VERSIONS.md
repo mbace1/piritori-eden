@@ -10,6 +10,7 @@
 - **The map shows the good your best tip is about,** and says which number you pay and which they pay you. Fewer labels lie on top of each other.
 - **On the way it says you are on your way,** not that you are there.
 - **In a fight your people have their names over their heads,** the same as in the text below.
+- **Nobody shows up in pieces** on a slow connection: a person is drawn once head and body are both there. Two people who share a spot no longer fade through each other; the camera turns.
 - **Money put away for Pasila** says that the boat still wants money in your pocket.
 
 ### Port
