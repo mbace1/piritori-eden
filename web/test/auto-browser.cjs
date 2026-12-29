@@ -16,13 +16,14 @@ async function play(browser, [name, door, anchor, choice, odds, W, H]) {
   await p.waitForURL(/crew-run/); await p.waitForFunction(() => window.fightModule?.metrics().renderedFrames > 0 && !document.querySelector('.cut')); await p.locator('#crew-deploy').click();
   const rested = () => p.waitForFunction(() => { document.querySelector('.face-skip')?.click(); return !window.fightModule.metrics().busy && !document.querySelector('.face-off') && !document.body.classList.contains('scene'); }, null, { timeout: 90000, polling: 250 });
   await p.waitForTimeout(1500); await rested();
-  const over = () => p.evaluate(() => !document.getElementById('crew-screen').hidden), on = () => p.evaluate(() => document.body.classList.contains('auto-on')), start = async () => { await p.locator('#auto-fight').click(); if (name === 'fight') { assert.equal(await p.locator('#tactical-preview .order').count(), 2, 'two ways to fight'); await p.locator('#commit-preview').click(); } };
+  const over = () => p.evaluate(() => !document.getElementById('crew-screen').hidden), on = () => p.evaluate(() => document.body.classList.contains('auto-on')), start = async () => { const held = await p.locator('#auto-fight').textContent() === 'Carry on'; await p.locator('#auto-fight').click(); if (name === 'fight' && !held) { assert.equal(await p.locator('#tactical-preview .order').count(), 2, 'two ways to fight'); await p.locator('#commit-preview').click(); } };
   assert.match(await p.locator('#coming').textContent(), /coming at|Nobody can/, 'the fight says what is coming');
   await start(); assert.equal(await on(), true); assert.equal(await p.locator('#auto-fight').textContent(), 'Stop'); assert.equal(await p.locator('#auto-note').isVisible(), true);
-  await p.locator('#auto-fight').click(); await rested(); assert.equal(await on(), false, 'it stops when told to'); const handed = [];
+  await p.locator('#auto-fight').click(); await rested(); assert.equal(await on(), false, 'it stops when told to'); assert.equal(await p.locator('#auto-fight').textContent(), 'Auto', 'and forgets how'); const handed = [];
   for (let i = 0; i < 12 && !await over(); i += 1) {
     await start(); await p.waitForFunction(() => !document.body.classList.contains('auto-on') || !document.getElementById('crew-screen').hidden, null, { timeout: 150000, polling: 250 }); await rested().catch(() => {});
     if (await over()) break; const why = await p.evaluate(() => document.querySelector('[data-police]') ? 'police' : document.getElementById('hint').textContent || document.getElementById('coming').textContent); assert.ok(why, 'it says why it gave the fight back'); handed.push(why);
+    assert.equal(await p.locator('#auto-fight').textContent(), 'Carry on', 'one press and they go on the same way');
     if (why === 'police') { await p.locator('[data-police]').first().click(); await rested(); }
   }
   assert.equal(await over(), true, 'auto finished it'); await p.waitForFunction(() => !document.getElementById('crew-home').disabled); await p.locator('#crew-home').click(); await p.waitForFunction(() => window.__ptv3?.state && !/crew-run/.test(location.pathname)); await p.waitForTimeout(700);
