@@ -114,7 +114,7 @@ function drawScene(){
 }
 // Out of one scene's picture and into the next one's without a jump: where the camera was, and since when.
 let glide=null,lastShot=null;
-function setScene(){if(!night||!people||!focusEnabled||matchMedia('(prefers-reduced-motion: reduce)').matches||!crew?.state?.().outing||crew.inBattle()||crew.state().phase==='aftermath')return;people.scenes.prelude(world);sceneDirty=true;}
+function setScene(){if(!night||!people||!focusEnabled||matchMedia('(prefers-reduced-motion: reduce)').matches||!crew?.state?.().outing||crew.inBattle()||crew.state().phase==='aftermath')return;people.scenes.prelude(world);for(let i=0;i<30;i++)for(const a of actorList)updateActor(a,.03);sceneDirty=true;}
 function fit(){
   tagsDirty=true;sceneDirty=true;
   if(!renderer)return;const w=Math.max(1,area.clientWidth),h=Math.max(1,area.clientHeight);
@@ -541,12 +541,13 @@ async function prepareGraphics(start=performance.now()){
 let warmupFrames=2,fpsSamples=0;
 function tick(now){
   raf=0;if(hidden||graphicsLost||graphicsPreparing||!ready)return;queueFrame();
+  if(renderedFrames)cutTo();   // there is a picture under it now, and nothing may move for a while
   // Native input keeps polling even while a menu reuses its last GPU frame.
   controller(now);
   // Keep the last scene behind crew planning, the roster and modal dialogs.
   // Redraw on a selection or resize, but leave scrolling and input free of
   // continuous GPU work while the player is reading these controls.
-  const stillMenu=crew&&!busy&&(!crew.inBattle()||!$('roster').hidden||document.querySelector('dialog[open]'));
+  const stillMenu=crew&&!busy&&(!crew.inBattle()&&actionFocus?.kind!=='scene'||!$('roster').hidden||document.querySelector('dialog[open]'));
   if(stillMenu&&!sceneDirty){frameClock.reset(now);frameCount=seconds=0;return;}
   const sample=frameClock.take(now,profile.fps);if(!sample)return;
   sceneDirty=false;
@@ -561,7 +562,7 @@ function tick(now){
   // race; normal shader/render faults still surface. The recovery event rebuilds.
   try{if(renderer.getContext().isContextLost())return;drawScene();}
   catch(e){if(!renderer.getContext().isContextLost()){renderError=e.message;busy=true;graphicsPreparing=true;lockInput();loading('The scene could not be drawn.');$('loading-detail').textContent=renderError;$('reload-graphics').textContent='Retry graphics';$('reload-graphics').hidden=false;console.error(e);}return;}
-  renderedFrames++;if(renderedFrames===2)cutTo();
+  renderedFrames++;
   if(warmupFrames>0){warmupFrames--;return;}
   frameCount++;seconds+=real;
   if(seconds>2){

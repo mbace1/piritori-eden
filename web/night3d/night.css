@@ -105,8 +105,8 @@ body.night{--body:Barlow,"Segoe UI",sans-serif;--sheet:#131c2b;--sheet-2:#1c2839
 .night #camera-panel{top:52px;padding:10px;background:var(--sheet);border:1px solid var(--edge);border-radius:12px}
 .night #camera-panel button{border:0;border-radius:4px;background:var(--slate);color:var(--cream);font:600 14px/1.1 var(--body)!important;letter-spacing:0;text-transform:none}.night #camera-panel button[aria-pressed=true]{background:var(--amber);color:var(--amber-ink)}
 /* What it is about, on the same plate as a place's name. */
-.night #mission-bar{justify-self:start;display:grid;grid-template-columns:auto auto;gap:5px 14px;margin:8px 10px 0;padding:8px 12px 9px;max-width:min(calc(100% - 20px),460px);background:var(--grain),#101926;background-blend-mode:soft-light,normal;border:2px solid #d9b45a;border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.45);text-shadow:none}
-.night #mission-goal{grid-column:1/-1;font:700 17px/1.2 var(--body);letter-spacing:0;color:var(--cream)}
+.night #mission-bar{justify-self:start;display:flex;flex-wrap:wrap;gap:5px 14px;margin:8px 10px 0;padding:8px 12px 9px;max-width:min(calc(100% - 20px),460px);background:var(--grain),#101926;background-blend-mode:soft-light,normal;border:2px solid #d9b45a;border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.45);text-shadow:none}
+.night #mission-goal{flex:1 0 100%;font:700 17px/1.2 var(--body);letter-spacing:0;color:var(--cream)}
 .night #mission-pressure::before{content:'Police';font:600 14px/1 var(--body);letter-spacing:0;color:#a9c0ee}.night #mission-pressure[data-hot=true]{font:700 14px/1.1 var(--body);letter-spacing:0;color:#9fbcff}
 .night #mission-count{font:600 14px/1.1 var(--body);letter-spacing:0;color:#f0dcae}
 .night #roundbar{gap:8px;font:600 14px/1 var(--body);color:var(--mute)}.night #roundbar b{font:inherit}.night #phase{font:700 14px/1 var(--body);color:var(--cyan)}.night :is(#round,#phase){text-transform:lowercase}.night :is(#round,#phase)::first-letter{text-transform:uppercase}.night :is(#round,#phase){display:inline-block}

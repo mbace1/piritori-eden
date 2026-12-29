@@ -23,11 +23,11 @@ for (const mode of ['route', 'encounter', 'ledger', 'battle', 'news']) {
 assert(html.includes('js/v3/app.js?v=93'));
 for (const file of ['app.js','battle.js','doors.js','road.js','story.js','toko.js','visits.js']) {
   const source=await read(`../js/v3/${file}`);
-  assert(source.includes('state.js?v=22') && !source.includes('state.js?v=21'), `${file} uses the same campaign rules version`);
+  assert(source.includes('state.js?v=23') && !source.includes('state.js?v=22'), `${file} uses the same campaign rules version`);
 }
 assert.equal([...html.matchAll(/js\/v3\/app\.js\?v=/g)].length, 1, 'one app module token');
 // v12: the stand-in-only runtime changes render3d bytes and advances the token.
-assert(app.includes("./render3d.js?v=20"), 'fight renderer cache token advances with the fix');
+assert(app.includes("./render3d.js?v=21"), 'fight renderer cache token advances with the fix');
 assert(render3d.includes("makeStandIn(unit, scene)"), 'Act I battles use procedural stand-ins');
 assert(!render3d.includes("const unitLoads = units.map"), 'Act I does not load imported character meshes');
 assert(css.includes('.battle-stage .unit-body { visibility: hidden; }'), 'flat character art never appears in playable battles');

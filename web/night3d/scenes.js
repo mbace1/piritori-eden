@@ -47,8 +47,10 @@ export function createScenes(at){
       return at.focus.open({kind:'scene',strength:1,make:()=>free(twoShot(m.spot,m.view,m.side,m.pair,{back:Math.min(4.6,m.back),aside:m.back*.2,lift:.6,tall:.72,wide:.84,low:.1,high:m.bag?1.4:1.95}))});}
     const them=middle(rivals);let ours=middle(crew);if(ours.z<them.z)ours=them.clone().add(new T.Vector3(1.2,0,4));
     // They were talking to him a moment ago: they stand as they stood, looking at him.
-    const spoke=outing.kind==='mission';rivals.forEach(a=>{a.covered=false;a.staged=a.calm=true;a.play('idle');const to=(spoke?ours:them).clone().sub(a.group.position);if(to.lengthSq()>.05)a.group.rotation.y=Math.atan2(to.x,to.z);});const aside=apart(rivals,ours);
-    return at.focus.open({kind:'scene',strength:1,make:()=>free(picture(rivals,ours,{lift:1.5,aside,back:7.5,tall:.62,wide:.86,high:2.0}))});
+    const spoke=outing.kind==='mission';rivals.forEach(a=>{a.covered=false;a.staged=a.calm=true;a.play('idle');const to=(spoke?ours:them).clone().sub(a.group.position);if(to.lengthSq()>.05)a.group.rotation.y=Math.atan2(to.x,to.z);});const aside=apart(rivals,ours)*.6;
+    // Seen from where his own stand, so they are not in it.
+    crew.forEach(hide);
+    return at.focus.open({kind:'scene',strength:1,make:()=>free(picture(rivals,ours,{lift:1.5,aside,back:5,tall:.62,wide:.86,high:2.0}))});
   }
 
   // ── A deal that goes wrong ──

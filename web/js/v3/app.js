@@ -280,7 +280,8 @@ function partTalk(encounter, choice) {
 let leaving = false;
 function toFight() {
   const outing = openOuting(state); if (!outing || leaving) return; leaving = true; clearTimeout(talk?.wait); const live = stage?.live;
-  const go = () => { const last = live?.still?.(); if (last) window.piritoriCut?.keep(last); location.assign(outingUrl(outing)); };
+  const still = () => { const seen = document.querySelector('#modeRoot .scene-image'), w = seen?.videoWidth || seen?.naturalWidth, h = seen?.videoHeight || seen?.naturalHeight; if (!w) return null; try { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(seen, 0, 0, w, h); return c.toDataURL('image/jpeg', .84); } catch { return null; } };
+  const go = () => { const last = live ? live.still?.() : still(); if (last) window.piritoriCut?.keep(last); location.assign(outingUrl(outing)); };
   if (!live?.still || reducedMotion) { go(); return; }
   // The sheet goes down and he fills the picture; that is the last of the talk.
   document.body.classList.add('cutting'); live.part?.(); setTimeout(go, 520);
