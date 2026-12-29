@@ -719,9 +719,18 @@ function aim() {
   const g = goalNow(); if (!g) return '';
   return `<p class="aim">${icon('star')}<span>${g.met ? `You have the money for the boat. Keep ${money(g.of)} until day ${g.day}, at night.` : `The boat, day ${g.day} at night. <b>${money(g.short)}</b> to go.`}</span></p>`;
 }
+/** Nothing in his pocket to sell and no money to buy with: where the next euro comes from. */
+function brokeLine() {
+  if (carried(state) || state.cash >= cheapestAsk()) return '';
+  const loot = state.equipment.reduce((n, _, i) => n + resaleAt(state, data, i), 0), here = state.selectedAnchor === 'piritori';
+  if (!loot) return `<p class="talk">${icon('coin')}<span>Not enough to buy a pack with. A job pays when there is one.</span></p>`;
+  return `<button class="talk deal" type="button" data-action="${here ? 'open-shop' : 'show-deal'}" data-good="${shownGood() ?? ''}" data-anchor="piritori">${icon('coat')}<span>Not enough to buy a pack with. The street seller ${here ? 'here' : 'at Piritori'} buys your gear: up to <b>${money(loot)}</b>.</span></button>`;
+}
+/** The least a pack costs at any place he knows. */
+const cheapestAsk = () => Math.min(...goodsOf(state).flatMap(good => data.map.anchors.filter(isMarket).map(a => { const k = known(state, data, a.id, good); return k.asks ?? k.asksTo ?? Infinity; })));
 /** The best trade he knows of, in one line: it is how the boat gets paid for. Pressing it shows the place. */
 function dealLine() {
-  const t = bestTrade(state, data); if (!t) return '';
+  const t = bestTrade(state, data); if (!t) return brokeLine();
   const good = nameOfGood(t.good).toLowerCase(), near = id => id === state.selectedAnchor, eur = n => `<b>${t.about ? 'about ' : ''}${money(n)}</b>`;
   const say = t.do === 'sell' ? near(t.to) ? `Sell your ${good} here: ${eur(t.pays)}.` : `Sell your ${good} at ${esc(place(t.to))}: ${eur(t.pays)}.`
     : near(t.from) ? `Buy ${good} here for ${eur(t.asks)}. ${esc(place(t.to))} pays ${eur(t.pays)}.` : `Buy ${good} at ${esc(place(t.from))} for ${eur(t.asks)}. ${near(t.to) ? 'They pay' : `${esc(place(t.to))} pays`} ${eur(t.pays)}${near(t.to) ? ' here' : ''}.`;
@@ -2694,7 +2703,7 @@ function handleRootClick(event) {
     const tip = heardNow(state)[Number(target.dataset.tip)]; if (!tip) return;
     state.market.show = tip.good; persist(); if (tip.place !== state.selectedAnchor) lookAt(tip.place); render();
   } else if (action === 'show-deal') {
-    state.market.show = target.dataset.good; persist(); lookAt(target.dataset.anchor); render();
+    state.market.show = target.dataset.good || state.market.show; persist(); lookAt(target.dataset.anchor); render();
   } else if (action === 'show-news') {
     const e = newsNow(state, data).find(item => item.id === target.dataset.news); if (!e) return;
     state.market.show = e.good; persist(); if (e.place && e.place !== state.selectedAnchor) lookAt(e.place); render();
