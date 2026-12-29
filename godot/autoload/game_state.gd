@@ -742,6 +742,9 @@ func chapter_ending_available() -> bool:
 
 ## Set when the ending has been run, so a chapter cannot be cleared twice.
 var chapter_cleared: bool = false
+## The best way each chapter has ever ended, chapter (as text) -> tier. It outlives
+## the campaign: starting over never shuts a door (web `chapterBest`).
+var chapter_best: Dictionary = {}
 
 
 ## How the last operation went. "clean", "messy" or "lost".
@@ -825,6 +828,7 @@ func attempt_chapter_ending() -> String:
 	# A chapter you finished is a thing the city remembers, and §9.8 makes
 	# memories the seam every later system reads.
 	memories.append("chapter-cleared:%d:%s" % [chapter, last_ending_outcome])
+	PiritoriChapter.record_result()
 	state_changed.emit()
 	return ""
 
@@ -1349,6 +1353,7 @@ func deployed_roles() -> PackedStringArray:
 func _read_value(token: String) -> int:
 	match token:
 		"cash": return cash_eur
+		"chapter-best": return int(chapter_best.get(str(chapter), 0))
 		"markka": return markka_mk
 		"debt": return debt_eur
 		"intel": return intel
@@ -1573,10 +1578,10 @@ func apply_effect(effect: String) -> void:
 			if parts.size() >= 2 and parts[1] == "attempt":
 				attempt_chapter_ending()
 			elif parts.size() >= 2 and parts[1] == "missed" and not chapter_cleared:
-				# The boat sails without you; the chapter still closes.
+				# The boat sails without you, and the chapter is failed (owner, 2026-12-29).
 				chapter_cleared = true
 				last_ending_outcome = "missed"
-				memories.append("chapter-cleared:%d:missed" % chapter)
+				memories.append("chapter-failed:%d" % chapter)
 		"mccormick-family":
 			if parts.size() >= 2:
 				relationships["mccormick_family"] = int(
@@ -2239,6 +2244,7 @@ func to_dict() -> Dictionary:
 		"crew_perk_points": crew_perk_points,
 		"chapter": chapter,
 		"chapter_cleared": chapter_cleared,
+		"chapter_best": chapter_best,
 		"last_ending_outcome": last_ending_outcome,
 		"last_ending_cost": last_ending_cost,
 		"chapter_goal": int(chapter_goal),
@@ -2400,6 +2406,7 @@ func from_dict(d: Dictionary) -> bool:
 	last_ending_outcome = String(d.get("last_ending_outcome", ""))
 	last_ending_cost = String(d.get("last_ending_cost", ""))
 	chapter_cleared = bool(d.get("chapter_cleared", false))
+	chapter_best = (d.get("chapter_best", {}) as Dictionary).duplicate()
 	chapter = int(d.get("chapter", 1))
 	if chapter == 1:
 		_forget("aatami-stepped-back")  # web `restoreState`, owner answer 26

@@ -108,6 +108,7 @@ func _ready() -> void:
 
 
 func _fresh() -> void:
+	GameState.chapter_best = {}
 	GameState.new_campaign()
 
 
@@ -243,6 +244,7 @@ func _test_road_rules() -> void:
 	# A save made with the event waiting comes back with it waiting.
 	var saved := GameState.to_dict()
 	var text := JSON.stringify(saved)
+	GameState.chapter_best = {}
 	GameState.new_campaign()
 	GameState.from_dict(JSON.parse_string(text))
 	eq("a pending event survives a reload", String(PiritoriRoad.pending_event().get("id", "")), String(ev["id"]))
@@ -449,6 +451,7 @@ func _test_toko() -> void:
 	check("a pack sells there", GameState.execute_offer(String(tip["id"])))
 	eq("  for what the web pays", GameState.cash_eur - cash, int(want[0]["price"]))
 	var reload := JSON.stringify(GameState.to_dict())
+	GameState.chapter_best = {}
 	GameState.new_campaign()
 	GameState.from_dict(JSON.parse_string(reload))
 	check("what he said survives a reload", GameState.visible_offers().any(func(o): return o["id"] == tip["id"]))
@@ -668,6 +671,7 @@ func _test_the_cut() -> void:
 	eq("a night's end pays the cut", int(GameState.cut.get("payments", 0)), 1)
 	eq("  and marks the block it landed in, for the rail", GameState.cut_paid_block, GameState.block_index)
 	var reload := JSON.stringify(GameState.to_dict())
+	GameState.chapter_best = {}
 	GameState.new_campaign()
 	GameState.from_dict(JSON.parse_string(reload))
 	eq("  the count survives a reload, under the web's key", int(GameState.cut.get("payments", 0)), 1)
@@ -1049,6 +1053,7 @@ func _test_aatami_fights_first() -> void:
 		not GameState.aatami_fights() and not GameState.fighters().has("aatami"))
 
 	var text := JSON.stringify(GameState.to_dict())
+	GameState.chapter_best = {}
 	GameState.new_campaign()
 	check("a fresh campaign has him fighting again", GameState.aatami_fights())
 	GameState.from_dict(JSON.parse_string(text))
@@ -1294,9 +1299,16 @@ func _test_spine_beats_and_the_look_ahead() -> void:
 
 	_at_block(last)
 	GameState.current_anchor_id = "sornainen_harbour"
-	check("missing the boat still closes the chapter", GameState.resolve_encounter("enc-shipment-night", "let-it-go")
+	check("missing the boat fails the chapter", GameState.resolve_encounter("enc-shipment-night", "let-it-go")
 		and GameState.chapter_cleared and GameState.last_ending_outcome == "missed"
-		and GameState.memories.has("chapter-cleared:1:missed"))
+		and GameState.memories.has("chapter-failed:1"))
+	check("a failed chapter does not turn", String(PiritoriChapter.turn_chapter().get("reason", "")) == "chapter-failed")
+	GameState.roster = PackedStringArray(["crew-slot-runner"])
+	GameState.equipment.append({"id": "pipe", "cond": 0})
+	var had := GameState.equipment.size()
+	PiritoriChapter.replay_chapter()
+	check("it is played again with the people and the gear", GameState.block_index == 0 and not GameState.chapter_cleared
+		and GameState.roster.has("crew-slot-runner") and GameState.equipment.size() == had)
 
 	_at_block(13)
 	GameState.current_anchor_id = "makelansilta"
@@ -1515,6 +1527,7 @@ func _test_the_night_settles_standing() -> void:
 		String(PiritoriStanding.settle()["raise"]) == "road-restitution-mccormick"
 		and String(PiritoriStanding.settle()["raise"]) == "road-restitution-jade")
 	var text := JSON.stringify(GameState.to_dict())
+	GameState.chapter_best = {}
 	GameState.new_campaign()
 	check("  a new campaign forgets the bookkeeping", GameState.standing["demanded"].is_empty())
 	GameState.from_dict(JSON.parse_string(text))
@@ -1636,6 +1649,7 @@ func _test_chapter_turn() -> void:
 	eq("one turn per ending", PiritoriChapter.turn_chapter().get("reason", ""), "chapter-not-cleared")
 	var saved := JSON.stringify(GameState.to_dict())
 	var cash := GameState.cash_eur
+	GameState.chapter_best = {}
 	GameState.new_campaign()
 	GameState.from_dict(JSON.parse_string(saved))
 	check("the turn survives a reload", GameState.chapter == 2 and GameState.cash_eur == cash
@@ -1731,5 +1745,6 @@ func _test_arrival_lines() -> void:
 
 
 func _new_owes() -> bool:
+	GameState.chapter_best = {}
 	GameState.new_campaign()
 	return GameState.arrival_due

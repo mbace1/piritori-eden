@@ -80,6 +80,7 @@ server.listen(0, '127.0.0.1', async () => {
       // First the night itself, where it ended; then the last page of the book.
       const night = page.locator('.end-screen'); await night.waitFor({ timeout: 5000 }).catch(() => {});
       ok(`${name}: it ends at the harbour, in one line`, /Harbour/i.test(await night.locator('.sign').innerText()) && /shipment/i.test(await night.locator('.end-words').innerText()) && /made in ten days/.test(await night.innerText()), await night.innerText());
+      ok(`${name}: it says the chapter is won, and what that opened`, /Chapter 1 won/.test(await night.innerText()) && /Opened: Chapter 2/.test(await night.innerText()), await night.innerText());
       ok(`${name}: the place is the live one`, await page.locator('.stage-layer').first().waitFor({ state: 'attached', timeout: 15000 }).then(() => true, () => false));
       await page.locator('[data-action="last-page"]').click();
       const close = page.locator('.chapter-close'), text = await close.innerText();
@@ -95,6 +96,15 @@ server.listen(0, '127.0.0.1', async () => {
       ok(`${name}: chapter 2 is not authored yet, and it says so`, /later build/.test(await close.innerText()));
       ok(`${name}: no overflow`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       if (name === 'phone') await page.locator('.chapter-close').screenshot({ path: path.join(require('os').tmpdir(), 'chapter-turn-phone.png') });
+      // Missed: failed, and the same ten days again with the people and the gear (owner, 2026-12-29).
+      await page.reload(); await page.waitForFunction(() => Boolean(window.__ptv3?.data)); await page.locator('#resumeButton').click();
+      await fixture(page, 's.scheduleIndex = 20; s.chapterCleared = true; s.lastEndingOutcome = "missed"; s.recruited = ["crew-slot-runner"];');
+      const failed_ = page.locator('.end-screen'); await failed_.waitFor({ timeout: 5000 }).catch(() => {});
+      ok(`${name}: a missed boat is a failed chapter`, /Chapter 1 failed/.test(await failed_.innerText()) && !/Opened:/.test(await failed_.innerText()), await failed_.innerText());
+      const had = (await S(page)).equipment.length;
+      await page.locator('[data-action="replay-chapter"]').click(); await page.waitForSelector('.city-map');
+      const n = await S(page);
+      ok(`${name}: and it is played again, with the people and the gear and day 1's money`, n.scheduleIndex === 0 && !n.chapterCleared && n.recruited.includes('crew-slot-runner') && n.equipment.length === had && n.cash === 160, JSON.stringify([n.scheduleIndex, n.recruited, n.equipment.length, had, n.cash]));
       const e = errors();
       ok(`${name}: no errors`, e.length === 0, e.join(' | '));
       await page.close();

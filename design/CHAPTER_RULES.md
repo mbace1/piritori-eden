@@ -31,7 +31,7 @@ Written 29 December 2026, after the owner's *"Do more research into all the desi
 | Night 10 | | Costs | Opens |
 |---|---|---|---|
 | Goal not met, slot sold, or he does not go | **Failed** | the ten days | nothing; play them again |
-| Lost | Win, lowest *(read as: he made the boat and paid for it. Waiting for the owner)* | somebody | chapter 2 |
+| Lost | Win, lowest *("Lowest win", 29 Dec)* | somebody | chapter 2 |
 | Messy | Win | a piece of gear | chapter 2 and one more job |
 | Clean | Win, best | nothing | chapter 2, the job, the stash house and the job that comes with it |
 

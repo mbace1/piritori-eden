@@ -96,12 +96,67 @@ static func next_chapter(content: Dictionary = {}) -> Dictionary:
 	return {}
 
 
+## Every way this chapter can end, the best last: [{id, tier, label, opens}].
+static func tiers(content: Dictionary = {}) -> Array:
+	var out: Array = []
+	for c in _slice(content).get("chapters", []):
+		if int((c as Dictionary).get("index", 0)) != GameState.chapter:
+			continue
+		var results: Dictionary = (c as Dictionary).get("ending", {}).get("results", {})
+		for id in results:
+			if typeof(results[id]) == TYPE_DICTIONARY and (results[id] as Dictionary).has("tier"):
+				var row: Dictionary = (results[id] as Dictionary).duplicate()
+				row["id"] = String(id)
+				out.append(row)
+	out.sort_custom(func(a, b): return int(a["tier"]) < int(b["tier"]))
+	return out
+
+
+## How the chapter ended, {} while it runs. A tier above 0 is a win.
+static func result(content: Dictionary = {}) -> Dictionary:
+	if not GameState.chapter_cleared:
+		return {}
+	for t in tiers(content):
+		if String(t["id"]) == GameState.last_ending_outcome:
+			return t
+	return {}
+
+
+## The best this chapter ever went, kept.
+static func record_result(content: Dictionary = {}) -> void:
+	var tier := int(result(content).get("tier", 0))
+	if tier > 0:
+		var key := str(GameState.chapter)
+		GameState.chapter_best[key] = maxi(tier, int(GameState.chapter_best.get(key, 0)))
+
+
+## The same ten days again (web `replayChapter`). People, gear, who knows you and
+## what you built come along; money, stock, debts and the days begin again.
+static func replay_chapter() -> void:
+	record_result()
+	var keep := {}
+	for k in ["equipment", "upgrades", "relationships", "roster", "generated_crew", "crew_fights",
+			"retired_crew", "crew_perks", "crew_skills", "crew_perk_points", "crew_aptitudes", "trained_crew"]:
+		keep[k] = GameState.get(k).duplicate(true) if GameState.get(k) is Dictionary or GameState.get(k) is Array \
+			else GameState.get(k).duplicate()
+	for id in GameState.temporary_crew:
+		var at: int = keep["roster"].find(id)
+		if at >= 0:
+			keep["roster"].remove_at(at)
+	GameState.new_campaign()
+	for k in keep:
+		GameState.set(k, keep[k])
+	GameState.state_changed.emit()
+
+
 ## Turn the chapter over. Only after the chapter's ending has run. Applies the
 ## rules, opens the next chapter's goal, and returns the plan it applied.
 ## {ok, reason, plan, authored}
 static func turn_chapter(content: Dictionary = {}) -> Dictionary:
 	if not GameState.chapter_cleared:
 		return {"ok": false, "reason": "chapter-not-cleared"}
+	if int(result(content).get("tier", 1)) == 0:
+		return {"ok": false, "reason": "chapter-failed"}
 	var plan := turn_plan(content)
 	var def := next_chapter(content)
 	var r := rules(content)

@@ -16,6 +16,7 @@ export function whyLocked(reason, name = id => id) {
   const rules = [
     [/^deployed-crew >= (\d+)$/, n => `needs ${n} of your crew with you`],
     [/^fighters >= (\d+)$/, n => `needs ${n} who can fight`],
+    [/^chapter-best >= /, () => 'needs a better ending to this chapter'],
     [/^fights-today < (\d+)$/, n => `already ${s(n, 'fight')} today`],
     [/^crew-critical >= 1$/, () => 'only if somebody is badly hurt'],
     [/^missing-crew >= 1$/, () => 'only if somebody is missing'],

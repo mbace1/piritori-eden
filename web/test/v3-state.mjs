@@ -4,9 +4,9 @@ import {
   createState, currentSchedule, currentEncounter, choiceStatus, chooseEncounter,
   advanceSchedule, requirementStatus,
   canShopHere, buyOf, buyEquipment, isPurchasable, countOf,
-} from '../js/v3/state.js?v=24';
-import { previewJourney, commitJourney, JOURNEY_EXTRA_BLOCKS } from '../js/v3/journey.js?v=18';
-import { buyPack, sellPack, sendPack, priceAt } from '../js/v3/trade.js?v=6';
+} from '../js/v3/state.js?v=25';
+import { previewJourney, commitJourney, JOURNEY_EXTRA_BLOCKS } from '../js/v3/journey.js?v=19';
+import { buyPack, sellPack, sendPack, priceAt } from '../js/v3/trade.js?v=7';
 
 const content = JSON.parse(await readFile(new URL('../../content/era1-slice-v1.json', import.meta.url)));
 const map = JSON.parse(await readFile(new URL('../../map/kallio-era1-2003-v1.json', import.meta.url)));
@@ -179,7 +179,7 @@ console.log(`V3 STATE OK: ${content.schedule.length} blocks, deferred purchase, 
     FIGHTS_PER_LEVEL, GLORY_PERK_POINTS, SKILL_OFFER_SIZE,
     fightsOf, careerLeft, saveState, loadState, hasAptitude, aptitudesOf,
     createState: freshState,
-  } = await import('../js/v3/state.js?v=24');
+  } = await import('../js/v3/state.js?v=25');
 
   const CAREER = 10;
 
@@ -273,7 +273,7 @@ console.log(`V3 STATE OK: ${content.schedule.length} blocks, deferred purchase, 
 
 // Chapter income must include the main market loop, not only fenced weapons.
 {
-  const { chapterProgress, chapterEndingAvailable, commitRoute, restoreState } = await import('../js/v3/state.js?v=24');
+  const { chapterProgress, chapterEndingAvailable, commitRoute, restoreState } = await import('../js/v3/state.js?v=25');
   const trader = createState(content), at = (place, good = 'piri') => { trader.selectedAnchor = place; return priceAt(trader, data, place, good); };
   const cost = at('piritori').asks;
   assert.equal(buyPack(trader, data, 'piri').ok, true);
@@ -318,7 +318,7 @@ console.log('PASS chapter progress through sales and route deliveries');
 // Its cover is a Map and the round's hits a Set; plain JSON flattened both and
 // every load after a reload mid-battle failed on `cover.has`.
 {
-  const { saveState, loadState, createState: freshState } = await import('../js/v3/state.js?v=24');
+  const { saveState, loadState, createState: freshState } = await import('../js/v3/state.js?v=25');
   const storage = { _d: null, setItem(_k, v) { this._d = v; }, getItem() { return this._d; } };
   const g = freshState(content);
   g.mode = 'battle';
@@ -341,7 +341,7 @@ console.log('PASS a board battle survives a reload');
 // fencing go on as long as he likes; what stops him is money, room, demand and
 // what the city thinks of him. D002's "30% of a block" is out.
 {
-  const { sellLoot, addEquipment, chapterProgress, ...S } = await import('../js/v3/state.js?v=24');
+  const { sellLoot, addEquipment, chapterProgress, ...S } = await import('../js/v3/state.js?v=25');
   for (const gone of ['TIME', 'timeSpent', 'actionsLeft', 'tradeBlocker', 'chargeTrip']) assert.equal(S[gone], undefined, `${gone} is gone`);
   const t = createState(content);
   t.cash = 400;
@@ -376,7 +376,7 @@ console.log('PASS time is not a price');
 // A route's capacity is a block's. Re-pinning used to empty its count, so one
 // Piritori visit could buy, send and re-pin without end (the chapter bot, G4).
 {
-  const { commitRoute, advanceSchedule, chapterProgress } = await import('../js/v3/state.js?v=24');
+  const { commitRoute, advanceSchedule, chapterProgress } = await import('../js/v3/state.js?v=25');
   const sell = data.offers.get('offer-hakaniemi-sell');
   const r = createState(content);
   r.revealedOffers.push(sell.id);

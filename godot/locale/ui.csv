@@ -376,11 +376,16 @@ door.here,%s: it is here.,%s: se on täällä.,%s: ここだ。
 door.taken,%s: travel to %s to do it.,%s: kulje paikkaan %s tehdäksesi sen.,%s: %sへ移動して行え。
 door.fights_full,already %d fights today,jo %d tappelua tänään,今日の戦いはもう%d
 chapter.goal_unmet,the chapter goal is not met,luvun tavoite ei ole täynnä,章の目標に届いていない
-chapter.out_missed,"The boat left without Aatami on it. No stake, and no upgrade.","Laiva lähti ilman Aatamia. Ei panosta, ei parannusta.",アータミのいないまま、コンテナは港を出た。払う金もなく、得る物もない。
+chapter.out_missed,The boat left without Aatami on it.,Laiva lähti ilman Aatamia.,船はアータミを乗せずに出た。
 chapter.closes,CHAPTER %d CLOSES,LUKU %d PÄÄTTYY,第%d章が終わる
 chapter.to_be_continued,TO BE CONTINUED,JATKUU,まだ終わらない
 chapter.road_points,WHERE THIS ROAD POINTS · ERA I,MIHIN TÄMÄ TIE VIE · AIKAKAUSI I,この道はどこへ向かうか · 時代 I
-chapter.new_ten,START A NEW TEN DAYS,ALOITA UUDET KYMMENEN PÄIVÄÄ,新しい10日を始める
+chapter.new_ten,START OVER WITH NOTHING,ALOITA ALUSTA TYHJIN KÄSIN,何も持たずに最初から
+chapter.replay,PLAY THE TEN DAYS AGAIN,PELAA KYMMENEN PÄIVÄÄ UUDESTAAN,もう一度10日をやる
+chapter.replay_note,"Your people, your gear and who knows you come with you. Money, stock and debts start as they did on day 1.","Väkesi, varusteesi ja se, kuka sinut tuntee, tulevat mukaan. Rahat, tavara ja velat alkavat kuten 1. päivänä.",仲間と装備と人とのつながりは残る。金と品と借りは一日目に戻る。
+chapter.won,CHAPTER WON,LUKU VOITETTU,章をやり遂げた
+chapter.failed,CHAPTER FAILED,LUKU EPÄONNISTUI,章は失敗だ
+chapter.opens,opens: %s,avaa: %s,開くもの：%s
 chapter.summary,EXIT FUND €%d · DEBT €%d · CREW %d · JASKA %d,LÄHTÖRAHASTO %d € · VELKA %d € · PORUKKA %d · JASKA %d,出発の金 €%d · 借金 €%d · 仲間 %d · Jaska %d
 chapter.earned_runs,"Earned. %s runs on day %d's night at %s, for €%d.","Ansaittu. %s tehdään päivän %d yönä paikassa %s, hintaan %d €.",得た。%sは%d日目の夜、%sで行う。€%d。
 chapter.short,"Only selling counts: packs to buyers at the market, and loot to the fence on Piritori. Money from scenes, missions, doors and the road does not. Short of it on day %d, the boat sails without you.","Vain myynti lasketaan: erät ostajille ja saalis Piritorin kätkijälle. Tapaamisista, keikoista, ovista ja matkalta saatua rahaa ei lasketa. Jos se jää vajaaksi päivänä %d, laiva lähtee ilman sinua.",売って得る金だけが数に入る。買い手に売る品と、ピリトリで売る物だ。物語や依頼や仕事や道で得た金は入らない。%d日目までに足りなければ、船はあなた抜きで出ていく。

@@ -1,8 +1,8 @@
 // A closed choice says why in words a player has met: every requirement written in the content, read out (js/v3/locks.js).
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { requirementStatus, createState } from '../js/v3/state.js?v=24';
-import { whyLocked } from '../js/v3/locks.js?v=2';
+import { requirementStatus, createState } from '../js/v3/state.js?v=25';
+import { whyLocked } from '../js/v3/locks.js?v=3';
 
 const dir = new URL('../../content/', import.meta.url), found = new Map();
 const walk = (at, value, key) => {

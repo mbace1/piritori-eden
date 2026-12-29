@@ -41,6 +41,7 @@ func _ready() -> void:
 
 	print("── the ten-day chapter, played through ──")
 	Loc.set_language("en")
+	GameState.chapter_best = {}
 	GameState.new_campaign()
 	GameState.battle_requested.connect(func(bid, negotiation):
 		_battles.append({"id": bid, "negotiation": negotiation}))
@@ -210,6 +211,7 @@ func _test_endings_are_reachable() -> void:
 	var endings: Array = ContentRegistry.slice.get("endings", [])
 	check("the slice authors endings", endings.size() > 0)
 	for e in endings:
+		GameState.chapter_best = {}
 		GameState.new_campaign()
 		# Put the run into the shape this ending asks for, then confirm the
 		# forecast actually picks it.
@@ -222,6 +224,7 @@ func _test_endings_are_reachable() -> void:
 	# pasila-haunted has exactly one authored path: battle-courtyard-3v3 says
 	# "Only an unresolved, clearly flagged critical wound at the final
 	# settlement can become death." Prove the settlement honours both halves.
+	GameState.chapter_best = {}
 	GameState.new_campaign()
 	GameState.apply_effect("recruit:crew-slot-runner")
 	GameState.apply_effect("crew-outcome:critical-wound-possible")
@@ -232,6 +235,7 @@ func _test_endings_are_reachable() -> void:
 	eq("an UNRESOLVED critical wound becomes a death at settlement",
 		GameState.crew_deaths, 1)
 
+	GameState.chapter_best = {}
 	GameState.new_campaign()
 	GameState.apply_effect("recruit:crew-slot-runner")
 	GameState.apply_effect("crew-outcome:critical-wound-possible")
@@ -243,6 +247,7 @@ func _test_endings_are_reachable() -> void:
 
 	# v4.92's way home: bail opens only on somebody the police took, and pays
 	# them back onto the roster.
+	GameState.chapter_best = {}
 	GameState.new_campaign()
 	GameState.apply_effect("recruit:crew-slot-runner")
 	check("no bail door before an arrest",

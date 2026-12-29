@@ -1,4 +1,4 @@
-import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from './visits.js?v=19';
+import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from './visits.js?v=20';
 import { settleScreen, enterScreen } from './screens.js?v=9';
 import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
 import { renderChapterPeople } from './chapter-narrative.js?v=3';
@@ -21,8 +21,8 @@ import {
   canShopHere, buyOf, buyEquipment, streetStock,
   battleCrew, chapterProgress, chapterGoalMet, chapterEndingAvailable, attemptChapterEnding, settleMission,
   forecastEnding, recordFight, fightsToday, fighters, stepBackIfReady, forOneJob,
-} from './state.js?v=24';
-import { wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } from './shelf.js?v=5';
+} from './state.js?v=25';
+import { wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } from './shelf.js?v=6';
 import { createPauseMenu } from './pause.js?v=9';
 import { createPlaylog, summarise, report as playReport } from './playlog.js?v=4';
 import { TESTS } from './testlist.js?v=5';
@@ -36,27 +36,27 @@ import { storyPad } from './pad-story.js?v=3';
 import { rumbleOn, setRumble } from '../pad.js?v=1';
 import { warmFight } from './warm.js?v=2';
 import { createStage } from './stage.js?v=11';
-import { whyLocked } from './locks.js?v=2';
-import { board, bestTrade, known, markSeen, INFO } from './board.js?v=10';
-import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=6';
-import { previewJourney, commitJourney } from './journey.js?v=18';
-import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=19';
+import { whyLocked } from './locks.js?v=3';
+import { board, bestTrade, known, markSeen, INFO } from './board.js?v=11';
+import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=7';
+import { previewJourney, commitJourney } from './journey.js?v=19';
+import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=20';
 import { loadCutin, CUTINS, W as CUTIN_W, H as CUTIN_H } from './cutin-stage.js?v=5';
-import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=18';
-import { turnPlan, nextChapter } from './chapter.js?v=2';
-import { loadDoors, loadDoorPictures, loadPlaceFilms, offerDoors, takeDoor, doorBlocker, templateOf, registerTaken, doorFightEffects, canFight, isDoorBlock, escalation } from './doors.js?v=18';
+import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=19';
+import { turnPlan, nextChapter, chapterResult, chapterTiers, replayChapter, keepBest } from './chapter.js?v=3';
+import { loadDoors, loadDoorPictures, loadPlaceFilms, offerDoors, takeDoor, doorBlocker, templateOf, registerTaken, doorFightEffects, canFight, isDoorBlock, escalation } from './doors.js?v=19';
 import { loadFamilies, standings, settleStanding } from './standing.js?v=2';
 import { loadPlaces, stageFight, doorFightStage, roadFightStage, placeAt } from './places.js?v=2';
-import { whoCarries, giveTo, usable, weaponName, weaponDoes, whoHasIt, pieceHolders, firstName, BARE } from './arms.js?v=2';
+import { whoCarries, giveTo, usable, weaponName, weaponDoes, whoHasIt, pieceHolders, firstName, BARE } from './arms.js?v=3';
 import { doorOuting, roadOuting, missionOuting, missionStakes, outingUrl, openingLine, openOuting, settledOuting, outingLines, outingSpoils, settledFlag, moveOuting } from './outing.js?v=15';
-import { loadRoadEvents, rollRoad, resolveRoad, pendingRoad, choiceOpen, forceRoad, settleRoad } from './road.js?v=20';
+import { loadRoadEvents, rollRoad, resolveRoad, pendingRoad, choiceOpen, forceRoad, settleRoad } from './road.js?v=21';
 import {
   createBattleState, attachGrowth, selectedUnit, selectUnit, selectAction, playerAttack, brace, useItem,
   validMoveCells, moveUnit, endPlayerPhase, autoCommand, withdrawBattle,
   negotiateBattle, resultEffects, injuredPlayers, selectStance,
   policeAwaitingPosture, choosePolicePosture, takenByPolice, savedFromPolice, POLICE_POSTURE,
   attackTargets, syncAlliesFor, coverStandingLine, coverAttackLine,
-} from './battle.js?v=27';
+} from './battle.js?v=28';
 import { LANES, ROWS, totalRows, depthOf, parseSlotKey, slotKey, describeSlot } from './grid.js?v=2';
 import { boot as bootChrome } from './chrome.js?v=2';
 import { STANCE, STANCES } from './stance.js?v=2';
@@ -149,7 +149,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.135';
+const APP_VERSION = 'v4.136';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Waist-up cut-ins (cutin-stage.js; owner, 2026-10-23: NPCs "zoomed from waist up layered over with a text bubble and
@@ -1380,7 +1380,7 @@ function renderShipmentPlan(encounter) {
     ${sign(anchor?.label ?? '', { under: 'The plan' })}
     ${sheet('encounter-copy shipment-plan', `
       <div class="odds" role="img" aria-label="Clean ${odds.clean} percent, messy ${odds.messy} percent, lost ${odds.lost} percent">${['clean', 'messy', 'lost'].map(k => `<i class="${k}" style="flex-grow:${odds[k]}"${odds[k] ? '' : ' hidden'}></i>`).join('')}</div>
-      <dl class="odds-words">${['clean', 'messy', 'lost'].map(k => `<div class="${k}"${odds[k] ? '' : ' data-none'}><dt>${words(k)}</dt><dd><b>${odds[k]}%</b> ${outcomes[k]}</dd></div>`).join('')}</dl>
+      <dl class="odds-words">${['clean', 'messy', 'lost'].map(k => `<div class="${k}"${odds[k] ? '' : ' data-none'}><dt>${words(k)}${tierMarks(chapterResult({ ...state, chapterCleared: true, lastEndingOutcome: k }, data.content)?.tier ?? 0, 3)}</dt><dd><b>${odds[k]}%</b> ${outcomes[k]}</dd></div>`).join('')}</dl>
       <p class="section-label">Who goes</p>
       <div class="who-goes">${state.recruited.length ? state.recruited.map(id => { const on = shipmentDraft.crew.has(id), ok = able.has(id), how = crewState(state, id);
         return `<button type="button" id="ship-${esc(id)}" data-action="ship-crew" data-crew="${esc(id)}" aria-pressed="${on}" ${ok ? '' : 'disabled'}>${face(someone(id) ?? { id })}<b>${esc(firstName(state, data, id))}</b><small>${ok ? on ? 'Goes' : 'Stays' : esc(cannot[how] ?? words(how))}</small></button>`; }).join('')
@@ -1452,13 +1452,14 @@ function renderChapter() {
     const outcomeCopy = {
       clean: `The shipment got away clean.${ending.grants_upgrade ? ` ${cap(ending.grants_upgrade)} is yours.` : ''}`,
       ...shipmentWords(),
-      missed: 'The boat left without Aatami on it. No stake, and no upgrade.',
+      missed: 'The boat left without Aatami on it. The chapter is failed.',
     };
     return `<section class="paper-panel">
       <p class="section-label">Chapter ${state.chapter}${def.label ? ` · ${esc(def.label)}` : ''}</p>
       <h2 class="section-title">${esc(ending.label ?? 'The operation')}: ${esc(state.lastEndingOutcome)}</h2>
       <p>${esc(outcomeCopy[state.lastEndingOutcome] ?? '')}</p>
       ${shipmentLeaves().map(line => `<p class="consequence-strip">${esc(line)}</p>`).join('')}
+      ${tierList()}
       ${renderChapterTurn()}
     </section>`;
   }
@@ -1474,7 +1475,8 @@ function renderChapter() {
     <p>${esc(ending.brief ?? '')}</p>
     <p class="consequence-strip">${goalMet
       ? `You have it. ${esc((ending.label ?? 'The operation'))} runs on day ${def.days ?? 10}'s night at ${esc(anchor?.label ?? 'the harbour')}, for ${money(ending.stake_eur ?? 0)}.`
-      : `It is what you have in your pocket that counts, wherever it came from. What you spend on the way is that much further to go. Short of it on day ${def.days ?? 10}, the boat sails without you.`}</p>
+      : `It is what you have in your pocket that counts, wherever it came from. What you spend on the way is that much further to go. Short of it on day ${def.days ?? 10}, the boat sails without you, and you play the ten days again.`}</p>
+    ${tierList()}
   </section>`;
 }
 
@@ -1486,6 +1488,24 @@ function shipmentWords() {
     messy: `The shipment got away${cost ? `, and the ${cost} was left behind` : ', but not cleanly'}.`,
     lost: `The shipment was lost.${cost ? ` ${cost} did not come back.` : ''}`,
   };
+}
+
+/** Every way the chapter can end and what each opens; the one it got, and the best it ever got, marked. */
+function tierList() {
+  const tiers = chapterTiers(state, data.content); if (!tiers.length) return '';
+  const now = chapterResult(state, data.content), best = Math.max(now?.best ?? 0, state.chapterBest?.[state.chapter] ?? 0);
+  return `<h3 class="turn-title">How it can end</h3><ol class="tier-list">${[...tiers].reverse().map(t => `<li class="${t.tier ? '' : 'fail'}${now?.id === t.id ? ' now' : ''}"${now?.id === t.id ? ' aria-current="true"' : ''}>${tierMarks(t.tier, tiers.length - 1)}<span><b>${esc(t.label)}</b><i>${t.tier ? `Opens: ${esc(opensOf(t))}` : 'Failed. The ten days again.'}${best && best === t.tier && now?.id !== t.id ? ' Your best.' : ''}</i></span></li>`).join('')}</ol>`;
+}
+/** What a win opens. The next chapter is only promised as what it is: not made yet. */
+const opensOf = t => (/^Chapter \d+$/.test(t.opens) && !nextChapter(state, data.content) ? `${t.opens}, in a later version` : t.opens);
+/** Three marks, as many filled as the win was good. */
+const tierMarks = (n, of) => `<span class="tier-marks" role="img" aria-label="${n ? `${n} of ${of}` : 'Failed'}">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
+/** The chapter again: who and what comes along, and what does not. */
+function renderReplay() {
+  const with_ = (state.recruited ?? []).filter(id => !state.temporaryCrew?.includes(id)).map(id => firstName(state, data, id)), gear = (state.equipment ?? []).length;
+  return `<section class="paper-panel replay"><h2 class="section-title">The ten days again</h2>
+    <h3 class="turn-title">Comes with you</h3><ul class="turn-list turn-carry"><li class="turn-row"><span>Your people</span><b>${with_.length ? esc(with_.join(', ')) : 'Nobody yet'}</b></li><li class="turn-row"><span>Weapons and gear</span><b>${gear}</b></li><li class="turn-row"><span>Who knows you, and how well</span><b>All</b></li></ul>
+    <p class="consequence-strip">Money, stock and debts start as they did on day 1.</p></section>`;
 }
 
 /** H7: what crosses into the next chapter, read off the save and the rules
@@ -2287,13 +2307,17 @@ const endScreen = (scene, where, title, inner) => `<div class="picture-screen en
 function renderChapterClose() {
   if (lastPage) return renderLastPage();
   const def = data.content.chapters?.find(item => item.index === state.chapter), outcome = state.lastEndingOutcome || (state.chapterCleared ? '' : 'missed');
+  const result = chapterResult({ ...state, chapterCleared: true, lastEndingOutcome: outcome }, data.content);
   const words = { clean: 'The shipment got away clean.', ...shipmentWords(), missed: 'The boat left without Aatami on it.' };
   // He was not there: then it ends where the ten days began.
   const [scene, where] = outcome === 'missed' ? ['piritori-night', place('piritori')] : ['quay', place('sornainen_harbour')];
   return endScreen(scene, where, `Day ${def?.days ?? 10}, night`, `
+    ${result ? `<p class="verdict ${result.win ? 'won' : 'lost'}">${tierMarks(result.tier, chapterTiers(state, data.content).length - 1)}<b>${result.win ? `Chapter ${state.chapter} won` : `Chapter ${state.chapter} failed`}</b><span>${esc(result.label)}</span></p>` : ''}
     <div class="paper end-words"><p>${esc(words[outcome] ?? 'The ten days are over.')}</p></div>
     <p class="end-sum">${outcome === 'missed' && state.chapterThreshold ? `<b>${money(state.lastEndingCash ?? state.cash)}</b> in his pocket when it left. It asked ${money(state.chapterThreshold)}.` : `<b>${money(state.chapterEarned)}</b> made in ten days.${state.chapterThreshold ? ` The boat asked ${money(state.chapterThreshold)}.` : ''}`}</p>
-    ${option({ action: 'last-page', cls: 'primary', title: 'The last page', sub: 'What you chose, and what comes with you' })}`);
+    ${result?.win ? `<p class="end-sum opens">Opened: ${esc(chapterTiers(state, data.content).filter(t => t.tier && t.tier <= result.best).map(opensOf).join('. '))}.</p>` : ''}
+    ${result?.win ? option({ action: 'last-page', cls: 'primary', title: 'The last page', sub: 'What you chose, and what comes with you' })
+      : `${option({ action: 'replay-chapter', cls: 'primary', title: 'Play the ten days again', sub: 'Your people and gear come with you' })}${option({ action: 'last-page', title: 'The last page', sub: 'What you chose, and how it could have ended' })}`}`);
 }
 
 /** What he chose, day by day, in his own book. */
@@ -2303,12 +2327,14 @@ function tenDays() {
 }
 
 function renderLastPage() {
-  const def = data.content.chapters?.find(item => item.index === state.chapter), forecast = forecastEnding(state, data);
+  const def = data.content.chapters?.find(item => item.index === state.chapter), forecast = forecastEnding(state, data), result = chapterResult(state, data.content), won = Boolean(result?.win);
   return bookOnly(`Chapter ${state.chapter}: ${esc(def?.label ?? '')}`, 'chapter-close', `
     ${tenDays()}
-    ${renderChapterTurn()}
-    ${forecast ? `<section class="paper-panel pasila-forecast"><h2 class="section-title">Where this road points</h2><h3>${esc(forecast.label)}</h3><p>${esc(forecast.summary)}</p></section>` : ''}
-    ${option({ action: 'reset-campaign', cls: 'primary', title: 'Start a new ten days' })}`);
+    <section class="paper-panel">${tierList()}</section>
+    ${won ? renderChapterTurn() : renderReplay()}
+    ${forecast && won ? `<section class="paper-panel pasila-forecast"><h2 class="section-title">Where this road points</h2><h3>${esc(forecast.label)}</h3><p>${esc(forecast.summary)}</p></section>` : ''}
+    ${option({ action: 'replay-chapter', cls: 'primary', title: 'Play the ten days again', sub: won ? result.best < 3 ? 'For a better ending. Your people and gear come with you' : 'Your people and gear come with you' : 'Your people and gear come with you' })}
+    ${option({ action: 'reset-campaign', cls: 'quiet', title: 'Start over with nothing' })}`);
 }
 /** One page of the exercise book by itself. */
 const bookOnly = (title, cls, inner) => `<div class="book-screen">${sheet(`book ${cls}`, inner, `aria-label="${title}"`).replace('<div class="sheet-in">', `<header class="book-head"><div class="book-tabs"><b class="book-title">${title}</b></div></header><div class="sheet-in">`)}</div>`;
@@ -2836,6 +2862,7 @@ function handleRootClick(event) {
   } else if (action === 'go-route') {
     state.mode = 'route'; persist(); render();
   } else if (action === 'last-page') { lastPage = true; render();
+  } else if (action === 'replay-chapter') { replayTenDays();
   } else if (action === 'reset-campaign') resetCampaign();
 }
 
@@ -2866,14 +2893,26 @@ function newCampaign() {
     if (loses && !confirm(`Start over? One earlier campaign can be kept, and that is ${day(keeps)}. ${day(loses)} will be gone.`)) return false;
     makeRoom(localStorage);
   } catch { /* private mode: there is nothing to keep */ }
-  state = createState(data.content);
+  state = keepBest(state, createState(data.content));
   castDice();
   return true;
 }
 
+/** The chapter again, with the people and the gear (chapter.js). A campaign that
+ *  was won goes on the shelf first; a failed one has nothing to go back to. */
+function replayTenDays() {
+  const before = state;
+  if (chapterResult(state, data.content)?.win) { if (!newCampaign()) return; } else { state = createState(data.content); castDice(); }
+  state = replayChapter(before, data.content, state);
+  freshPage();
+}
+
 function resetCampaign() {
   if (!wouldLose(localStorage).loses && !confirm('Start over? This campaign is kept, and the title screen can bring it back.')) return;
-  if (!newCampaign()) return;
+  if (newCampaign()) freshPage();
+}
+/** Day 1, with nothing left open from before. */
+function freshPage() {
   lastPage = false; routePlanning = false;
   routeDraft = [];
   observation = '';

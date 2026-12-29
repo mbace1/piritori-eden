@@ -6,8 +6,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createState, restoreState, chooseEncounter, advanceSchedule, fighters, ageCrew, moveCrew, forOneJob,
-  applyEffects, requirementStatus, sellLoot, resaleAt, settleMission, attemptChapterEnding } from '../js/v3/state.js?v=24';
-import { buyPack } from '../js/v3/trade.js?v=6';
+  applyEffects, requirementStatus, sellLoot, resaleAt, settleMission, attemptChapterEnding } from '../js/v3/state.js?v=25';
+import { buyPack } from '../js/v3/trade.js?v=7';
 
 const read = p => readFile(new URL(p, import.meta.url), 'utf8');
 const json = async p => JSON.parse(await read(p));

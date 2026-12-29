@@ -8,8 +8,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
   createState, restoreState, aatamiFights, stepBackIfReady, fighters, requirementStatus, ageCrew, crewRecord, isNamed,
-} from '../js/v3/state.js?v=24';
-import { createBattleState } from '../js/v3/battle.js?v=27';
+} from '../js/v3/state.js?v=25';
+import { createBattleState } from '../js/v3/battle.js?v=28';
 
 const read = async p => JSON.parse(await readFile(new URL(p, import.meta.url)));
 const content = await read('../../content/era1-slice-v1.json');

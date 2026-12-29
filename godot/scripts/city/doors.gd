@@ -130,6 +130,11 @@ static func offer_doors() -> Array:
 	if bool(r.get("fight_door_each_block", false)) \
 			and GameState.fights_today() < int(r.get("fights_per_day_max", 2)):
 		_pick(picked, pool.filter(func(t): return can_fight(t)), "fight")
+	# What a better ending opened is on the first board it can be on.
+	var opened := pool.filter(func(t): return t.get("requires", []).any(
+		func(q): return String(q).begins_with("chapter-best")))
+	if not opened.is_empty() and picked.size() < count:
+		_pick(picked, opened, "opened")
 	# H5: a Friendly family's work comes first.
 	var favoured := pool.filter(func(t): return PiritoriStanding.door_favoured(t))
 	if not favoured.is_empty() and picked.size() < count:

@@ -1866,8 +1866,19 @@ func _show_chapter_close() -> void:
 	ol.name = "ChapterOutcome"
 	ol.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_rail_box.add_child(ol)
+	var won := int(PiritoriChapter.result().get("tier", 0)) > 0
+	var verdict := _make_label(tr("chapter.won") if won else tr("chapter.failed"), 17,
+		PiritoriPalette.PLAYER_CYAN if won else PiritoriPalette.DANGER_RED)
+	verdict.name = "ChapterVerdict"
+	_rail_box.add_child(verdict)
+	_add_tiers()
 	_rail_box.add_child(_separator())
-	_add_chapter_turn()
+	if won:
+		_add_chapter_turn()
+	else:
+		var along := _make_label(tr("chapter.replay_note"), 12, PiritoriPalette.TEXT)
+		along.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_rail_box.add_child(along)
 	var f := GameState.forecast_ending()
 	if not f.is_empty():
 		_rail_box.add_child(_separator())
@@ -1892,7 +1903,13 @@ func _show_chapter_close() -> void:
 	_rail_box.add_child(sum)
 	if GameState.crew_deaths > 0:
 		_rail_box.add_child(_make_label(tr("ui.crew_lost") % GameState.crew_deaths, 13, PiritoriPalette.DANGER_RED))
-	var again := _make_lit(tr("chapter.new_ten"))
+	var replay := _make_lit(tr("chapter.replay"))
+	replay.set_meta("next_step", "replay-chapter")
+	replay.pressed.connect(func():
+		PiritoriChapter.replay_chapter()
+		_throw_dice()
+		_show_city())
+	var again := _make_button(tr("chapter.new_ten"), PiritoriPalette.TEXT_DIM)
 	again.set_meta("next_step", "new-campaign")
 	again.pressed.connect(func():
 		SaveService.clear_save()
@@ -1902,6 +1919,7 @@ func _show_chapter_close() -> void:
 		if GameState.arrival_due:
 			_play_arrival())
 	_rail_foot.add_child(_separator())
+	_rail_foot.add_child(replay)
 	_rail_foot.add_child(again)
 
 
@@ -1910,6 +1928,20 @@ func _show_chapter_close() -> void:
 ## Shown, never applied here while the next chapter is unauthored: the rail
 ## says so, and offers no way on. Once it is authored, the one button turns it
 ## through `PiritoriChapter.turn_chapter`, the only writer.
+## Every way the chapter can end, and what each win opens.
+func _add_tiers() -> void:
+	var rows := PiritoriChapter.tiers()
+	rows.reverse()
+	for t in rows:
+		var n := int(t["tier"])
+		var l := _make_label("%d/3  %s%s" % [n, String(t.get("label", "")),
+			(" · " + tr("chapter.opens") % String(t.get("opens", ""))) if n > 0 else ""], 12,
+			PiritoriPalette.TEXT if String(t["id"]) == GameState.last_ending_outcome else PiritoriPalette.TEXT_DIM)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.set_meta("tier", n)
+		_rail_box.add_child(l)
+
+
 func _add_chapter_turn() -> void:
 	var plan := PiritoriChapter.turn_plan()
 	if plan.is_empty():

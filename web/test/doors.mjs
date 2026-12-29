@@ -11,8 +11,8 @@ import { readFile } from 'node:fs/promises';
 import {
   createState, restoreState, currentSchedule, currentEncounter, chooseEncounter, choiceStatus,
   advanceSchedule, requirementStatus, recordFight, fightsToday, forecastEnding,
-} from '../js/v3/state.js?v=24';
-import { offerDoors, takeDoor, doorBlocker, registerTaken, templateOf, canFight, doorFightEffects, isDoorBlock, escalation } from '../js/v3/doors.js?v=18';
+} from '../js/v3/state.js?v=25';
+import { offerDoors, takeDoor, doorBlocker, registerTaken, templateOf, canFight, doorFightEffects, isDoorBlock, escalation } from '../js/v3/doors.js?v=19';
 
 const read = async p => JSON.parse(await readFile(new URL(p, import.meta.url)));
 const content = await read('../../content/era1-slice-v1.json');
@@ -37,7 +37,7 @@ const ok = (c, m) => { assert(c, m); checks += 1; };
 const active = new Set(map.anchors.filter(a => a.sliceState === 'active').map(a => a.id));
 const battles = new Set(content.battles.map(b => b.id));
 const effect = /^(cash|intel|markka|debt):[+-]\d+$|^stock:[^:]+:[+-]\d+$|^relationship:(jaska|toko|mccormick_family|jade_lantern_network):[+-]\d+$|^obligation:[^:]+:[+-]\d+$|^pressure:[^:]+:[+-]\d+$|^flag:[a-z0-9-]+$|^memory:[a-z0-9-:]+$|^start-battle:[a-z0-9-]+$|^rescue:missing$|^bail:arrested$/;
-const requirement = /^(cash|intel|deployed-crew|fighters|fights-today|missing-crew|arrested-crew)(>=|<)\d+$|^stock:piri>=\d+$|^relationship:[a-z_]+>=-?\d+$|^flag:[a-z0-9-]+$/;
+const requirement = /^(cash|intel|deployed-crew|fighters|fights-today|chapter-best|missing-crew|arrested-crew)(>=|<)\d+$|^stock:piri>=\d+$|^relationship:[a-z_]+>=-?\d+$|^flag:[a-z0-9-]+$/;
 const ids = new Set();
 for (const t of doors.templates) {
   ok(!ids.has(t.id), `unique ${t.id}`); ids.add(t.id);
@@ -205,7 +205,8 @@ function atDoor(index = 15, mutate) {
   ok(choiceStatus(run, t, data).ok, 'with it, it can run');
   ok(chooseEncounter(t, ship, run, data).ok && t.chapterCleared && ['clean', 'messy', 'lost'].includes(t.lastEndingOutcome) && t.cash === 100, 'the shipment runs for its stake');
   const m = atDoor(19, x => { x.selectedAnchor = 'sornainen_harbour'; });
-  ok(chooseEncounter(m, ship, ship.choices.find(c => c.id === 'let-it-go'), data).ok && m.chapterCleared && m.lastEndingOutcome === 'missed', 'missing the boat still closes the chapter');
+  ok(chooseEncounter(m, ship, ship.choices.find(c => c.id === 'let-it-go'), data).ok && m.chapterCleared && m.lastEndingOutcome === 'missed', 'missing the boat ends the chapter');
+  ok(m.flags.includes('memory:chapter-failed:1') && !Object.keys(m.chapterBest).length && t.chapterBest[1] >= 1, 'and it is failed: nothing is won by it, while a shipment that ran is a win');
   const j = atDoor(13, x => { x.selectedAnchor = 'makelansilta'; });
   const last = beat('enc-jaska-last-light');
   chooseEncounter(j, last, last.choices[0], data);

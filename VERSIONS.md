@@ -1,3 +1,19 @@
+## v4.136 — 2026-12-29
+
+**A chapter can be failed, and won in three ways.** The owner: *"Chapters always have a fail state and different tiers of win states. Win states unlock next chapter and better tiers also unlock more content"*. On trial.
+
+- **Missing the boat fails chapter 1.** The last night says so, and the first button plays the ten days again.
+- **Your people, your gear and who knows you come with you.** Money, stock and debts start as on day 1. That is the ruling of 22 August: what you built persists, what you were granted does not.
+- **Three wins:** on the boat at a price, it got away, clean. Each opens what the one below it opens and something more: chapter 2, a job with the harbour clerk, the stash house and the job that comes with it. Chapter 2 is not made yet, and the screen says so.
+- **What each ending opens is written down** in the book from day 1, and again at the end. The best ending you had is remembered through a new game, and a won chapter can be played again for a better one.
+- **Nobody is hired twice:** somebody who came along from the last time is with you already.
+- Every ruling about chapters is on one page: `design/CHAPTER_RULES.md`.
+
+### Port
+
+- **CONTENT:** `chapters[].ending.results` (tier, label, opens); two doors that need `chapter-best>=N`.
+- **RULES:** `chapterBest` in the save; `replayChapter`, `chapterResult`, `recordResult`; a door that needs a best ending is offered first. In Godot: `PiritoriChapter.replay_chapter`, `result`, `tiers`; wounds are healed on a replay there.
+
 ## v4.135 — 2026-12-29
 
 **What happens on the way has a place of its own.** Everything that stopped you between two places showed the same tram stop, whatever the words said. On trial.

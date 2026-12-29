@@ -33,6 +33,7 @@ func _ready() -> void:
 	# whatever was saved last is not a gate — this run went Japanese purely
 	# because a screenshot pass had selected it earlier.
 	Loc.set_language("en")
+	GameState.chapter_best = {}
 	GameState.new_campaign()
 	SaveService.clear_save()
 	# Setup: the arrival is a New-Game veil and has its own gate below; the
@@ -904,6 +905,7 @@ func _live_button(fragment: String) -> Button:
 
 
 func _fresh_city(anchor: String = "") -> void:
+	GameState.chapter_best = {}
 	GameState.new_campaign()
 	GameState.arrival_due = false
 	if anchor != "":
@@ -1778,6 +1780,7 @@ func _test_sound_switch() -> void:
 ## itself, it changes nothing, and afterwards the next step is lit.
 func _test_arrival() -> void:
 	print("\nthe arrival (web v4.59/v4.61)")
+	GameState.chapter_best = {}
 	GameState.new_campaign()
 	var snapshot := JSON.stringify(GameState.to_dict())
 	var shell := preload("res://scenes/app_shell.tscn").instantiate()
@@ -1811,6 +1814,7 @@ func _test_arrival() -> void:
 	await get_tree().process_frame
 
 	# Any key.
+	GameState.chapter_best = {}
 	GameState.new_campaign()
 	shell = preload("res://scenes/app_shell.tscn").instantiate()
 	add_child(shell)
@@ -1826,6 +1830,7 @@ func _test_arrival() -> void:
 	await get_tree().process_frame
 
 	# By itself.
+	GameState.chapter_best = {}
 	GameState.new_campaign()
 	shell = preload("res://scenes/app_shell.tscn").instantiate()
 	add_child(shell)
@@ -1841,6 +1846,7 @@ func _test_arrival() -> void:
 	await get_tree().process_frame
 
 	# Continue: a loaded campaign opens on the city.
+	GameState.chapter_best = {}
 	GameState.new_campaign()
 	GameState.from_dict(JSON.parse_string(snapshot))
 	shell = preload("res://scenes/app_shell.tscn").instantiate()

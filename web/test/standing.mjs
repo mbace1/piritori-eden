@@ -8,10 +8,10 @@
 // vendetta every night), raised as repeatable road events.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createState, restoreState, requirementStatus } from '../js/v3/state.js?v=24';
+import { createState, restoreState, requirementStatus } from '../js/v3/state.js?v=25';
 import { rungOf, standingOf, standings, doorAllowed, doorFavoured, settleStanding } from '../js/v3/standing.js?v=2';
-import { offerDoors } from '../js/v3/doors.js?v=18';
-import { forceRoad, resolveRoad, pendingRoad } from '../js/v3/road.js?v=20';
+import { offerDoors } from '../js/v3/doors.js?v=19';
+import { forceRoad, resolveRoad, pendingRoad } from '../js/v3/road.js?v=21';
 
 const read = async p => JSON.parse(await readFile(new URL(p, import.meta.url)));
 const content = await read('../../content/era1-slice-v1.json');

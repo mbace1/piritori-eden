@@ -77,11 +77,18 @@ export function replayChapter(state, content, fresh) {
   if (r.upgrades === 'carry') fresh.upgrades = [...(state.upgrades ?? [])];
   if (r.relationships === 'carry') fresh.relationships = { ...fresh.relationships, ...state.relationships };
   if (r.crew === 'carry') {
+    const first = structuredClone(fresh.crewStatus ?? {});
     // Help hired for one job does not come along, as at a chapter turn.
     fresh.recruited = (state.recruited ?? []).filter(id => !state.temporaryCrew?.includes(id));
     for (const key of ['crewStatus', 'hiredCrew', 'crewFights', 'retiredCrew', 'arrestedCrew', 'crewPerks', 'crewSkills', 'crewPerkPoints', 'crewAptitudes', 'trainedCrew', 'carry']) {
       if (state[key]) fresh[key] = structuredClone(state[key]);
     }
+    // Aatami starts his ten days on his feet, and somebody the story brings in,
+    // who is not with him now, is met again as for the first time.
+    const again = [content.protagonist?.id, ...(content.crew ?? []).map(c => c.id).filter(id => !fresh.recruited.includes(id))].filter(Boolean);
+    for (const id of again) if (first[id]) fresh.crewStatus[id] = first[id];
+    fresh.arrestedCrew = (fresh.arrestedCrew ?? []).filter(id => !again.includes(id));
+    fresh.retiredCrew = (fresh.retiredCrew ?? []).filter(id => !again.includes(id));
   }
   return keepBest(state, fresh);
 }
