@@ -355,6 +355,9 @@
 #game button.talk { width: 100%; min-height: 44px; margin: 0; padding: 4px 0; text-align: left; background: none; border: 0; cursor: pointer; } #game button.talk:focus-visible { outline: 3px solid var(--cyan); }
 .map-node.talked:not(.current) .map-node-card { stroke: #e6d3a2; stroke-width: 1.500; }
 #game .talk { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 9px; color: #e6d3a2; font: 500 calc(15px*var(--u,1))/1.36 var(--body); } #game .talk .icon { width: 18px; height: 18px; margin-top: 2px; }
+/* The way there is always on the screen, however much there is to say about a place. */
+#game .place-card .next-step[data-step="commit"] { position: sticky; z-index: 2; bottom: calc(-14px - env(safe-area-inset-bottom, 0px)); margin: 0 -14px calc(-14px - env(safe-area-inset-bottom, 0px)); padding: 12px 14px calc(14px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, #121b2a 14px); }
+#game .talk.deal { color: var(--cream); } #game .talk.deal b { color: var(--mint); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* The price list: two prices, and they are the two buttons. */
 #game .trade-head { display: flex; gap: 14px; align-items: baseline; font: 600 calc(15px*var(--u,1))/1.3 var(--body); color: var(--mute); font-variant-numeric: tabular-nums; } #game .trade-head strong { flex: 1; color: var(--cream); font-weight: 700; font-size: calc(17px*var(--u,1)); }
 /* What he made or paid hangs under the money, not over it. */

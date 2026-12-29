@@ -129,7 +129,10 @@ function place(settled) {
   const { w, h } = box(); svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
   for (const p of model.places) { const [x, y] = px(at(p.id).lat, at(p.id).lon); p.el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`); }
   for (const n of model.numbers) { const [x, y] = px(n.lat, n.lon); n.el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`); }
-  svg.classList.toggle('moving', !settled); if (settled || !model.laid) { model.laid = true; names(); } // a trip begins with the names in their places too
+  svg.classList.toggle('moving', !settled); if (settled || !model.laid) {
+    // While the camera moves the names already lie where they will fit when it stops, so they never pile up on the way.
+    const now = cam; model.laid = true; if (!settled) cam = trip ? rest() : move?.b ?? cam; names(); cam = now;
+  }
   const me = svg.querySelector('.map-aatami'), spot = spotNow(), [mx, my] = px(...spot);
   me?.setAttribute('transform', `translate(${mx.toFixed(1)} ${my.toFixed(1)})`);
   for (const el of svg.querySelectorAll('[data-path]')) {

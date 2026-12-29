@@ -3,11 +3,11 @@ import { settleScreen, enterScreen } from './screens.js?v=8';
 import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
 import { renderChapterPeople } from './chapter-narrative.js?v=3';
 import { loadGameData, loadMarketNews, loadStreet, loadTalks, loadFaces, loadStage, STAGES, shortestPath, assetUrl } from './content.js?v=11';
-import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=5';
+import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=6';
 import { mountTitle } from './title.js?v=1';
 import { pictureHtml, fitPicture, sceneClock, SQUARES } from './scenery.js?v=2';
 import { icon, markOf, hasMark } from './icons.js?v=1';
-import { nudge as moveMap, mountCityBoard, travel, finish as finishTrip, travelling, toggleWide, isWide, waysOf, cityBoard, linesAt, rideFilm, drawChip } from './city-board.js?v=6';
+import { nudge as moveMap, mountCityBoard, travel, finish as finishTrip, travelling, toggleWide, isWide, waysOf, cityBoard, linesAt, rideFilm, drawChip } from './city-board.js?v=7';
 import {
   SAVE_KEY, createState, throwDice, loadState, saveState, currentSchedule, currentEncounter,
   formatBlock, requirementStatus, choiceStatus, chooseEncounter, advanceSchedule, deployedCrew,
@@ -37,7 +37,7 @@ import { rumbleOn, setRumble } from '../pad.js?v=1';
 import { warmFight } from './warm.js?v=2';
 import { createStage } from './stage.js?v=10';
 import { whyLocked } from './locks.js?v=2';
-import { board, known, markSeen, INFO } from './board.js?v=9';
+import { board, bestTrade, known, markSeen, INFO } from './board.js?v=9';
 import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=5';
 import { previewJourney, commitJourney } from './journey.js?v=17';
 import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=18';
@@ -719,6 +719,15 @@ function aim() {
   const g = goalNow(); if (!g) return '';
   return `<p class="aim">${icon('star')}<span>${g.met ? `You have the money for the boat. Keep ${money(g.of)} until day ${g.day}, at night.` : `The boat, day ${g.day} at night. <b>${money(g.short)}</b> to go.`}</span></p>`;
 }
+/** The best trade he knows of, in one line: it is how the boat gets paid for. Pressing it shows the place. */
+function dealLine() {
+  const t = bestTrade(state, data); if (!t) return '';
+  const good = nameOfGood(t.good).toLowerCase(), near = id => id === state.selectedAnchor, eur = n => `<b>${t.about ? 'about ' : ''}${money(n)}</b>`;
+  const say = t.do === 'sell' ? near(t.to) ? `Sell your ${good} here: ${eur(t.pays)}.` : `Sell your ${good} at ${esc(place(t.to))}: ${eur(t.pays)}.`
+    : near(t.from) ? `Buy ${good} here for ${eur(t.asks)}. ${esc(place(t.to))} pays ${eur(t.pays)}.` : `Buy ${good} at ${esc(place(t.from))} for ${eur(t.asks)}. ${near(t.to) ? 'They pay' : `${esc(place(t.to))} pays`} ${eur(t.pays)}${near(t.to) ? ' here' : ''}.`;
+  const at = t.do === 'sell' ? t.to : t.from;
+  return `<button class="talk deal" type="button" data-action="${near(at) ? 'open-trade' : 'show-deal'}" data-good="${t.good}" data-anchor="${esc(at)}">${icon(t.good)}<span>${say}</span></button>`;
+}
 /** Who is with him, and what each of them would hold in a fight. It opens the book where that can be changed. */
 function withYou() {
   if (!state.recruited.length && !state.equipment.some(item => usable(item.id))) return '';
@@ -980,7 +989,7 @@ function renderNow(slot, present) {
   const trades = Boolean(shownGood()) || state.flags.includes('first-purchase-made'), folded = trades && Boolean(next) && next.step !== 'doors';
   return sheet('now', `
     ${renderFightStrip()}
-    ${aim()}${trades ? bag() : ''}${withYou()}${trades ? `${tips()}${cityTalk()}` : ''}
+    ${aim()}${trades ? dealLine() + bag() : ''}${withYou()}${trades ? `${tips()}${cityTalk()}` : ''}
     ${folded ? '' : `<p class="say">${esc(say)}</p>`}
     ${doorsNow}
     ${next && next.step !== 'doors' ? `<div class="next-step" data-step="${next.step}">${option({ action: 'next-step', attrs: `data-step="${next.step}"`, cls: 'primary', title: esc(next.label), sub: folded ? esc(say) : '' })}</div>` : ''}
@@ -2684,6 +2693,8 @@ function handleRootClick(event) {
   } else if (action === 'show-tip') {
     const tip = heardNow(state)[Number(target.dataset.tip)]; if (!tip) return;
     state.market.show = tip.good; persist(); if (tip.place !== state.selectedAnchor) lookAt(tip.place); render();
+  } else if (action === 'show-deal') {
+    state.market.show = target.dataset.good; persist(); lookAt(target.dataset.anchor); render();
   } else if (action === 'show-news') {
     const e = newsNow(state, data).find(item => item.id === target.dataset.news); if (!e) return;
     state.market.show = e.good; persist(); if (e.place && e.place !== state.selectedAnchor) lookAt(e.place); render();

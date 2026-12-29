@@ -24,6 +24,9 @@
 //            buying at Piritori and selling at the best buyer it knows
 //   lean     the trader, but it hires nobody and pays for nothing it can
 //            refuse: the cheapest way to hold the €400 stake
+//   hint     forward's choices, and between them only what the map's own line
+//            tells it to buy and sell (board.js bestTrade): a player who presses
+//            what is offered
 //   saver    the trader that hires everyone it can but pays for nothing else
 import { readFile } from 'node:fs/promises';
 
@@ -31,6 +34,7 @@ const root = new URL('../../', import.meta.url);
 const json = async p => JSON.parse(await readFile(new URL(p, root), 'utf8'));
 const S = await import('../js/v3/state.js?v=23');
 const J = await import('../js/v3/journey.js?v=17');
+const B = await import('../js/v3/board.js?v=9');
 const T = await import('../js/v3/trade.js?v=5');
 const { nodeProfile } = await import('../../market/model.mjs?v=2');
 const D = await import('../js/v3/doors.js?v=17');
@@ -157,6 +161,15 @@ function play(policy, seed) {
       tally.goods[plan.g] = (tally.goods[plan.g] ?? 0) + bought;
     }
   }
+  function follow() {
+    const last = S.currentSchedule(s, content).day >= content.campaign.days;
+    for (let step = 0; step < PATIENCE; step += 1) {
+      const t = B.bestTrade(s, data); if (!t || last && t.do === 'buy') return;
+      const at = t.do === 'sell' ? t.to : t.from; walk(at); B.markSeen(s, at); if (s.selectedAnchor !== at || s.road?.pending) return;
+      let n = 0; while ((t.do === 'sell' ? T.sellPack : T.buyPack)(s, data, t.good).ok) { n += 1; tally.trades += 1; } if (!n) return;
+      if (t.do === 'buy') { tally.goods[t.good] = (tally.goods[t.good] ?? 0) + n; walk(t.to); if (s.selectedAnchor !== t.to || s.road?.pending) return; B.markSeen(s, t.to); }
+    }
+  }
   function choose(encounter) {
     const open = encounter.choices.filter(c => S.choiceStatus(c, s, data).ok);
     const quiet = open.filter(c => !fights(c.effects));
@@ -186,6 +199,7 @@ function play(policy, seed) {
   for (let guard = 0; guard < 40 && S.currentSchedule(s, content) && !s.chapterCleared; guard += 1) {
     const slot = S.currentSchedule(s, content);
     if (['trader', 'lean', 'saver', 'dealer'].includes(policy)) trade();
+    if (policy === 'hint') follow();
     if (D.isDoorBlock(s, content) && !s.doors.taken[s.scheduleIndex]) {
       const offers = D.offerDoors(s, data, doors);
       const pick = offers.find(o => !D.templateOf?.(doors, o.template)?.fight) ?? offers[0];
@@ -222,7 +236,7 @@ function play(policy, seed) {
   };
 }
 
-const policies = process.env.POLICY ? [process.env.POLICY] : ['forward', 'decline', 'cash', 'trader', 'lean', 'saver', 'dealer'];
+const policies = process.env.POLICY ? [process.env.POLICY] : ['forward', 'decline', 'cash', 'hint', 'trader', 'lean', 'saver', 'dealer'];
 const SEEDS = Number(process.env.SEEDS) || 0;
 if (SEEDS) {
   // Every seed is another city: other prices, other news, other luck on the
@@ -243,6 +257,7 @@ if (SEEDS) {
   // mostly does, not always; knowing every price is worth more than luck.
   if (process.env.CHECK) {
     const wrong = [seen.forward?.goal > .1 && 'the story alone pays for the shipment', !(seen.trader?.goal >= .6 && seen.trader.goal < 1) && 'trading should mostly reach the goal and not always',
+      !(seen.hint?.goal >= .6) && 'the line on the map should lead to the boat',
       !(seen.dealer?.most > seen.trader?.most * 1.5) && 'knowing the prices should be worth a lot'].filter(Boolean);
     if (wrong.length) { console.error(`CHAPTER BOT: ${wrong.join('; ')}`); process.exit(1); }
     console.log('CHAPTER BOT OK');

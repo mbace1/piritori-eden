@@ -1,6 +1,10 @@
 ## v4.134 — 2026-12-29
 
-**The same bear, and both buyers.** What a talk says and what a fight shows are one place now. On trial.
+**How the boat gets paid for.** Played from the first screen by somebody who only presses what is lit, the ten days never said how to make the money. Now they do. On trial.
+
+- **The best trade you know of, in one line** under the goal: where it is cheap, who pays more, and both prices. Press it to see the place. It only uses prices you have seen, so new places are still worth a look. Following it pays for the boat in 56 of 60 test games; the story alone in none.
+- **The way to a place is always on the screen.** Piritori has so much on its card that the button to go there lay below the edge.
+- **Names on the map no longer pile up** while it moves.
 
 - **Two McCormicks wait by the bear.** The words said two; one stood there. The second is the one who keeps looking up the road.
 - **The bear in the fight is the bear in the talk:** the statue from the park, head down, on its two steps of red granite. It was another animal on a brick box.
@@ -9,6 +13,7 @@
 
 ### Port
 
+- **RULES:** `bestTrade` in `web/js/v3/board.js`: held goods first, then the widest known gap; a range counts at its worse end; at least €4 a pack.
 - **CONTENT:** in `content/talks-v1.json` a talk can have `beside` (faces who only stand there) and a beat `by` (which of them does it).
 - **PRESENTATION:** `heavy` has a mark in `art/v3/stages/karhupuisto/stage.json`; `art/v3/environment3d/bear-landmark-v02.glb`; eleven bodies in `art/v3/fight3d/` are dressed again (`art-src/people3d/dress.py`).
 

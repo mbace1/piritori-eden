@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createState, restoreState, advanceSchedule, applyEffects, requirementStatus, chapterProgress, commitRoute, costOf, saveState, loadState } from '../js/v3/state.js?v=23';
 import * as T from '../js/v3/trade.js?v=5';
-import { known, board, markSeen, INFO } from '../js/v3/board.js?v=9';
+import { known, board, bestTrade, markSeen, INFO } from '../js/v3/board.js?v=9';
 import { GOODS } from '../../market/model.mjs?v=2';
 
 const read = async p => JSON.parse(await readFile(new URL(p, import.meta.url), 'utf8'));
@@ -156,6 +156,15 @@ const city = (dice = 7, extra = {}) => Object.assign(createState(content), { dic
   const old = copy(createState(content)); delete old.paid; delete old.market; old.stock.piri = 2;
   const kept = restoreState(old, content); eq(costOf(kept, 'piri'), 45, 'a save from before the trade: his packs cost what a pack cost then');
   kept.selectedAnchor = 'siltasaari'; ok(T.sellPack(kept, data, 'piri').ok, 'and he can sell them');
+}
+// The best trade he knows of: only from what he knows, and what is in his pocket first.
+{
+  const s = city(5, { cash: 200 }), blind = bestTrade(s, data);
+  ok(!blind || known(s, data, blind.from, blind.good).asks !== undefined || known(s, data, blind.from, blind.good).asksTo !== undefined, 'no place he has never seen');
+  for (const id of open.map(a => a.id ?? a)) markSeen(s, id);
+  const t = bestTrade(s, data); ok(t.do === 'buy' && t.pays > t.asks && t.asks <= s.cash, 'somewhere cheap, somewhere dear');
+  s.selectedAnchor = t.from; ok(T.buyPack(s, data, t.good).ok); const then = bestTrade(s, data); ok(!then || then.do === 'sell' && then.good === t.good, 'then what he holds, and nothing else');
+  s.cash = 0; for (const g of Object.keys(s.stock)) s.stock[g] = 0; eq(bestTrade(s, data), null, 'no money, no advice');
 }
 // The half-day turning changes the prices and nothing he holds.
 { const s = city(8, { cash: 400 }); T.buyPack(s, data, 'koka'); const had = copy(s.stock); advanceSchedule(s, data); eq(s.stock, had); }

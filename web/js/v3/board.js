@@ -15,7 +15,9 @@
  * so nobody discovers that by shipping a blank panel.
  */
 import { present, INFO, GOODS } from '../../../market/model.mjs?v=2';
-import { priceAt, contactAt, isMarket, cityOf, clockOf } from './trade.js?v=5';
+import { priceAt, contactAt, isMarket, cityOf, clockOf, goodsOf, held } from './trade.js?v=5';
+
+import { costOf } from './state.js?v=23';
 
 export { INFO, GOODS };
 
@@ -41,6 +43,23 @@ export function board(state, data, good = 'piri') {
   }));
   rows.sort((a, b) => (a.shown.level === INFO.NONE) - (b.shown.level === INFO.NONE) || (a.shown.age ?? 99) - (b.shown.age ?? 99) || (b.shown.pays ?? 0) - (a.shown.pays ?? 0));
   return { clock: clockOf(state, data.content), rows };
+}
+
+/** The best trade he can see from what he KNOWS: where to take what he carries,
+ *  or what to buy where and who pays most for it. A range counts at its worse end,
+ *  a place he knows nothing about not at all, so going to look is still worth it.
+ *  Null when nothing he knows makes money. */
+export function bestTrade(state, data) {
+  const places = [...data.anchors.values()].filter(isMarket).map(a => a.id), see = (id, good) => { const k = known(state, data, id, good); return { id, about: k.asks === undefined, asks: k.asks ?? k.asksTo, pays: k.pays ?? k.paysFrom }; };
+  const plans = [];
+  for (const good of goodsOf(state)) {
+    const all = places.map(id => see(id, good)).filter(p => p.pays !== undefined), n = held(state, good);
+    if (n) { for (const to of all) plans.push({ do: 'sell', good, to: to.id, pays: to.pays, about: to.about, each: to.pays - costOf(state, good), n }); continue; }
+    for (const from of all) if (from.asks <= state.cash) for (const to of all) if (to !== from) plans.push({ do: 'buy', good, from: from.id, to: to.id, asks: from.asks, pays: to.pays, about: from.about || to.about, each: to.pays - from.asks, n: 1 });
+  }
+  // What is in his pocket goes first: it is money already spent.
+  const sell = plans.filter(p => p.do === 'sell'), worth = p => p.each * p.n - (p.do === 'sell' && p.to !== state.selectedAnchor ? 3 : 0);
+  return (sell.length ? sell : plans).filter(p => p.each >= 4).sort((a, b) => worth(b) - worth(a))[0] ?? null;
 }
 
 /** Called when the clock moves or a place is entered: you saw it, so you know it. */
