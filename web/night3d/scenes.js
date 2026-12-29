@@ -42,7 +42,7 @@ export function createScenes(at){
   // goes on from this picture.
   function prelude(world){
     const side=v=>at.units().filter(u=>u.side===v&&u.alive&&!u.waiting).map(u=>at.actor(u.id)),rivals=side('enemy'),crew=side('player'),outing=at.outing();if(!rivals.length||!crew.length||!outing)return null;
-    bare();unseen.clear();const free=shot=>{const {bottom=0,left=0}=at.free?.()??{},wide=(shot.right-shot.left)/(1-left),tall=(shot.top-shot.bottom)/(1-bottom);return {...shot,left:shot.right-wide,bottom:shot.top-tall};};
+    bare();unseen.clear();const free=shot=>{const {bottom=0,right=0}=at.free?.()??{},wide=(shot.right-shot.left)/(1-right),tall=(shot.top-shot.bottom)/(1-bottom);return {...shot,right:shot.left+wide,bottom:shot.top-tall};};
     if(outing.turned){const m=gather(world,outing.turned,rivals,crew);for(const a of m.others)hide(a);if(m.bag){m.lead.play('item',2);m.lead.at('item',.35);m.lead.stop(1e6);}
       return at.focus.open({kind:'scene',strength:1,make:()=>free(twoShot(m.spot,m.view,m.side,m.pair,{back:Math.min(4.6,m.back),aside:m.back*.2,lift:.6,tall:.72,wide:.84,low:.1,high:m.bag?1.4:1.95}))});}
     const them=middle(rivals);let ours=middle(crew);if(ours.z<them.z)ours=them.clone().add(new T.Vector3(1.2,0,4));

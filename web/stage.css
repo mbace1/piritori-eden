@@ -301,12 +301,15 @@
   #game .book { left: 0; right: 0; margin: 0 auto; top: calc(var(--bar) + 54px); width: min(860px, 100%); border-radius: 18px 18px 0 0; border: 1px solid var(--edge); }
   #game[data-screen="ledger"] :is(.topbar, .mode-nav), #game[data-screen="battle"] .topbar { right: 12px; }
   #game[data-screen="battle"] .mode-nav { right: 64px; }
+  /* The picture ends where the words begin: nobody stands behind them. */
+  #game:not([data-talk]) .encounter-layout .scene-viewport { right: clamp(320px, 35vw, 460px); }
 }
 @media (min-width: 560px) and (max-height: 560px) {
   #game .sheet { width: clamp(290px, 42vw, 400px); }
   #game .sheet-in { padding: 12px 14px; gap: 8px; }
   #game :is(.topbar, .mode-nav, .map-wide) { right: calc(clamp(290px, 42vw, 400px) + 10px); }
   #game .map-chip { width: 64px; height: 64px; }
+  #game:not([data-talk]) .encounter-layout .scene-viewport { right: clamp(290px, 42vw, 400px); }
   #game .place-head { margin: -12px -14px 2px; height: 104px; }
   /* The way there is always under the thumb, however much there is to read. */
   #game .place-card .next-step { position: sticky; bottom: -14px; z-index: 2; margin: 0 -14px -14px; padding: 8px 14px 12px; background: linear-gradient(transparent, var(--sheet, #101826) 22%); }
@@ -431,6 +434,7 @@
   #game[data-talk] .talk-row { grid-template-columns: 1fr; gap: 6px; } #game[data-talk] .talk-row > .option { min-height: 44px; }
   #game[data-talk="ask"] .choice-list { grid-template-columns: repeat(3, 1fr); gap: 6px; } #game[data-talk="ask"] .talk-paper { min-height: 0; padding: 5px 12px 6px; } #game[data-talk="ask"] .paper.talk-paper .talk-line { font-size: 15px; }
   #game[data-talk="ask"] .choice-list:has(> .choice-card:nth-of-type(4)) { grid-template-columns: repeat(4, 1fr); } #game[data-talk="ask"] .choice-list:has(> .choice-card:nth-of-type(4)) .choice-card strong { font-size: 14px; }
+  #game[data-talk="ask"] .choice-list:has(> .choice-card:nth-of-type(5)) { grid-template-columns: repeat(5, 1fr); } #game[data-talk="ask"] .choice-list:has(> .choice-card:nth-of-type(5)) .choice-card { padding-left: 11px; padding-right: 8px; }
   #game[data-talk="ask"] .choice-card { padding: 7px 10px; } #game[data-talk="ask"] .choice-card span { font-size: 13.5px; line-height: 1.3; }
   #game[data-talk="reply"] .outcome-card { display: grid; gap: 6px; } #game[data-talk="reply"] .talk-came p { font-size: 14px; line-height: 1.3; } #game[data-talk="reply"] .outcome-card .option { min-height: 44px; }
 }
