@@ -376,14 +376,14 @@ door.here,%s: it is here.,%s: se on täällä.,%s: ここだ。
 door.taken,%s: travel to %s to do it.,%s: kulje paikkaan %s tehdäksesi sen.,%s: %sへ移動して行え。
 door.fights_full,already %d fights today,jo %d tappelua tänään,今日の戦いはもう%d
 chapter.goal_unmet,the chapter goal is not met,luvun tavoite ei ole täynnä,章の目標に届いていない
-chapter.out_missed,The boat left without Aatami on it.,Laiva lähti ilman Aatamia.,船はアータミを乗せずに出た。
+chapter.out_missed,The boat left without Aatami on it.,Laiva lähti ilman Aatamia.,船はアータミなしで出ていった。
 chapter.closes,CHAPTER %d CLOSES,LUKU %d PÄÄTTYY,第%d章が終わる
 chapter.to_be_continued,TO BE CONTINUED,JATKUU,まだ終わらない
 chapter.road_points,WHERE THIS ROAD POINTS · ERA I,MIHIN TÄMÄ TIE VIE · AIKAKAUSI I,この道はどこへ向かうか · 時代 I
 chapter.new_ten,START OVER WITH NOTHING,ALOITA ALUSTA TYHJIN KÄSIN,何も持たずに最初から
 chapter.replay,PLAY THE TEN DAYS AGAIN,PELAA KYMMENEN PÄIVÄÄ UUDESTAAN,もう一度10日をやる
 chapter.replay_note,"Your people, your gear and who knows you come with you. Money, stock and debts start as they did on day 1.","Väkesi, varusteesi ja se, kuka sinut tuntee, tulevat mukaan. Rahat, tavara ja velat alkavat kuten 1. päivänä.",仲間と装備と人とのつながりは残る。金と品と借りは一日目に戻る。
-chapter.won,CHAPTER WON,LUKU VOITETTU,章をやり遂げた
+chapter.won,CHAPTER WON,LUKU VOITETTU,章を終えた
 chapter.failed,CHAPTER FAILED,LUKU EPÄONNISTUI,章は失敗だ
 chapter.opens,opens: %s,avaa: %s,開くもの：%s
 chapter.summary,EXIT FUND €%d · DEBT €%d · CREW %d · JASKA %d,LÄHTÖRAHASTO %d € · VELKA %d € · PORUKKA %d · JASKA %d,出発の金 €%d · 借金 €%d · 仲間 %d · Jaska %d
