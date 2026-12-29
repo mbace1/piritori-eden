@@ -1,3 +1,19 @@
+## v4.133 — 2026-12-29
+
+**Read at a glance.** A fresh pair of eyes went through 46 pictures of the game; these are the faults that were real. On trial.
+
+- **What a choice costs is amber, what it pays is mint.** A cost used to be green, like a gain.
+- **A choice that can end in a fight has an orange edge.** Two real ones had none, and one that avoids a fight had it.
+- **No rulebook words in a choice.** "Start the 3v3" is "A fight, three against three".
+- **The way out is an arrow.** The exit squares had the colour of the squares you can walk to.
+- **The book shows the faces you talk to.** Aatami had a stranger's picture there.
+- **A lamp's pool at night** no longer burns out whoever stands in it.
+
+### Port
+
+- **CONTENT:** seven `forecast` lines in `content/era1-slice-v1.json`, one line in `content/talks-v1.json`.
+- **PRESENTATION:** `art/v3/characters/busts/{aatami,runner,muscle,watcher}.webp` come from the talk drawings (`web/tools/busts-from-talk.py`).
+
 ## v4.132 — 2026-12-29
 
 **One chapter made whole: directed talks, fights that belong to them, auto battle, and the iPad.** Owner: *"Focus on one genuinely polished, playable story chapter before expanding"*, *"readability and easy to understand interaction"*, *"Start optimizing for ipad and dualsense"*. On trial, not approved final art. No real iPad, phone or controller has been tried.
