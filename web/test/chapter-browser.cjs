@@ -73,6 +73,9 @@ server.listen(0, '127.0.0.1', async () => {
       const run = page.locator('[data-action="choose"][data-choice="run-shipment"]');
       ok(`${name}: the shipment can be run`, await run.isEnabled());
       await run.click();
+      // Then the plan: who goes and which way, with the odds in sight, before anything is paid (v4.132).
+      ok(`${name}: nothing is paid before the plan`, await page.evaluate(() => window.__ptv3.state.cash) === 700);
+      await page.locator('[data-action="ship-run"]').click();
       await page.locator('[data-action="advance"]').click();
       // First the night itself, where it ended; then the last page of the book.
       const night = page.locator('.end-screen'); await night.waitFor({ timeout: 5000 }).catch(() => {});

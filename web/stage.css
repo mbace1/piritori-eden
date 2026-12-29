@@ -517,10 +517,10 @@
 /* The goal: beside his money, on every screen, with how far along he is under it. */
 #game .hud { position: relative; }
 #game .resource-strip > div > .goal-of { font: 600 calc(14px*var(--u,1))/1 var(--body); color: var(--mute); } #game .goal-of[hidden] { display: none; }
-#game .goal-line { position: absolute; inset: 0; min-height: 0; margin: 0; padding: 0; background: none; border: 0; border-radius: inherit; overflow: hidden; cursor: pointer; }
+#game .goal-line { position: absolute; inset: -3px 0; min-height: 0; margin: 0; padding: 0; background: none; border: 0; border-radius: inherit; overflow: hidden; cursor: pointer; }
 #game .goal-line[hidden] { display: none; }
-#game .goal-line::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255, 255, 255, .13); }
-#game .goal-line i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--mint); transition: width .65s cubic-bezier(.2, .7, .3, 1); }
+#game .goal-line::before { content: ""; position: absolute; left: 0; right: 0; bottom: 3px; height: 4px; background: rgba(255, 255, 255, .13); }
+#game .goal-line i { position: absolute; left: 0; bottom: 3px; height: 4px; background: var(--mint); transition: width .65s cubic-bezier(.2, .7, .3, 1); }
 #game .goal-line.met i { background: var(--amber); }
 #game .goal-line:focus-visible { outline: 3px solid var(--cyan); outline-offset: 1px; }
 #game .hud.goal-told { animation: goal-told 1.3s ease-out 2; }
@@ -575,4 +575,10 @@ body.cutting #game .sheet{transform:translateY(105%);transition:transform .34s c
   #game[data-talk] .choice-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   #game .route-layout .sheet { left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); border: 1px solid rgba(210, 225, 250, .2); border-radius: 14px; }
   #game .place-head { height: clamp(190px, 24vh, 320px); }
+}
+/* A phone on its side: the faces need the height, so the way out of the talk stands beside the paper, not under the cards. */
+@media (min-width: 560px) and (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  #game[data-talk="ask"] .sheet-in { position: relative; padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
+  #game[data-talk="ask"] .talk-paper { margin-right: 128px; }
+  #game[data-talk="ask"] details:has(> .inspect-button):not([open]) { position: absolute; top: 16px; right: max(14px, env(safe-area-inset-right, 0px)); width: 116px; margin: 0; }
 }

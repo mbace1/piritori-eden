@@ -286,7 +286,6 @@ function toFight() {
   // The sheet goes down and he fills the picture; that is the last of the talk.
   document.body.classList.add('cutting'); live.part?.(); setTimeout(go, 520);
 }
-addEventListener('pageshow', e => { if (e.persisted) location.reload(); });   // back from the fight's page by the browser's own button: read what became of it
 function closeTalk() { faces?.clear(); stage?.live?.clear(); stage = null; talk = line = null; delete $('game').dataset.talk; $('game').removeAttribute('data-stage'); }
 /** The place of this meeting, alive (stage.js), for a meeting that has one. Until it is here, and wherever it cannot be
  *  drawn, its picture stands still with the faces in front of it. */
@@ -2886,6 +2885,7 @@ async function boot() {
     // copy over it (design/STATE_MACHINES.md, M1).
     addEventListener('pageshow', event => {
       if (!event.persisted) return;
+      document.body.classList.remove('cutting'); // the page was left in the middle of the cut to the fight
       // The play log too: Night Shift has written the fight into it (v4.104).
       playlog?.reload();
       state = loadState(data.content);

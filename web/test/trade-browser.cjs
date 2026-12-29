@@ -21,7 +21,7 @@ const SIZES = [['phone', 390, 844, true], ['small', 320, 568, true], ['side', 84
     // The third morning, on the square, with the first lesson behind him.
     await page.evaluate(() => { const s = structuredClone(window.__ptv3.state); Object.assign(s, { dice: 77, scheduleIndex: 6, selectedAnchor: 'piritori', cash: 300, capacity: 4, chapterEarned: 23, seen: { piritori: 6, siltasaari: 3, harju: 1 }, revealedOffers: ['offer-piritori-buy', 'offer-siltasaari-sell'] }); s.flags.push('first-purchase-made'); s.choices = { 'enc-first-purchase': 'buy', 'enc-first-sale': 'complete' }; window.__ptv3.debug.setState(s); });
     await page.waitForSelector('.bag'); await page.waitForTimeout(900); await shot('map');
-    ok(/€23 of €400/.test(await page.locator('.aim').innerText()), `${name}: and what the money is for`);
+    ok(/€100 to go/.test(await page.locator('.aim').innerText()), `${name}: and what the money is for`);
     const label = id => page.locator(`.map-node[data-anchor-group="${id}"]`);
     ok(/^\d+ \/ \d+$/.test((await label('siltasaari').locator('.map-node-price').textContent()).trim()) && await label('torkkelinmaki').locator('.map-node-price').count() === 0, `${name}: the prices he knows are on the map and the others are not`);
     ok(await page.evaluate(() => [...document.querySelectorAll('.map-node.current, .map-node.present, .map-node.buyer')].every(g => !g.classList.contains('unnamed'))), `${name}: the places he deals with are named`);

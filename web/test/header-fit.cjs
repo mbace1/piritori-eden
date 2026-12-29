@@ -82,7 +82,7 @@ server.listen(0, '127.0.0.1', async () => {
       const look = () => page.evaluate(() => {
         const box = el => el.getBoundingClientRect(), shown = el => { const r = box(el); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
         const hit = (p, q) => !(p.right <= q.left || q.right <= p.left || p.bottom <= q.top || q.bottom <= p.top);
-        const on = el => { const r = box(el), top = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return el.contains(top); };
+        const on = el => { const r = box(el), top = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return el.contains(top) || !!top?.closest('#goalButton'); };   // the goal's own button lies over the money it is about
         const ways = [...document.querySelectorAll('.topbar .home, .arcade-home')].filter(shown);
         const shell = document.querySelector('.arcade-home');
         const covered = shell && shown(shell) ? [...document.querySelectorAll('.topbar *')]

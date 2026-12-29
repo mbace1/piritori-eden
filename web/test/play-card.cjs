@@ -35,7 +35,10 @@ const CARDS=[
    ok(fold!==null&&fold<=0,`${id}: the first open choice is on the first screen (${fold} px past it)`);
    const card=page.locator(`.choice-card[data-choice="${choice}"]`);
    ok(await card.count()===1&&await card.isEnabled(),`${id}: "${choice}" is there and open`);
-   await Promise.all([page.waitForURL(/crew-run\/\?campaign=1&outing=/,{timeout:30000}),card.tap()]);
+   await card.tap();
+   // A story fight is answered out loud first; every tap is the next line (v4.132).
+   for(let i=0;i<40&&!/crew-run\/\?campaign=1&outing=/.test(page.url());i++){await page.evaluate(()=>document.querySelector('[data-action="talk-on"]')?.click()).catch(()=>{});await page.waitForTimeout(400);}
+   await page.waitForURL(/crew-run\/\?campaign=1&outing=/,{timeout:30000});
    const url=new URL(page.url());
    ok(url.searchParams.get('arena')===expect.arena,`${id}: fought at the ${expect.arena} (got ${url.searchParams.get('arena')})`);
    const outing=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)||'null')?.outing,KEY);

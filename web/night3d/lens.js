@@ -19,7 +19,7 @@ export function createLens(){
     const depth=flat.userData.depth??(way.y<-.05?(at.y-EYE)/-way.y:12);at.addScaledVector(way,depth);
     lens.fov=T.MathUtils.lerp(aspect<1?TALL:WIDE,CLOSE,close*close*(3-2*close));lens.aspect=aspect;lens.reach=span/2/Math.tan(lens.fov*Math.PI/360);
     lens.position.copy(at).addScaledVector(way,-lens.reach);lens.top=span/2;lens.bottom=-span/2;
-    lens.near=Math.max(.2,Math.min(1.2,lens.reach*.08));lens.updateProjectionMatrix();lens.updateMatrixWorld(true);return lens;
+    lens.near=Math.max(.2,Math.min(1.2,lens.reach*.08),flat.userData.cut?lens.reach-flat.userData.cut:0);lens.updateProjectionMatrix();lens.updateMatrixWorld(true);return lens;
   };
   return lens;
 }
@@ -51,6 +51,8 @@ const LOW=33,HIGH=38,BACK=15,spare=createLens(),seen=new T.Vector3();
 export function fitNight(camera,{points,width,height,angle,zoom,lanes,rows,cell,last=null,ease=1,inset={top:70,bottom:120,left:0}}){
   const aspect=width/height,DOWN=aspect<1?HIGH:LOW,low=aspect>1&&height<520,room=low?.5:.75,edgeX=lanes*cell/2+.1,edgeZ=rows*cell/2+.1,within=(v,m)=>Math.max(-m,Math.min(m,v)),corners=[];camera.userData.depth=null;
   camera.position.set(Math.sin(angle)*BACK,.55+BACK*Math.tan(DOWN*Math.PI/180),Math.cos(angle)*BACK);camera.lookAt(0,.55,0);camera.updateMatrixWorld(true);
+  // Beside a card there is less room: what hangs over the front of the place (a tree's crown) is left out of the picture.
+  camera.userData.cut=inset.left<0?7.3:0;
   for(const p of points.length?points:[new T.Vector3()])for(const dx of [-room,room])for(const dz of [-room,room])for(const y of [0,2.1])corners.push(new T.Vector3(within(p.x+dx,edgeX),y,within(p.z+dz,edgeZ)));
   // How far the controls push the middle of the free picture up or down.
   const goal={cx:0,cy:0,overviewSpan:0,top:inset.top,bottom:inset.bottom,left:inset.left||0/* less than none: the right of the picture is taken */},free=Math.max(.35,1-(inset.top+inset.bottom)/height),wide=1-Math.abs(goal.left)/width,least=aspect<1?8.4:low?5.8:7.6;
