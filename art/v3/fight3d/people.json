@@ -30,10 +30,10 @@
    "triangles": 14033,
    "points": 7938,
    "texture": 1024,
-   "bytes": 493616,
-   "sha256": "0d59486df66251abb627dcffaa92a4f39f077c59f773708bacd0b7f0a73ff67a",
+   "bytes": 495284,
+   "sha256": "f3855e72f0e73b709c8efee568efcb8c33e3af42482c39820f9c652be4f5f1d0",
    "master": "cast3d/drawn-aatami-v01.glb",
-   "master_sha256": "d7caecd92cbcb109c946d4f7c4886c036d9cc88fb8980c1a4d7f4a02afa4af60"
+   "master_sha256": "d5a3aafa6f86d08a37765ee78988927320aca8250a84796ebb7a1eb69a5dc363"
   },
   "driver": {
    "file": "driver.glb",
@@ -41,10 +41,10 @@
    "triangles": 12515,
    "points": 7062,
    "texture": 1024,
-   "bytes": 457048,
-   "sha256": "d346ff9b957077eb02ff403f204d3c045378f478d86466938798b15af352097f",
+   "bytes": 458676,
+   "sha256": "0f97aa0caf3c64bc6f26389a8bf5e913b963bf3d2bab1889ba0c4edd25385d3f",
    "master": "cast3d/drawn-driver-v01.glb",
-   "master_sha256": "4700214756cb696a28d67352d01600945f58415005bad619ca5439a4bf00ecc5"
+   "master_sha256": "52486f20d3069141f7db2b35bb3c0052661daafc09388934584bd13cb83fb383"
   },
   "runner": {
    "file": "runner.glb",
@@ -52,10 +52,10 @@
    "triangles": 12519,
    "points": 7030,
    "texture": 1024,
-   "bytes": 431520,
-   "sha256": "f86b7608a6751576e68996048f572c99c228191ece70de8404857572d3f6d0c2",
+   "bytes": 432860,
+   "sha256": "f4647f065089da9ab90e1e47c72b153389469a9bf873bcf5dd036524d1c9c54d",
    "master": "cast3d/drawn-runner-v01.glb",
-   "master_sha256": "3ccfc83ed3e7b15e7a73eea680005ee0ef01672f4e02d2a5840f95b0b78479b5"
+   "master_sha256": "df4d580c5ead9f0cf614d91d17de4a3e43487306fab8cee3eb003002f2d44a88"
   },
   "fixer": {
    "file": "fixer.glb",
@@ -63,10 +63,10 @@
    "triangles": 12340,
    "points": 7149,
    "texture": 1024,
-   "bytes": 436100,
-   "sha256": "70db0e985e5b1d294268ad1b331e7383db3c5e752014231ca4de98a09683af9a",
+   "bytes": 438224,
+   "sha256": "3f37db86776bc3e37cec0e0c459f7311a47207904143681a9405160f3b07d6d6",
    "master": "cast3d/drawn-fixer-v01.glb",
-   "master_sha256": "d46bb47c2530a32e97bc384944940b7ae96c12b298be226655df80b6ab629e2a"
+   "master_sha256": "d72fa9ab31b9c1f4aff05efd5cfedfb1d009e7fca5e4486d85c36eaa9c161cb7"
   },
   "watcher": {
    "file": "watcher.glb",
@@ -74,10 +74,10 @@
    "triangles": 12483,
    "points": 7209,
    "texture": 1024,
-   "bytes": 427124,
-   "sha256": "065534d5d109bcbc56fb2fd2346a391d1ae3c1ac6abc27f436f13531cc32c1ec",
+   "bytes": 429340,
+   "sha256": "4d7dea00fe89a348f31e1b3d31917e4bca3fa6ed70f797148f4fe8603bedb69f",
    "master": "cast3d/drawn-watcher-v01.glb",
-   "master_sha256": "2d4f76a28c04597a6882494605bcfaf271c6a23db5156e8bac1302cb8e4bbee5"
+   "master_sha256": "37d380ec19e5a35a22e952c0ff1c033ca76725dc1033ea45bf30521205f7918b"
   },
   "muscle": {
    "file": "muscle.glb",
@@ -85,10 +85,10 @@
    "triangles": 12448,
    "points": 6943,
    "texture": 1024,
-   "bytes": 430480,
-   "sha256": "27f0e0f76901714172e383cf168c47dd476417ec998e4aeed7e8ea4338e77e14",
+   "bytes": 432044,
+   "sha256": "76e0897995dac1fd79146afa030451a05627a5bf4402737bd967760ebe53b092",
    "master": "cast3d/drawn-muscle-v01.glb",
-   "master_sha256": "6459f0f950a488f674eaeb3d6825bf79b6d6d3ab4665260f6585f826768859bb"
+   "master_sha256": "ee7973c00716fe874b6ff1adf8e1c57ec132303b43cdd4645e1fea942ab17194"
   },
   "enforcer": {
    "file": "enforcer.glb",
@@ -96,10 +96,10 @@
    "triangles": 12964,
    "points": 7303,
    "texture": 1024,
-   "bytes": 449148,
-   "sha256": "979f184220cd139b424f96be65a2a3a6ac2f9b1760b90bc37256fd305f35a340",
+   "bytes": 451828,
+   "sha256": "d40cdc48a92c6e410db5d2ddf8ae2d5ddf4620a0d590f8c4714c0ad8a247c453",
    "master": "cast3d/drawn-enforcer-v01.glb",
-   "master_sha256": "f8cc4769a156849d6d956e7382b428ce06981510f66f4fd79f49270699fb30c7"
+   "master_sha256": "9ab4c2c16548b9456491835648cc22102be5df0e2d282672586e42525bc77ba2"
   },
   "heavy": {
    "file": "heavy.glb",
@@ -107,10 +107,10 @@
    "triangles": 10354,
    "points": 5889,
    "texture": 1024,
-   "bytes": 414164,
-   "sha256": "b6df10a3b4fec73d3eb188199ad06268b2d09cbc15b3f512662563ae2dc2a2ad",
+   "bytes": 417124,
+   "sha256": "70b6d510cabfc1fbb80e25d55603933ee42adc271496b3d1f4a779558ddbe17b",
    "master": "cast3d/drawn-heavy-v01.glb",
-   "master_sha256": "4200c213c92d460bc9997b16b304ba288063eb6840608ae6d57a049586da6822"
+   "master_sha256": "74a7d1435974dbcccfa59eb19fc9899af28010cd49364eecb75d9fc42eaa1cf5"
   },
   "lad": {
    "file": "lad.glb",
@@ -118,10 +118,10 @@
    "triangles": 12519,
    "points": 7070,
    "texture": 1024,
-   "bytes": 469904,
-   "sha256": "3982dc9fbcfddbc784dc5dc63532e97256f2295a76bb7140a5626a42f4c65f27",
+   "bytes": 473912,
+   "sha256": "55bdfb529d7dcdf7e17a2e24ce60b5be6d90977e0f1ea093dce3298262b87fb8",
    "master": "cast3d/drawn-lad-v01.glb",
-   "master_sha256": "c941a155fe56a96cbc3f64daef1591c110167f5ca147425ac2bacd83171dc6b9"
+   "master_sha256": "ac5ce6cd3e677eab26d61a489583f388820fc7e9ef26d77bba1207110b3fe958"
   },
   "lookout": {
    "file": "lookout.glb",
@@ -129,10 +129,10 @@
    "triangles": 10070,
    "points": 5631,
    "texture": 1024,
-   "bytes": 395800,
-   "sha256": "4d4e885feada654b973555b5c8e1bf8d827f11336ca6b177f6458ee53ced9e0e",
+   "bytes": 398416,
+   "sha256": "da5fa404ea57b7f15bf0c5d77d43e2ad781680bc93ca10b9b4082dd702065937",
    "master": "cast3d/drawn-lookout-v01.glb",
-   "master_sha256": "6dc534ba001b704c640e602053951a318dea48d1efeaf3820b50f9839749f7cd"
+   "master_sha256": "99b07bb63b2664f5653fc1ff0305baeb3e64bd5a91a5b1c2630d643e27b2b24a"
   },
   "buyer": {
    "file": "buyer.glb",
@@ -140,10 +140,10 @@
    "triangles": 8749,
    "points": 5046,
    "texture": 1024,
-   "bytes": 403476,
-   "sha256": "c5336747e636ab0370f7cedc5a1ed7f6691d2a3641166bf6ee585f44711dba02",
+   "bytes": 406072,
+   "sha256": "4c2cfedcd636b863b72c98f391fc5521996f07b38999bd365e641e8740cc344e",
    "master": "cast3d/drawn-buyer-v01.glb",
-   "master_sha256": "0376ef482cd5ea55286b48c9c2a691c7ec012cecc15d111576baec9386694fd3"
+   "master_sha256": "9dcc858f75dcdfe143b3ed0ebbae921ec1723567df0b202e409b79aa36f226b1"
   },
   "bruiser": {
    "file": "bruiser.glb",

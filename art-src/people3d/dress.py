@@ -9,7 +9,7 @@ front. The back is made from the drawing's own edges: coat, hair, skin. Nothing 
 people.json says which drawing, which body and where the landmarks are; the result is a master in art/v3/cast3d that
 web/tools/build-fight-people.mjs turns into a fight body like any other.
 """
-import hashlib, json, os, struct, sys
+import hashlib, json, os, struct, sys, zlib
 import cv2, numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); CAST = os.path.join(ROOT, 'art/v3/cast3d')
@@ -102,6 +102,39 @@ def sleeve(img, mask, a):
     return big, m, {'side': 'L', 'joint': a['joint'], 'shoulder': x0, 'wrist': w, 'tip': t, 'y': [H + 4, H + pad - 4], 'lift': y - a['row']}
 
 line = lambda table, v: np.interp(v, [a for a, _ in sorted(table)], [b for _, b in sorted(table)])
+
+def tailor(back, name, lines, l, r, collar, armpit, hem):
+    """The back of a coat, which no drawing shows: its seams run from armhole to armhole and to the hem, and it creases under the arms and over the belt.
+    A pen presses in the middle of a line and lifts at its ends. `lines` says where: a level one is the yoke, an upright one the vent, more points a shape of its own."""
+    H, W = back.shape[:2]; K = 3; rnd = np.random.default_rng(zlib.crc32(name.encode())); w = r - l; ink = np.zeros((H * K, W * K), np.uint8); faint = ink.copy(); shade = np.zeros((H, W), np.float32)
+    def stroke(on, pts, wide, ends=(.25, .25), press=255):
+        t = np.linspace(0, 1, 90); q = np.array(pts, 'f8'); u = np.linspace(0, 1, len(q)); n = len(q) - 1
+        from math import comb
+        x, y = (sum(comb(n, i) * t ** i * (1 - t) ** (n - i) * q[i, a] for i in range(n + 1)) for a in (0, 1)) if n < 4 else (np.interp(t, u, q[:, a]) for a in (0, 1))
+        half = wide / 2 * np.interp(t, [0, .3, .7, 1], [ends[0], 1, 1, ends[1]])
+        for i in range(len(t) - 1): cv2.line(on, (int(x[i] * K), int(y[i] * K)), (int(x[i + 1] * K), int(y[i + 1] * K)), int(press), max(1, int(round(half[i] * 2 * K))), cv2.LINE_AA)
+    def soft(poly, much, blur):
+        m = np.zeros((H, W), np.float32); cv2.fillPoly(m, [np.array(poly, np.int32)], 1.0); np.maximum(shade, cv2.GaussianBlur(m, (0, 0), blur) * much, out=shade)
+    level = [d for d in lines if len(d) == 2 and d[0][1] == d[1][1]]; up = [d for d in lines if len(d) == 2 and d[0][0] == d[1][0]]; mid = (l + r) / 2 if not up else up[0][0][0]
+    for d in lines:
+        if d not in level and d not in up: stroke(ink, d, 3, (.7, .7))
+    for d in level:   # past both armholes, so that it ends in them and not on the cloth
+        y = d[0][1]; stroke(ink, [(l - w * .10, y - 7), (mid, y + 13), (r + w * .10, y - 7)], 2.3, (1, 1)); soft([(l - 20, y - 5), (mid, y + 5), (r + 20, y - 5), (r + 20, y + 5), (mid, y + 19), (l - 20, y + 5)], .30, 3)
+    for d in up:
+        (x, y0), (_, y1) = d; top = level[0][0][1] + 8 if level else collar + 12; stroke(faint, [(x, top), (x + 1.5, (top + y0) / 2), (x, y0)], 1.5, (.8, 1), 150); stroke(ink, [(x, y0 - 6), (x + 2, (y0 + y1) / 2), (x - 1, y1 + 14)], 2.8, (.35, 1)); soft([(x, y0), (x + 13, y1 + 14), (x, y1 + 14)], .34, 3)
+    long = up and hem - armpit > 1.1 * w
+    heavy = rnd.integers(2)   # nobody stands evenly: one side takes the weight
+    for j, (side, x0) in enumerate(((1, l), (-1, r))):   # where the sleeve pulls
+        much = 1 if j == heavy else .62
+        for i in range(3 if j == heavy else 2): y = armpit - 14 + i * w * (.13 if j == heavy else .19) + rnd.uniform(-6, 6); n = w * much * (.36 - .10 * i + rnd.uniform(-.05, .05)); stroke(ink, [(x0 - side * 4, y), (x0 + side * n * .5, y + n * .16), (x0 + side * n, y + n * (.45 + .22 * i + rnd.uniform(-.12, .12)))], 2.5 - .4 * i, (1, .15))
+        soft([(x0 - side * 6, armpit - 20), (x0 + side * w * .27, armpit + w * .20), (x0 - side * 6, armpit + w * .34)], .26, 7); soft([(x0 - side * 8, armpit), (x0 + side * w * .07, armpit + 30), (x0 + side * w * .06, hem), (x0 - side * 8, hem)], .24, 6)
+        belt = armpit + (hem - armpit) * (.46 if long else .74)   # and where it folds over the belt
+        for i in range(1 if j == heavy else 2): y = belt + (j - heavy) ** 2 * w * .06 + i * w * .10 + rnd.uniform(-5, 5); n = w * rnd.uniform(.16, .34); stroke(ink, [(x0 - side * 4, y), (x0 + side * n * .5, y + (6 if i else 10)), (x0 + side * n, y - (2 if i else 5))], 2.2 - .4 * i, (1, .15))
+        soft([(x0, belt - 6), (x0 + side * w * .28, belt + 4), (x0, belt + w * .10)], .20, 5)
+    under = lambda m, much: cv2.resize(m, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32)[..., None] / 255 * much
+    out = back.astype(np.float32); inside = np.zeros((H, W), np.float32); inside[int(collar):int(hem)] = 1; out *= 1 - (shade * inside)[..., None]
+    for m, much in ((faint, .8), (ink, .92)): a = under(m, much); out = out * (1 - a) + np.array([24, 22, 22], np.float32) * a
+    return np.clip(out, 0, 255).astype(np.uint8)
 
 def dress(name, who):
     img = cv2.imread(os.path.join(ROOT, who['drawing'])); H, Wd = img.shape[:2]
@@ -231,7 +264,7 @@ def dress(name, who):
     legs = even(lambda y: np.concatenate([band(e[0][y] + (e[1][y] - e[0][y]) * .15, e[1][y] - (e[1][y] - e[0][y]) * .15, y) for e in (LL, RR)]), int(split) + 6, who['ankle'])
     for y in range(int(armpit) - 10, int(hem) - (b.get('rib', 0))): l, r = int(dL[y]) - 6, int(dR[y]) + 6; back[y, max(0, l):r] = np.clip(coat[y] + (grain[y, max(0, l):r] * 4)[:, None], 0, 255)
     for d in b.get('straps', []): [cv2.polylines(back, [np.array(d['at'], np.int32)], False, c_, w2, cv2.LINE_AA) for c_, w2 in (((24, 22, 22), d['wide'] + 6), (at(d['from']).tolist(), d['wide']))]
-    for d in b.get('lines', []): cv2.polylines(back, [np.array(d, np.int32)], False, (24, 22, 22), 3, cv2.LINE_AA)
+    back = tailor(back, name, b.get('lines', []), l=float(np.median(dL[pit:pit + 60])), r=float(np.median(dR[pit:pit + 60])), collar=b.get('collar', who['collar']), armpit=float(armpit), hem=float(hem))
     for d in b.get('wipe', []):
         m = np.zeros((H, Wd), np.uint8); cv2.fillPoly(m, [np.array(d, np.int32)], 1); yy_, xx_ = np.nonzero(m); back[yy_, xx_] = np.clip((legs if d[0][1] > hem else coat)[yy_] + (grain[yy_, xx_] * 4)[:, None], 0, 255)
 
