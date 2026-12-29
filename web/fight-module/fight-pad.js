@@ -6,9 +6,11 @@
 //   L1 R1       who acts               square    attack, and the next rival
 //   L2 R2       further off, nearer    triangle  brace
 //   right stick turn the camera        Options   the menu
-//                                      Create    auto, and stop it
+//                                      R3        auto, and stop it
 //
 // It decides nothing: `at` is the fight's own answer to a finger on that square.
+import { soundNote } from '../js/pad-sound.js?v=1';
+import { waiting } from '../js/v3/sound.js?v=7';
 import { createPad, holdPad, letGo, usable, ahead, light, rumble } from '../js/pad.js?v=1';
 
 export function fightPad(f) {
@@ -35,12 +37,12 @@ export function fightPad(f) {
   }
   return function poll(now) {
     const s = pad.poll(now), dt = Math.min(.05, (now - before) / 1000); before = now; if (!s) return;
-    const was = document.documentElement.dataset.pad; if (s.any) { holdPad(s); f.wake(); }
+    const was = document.documentElement.dataset.pad; if (s.any) { holdPad(s); f.wake(); } soundNote(waiting(), now);
     if (!document.documentElement.dataset.pad) { if (ground) { ground = false; mark(); } return; }
     mark();
     const modal = top(), fighting = f.fighting() && !modal, buttons = list(modal), on = document.activeElement, walks = fighting && !f.busy();
     if (s.hit('options')) { const open = document.querySelector('dialog[open]'); if (open) open.close(); else if (!modal) document.getElementById('help')?.click(); return; }
-    if (fighting && s.hit('create')) { f.auto(); return; }
+    if (fighting && s.hit('r3')) { f.auto(); return; }
     if (fighting && f.busy()) { if (s.hit('cross') || s.hit('circle')) f.hurry(); return; }
     if (s.dir) {
       if (walks && s.dir.by === 'stick') walk(s.dir.x, s.dir.y);

@@ -39,13 +39,16 @@ function burst(start, dur, peak, lo, hi) {
 
 /** Wake the audio graph. Call from a user gesture; safe to call again. */
 export function wake() {
-  if (ctx || !on) { if (ctx?.state === 'suspended') ctx.resume(); return; }
+  if (ctx || !on) { if (ctx && ctx.state !== 'running') ctx.resume(); return; }
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
   if (!AC) return;
   try { ctx = new AC(); } catch { ctx = null; return; }
   master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
   startBed();
 }
+
+/** It should be heard and is not: the browser is still waiting for a finger on the screen. */
+export const waiting = () => on && !!ctx && ctx.state !== 'running' && !document.hidden;
 
 /** Where anything else that makes a noise joins in (the fight's voice does), so
  *  it goes through the same gain and the same switch. Null until there is one. */

@@ -5,9 +5,9 @@
 // Pure: a number of pixels in, a number of pixels out. main.js owns the canvas.
 export const STEPS=[650000,900000,1200000,1600000,2200000,3000000];
 const KEY='piritori-fight-sharpness';
-const START={touch:1,desktop:3},TOP={touch:4,desktop:5};
-export function createQuality({touch=false,storage=null}={}){
-  const kind=touch?'touch':'desktop';let step=START[kind],top=TOP[kind],good=0,bad=0;
+const START={touch:1,tablet:3,desktop:3},TOP={touch:4,tablet:5,desktop:5};
+export function createQuality({touch=false,tablet=false,storage=null}={}){
+  const kind=touch?tablet?'tablet':'touch':'desktop';let step=START[kind],top=TOP[kind],good=0,bad=0;
   try{const kept=storage?.getItem(KEY),n=Number(kept);if(kept!==null&&kept!==undefined&&Number.isInteger(n))step=Math.max(0,Math.min(top,n));}catch{}
   const keep=()=>{try{storage?.setItem(KEY,String(step));}catch{}};
   return {

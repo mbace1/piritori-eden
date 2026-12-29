@@ -7,6 +7,8 @@
 //   L1 R1               next place or page      triangle  the book, and out of it
 //   L2 R2               further off, nearer     square    the news, when there is any
 //   touchpad            the whole map           Options   pause
+import { soundNote } from '../pad-sound.js?v=1';
+import { wake, waiting } from './sound.js?v=7';
 import { createPad, holdPad, letGo, usable, ahead, light } from '../pad.js?v=1';
 
 const BACK = ['close-trade', 'leave-visit', 'leave-shop', 'leave-case', 'cancel-journey', 'cancel-route', 'to-map'];
@@ -81,7 +83,7 @@ export function storyPad({ busy = () => false, pause, moveMap, travelling = () =
   function turn(now) {
     raf = requestAnimationFrame(turn); const s = pad.poll(now), dt = Math.min(.05, (now - before) / 1000); before = now;
     if (!s) { cancelAnimationFrame(raf); raf = 0; return; }
-    const was = document.documentElement.dataset.pad; if (s.any) holdPad(s);
+    const was = document.documentElement.dataset.pad; if (s.any) { holdPad(s); wake(); } soundNote(waiting(), now);
     // The first touch only shows where the highlight is.
     if (!was && (s.dir || s.hit('cross')) && top().id !== 'story') { const el = current(top()); if (s.dir || !el?.matches('[data-action="talk-on"]')) { wasLit = nameOf(el); litAt = now; seen = 0; return; } }
     if (document.documentElement.dataset.pad) { s.now = now; use(s, dt); }

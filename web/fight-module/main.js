@@ -6,14 +6,14 @@ import {portraitStudio} from '../crew-run/portraits.js?v=3';
 import {EDGES,coverEdges} from './cover-edges.js?v=3';
 import * as T from 'three';
 import {createSession,checkpoint,restoreSession} from './session.js?v=34';
-import {makeActor,updateActor,disposeActor} from './actors.js?v=10';
+import {makeActor,updateActor,disposeActor} from './actors.js?v=11';
 import {attackTargets,validMoveCells,coverStandingLine,policeAwaitingPosture} from './resolver.js?v=20';
 import {LANES,totalRows,parseSlotKey} from '../js/v3/grid.js?v=2';
-import {renderProfile,pixelRatioFor,limitTextures} from './render-profile.js?v=4';
+import {renderProfile,pixelRatioFor,limitTextures} from './render-profile.js?v=5';
 import {createEdgeSmoothing} from './edge-smoothing.js?v=2';
 import {buildNightCourtyard} from './environment.js?v=2';
 import {buildKarhupuisto} from '../bear-path/park.js?v=17';
-import {loadParkAssets} from '../bear-path/assets.js?v=3';
+import {loadParkAssets} from '../bear-path/assets.js?v=4';
 import {createEncounter} from '../bear-path/encounter.js?v=2';
 import {mountBearPath} from '../bear-path/presentation.js?v=6';
 import {fitBattleCamera,fitPeople,placeLabels} from './framing.js?v=4';
@@ -23,7 +23,7 @@ import {createFrameClock,createPresentationClock} from './frame-clock.js?v=2';
 import {next as nextTurn,coming,ORDERS,ordersFor} from './brain.js?v=1';
 import {fightPad,feel} from './fight-pad.js?v=2';
 import {newPeople,castFight,heldKind} from './people.js?v=7';
-import {createQuality} from './quality.js?v=1';
+import {createQuality} from './quality.js?v=2';
 import {createFightSound} from './fight-sound.js?v=5';
 import {SOUNDS} from './fight-sounds.js?v=1';
 import {blowView,soloView,clearTurn} from './blow-camera.js?v=2';
@@ -66,8 +66,10 @@ let night=null;const eye=()=>night?.lens??camera,atNight=()=>!!people&&isCrew;
 // What hour it is there: the hour of the meeting it came out of (`outing.hour`).
 const byDay=()=>atNight()&&(crew?.state?.().outing?.hour??new URLSearchParams(location.search).get('hour'))==='day';
 const frameSize=new T.Vector2();
-const quality=wantsPeople?createQuality({touch,storage:(()=>{try{return localStorage;}catch{return null;}})()}):null;
-let profile=renderProfile({touch,pixels:quality?.pixels}),graphicsLost=false,graphicsPreparing=false,preparationMs=0,ready=false,raf=0,losses=0,recoveries=0,recoveryTimer=0;
+// A tablet is drawn at sixty while it can hold it; the smallest picture at sixty goes back to thirty (v4.132).
+const tablet=touch&&Math.min(innerWidth,innerHeight)>=700;let smooth=tablet?60:0,strained=0;
+const quality=wantsPeople?createQuality({touch,tablet,storage:(()=>{try{return localStorage;}catch{return null;}})()}):null;
+let profile=renderProfile({touch,pixels:quality?.pixels,fps:smooth}),graphicsLost=false,graphicsPreparing=false,preparationMs=0,ready=false,raf=0,losses=0,recoveries=0,recoveryTimer=0;
 const presentationClocks=new Set();
 function pausePresentations(){const now=performance.now();for(const clock of presentationClocks)clock.pause(hidden||layoutPaused,now);}
 class Interrupted extends Error {}
@@ -606,7 +608,7 @@ function tick(now){
   frameCount++;seconds+=real;
   if(seconds>2){
     fps=Math.round(frameCount/seconds*10)/10;fpsSamples++;
-    if(quality){const pixels=busy?null:quality.sample(fps,profile.fps);if(pixels){profile=renderProfile({touch,pixels});applyProfile();}}
+    if(quality){const pixels=busy?null:quality.sample(fps,profile.fps);if(smooth&&!busy){strained=quality.step<=1&&fps<48?strained+1:0;if(strained>2){smooth=0;profile.fps=30;}}if(pixels){profile=renderProfile({touch,pixels,fps:smooth});applyProfile();}}
     else if(fps<22&&!low){low=true;profile=renderProfile({touch:true});applyProfile();}
     $('perf').textContent=`${isCrew?'C.19 · FIELD CLARITY':isLab?'C.19 · MOVE + ACT':isBear?'C.08':'C.06'} · ${fps} FPS · ${renderer.info.render.calls} draws · ${profile.name}`;
     tagsDirty=true;frameCount=0;seconds=0;

@@ -37,7 +37,15 @@ html[data-pad] .night :is([data-action="attack"], [data-action="brace"])::after 
 /* In the pause menu: what does what. */
 .pad-only, .pad-legend { display: none; }
 html[data-pad] .pad-only { display: revert; }
-html[data-pad] .pad-legend { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; margin: 16px 0 0; padding: 12px 0 0; border-top: 1px solid rgba(220, 232, 255, .16); color: #d5dce6; font: 500 15px/1.35 var(--body, "Barlow", sans-serif); text-align: left; }
+html[data-pad] .pad-legend { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; margin: 16px 0 0; padding: 12px 0 0; border-top: 1px solid rgba(220, 232, 255, .16); color: #d5dce6; font: 500 calc(15px*var(--u,1))/1.35 var(--body, "Barlow", sans-serif); text-align: left; }
 .pad-legend dt { margin: 0; font-weight: 700; color: #f4ecdb; white-space: nowrap; } .pad-legend dd { margin: 0; }
 .pad-legend i { display: inline-block; width: 20px; height: 20px; vertical-align: -4px; background: center / contain no-repeat; }
 .pad-legend .s-cross { background-image: var(--cross); } .pad-legend .s-circle { background-image: var(--circle); } .pad-legend .s-square { background-image: var(--square); } .pad-legend .s-triangle { background-image: var(--triangle); }
+
+/* ── A tablet (v4.132) ── held further off than a phone, and further still with a controller in both hands: every
+   letter and everything that is pressed grows with this one number. A mouse means a desk: that stays as it is. */
+@media (min-width: 740px) and (min-height: 700px) and (pointer: coarse) { :root { --u: 1.16; } }
+@media (min-width: 1000px) and (min-height: 1000px) and (pointer: coarse) { :root { --u: 1.3; } }
+@media (min-width: 740px) and (min-height: 700px) { html[data-pad] { --u: 1.22; } }
+@media (min-width: 1000px) and (min-height: 1000px) { html[data-pad] { --u: 1.36; } }
+.sound-note { position: fixed; z-index: 70; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); margin: 0; padding: 11px 18px; border-radius: 22px; color: #f4ecdb; background: #0c1420ee; box-shadow: 0 0 0 1px rgba(220, 232, 255, .3), 0 8px 24px #0008; font: 600 calc(16px*var(--u,1))/1.2 var(--body, "Barlow", sans-serif); pointer-events: none; white-space: nowrap; }

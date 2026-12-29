@@ -32,7 +32,7 @@ import { wake as wakeSound, till, steps, sting, murmur, bell, spit, thud, tram a
 import { createFaces, beatsOf, onPicture } from './talk.js?v=5';
 import { marked } from './moods.js?v=1';
 import { slotLook } from '../../../people/looks.mjs?v=1';
-import { storyPad } from './pad-story.js?v=1';
+import { storyPad } from './pad-story.js?v=2';
 import { rumbleOn, setRumble } from '../pad.js?v=1';
 import { warmFight } from './warm.js?v=1';
 import { createStage } from './stage.js?v=10';
