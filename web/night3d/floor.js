@@ -75,7 +75,7 @@ vec4 wS;float wPool,wJoint,wQuiet;vec3 wNormal;`)
     float reach=mix(1.7,.55,wPool);
     vec3 at=vec3(wetAt.x,0.,wetAt.z)+along*(tiltA*3.4+(k+jitter)*reach)+across*tiltB*.6;
     vec4 uv=wetMatrix*vec4(at,1.);vec2 p=uv.xy/uv.w;float w=1.-abs(k)*.62;
-    if(p.x>0.&&p.x<1.&&p.y>0.&&p.y<1.){sum+=min(textureLod(wetMirror,p,mix(2.2,.6,wPool)).rgb,vec3(24.))*w;}total+=w;
+    if(p.x>0.&&p.x<1.&&p.y>0.&&p.y<1.){sum+=min(textureLod(wetMirror,p,mix(2.2,.6,wPool)).rgb,vec3(5.))*w;}total+=w;
   }
   vec3 mirrored=sum/total;
   float bend=.12+.95*pow(1.-facing,3.);

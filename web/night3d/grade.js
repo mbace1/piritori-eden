@@ -41,7 +41,7 @@ void main(){
   // Night: shadows lean blue, lamplight leans amber.
   float l=dot(c,vec3(.2126,.7152,.0722));c=mix(mix(c*vec3(.86,1.,1.22),c*vec3(1.07,1.,.92),smoothstep(.02,.45,l)),mix(c*vec3(.93,1.,1.08),c*vec3(1.05,1.,.93),smoothstep(.03,.6,l)),day);
   // A strong light stays the colour it is: the brightest of the three is held back and the others with it, so a lamp's pool is amber and a face skin, not white.
-  float m=max(c.r,max(c.g,c.b)),knee=.5;vec3 held=c*(knee+(m-knee)/(1.+(m-knee)*.95))/m;if(m>knee)c=mix(c*(knee+(m-knee)*.62)/m,held,.62);
+  float m=max(c.r,max(c.g,c.b)),knee=.5;vec3 held=c*(knee+(m-knee)/(1.+(m-knee)*1.5))/m;if(m>knee)c=mix(c*(knee+(m-knee)*.62)/m,held,.8);
   c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.+.12*(1.-smoothstep(.3,.8,m)));
   c=film(c*1.18);
   vec2 v=vUv-.5;v.x*=min(1.,size.x/size.y);c*=1.-smoothstep(.34,.92,length(v))*mix(.62,.30,day);
