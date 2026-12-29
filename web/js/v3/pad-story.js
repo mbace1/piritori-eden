@@ -8,7 +8,7 @@
 //   L2 R2               further off, nearer     square    the news, when there is any
 //   touchpad            the whole map           Options   pause
 import { soundNote } from '../pad-sound.js?v=1';
-import { wake, waiting } from './sound.js?v=7';
+import { wake, waiting } from './sound.js?v=8';
 import { createPad, holdPad, letGo, usable, ahead, light } from '../pad.js?v=1';
 
 const BACK = ['close-trade', 'leave-visit', 'leave-shop', 'leave-case', 'cancel-journey', 'cancel-route', 'to-map'];

@@ -1,6 +1,6 @@
 import {coverEdges,coverDescription} from './cover-edges.js?v=3';
-import {routes,forecast,shoveView,threats,coordinate,coverName,weapon} from './tactics.js?v=14';
-import {ORDERS,ordersFor,stepUp} from './brain.js?v=1';
+import {routes,forecast,shoveView,threats,coordinate,coverName,weapon} from './tactics.js?v=15';
+import {ORDERS,ordersFor,stepUp} from './brain.js?v=2';
 
 export function tacticalUI({getSession,button,tile,edgeMark,intentLine,run,hint,refresh,aim,isAiming,cancelAim,brief=()=>false,offer=()=>null,auto=()=>{}}){
   let preview=null;

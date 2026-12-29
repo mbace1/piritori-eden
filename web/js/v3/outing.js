@@ -24,7 +24,7 @@
 // Pure: no DOM, no clock.
 
 import { machine, step } from './machine.js?v=1';
-import { WEAPONS } from '../../fight-module/tactics.js?v=14';
+import { WEAPONS } from '../../fight-module/tactics.js?v=15';
 
 /** The outing's life, across both apps (design/STATE_MACHINES.md, M1). It is
  *  stored as `state.outing.status` ('open' or 'settled'), or no outing at all:

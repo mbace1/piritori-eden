@@ -1,10 +1,10 @@
 import {missionCue} from '../fight-module/readability.js?v=5';
-import {LOCATIONS,locationId} from './locations.js?v=16';
-import {wayOut,saveKey,OUTING_SAVE_KEY,policeOutcome,POLICE_AT,RULES,startHeat,carrierOf,newRun,available,rescueTarget,configure,toggleCrew,launch,launchConfig,waitNight,callReserve,makeMission,restoreMission,missionCheckpoint,settle,continueRun,loadRun} from './run.js?v=37';
+import {LOCATIONS,locationId} from './locations.js?v=17';
+import {wayOut,saveKey,OUTING_SAVE_KEY,policeOutcome,POLICE_AT,RULES,startHeat,carrierOf,newRun,available,rescueTarget,configure,toggleCrew,launch,launchConfig,waitNight,callReserve,makeMission,restoreMission,missionCheckpoint,settle,continueRun,loadRun} from './run.js?v=38';
 import {icon} from './icons.js?v=4';
-import {coordinate,weapon} from '../fight-module/tactics.js?v=14';
-import {ORDERS,ordersFor} from '../fight-module/brain.js?v=1';
-import {pulloutCost} from '../js/v3/outing.js?v=14';
+import {coordinate,weapon} from '../fight-module/tactics.js?v=15';
+import {ORDERS,ordersFor} from '../fight-module/brain.js?v=2';
+import {pulloutCost} from '../js/v3/outing.js?v=15';
 const $=id=>document.getElementById(id),text=(tag,value,className)=>{const e=document.createElement(tag);e.textContent=value;if(className)e.className=className;return e;};
 const dist=(a,b)=>{const[x,y]=a.split(',').map(Number),[u,v]=b.split(',').map(Number);return Math.abs(x-u)+Math.abs(y-v);};
 export function mountCrew({content,button,replaceSession,getSession,refresh,run,tile,pick,getAuto=()=>null,onHold=()=>null,setAuto=()=>{}}){

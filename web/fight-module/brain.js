@@ -5,7 +5,7 @@
 // Each fighter weighs every square they can reach, and everything they can do from it, by what it leaves behind: harm
 // done, whose plan is broken, and what the plans that still stand would do to the crew. An ORDER says how much a bruise
 // matters and where everybody is going.
-import { routes, forecast, shoveView, threats } from './tactics.js?v=14';
+import { routes, forecast, shoveView, threats } from './tactics.js?v=15';
 
 // The two are measured apart (tools/fight-balance.mjs, 36 fights × 30 seeds): `win` wins 73% and costs two health;
 // `safe` loses next to nothing and puts nobody on the ground, but the police are there first more often, so it wins 57%.

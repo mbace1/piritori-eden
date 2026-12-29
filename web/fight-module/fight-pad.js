@@ -10,7 +10,7 @@
 //
 // It decides nothing: `at` is the fight's own answer to a finger on that square.
 import { soundNote } from '../js/pad-sound.js?v=1';
-import { waiting } from '../js/v3/sound.js?v=7';
+import { waiting } from '../js/v3/sound.js?v=8';
 import { createPad, holdPad, letGo, usable, ahead, light, rumble } from '../js/pad.js?v=1';
 
 export function fightPad(f) {

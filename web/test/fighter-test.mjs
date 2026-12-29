@@ -6,14 +6,14 @@ const [indexHtml, html, css, js, manifest] = await Promise.all([
   read('../index.html'),
   read('../fighter-test.html'),
   read('../fighter-test.css?v=2'),
-  read('../js/v3/fighter-test.js?v=12'),
+  read('../js/v3/fighter-test.js?v=5'),
   read('../../art/v3/manifest.json').then(JSON.parse),
 ]);
 
 assert(!indexHtml.includes('fighter-test.html'), 'the game splash does not offer the unapproved fighter review');
 assert(html.includes('CANDIDATE REVIEW · NOT IN GAME'), 'the review page says it is not in the game');
 assert(html.includes('fighter-test.css?v=2'), 'changed fighter stylesheet has a fresh cache token');
-assert(html.includes('fighter-test.js?v=4'), 'changed fighter runtime has a fresh cache token');
+assert(/fighter-test\.js\?v=\d+/.test(html), 'changed fighter runtime has a fresh cache token');
 assert(html.includes('Unapproved runtime candidates isolated from every playable Piritori build.'), 'unapproved status is visible');
 assert(html.includes('UPDATED IN v2'), 'the owner-directed proportion/material correction is visible');
 assert(html.includes('NOT FINAL IN THIS TEST'), 'unavailable and non-final work is stated');

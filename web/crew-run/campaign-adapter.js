@@ -1,10 +1,10 @@
 import {
   SAVE_KEY as CAMPAIGN_SAVE_KEY,
   crewRecord, aptitudesOf, perksOf, skillsOf, fightsOf, ageCrew, moveCrew, looksOf,
-} from '../js/v3/state.js?v=23';
+} from '../js/v3/state.js?v=24';
 import {nameFrom} from '../../people/roster.mjs?v=1';
-import {whoCarries, losesHold} from '../js/v3/arms.js?v=1';
-import {outingPhase, moveOuting} from '../js/v3/outing.js?v=14';
+import {whoCarries, losesHold} from '../js/v3/arms.js?v=2';
+import {outingPhase, moveOuting} from '../js/v3/outing.js?v=15';
 
 // C.17 bridge: the authored campaign remains the source of truth. Night Shift
 // receives a small, serialisable projection and returns a receipt. The bridge

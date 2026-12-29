@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {shotFrom} from '../fight-module/blow-camera.js?v=3';
+import {shotFrom} from '../fight-module/blow-camera.js?v=4';
 import {round} from './round.js?v=1';
 import {skin,tube,curve,ring,soft} from '../crew-run/shapes.js?v=1';
 // The moments round a night fight that are not blows: how it opens, how a side

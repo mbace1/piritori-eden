@@ -1,7 +1,7 @@
 // What is said in the meetings (content/talks-v1.json, js/v3/talk.js) and the faces that say it (art/v3/talk/).
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { beatsOf, onPicture } from '../js/v3/talk.js?v=5';
+import { beatsOf, onPicture } from '../js/v3/talk.js?v=6';
 import { MOODS, MOVES, SHOTS, marked } from '../js/v3/moods.js';
 
 const root = new URL('../../', import.meta.url), read = p => JSON.parse(readFileSync(new URL(p, root)));
@@ -67,7 +67,7 @@ for (const [id, talk] of Object.entries(talks.talks)) {   // every meeting is a 
 }
 // Before a fight and when they take the way out: one of the people on the ground, and Aatami (crew-run/face-talk.js).
 {
-  const { wordsFor, whoTalks, CALLED } = await import('../crew-run/face-talk.js?v=3'), doors = read('content/doors-v1.json'), roads = read('content/road-events-v1.json');
+  const { wordsFor, whoTalks, CALLED } = await import('../crew-run/face-talk.js?v=4'), doors = read('content/doors-v1.json'), roads = read('content/road-events-v1.json');
   const has = w => index.faces[w];
   for (const [id, f] of Object.entries(talks.fights)) {
     assert(id === 'any' || JSON.stringify([doors, roads]).includes(`"${id}"`) || meetings.has(id), `${id} is a fight somebody can get into`);
