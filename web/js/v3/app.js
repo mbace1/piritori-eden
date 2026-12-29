@@ -1,5 +1,5 @@
-import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from './visits.js?v=17';
-import { settleScreen, enterScreen } from './screens.js?v=7';
+import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from './visits.js?v=18';
+import { settleScreen, enterScreen } from './screens.js?v=8';
 import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
 import { renderChapterPeople } from './chapter-narrative.js?v=3';
 import { loadGameData, loadMarketNews, loadStreet, loadTalks, loadFaces, loadStage, STAGES, shortestPath, assetUrl } from './content.js?v=11';
@@ -21,8 +21,8 @@ import {
   canShopHere, buyOf, buyEquipment, streetStock,
   battleCrew, chapterProgress, chapterGoalMet, chapterEndingAvailable, attemptChapterEnding, settleMission,
   forecastEnding, recordFight, fightsToday, fighters, stepBackIfReady, forOneJob,
-} from './state.js?v=22';
-import { wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } from './shelf.js?v=3';
+} from './state.js?v=23';
+import { wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } from './shelf.js?v=4';
 import { createPauseMenu } from './pause.js?v=9';
 import { createPlaylog, summarise, report as playReport } from './playlog.js?v=4';
 import { TESTS } from './testlist.js?v=5';
@@ -37,26 +37,26 @@ import { rumbleOn, setRumble } from '../pad.js?v=1';
 import { warmFight } from './warm.js?v=1';
 import { createStage } from './stage.js?v=10';
 import { whyLocked } from './locks.js?v=2';
-import { board, known, markSeen, INFO } from './board.js?v=8';
-import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=4';
-import { previewJourney, commitJourney } from './journey.js?v=16';
-import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=17';
+import { board, known, markSeen, INFO } from './board.js?v=9';
+import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=5';
+import { previewJourney, commitJourney } from './journey.js?v=17';
+import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=18';
 import { loadCutin, CUTINS, W as CUTIN_W, H as CUTIN_H } from './cutin-stage.js?v=5';
-import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=16';
+import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=17';
 import { turnPlan, nextChapter } from './chapter.js?v=2';
-import { loadDoors, loadDoorPictures, loadPlaceFilms, offerDoors, takeDoor, doorBlocker, templateOf, registerTaken, doorFightEffects, canFight, isDoorBlock, escalation } from './doors.js?v=16';
+import { loadDoors, loadDoorPictures, loadPlaceFilms, offerDoors, takeDoor, doorBlocker, templateOf, registerTaken, doorFightEffects, canFight, isDoorBlock, escalation } from './doors.js?v=17';
 import { loadFamilies, standings, settleStanding } from './standing.js?v=2';
 import { loadPlaces, stageFight, doorFightStage, roadFightStage, placeAt } from './places.js?v=2';
 import { whoCarries, giveTo, usable, weaponName, weaponDoes, whoHasIt, pieceHolders, firstName, BARE } from './arms.js?v=1';
-import { doorOuting, roadOuting, missionOuting, missionStakes, outingUrl, openingLine, openOuting, settledOuting, outingLines, outingSpoils, settledFlag, moveOuting } from './outing.js?v=13';
-import { loadRoadEvents, rollRoad, resolveRoad, pendingRoad, choiceOpen, forceRoad, settleRoad } from './road.js?v=18';
+import { doorOuting, roadOuting, missionOuting, missionStakes, outingUrl, openingLine, openOuting, settledOuting, outingLines, outingSpoils, settledFlag, moveOuting } from './outing.js?v=14';
+import { loadRoadEvents, rollRoad, resolveRoad, pendingRoad, choiceOpen, forceRoad, settleRoad } from './road.js?v=19';
 import {
   createBattleState, attachGrowth, selectedUnit, selectUnit, selectAction, playerAttack, brace, useItem,
   validMoveCells, moveUnit, endPlayerPhase, autoCommand, withdrawBattle,
   negotiateBattle, resultEffects, injuredPlayers, selectStance,
   policeAwaitingPosture, choosePolicePosture, takenByPolice, savedFromPolice, POLICE_POSTURE,
   attackTargets, syncAlliesFor, coverStandingLine, coverAttackLine,
-} from './battle.js?v=25';
+} from './battle.js?v=26';
 import { LANES, ROWS, totalRows, depthOf, parseSlotKey, slotKey, describeSlot } from './grid.js?v=2';
 import { boot as bootChrome } from './chrome.js?v=2';
 import { STANCE, STANCES } from './stance.js?v=2';

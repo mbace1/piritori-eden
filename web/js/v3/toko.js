@@ -20,7 +20,7 @@
 //
 // Pure: no DOM, no clock. The browser and bare node share this file.
 import { usable } from './arms.js?v=1';
-import { addEquipment, buyOf, isPurchasable, offerPrice, CONDITION } from './state.js?v=22';
+import { addEquipment, buyOf, isPurchasable, offerPrice, CONDITION } from './state.js?v=23';
 
 export const BOWL_EUR = 6;
 export const TOKO_ANCHOR = 'vaasankatu';

@@ -3,11 +3,11 @@
 //   node web/test/toko.mjs
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createState, restoreState, offerPrice } from '../js/v3/state.js?v=22';
-import { priceAt, sellPack, contactAt } from '../js/v3/trade.js?v=4';
-import { known as knownPrice, INFO } from '../js/v3/board.js?v=8';
-import { markSeen } from '../js/v3/board.js?v=8';
-import { buyBowl, bowlBlocker, tokoTip, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid } from '../js/v3/toko.js?v=17';
+import { createState, restoreState, offerPrice } from '../js/v3/state.js?v=23';
+import { priceAt, sellPack, contactAt } from '../js/v3/trade.js?v=5';
+import { known as knownPrice, INFO } from '../js/v3/board.js?v=9';
+import { markSeen } from '../js/v3/board.js?v=9';
+import { buyBowl, bowlBlocker, tokoTip, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid } from '../js/v3/toko.js?v=18';
 
 const content = JSON.parse(await readFile(new URL('../../content/era1-slice-v1.json', import.meta.url)));
 const map = JSON.parse(await readFile(new URL('../../map/kallio-era1-2003-v1.json', import.meta.url)));
