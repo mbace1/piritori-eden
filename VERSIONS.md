@@ -6,6 +6,7 @@
 - **Broke is not the end of it:** with nothing to sell and nothing to buy with, the same line says what the street seller would give for your gear, or that a job pays.
 - **The way to a place is always on the screen.** Piritori has so much on its card that the button to go there lay below the edge.
 - **A job can be taken where it is.** Standing at its place, it was a line of text you could not press. And opening one no longer pushes Take it below the screen.
+- **The end counts what the ten days counted.** The bar says how much of €400 is in his pocket; the last screen spoke of something else.
 - **Names on the map no longer pile up** while it moves.
 
 - **Two McCormicks wait by the bear.** The words said two; one stood there. The second is the one who keeps looking up the road.

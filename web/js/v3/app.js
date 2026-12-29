@@ -2290,7 +2290,7 @@ function renderChapterClose() {
   const [scene, where] = outcome === 'missed' ? ['piritori-night', place('piritori')] : ['quay', place('sornainen_harbour')];
   return endScreen(scene, where, `Day ${def?.days ?? 10}, night`, `
     <div class="paper end-words"><p>${esc(words[outcome] ?? 'The ten days are over.')}</p></div>
-    <p class="end-sum"><b>${money(state.chapterEarned)}</b> made in ten days.${state.chapterThreshold ? ` The boat asked ${money(state.chapterThreshold)}.` : ''}</p>
+    <p class="end-sum">${outcome === 'missed' && state.chapterThreshold ? `<b>${money(state.lastEndingCash ?? state.cash)}</b> in his pocket when it left. It asked ${money(state.chapterThreshold)}.` : `<b>${money(state.chapterEarned)}</b> made in ten days.${state.chapterThreshold ? ` The boat asked ${money(state.chapterThreshold)}.` : ''}`}</p>
     ${option({ action: 'last-page', cls: 'primary', title: 'The last page', sub: 'What you chose, and what comes with you' })}`);
 }
 

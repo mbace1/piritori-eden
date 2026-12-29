@@ -1129,7 +1129,7 @@ export function requirementStatus(requirement, state, data) {
     ?? numeric('arrested-crew', state.arrestedCrew.length)
     ?? numeric('fights-today', data?.content ? fightsToday(state, data.content) : 0);
   if (result) return result;
-  if (requirement === 'chapter-goal-met') return { ok: chapterGoalMet(state), reason: 'the chapter goal is not met' };
+  if (requirement === 'chapter-goal-met') return { ok: chapterGoalMet(state), reason: state.chapterGoal === 'money' ? `needs €${state.chapterThreshold}` : 'the chapter goal is not met' };
 
   let match = requirement.match(/^stock:([^><=]+)(>=|>|<=|<|=)(-?\d+)$/);
   if (match) {
@@ -1166,7 +1166,8 @@ export function choiceStatus(choice, state, data) {
   const checks = (choice.requirements ?? []).map(req => requirementStatus(req, state, data));
   return {
     ok: checks.every(check => check.ok),
-    reasons: checks.filter(check => !check.ok).map(check => check.reason),
+    // Two rules can be short of the same thing: it is said once.
+    reasons: [...new Set(checks.filter(check => !check.ok).map(check => check.reason))],
   };
 }
 
@@ -1365,7 +1366,7 @@ export function applyEffects(state, effects, data, label = 'choice') {
     if (effect === 'chapter-ending:missed') {
       if (!state.chapterCleared) {
         state.chapterCleared = true;
-        state.lastEndingOutcome = 'missed';
+        state.lastEndingOutcome = 'missed'; state.lastEndingCash = state.cash;
         addUnique(state.flags, `memory:chapter-cleared:${state.chapter}:missed`);
         message('The boat leaves without Aatami on it.');
       }
