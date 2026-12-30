@@ -11,6 +11,8 @@ extends RefCounted
 ##   park       The trough: 1, past any guard, and his next turn.
 ## Nobody walks into any of them, and a shot goes over. An outing written before
 ## this has no `ground` and plays as it did.
+## How each is laid out is LAY (web v4.150); an outing without `lay` keeps the
+## courtyard's squares.
 
 const GROUND := {
 	"street": {"rails": [4, 5], "first": 1, "every": 2, "cover": {"5,4": "5,3"}},
@@ -19,6 +21,15 @@ const GROUND := {
 	"courtyard": {"pits": {"2,6": "steps"}},
 	"yard": {"pits": {"0,3": "pit"}},
 	"park": {"pits": {"2,6": "trough"}},
+}
+## `hard` fills a square, `low` stands on the line between two. `bare` has nothing
+## loose on it.
+const LAY := {
+	"street": {"hard": ["3,2", "5,3", "5,6"], "low": [["2,3", "north"], ["3,3", "north"], ["2,6", "south"], ["3,6", "south"]]},
+	"quay": {"hard": ["3,3", "3,6", "0,5"], "low": [["3,4", "east"], ["1,4", "north"], ["1,6", "west"], ["2,6", "north"]]},
+	"yard": {"hard": ["5,3", "5,4", "5,5", "2,6"], "bare": ["5,3", "5,4", "5,5"],
+		"low": [["1,1", "north"], ["2,3", "north"], ["3,4", "north"]]},
+	"park": {"hard": ["0,3", "5,3"], "low": [["1,3", "north"], ["4,4", "south"], ["1,6", "west"], ["3,6", "west"]]},
 }
 const FALL := {"water": {"out": true, "hp": 0, "lost": false}, "steps": {"out": false, "hp": 2, "lost": true},
 	"pit": {"out": false, "hp": 2, "lost": true}, "trough": {"out": false, "hp": 1, "lost": true}}
@@ -33,8 +44,16 @@ static func of(id: Variant) -> Dictionary:
 	return {"id": id, "rails": [], "pits": g["pits"], "leaves": -1}
 
 
-## The same cover in the same order, without what a pit replaces.
-static func cover(id: Variant, from: Dictionary) -> Dictionary:
+## The cover of this ground: its own arrangement, or for an older outing the
+## same cover in the same order, without what a pit replaces.
+static func cover(id: Variant, from: Dictionary, lay := false) -> Dictionary:
+	if lay and LAY.has(id):
+		var laid := {}
+		for c in LAY[id]["hard"]:
+			laid[c] = {"hard": true, "soft": false, "edge": "", "bare": LAY[id].get("bare", []).has(c)}
+		for p in LAY[id]["low"]:
+			laid[p[0]] = {"hard": false, "soft": true, "edge": p[1]}
+		return laid
 	var g: Dictionary = GROUND.get(id, {})
 	var out := {}
 	for c in from:

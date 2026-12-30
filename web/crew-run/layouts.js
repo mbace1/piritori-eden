@@ -61,12 +61,12 @@ export const PITS={steps:'cellar',pit:'workpit',trough:'basin'};
 export const LOOSE={courtyard:['beercase','pot','bucket'],street:['bundle','beercase','bucket'],yard:['beercase','bucket','keg'],quay:['bucket','beercase','keg'],park:['pot','bundle','beercase']};
 export const LOOSE_NAME={beercase:'beer crate',pot:'flower pot',bucket:'paint bucket',bundle:'bundle of papers',keg:'keg'};
 /** Which loose thing belongs on which square of full cover: Map(cell → kind). */
-export const looseThings=(place,cover)=>{const kinds=LOOSE[place]??LOOSE.courtyard;return new Map([...cover].filter(([,v])=>v.hardBlock).map(([cell],i)=>[cell,kinds[i%kinds.length]]));};
+export const looseThings=(place,cover)=>{const kinds=LOOSE[place]??LOOSE.courtyard;return new Map([...cover].filter(([,v])=>v.hardBlock&&!v.bare).map(([cell],i)=>[cell,kinds[i%kinds.length]]));};
 /** Which thing stands for each piece of cover: [name,cell,edge|null], taking
  *  turns so that no two the same stand next to each other. */
 export function dress(place,cover){
   const kinds=COVER[place]??COVER.courtyard,turn={hard:0,low:0};
-  return [...cover].map(([cell,v])=>{const k=v.hardBlock?'hard':'low',names=kinds[k];return [names[turn[k]++%names.length],cell,v.hardBlock?null:v.edge];});
+  return [...cover].filter(([,v])=>v.as!=='none').map(([cell,v])=>{if(v.as)return [v.as,cell,null];const k=v.hardBlock?'hard':'low',names=kinds[k];return [names[turn[k]++%names.length],cell,v.hardBlock?null:v.edge];});
 }
 
 const bays=n=>Array.from({length:n},(_,i)=>i%2?'facade_bay_b':'facade_bay');
@@ -155,8 +155,8 @@ export const LAYOUTS={
     things:[['kiosk',1.15,-6.15,0],['booth',-1.75,-6.2,0],['car',-7.25,-4.2,0],['bollard',-2.6,-5.45,0],['bollard',3.1,-5.45,0],['bollard',4.4,-5.45,0],['bollard',5.7,-5.45,0]],sight:[1.15,1.7,-5.6],
     // At night the passage is lit, and the waiting tram's headlamps lie across the road.
     arch:[-4.6,2.75,-10.4],archTo:[-.4,-.4,.4],
-    beams:[{at:[5.70,.86,-.51],to:[-5,0,.33],color:0xffe0ad,power:150,angle:.52,shadow:true,halo:1.9},{at:[1.15,2.0,-5.1],to:[1.0,-.2,-1.2],color:0xffbe74,power:120,angle:.95,halo:2.6,haze:.3}],
-    lamps:[[13.96,3.2,-7.1,0,'row'],[4.72,3.2,-7.1,0,'row'],[-7.76,3.2,-7.1,0,'row']],
+    beams:[{at:[5.70,.86,-.51],to:[-5,0,.33],color:0xffe0ad,power:150,angle:.52,shadow:true,halo:1.9},{at:[1.15,2.0,-5.1],to:[1.0,-.2,-1.2],color:0xffbe74,power:120,angle:.95,halo:2.6,haze:.3},{at:[3.6,3.3,-5.7],to:[2.2,-.4,-.6],color:0xff2f58,power:80,angle:.80},{at:[-1.75,2.1,-5.5],to:[-2.6,-.4,-1.6],color:0x2fe0b0,power:90,angle:.85}],
+    lamps:[[13.96,3.2,-7.1,0,'row','dim'],[4.72,3.2,-7.1,0,'row','dim'],[-7.76,3.2,-7.1,0,'row']],
     props:[['container',-9.4,0,-6.4,0],['container',-8.3,0,-6.4,0]],
     signs:[['PANTTI','row',-6.24,2.7,-6.39,Math.PI/2,'#ffcf4a',1.15,true,true],['TOKON RAMEN','row',3.2,2.7,-6.39,Math.PI/2,'#ff3b4e',1.15,true,false],
       ['KEBAB PIZZA','row',9.36,2.7,-6.39,Math.PI/2,'#ff7a2e',1.15,true,false],['PELIT','row',15.52,2.7,-6.39,Math.PI/2,'#5dff9a',1.15,true,false]],
@@ -188,14 +188,14 @@ export const LAYOUTS={
     joins:[],
     blocks:[{run:'far',box:[-11.6,13.08,-21.5,-13.35,0,6.3],ridge:'x'},
       {run:'lane_left',box:[-19,-11.75,-8.53,10,0,6.3],ridge:'z'}],
-    lamps:[[-4.5,3.2,-7.4,0,'sheds'],[4,3.2,-7.4,0,'sheds'],[-6.4,3.2,.4,Math.PI/2,'side'],[-10.8,3.2,4.6,Math.PI/2,'lane_left']],
+    lamps:[[-4.5,3.2,-7.4,0,'sheds'],[4,3.2,-7.4,0,'sheds','dim'],[-6.4,3.2,.4,Math.PI/2,'side'],[-10.8,3.2,4.6,Math.PI/2,'lane_left','dim']],
     // At night: the workshop's own work lamp, out over the yard. The way out is between the sheds.
-    beams:[{at:[.92,3.05,-6.35],to:[.2,-.4,3.2],color:0xffb765,power:210,angle:.68,shadow:true,halo:2.6}],
+    beams:[{at:[.92,3.05,-6.35],to:[-.7,-.4,2.6],color:0xc8f0b4,power:125,angle:.66,shadow:true,halo:2.0,haze:.16}],fire:[-3.95,.86,-3.1],
     out:[[-5.6,-7.05],[-10.5,-7.15]],
     // The workshop is open: a car half in, half out of the light.
     bay:[.92,-7.80],sight:[.92,1.5,-7.6],
     props:[['pallets',-5.8,0,2.4,0],['pallets',-5.8,.5,2.4,0],['container',6.5,0,-4.6,0]],
-    things:[['car',5.9,-1.1,1.42],['tyres',-.75,-7.2,0],['barrels',3.1,-7.0,.1],['kegs',-5.7,-1.2,0],['crates',-5.75,-2.4,.3]],
+    things:[['drum',-3.95,-3.1,.4],['tyres',-.75,-7.2,0],['barrels',3.1,-7.0,.1],['kegs',-5.7,-1.2,0],['crates',-5.75,-2.4,.3]],
     signs:[['KORJAAMO','sheds',.92,2.45,-6.55,0,'#9fd8ff',1.7,false,false]],
     aftermath:{tape:['sheds',3.65,-7.45,6.1,-7.45,1],glass:[[4.4,-3.9],[-4.5,1.2]],stain:[4.3,2]},
     ...COMMON,

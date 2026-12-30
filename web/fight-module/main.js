@@ -21,6 +21,7 @@ import {mountBearPath} from '../bear-path/presentation.js?v=8';
 import {fitBattleCamera,fitPeople,placeLabels} from './framing.js?v=6';
 import {tacticalUI} from './tactical-ui.js?v=25';
 import {routes,threats,forecast,looseBy,WEAPONS} from './tactics.js?v=17';
+import {lookOf} from '../night3d/looks.js?v=1';
 import {shut,lastExit,tramNow,lying,pitAt} from './ground.js?v=1';
 import {createFrameClock,createPresentationClock} from './frame-clock.js?v=2';
 import {next as nextTurn,coming as comingIn,ORDERS,ordersFor} from './brain.js?v=4';
@@ -68,6 +69,7 @@ let people=null,framed=null,spare=null;const wantsPeople=isCrew&&!safeGraphics&&
 // of the picture and `lens` is what is looked through.
 let night=null;const eye=()=>night?.lens??camera,atNight=()=>!!people&&isCrew;
 // What hour it is there: the hour of the meeting it came out of (`outing.hour`).
+const lookNow=()=>lookOf(arenaId,byDay());
 const byDay=()=>atNight()&&(crew?.state?.().outing?.hour??new URLSearchParams(location.search).get('hour'))==='day';
 const frameSize=new T.Vector2();
 // A tablet is drawn at sixty while it can hold it; the smallest picture at sixty goes back to thirty (v4.132).
@@ -103,7 +105,7 @@ function buildStage(){
   renderer=new T.WebGLRenderer({canvas,context:canvas.__piritoriGL||undefined,antialias:profile.antialias,powerPreference:'default',alpha:false,stencil:false});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;renderer.shadowMap.enabled=profile.shadows;renderer.shadowMap.type=T.PCFSoftShadowMap;
   edgeSmoothing=createEdgeSmoothing(renderer);
   camera=new T.OrthographicCamera(-5,5,5,-5,.1,60);ray=new T.Raycaster();ground=new T.Plane(new T.Vector3(0,1,0),0);highlight=new T.Group();world.add(highlight);
-  if(atNight()){const {createLens,fitNight,blendNight,createGrade}=people.night;night={lens:createLens(),fit:fitNight,blend:blendNight,grade:createGrade(renderer,{light:touch,day:byDay()})};Object.assign(people.light.keyAmount,{value:.74});people.light.lift.value=.2;people.light.rimAmount.value=.7;people.light.brush.value=0;if(byDay()){people.light.keyAmount.value=.34;people.light.lift.value=.05;people.light.rimAmount.value=.22;people.light.keyColor.value.setRGB(1,.94,.84);}}document.body.classList.toggle('night',!!night);
+  if(atNight()){const {createLens,fitNight,blendNight,createGrade}=people.night;night={lens:createLens(),fit:fitNight,blend:blendNight,grade:createGrade(renderer,{light:touch,day:byDay(),look:lookNow()})};Object.assign(people.light.keyAmount,{value:.74});people.light.lift.value=.2;people.light.rimAmount.value=.7;people.light.brush.value=0;if(byDay()){people.light.keyAmount.value=.34;people.light.lift.value=.05;people.light.rimAmount.value=.22;}people.light.keyColor.value.setRGB(...lookNow().key);}document.body.classList.toggle('night',!!night);
   stage=isCrew&&arenaId!=='park'?buildLocation(world,renderer,session.battle.cover,position,locationAssets,arenaId,{marks:crew?.state?.().outing?.marks,pits:session.battle.place?.pits,people:!!people,night:!!night,day:byDay(),light:touch}):isPark?buildKarhupuisto(world,renderer,session.battle.cover,position,parkAssets,artStyle,isLab,isCrew,night?{...people.night.place,light:touch,day:byDay()}:null,session.battle.place?.pits):buildNightCourtyard(world,renderer,session.battle.cover,position);
   if(isCrew)crew.setPortraitSource(portraitStudio(renderer,people));
   if(isBear)showArtStyle();
@@ -230,7 +232,7 @@ function facesFor(which,talk){const lead=content.protagonist?.id,outing=crew?.st
 async function facesSay(which){const lead=content.protagonist?.id;if(actors.get(lead)?.down!==false)return;const talk=await Promise.race([Promise.resolve(faceTalk),new Promise(r=>setTimeout(r,1500,null))]),said=talk&&facesFor(which,talk);if(said)await talk.speak(said.lines,said.them,{lead});}
 async function openFight(){const ticket=sequence;busy=true;hurry=false;refresh();try{await people.scenes.opening(world);if(ticket===sequence)await facesSay('lines');}catch(e){if(!(e instanceof Interrupted))throw e;}if(ticket!==sequence||graphicsLost)return;busy=hurry=false;refresh();}
 // The place is built once, and what it does is built into it. Only a fight saved before v4.149 differs.
-let builtOn=null;const groundKey=b=>b.place?.id??'';
+let builtOn=null;const groundKey=b=>(b.place?.id??'')+(b.place?.lay??'');
 function replaceCrewSession(next){if(builtOn!==null&&builtOn!==groundKey(next.battle)){location.reload();return;}sequence++;faceTalk?.then(t=>t?.stop());glide=actionFocus?.kind==='scene'&&lastShot?{from:lastShot,at:performance.now()}:null;cancelFocus();auto=false;orders=onHold=null;told.clear();session=next;busy=false;action='';hint('');labUI?.cancel();if(ready){framed=null;people?.recast();people?.scenes.clear();rebuildActors();fit();refresh();if(night&&crew.inBattle()&&next.battle.round===1&&!next.history?.length)openFight();}}
 function rebuildActors(){tagsDirty=true;people?.staging.clear();tagPositions.clear();for(const a of actors.values())disposeActor(a);actors.clear();$('labels').replaceChildren();labels.clear();leaders.clear();const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('label-leaders');svg.setAttribute('aria-hidden','true');$('labels').append(svg);for(const u of all()){const a=people?people.body(u,world):makeActor({placeholder:true},u,world);if(people)a.calm=!crew.inBattle();a.group.position.copy(position(u.cell));a.group.visible=!away(u);a.group.rotation.y=u.side==='player'?Math.PI:0;if(isLab)coverStance(a,u.cell);if(!u.alive){a.play('down');a.elapsed=1;updateActor(a,0);if(people)a.at('down',1);a.fallen=true;}actors.set(u.id,a);const el=document.createElement('div');el.className='actor-label '+(u.side==='enemy'?'enemy':'');el.dataset.unit=u.id;el.hidden=away(u);el.setAttribute('role','img');const line=document.createElementNS('http://www.w3.org/2000/svg','line');line.setAttribute('stroke',u.side==='enemy'?'#e3a18a':'#8fc5ae');line.setAttribute('stroke-width','1');svg.append(line);leaders.set(u.id,line);$('labels').append(el);labels.set(u.id,el);}
   if(night)for(const a of actors.values())if(a.fallen)people.staging.lying(a);
@@ -668,7 +670,7 @@ function tick(now){
 // played by the stand-ins: a missing picture never costs anybody a turn.
 async function loadPeople(){
   try{
-    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight,blendNight},{createGrade},{createScenes,blendShots},place]=await Promise.all([import('./body.js?v=16'),import('./blow.js?v=15'),import('./person-look.js?v=7'),import('../night3d/lens.js?v=4'),import('../night3d/grade.js?v=7'),import('../night3d/scenes.js?v=8'),import('../night3d/night.js?v=6')]);
+    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight,blendNight},{createGrade},{createScenes,blendShots},place]=await Promise.all([import('./body.js?v=16'),import('./blow.js?v=15'),import('./person-look.js?v=7'),import('../night3d/lens.js?v=4'),import('../night3d/grade.js?v=8'),import('../night3d/scenes.js?v=8'),import('../night3d/night.js?v=6')]);
     const cast=()=>{const roster=crew.state().crew||[],known=new Set(roster.map(p=>p.id));const parts=castFight({crew:[...roster,...session.battle.players.filter(p=>!known.has(p.id))],rivals:session.battle.enemies,lead:content.protagonist?.id});
       // In a fight from the story a stranger is called by what you see of them. The rules never read a label.
       if(isCrew)nameRivals(session.battle.enemies,parts);

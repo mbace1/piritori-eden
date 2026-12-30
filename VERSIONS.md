@@ -1,3 +1,22 @@
+## v4.150 — 2026-12-30
+
+**The places.** The sixth of ten versions about the fights. On trial.
+
+- **Five places, five nights.** They used to share one amber lamp and one drizzle. The courtyard keeps those. The tram street has real rain and shop signs, red and green, in the wet. The quay is moon and mist, with one cold lamp. The yard is dry, with a green tube in the workshop and a fire in an oil drum. The park has lamps in mist and leaves coming down.
+- **And five days.** White sky over the courtyard, rain on the street, fog on the water, a low sun across the yard, clear and yellow in the park.
+- **Five grounds:** cobbles, paving, stone blocks, poured concrete and gravel.
+- **The light reaches the people.** Faces are cold on the quay and warm by the fire.
+- **Each place is fought differently.** All five had the same seven things on the same squares. Now the street has barriers along both sides of the rails and nothing between them. On the quay the stacks make a lane by the water. In the yard a car up on blocks closes one side. In the park the benches are round the trough.
+- **A sign throws no coloured light at two in the afternoon.**
+- **Fixed: held sideways on a phone, the job box lay over the title** when Night Shift is opened by itself.
+- **As fair as before.** The auto fighter wins 68 in 100 on "Win it" and 56 on "Nobody gets hurt", the same as on the old squares, and loses a little less health. The new light costs no more to draw than the old.
+
+**Still weak:** everything beyond the board is the same as it was, only lit differently. The leaves lie the same way in every place. By day the quay's far side is plain fog, not a harbour. No photographs to go by for the yard or the courtyard.
+
+### Port
+
+New: `LAY` in `web/fight-module/ground.js` and `lay: 1` beside `ground` in the outing; one without it (any older save) replays on the old squares. Cover can be `bare` (nothing loose on it). Godot has the same table in `night_ground.gd`, uses it on the quay, and `port/vectors/night.json` rev 10 adds 20 fights: every board the same. Fixed there: somebody who jumps clear of the tram says so even when the one he was after is gone. Pictures: `web/night3d/looks.js` is plain numbers per place and hour; Godot has not taken those yet.
+
 ## v4.149 — 2026-12-30
 
 **The place joins in.** The fifth of ten versions about the fights. On trial.

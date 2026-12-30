@@ -435,12 +435,12 @@ static func plan_view(b: Dictionary, plan: Dictionary) -> Dictionary:
 	if u.is_empty() or not u["alive"]:
 		v.merge({"valid": false, "reason": "Attacker down"}, true)
 		return v
-	if plan["type"] == "attack" and (target.is_empty() or not target["alive"]):
-		v.merge({"valid": false, "reason": "No opposing target"}, true)
-		return v
 	if u.has("lost"):
 		v.merge({"path": [], "to": u["cell"], "valid": false,
 			"reason": "Jumps clear of the tram" if u["lost"] == "tram" else "Is getting his breath back"}, true)
+		return v
+	if plan["type"] == "attack" and (target.is_empty() or not target["alive"]):
+		v.merge({"valid": false, "reason": "No opposing target"}, true)
 		return v
 	var path: Array = [] if u.get("halted", false) else plan["path"]
 	if not legal_path(b, u, path):

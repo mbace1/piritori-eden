@@ -19,7 +19,7 @@ for(const [name,t] of Object.entries(THINGS)){
     ok(max.y<=t.high+.02,`${name} is ${max.y.toFixed(2)} m tall, not ${t.high}`);
     if(t.deep)ok(min.y>=-t.deep-.02&&min.y<-.3,`${name} goes ${min.y.toFixed(2)} m down, not ${-t.deep}`);
     else if(!['tug','tram'].includes(name))ok(min.y>=-.03&&min.y<=.05,`${name} does not stand on the ground (${min.y.toFixed(2)})`);
-    ok(corners<=({tug:28000,tram:22000,car:17000}[name]??8000),`${name} has ${corners} triangles; a phone draws the whole place`);most[name]=corners;
+    ok(corners<=({tug:28000,tram:22000,car:17000,wreck:17000}[name]??8000),`${name} has ${corners} triangles; a phone draws the whole place`);most[name]=corners;
   }
   // Two of a kind are not twins, and the same one is always the same.
   const [a,b,c]=[1,2,1].map(s=>Object.values(kit.make(name,s))[0].attributes.color.array.slice(0,600).join());

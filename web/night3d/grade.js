@@ -25,7 +25,7 @@ void main(){
   float bend=max(abs(a.x+a.y-2.*c),abs(a.z+a.w-2.*c))*z*z/h;
   gl_FragColor=vec4(smoothstep(.55,1.7,bend),0.,0.,1.);
 }`;
-const LAST=`varying vec2 vUv;uniform sampler2D scene,soft,softer,glow,depth;uniform vec2 range,size;uniform vec4 focus;uniform float flash,day;uniform vec3 tint;
+const LAST=`varying vec2 vUv;uniform sampler2D scene,soft,softer,glow,depth;uniform vec2 range,size;uniform vec4 focus;uniform float flash,day;uniform vec3 tint,shade,shine;
 float far(float d){return range.x*range.y/(range.y-d*(range.y-range.x));}
 vec3 film(vec3 x){x*=.86;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){
@@ -35,8 +35,8 @@ void main(){
   c=mix(c,texture2D(soft,vUv).rgb,smoothstep(.02,.5,blur));c=mix(c,texture2D(softer,vUv).rgb,smoothstep(.4,1.,blur));
   c+=texture2D(glow,vUv).rgb*mix(.12,.03,day);
   c+=flash*tint;
-  // Night: shadows lean blue, lamplight leans amber.
-  float l=dot(c,vec3(.2126,.7152,.0722));c=mix(mix(c*vec3(.86,1.,1.22),c*vec3(1.07,1.,.92),smoothstep(.02,.45,l)),mix(c*vec3(.93,1.,1.08),c*vec3(1.05,1.,.93),smoothstep(.03,.6,l)),day);
+  // What the dark leans to and what the light leans to, place by place (looks.js).
+  float l=dot(c,vec3(.2126,.7152,.0722));c=mix(c*shade,c*shine,smoothstep(.02,mix(.45,.6,day),l));
   // A strong light stays the colour it is: the brightest of the three is held back and the others with it, so a lamp's pool is amber and a face skin, not white.
   float m=max(c.r,max(c.g,c.b)),knee=.5;vec3 held=c*(knee+(m-knee)/(1.+(m-knee)*1.5))/m;if(m>knee)c=mix(c*(knee+(m-knee)*.62)/m,held,.8);
   c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.+.12*(1.-smoothstep(.3,.8,m)));
@@ -70,7 +70,7 @@ function sheet(){
   for(let y=0,k=0;y<N;y++)for(let x=0;x<N;x++,k+=4){data[k]=255*(.5+((rnd()-.5)*.022+(fine(x,y)-.5)*.02+(wide(x,y)-.5)*.03)/.072);data[k+1]=255*pen(x,y);data[k+3]=255;}
   const t=new T.DataTexture(data,N,N);t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;return t;
 }
-export function createGrade(renderer,{light=false,day=false}={}){
+export function createGrade(renderer,{light=false,day=false,look={shade:[.86,1,1.22],shine:[1.07,1,.92]}}={}){
   const gl=renderer.getContext(),half=gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'),make=(w,h,extra={})=>new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false,...extra});
   if(!half)return {ok:false};
   const main=make(4,4,{depthBuffer:true,samples:light?2:4});main.depthTexture=new T.DepthTexture(4,4,T.UnsignedIntType);
@@ -79,7 +79,7 @@ export function createGrade(renderer,{light=false,day=false}={}){
   const pass=(fragmentShader,uniforms)=>new T.ShaderMaterial({vertexShader:quad,fragmentShader,uniforms,depthTest:false,depthWrite:false,toneMapped:false});
   const mDown=pass(DOWN,{map:{value:null},texel:{value:new T.Vector2()},first:{value:0}}),mUp=pass(UP,{map:{value:null},add:{value:null},texel:{value:new T.Vector2()},mixing:{value:1}});
   const drawn=new T.WebGLRenderTarget(4,4,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false}),mInk=pass(INK,{depth:{value:main.depthTexture},range:{value:new T.Vector2()},size:{value:new T.Vector2()},pixel:{value:.001},width:{value:1}});
-  const paper=sheet(),film=new T.WebGLRenderTarget(4,4,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false}),mPaint=pass(`#define TAPS ${light?8:12}\n`+PAINT,{paper:{value:paper},film:{value:film.texture},drawn:{value:drawn.texture},size:{value:new T.Vector2()},ink:{value:.94},brush:{value:1}}),mLast=pass(LAST,{scene:{value:main.texture},soft:{value:null},softer:{value:null},glow:{value:null},depth:{value:main.depthTexture},range:{value:new T.Vector2()},size:{value:new T.Vector2()},focus:{value:new T.Vector4(6,4,20,14)},flash:{value:0},day:{value:day?1:0},tint:{value:new T.Color(1,.8,.55)}});
+  const paper=sheet(),film=new T.WebGLRenderTarget(4,4,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false}),mPaint=pass(`#define TAPS ${light?8:12}\n`+PAINT,{paper:{value:paper},film:{value:film.texture},drawn:{value:drawn.texture},size:{value:new T.Vector2()},ink:{value:.94},brush:{value:1}}),mLast=pass(LAST,{scene:{value:main.texture},soft:{value:null},softer:{value:null},glow:{value:null},depth:{value:main.depthTexture},range:{value:new T.Vector2()},size:{value:new T.Vector2()},focus:{value:new T.Vector4(6,4,20,14)},flash:{value:0},day:{value:day?1:0},shade:{value:new T.Vector3(...look.shade)},shine:{value:new T.Vector3(...look.shine)},tint:{value:new T.Color(1,.8,.55)}});
   const blit=(m,to)=>{mesh.material=m;renderer.setRenderTarget(to);renderer.render(scene,cam);};let W=0,H=0;
   function fit(w,h){if(w===W&&h===H)return;W=w;H=h;main.setSize(w,h);drawn.setSize(w,h);film.setSize(w,h);down.forEach((t,i)=>t.setSize(Math.max(2,w>>i+1),Math.max(2,h>>i+1)));up.forEach((t,i)=>t.setSize(Math.max(2,w>>i+1),Math.max(2,h>>i+1)));}
   const api={ok:true,ink:mPaint.uniforms.ink,brush:mPaint.uniforms.brush,focus:mLast.uniforms.focus.value,flash:mLast.uniforms.flash,

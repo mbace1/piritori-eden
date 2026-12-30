@@ -1,7 +1,7 @@
 import {hireling,nameFrom} from '../../people/roster.mjs?v=1';
 import {createSession} from '../fight-module/session.js?v=41';
 import {createTacticalSession,weapon,WEAPONS} from '../fight-module/tactics.js?v=17';
-import {groundOf,groundCover,shut} from '../fight-module/ground.js?v=1';
+import {groundOf,groundCover,eastOf,shut} from '../fight-module/ground.js?v=1';
 import {readCampaignSave,campaignRun,campaignOuting,outingRun,applyCampaignReceipt,CAMPAIGN_SAVE_KEY} from './campaign-adapter.js?v=33';
 import {outingPhase,pulloutCost} from '../js/v3/outing.js?v=17';
 
@@ -22,7 +22,7 @@ export const available=state=>state.crew.filter(p=>!p.missing&&p.readyAt<=state.
 export const rescueTarget=state=>state.crew.find(p=>p.missing)||null;
 export function configure(state,id,changes){if(state.phase!=='prep')return false;const p=state.crew.find(p=>p.id===id);if(!p)return false;if(changes.equipment){if(state.bridge?.mode==='campaign-v3')return false;if(eq.includes(changes.equipment))p.equipment=changes.equipment;}if(changes.kit&&Object.hasOwn(KITS,changes.kit))p.kit=changes.kit;return true;}
 export function toggleCrew(state,id){if(state.outing||state.phase!=='prep'||!available(state).some(p=>p.id===id))return false;state.selected=state.selected.includes(id)?state.selected.filter(v=>v!==id):state.selected.length<3?[...state.selected,id]:state.selected;return true;}
-const groundFor=id=>RULES.ground&&groundOf(id)?{ground:id}:{};
+const groundFor=id=>RULES.ground&&groundOf(id)?{ground:id,...(RULES.lay?{lay:1}:{})}:{};
 export function launchConfig(state,place=null){
  const selected=available(state).filter(p=>state.selected.includes(p.id));if(selected.length<2||selected.length>3)throw Error('Choose two or three ready crew.');
  if(state.outing){const id=state.outing.id;return {id,night:state.night,objective:state.outing.goal==='getaway'?'getaway':'fight',crew:copy(selected),target:null,...(RULES.loose?{loose:true}:{}),...groundFor(state.outing.kit),outing:copy(state.outing),site:'north',bridgeReceiptId:`${state.bridge.id}:${id}`};}
@@ -66,7 +66,7 @@ function tacticalPerson(p,base,extra={}){
 // v4.94: a place at its hottest starts at 5 of 6, so the police are a round away
 // (ROADMAP §5 row 9: over half the fights at heat 3 should bring them).
 export const startHeat=heat=>RULES.heatStart[Math.max(0,Math.min(3,Number(heat)||0))];
-export const RULES={loose:true,smash:1,ground:true,policeAt:6,wayOut:3,heatStart:[0,1,2,5],rout:2/3,rivalHarm:1,rivalHp:0,carryReach:3,accuracy:{'hands':80,'baseball-bat':70,'tire-iron':75,'pipe':90,'baton':85,'chain':65,'folding-knife':90}};
+export const RULES={loose:true,smash:1,ground:true,lay:true,policeAt:6,wayOut:3,heatStart:[0,1,2,5],rout:2/3,rivalHarm:1,rivalHp:0,carryReach:3,accuracy:{'hands':80,'baseball-bat':70,'tire-iron':75,'pipe':90,'baton':85,'chain':65,'folding-knife':90}};
 export const POLICE_AT=RULES.policeAt;
 /** Who carries the take in a getaway: the first fighter who is not the
  *  protagonist. One rule, so the brief names the one the board slows. */
@@ -80,9 +80,9 @@ const OUTING_SPARE={fight:['1,5','4,5','3,4'],getaway:['1,2','4,2','2,3']};
 const noise=(b,events)=>events.reduce((n,e)=>n+(e.down?2:0)+(e.otherDown?2:0)+(e.type==='throw'?RULES.smash:e.type==='attack'&&weapon(b.players.concat(b.enemies).find(p=>p.id===e.id)).magazine?1:0),0);
 // What can be thrown stands on top of the full cover, one on each (v4.148). A
 // fight saved before that has none, so it replays as it was.
-const looseCells=b=>[...b.cover].filter(([,c])=>c.hardBlock).map(([cell])=>cell);
+const looseCells=b=>[...b.cover].filter(([,c])=>c.hardBlock&&!c.bare).map(([cell])=>cell);
 // What the place does (fight-module/ground.js), if the fight says where it is.
-const setGround=(b,config)=>{const place=groundOf(config.ground);if(place){b.place=place;b.cover=groundCover(config.ground,b.cover);}};
+const setGround=(b,config)=>{const place=groundOf(config.ground,config.lay);if(place){b.place=place;b.cover=groundCover(config.ground,b.cover,config.lay);}};
 const seedOf=t=>[...String(t)].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261);
 const weightOf=u=>u.tough?2:1,rowOf=c=>xy(c)[1];
 function outingCell(goal,formation,i,taken){
@@ -206,7 +206,7 @@ export function makeMission(content,config){
  if(config.outing)return makeOuting(content,config);
  const base=createSession(content,'mixed','lab-6'),b=base.battle,template=copy(b.players[0]),enemyTemplate=copy(b.enemies[0]);
  b.players=config.crew.map((p,i)=>tacticalPerson(p,template,{label:String(i+1),cell:`${i+1},1`,alive:true,itemIds:p.kit==='light'?['training-bandage']:[],evacuated:false,helped:false}));
- const targetCell=config.site==='north'?'3,5':{street:'5,2',quay:'4,3'}[config.ground]??'5,3',far=config.ground==='quay'?'4,7':'5,7';
+ const targetCell=config.site==='north'?'3,5':eastOf(config.ground,config.lay),far=config.ground==='quay'?'4,7':'5,7';
  if(config.target){const t=tacticalPerson(config.target,template,{label:'SOS',cell:targetCell,hp:0,guard:0,alive:false,stranded:true,helped:false,evacuated:false,itemIds:[]});b.players.push(t);}
  b.enemies=Array.from({length:4},(_,i)=>({...copy(enemyTemplate),id:`rival-${i}`,name:['Lookout','Enforcer','North arrival','East arrival'][i],label:'R'+(i+1),equipment:i===0?'first-handgun':'baseball-bat',role:i%2?'muscle':'runner',cell:['1,6','4,6','0,7',far][i],hp:4,maxHp:4,guard:1,harmBonus:0,skills:[],aptitudes:[],perks:{},appearanceSeed:100+i,alive:i<2,waiting:i>=2,itemIds:[]}));
  b.selectedId=b.players[0].id;b.status='active';b.result=null;b.round=1;b.log=[];

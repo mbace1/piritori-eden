@@ -16,18 +16,20 @@ function stoneMap(size){
   if(stones?.size===size)return stones.map;
   const map=new T.DataTexture(cobbles(size),size,size,T.RGBAFormat);map.wrapS=map.wrapT=T.RepeatWrapping;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true;map.anisotropy=8;map.needsUpdate=true;stones={size,map};return map;
 }
-const KINDS={cobbles:0,asphalt:1,slabs:2,water:3};
-export function wetFloor(renderer,world,{light=false,box=[-23,23,-25,25],surface='cobbles',map=null,sky=null}={}){
+// 4 to 6 are laid in pieces: how long and wide one is, whether every other row
+// starts half a piece on, how wide the joint is, how much one differs from the next.
+const KINDS={cobbles:0,asphalt:1,slabs:2,water:3,concrete:4,blocks:5,paving:6,gravel:7},LAID={4:[2.34,2.34,0,.022,.22],5:[1.17,.585,1,.026,.55],6:[.585,.585,0,.016,.34]};
+export function wetFloor(renderer,world,{light=false,box=[-23,23,-25,25],surface='cobbles',map=null,sky=null,look=null}={}){
   const size=light?320:512,target=new T.WebGLRenderTarget(size,size,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,depthBuffer:true});
   const matrix=new T.Matrix4(),bias=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
-  const uniforms={wetMirror:{value:target.texture},wetMatrix:{value:matrix},wetStones:{value:stoneMap(light?512:1024)},wetAmount:{value:1},wetTime:{value:0},wetRain:{value:sky===null?1:0},wetDay:{value:sky===null?0:1},wetHole:{value:new T.Vector4(0,0,-1,-1)}};const above=sky??0x05080d;
+  const uniforms={wetMirror:{value:target.texture},wetMatrix:{value:matrix},wetStones:{value:stoneMap(light?512:1024)},wetAmount:{value:look?.wet??1},wetPools:{value:look?.pools??0},wetTint:{value:new T.Vector3(...(look?.tint??[1,1,1]))},wetTime:{value:0},wetRain:{value:look?Math.min(1,look.rain[0]):sky===null?1:0},wetDay:{value:sky===null?0:1},wetHole:{value:new T.Vector4(0,0,-1,-1)}};const above=sky??0x05080d;
   function wetMaterial(name,map=null){
-  const kind=KINDS[name],material=new T.MeshStandardMaterial({color:0xffffff,roughness:.6,metalness:0,envMapIntensity:.25,map});
+  const kind=KINDS[name],laid=LAID[kind],material=new T.MeshStandardMaterial({color:0xffffff,roughness:.6,metalness:0,envMapIntensity:.25,map});
   material.onBeforeCompile=s=>{
     Object.assign(s.uniforms,uniforms);
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 wetAt;').replace('#include <begin_vertex>','#include <begin_vertex>\nwetAt=(modelMatrix*vec4(position,1.)).xyz;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-varying vec3 wetAt;uniform sampler2D wetMirror,wetStones;uniform mat4 wetMatrix;uniform float wetAmount,wetTime,wetRain,wetDay;uniform vec4 wetHole;
+varying vec3 wetAt;uniform sampler2D wetMirror,wetStones;uniform mat4 wetMatrix;uniform float wetAmount,wetTime,wetRain,wetDay,wetPools;uniform vec3 wetTint;uniform vec4 wetHole;
 float wH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float wN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wH(i),wH(i+vec2(1,0)),f.x),mix(wH(i+vec2(0,1)),wH(i+vec2(1,1)),f.x),f.y);}
 // Rings where drops land in the puddles.
@@ -41,24 +43,32 @@ vec4 wS;float wPool,wJoint,wQuiet;vec3 wNormal;`)
   if(abs(wetAt.x-wetHole.x)<wetHole.z&&abs(wetAt.z-wetHole.y)<wetHole.w)discard;
   wS=${kind?'vec4(.5,.5,1.,.5)':`texture2D(wetStones,wetAt.xz/${TILE.toFixed(2)})`};
   float broad=wN(wetAt.xz*${kind===1?'vec2(.20,.75)':'.42'}+3.)*.62+wN(wetAt.xz*1.35)*.28+wN(wetAt.xz*4.1)*.10;
-  ${kind?'wS.rg+=(vec2(wN(wetAt.xz*31.),wN(wetAt.xz*31.+40.))-.5)*GRAIN;wS.a=wN(wetAt.xz*17.)*.16+wN(wetAt.xz*3.1)*.62+.11;wS.b=1.;'.replace('GRAIN',kind===2?'.05':'.06'):''}
+  ${kind?'wS.rg+=(vec2(wN(wetAt.xz*31.),wN(wetAt.xz*31.+40.))-.5)*GRAIN;wS.a=wN(wetAt.xz*17.)*.16+wN(wetAt.xz*3.1)*.62+.11;wS.b=1.;'.replace('GRAIN',kind===7?'.07':kind===2?'.05':'.06'):''}
+  ${laid?`vec2 lay=wetAt.xz/vec2(${laid[0].toFixed(3)},${laid[1].toFixed(3)});${laid[2]?'lay.x+=.5*mod(floor(lay.y),2.)+.13*wH(vec2(floor(lay.y),3.));':''}vec2 one=floor(lay),rim=(.5-abs(fract(lay)-.5))*vec2(${laid[0].toFixed(3)},${laid[1].toFixed(3)});float own=wH(one+.7);
+  wS.b=smoothstep(0.,${laid[3].toFixed(3)},min(rim.x,rim.y)-.004*wN(wetAt.xz*23.));wS.a=clamp(wS.a+(own-.5)*${laid[4].toFixed(2)},0.,1.);wS.rg+=(vec2(wH(one+4.1),wH(one+9.3))-.5)*${kind===4?'.012':'.05'};`:''}
   // Stones show in patches, whole stones at a time; between them the ground is
   // worn smooth and quiet, so what stands on it is what is seen.
   ${kind?'wQuiet=0.;':`wQuiet=1.-smoothstep(.0,.05,wN(wetAt.xz*.47+17.)*.72+wN(wetAt.xz*1.7+5.)*.28+(wS.a-.5)*.16-.585);
   vec2 fine=(vec2(wN(wetAt.xz*29.),wN(wetAt.xz*29.+40.))-.5)*.10+.5;wS=mix(wS,vec4(fine,1.,wN(wetAt.xz*2.3)*.4+wN(wetAt.xz*19.)*.16+.22),wQuiet);`}
-  wPool=${kind===3?'1.;float unused=':''}smoothstep(${kind?'.44,.60':'.50,.66'},broad+${kind?'0.':'(.5-wS.b)*.16'});wJoint=1.-smoothstep(.05,.42,wS.b);
+  wPool=${kind===3?'1.;float unused=':''}smoothstep(${kind?'.44,.60':'.50,.66'},broad+wetPools+${laid?'(1.-wS.b)*.10':kind?'0.':'(.5-wS.b)*.16'});wJoint=1.-smoothstep(.05,.42,wS.b);
   vec3 stone=mix(vec3(.020,.026,.036),vec3(.062,.066,.074),wS.a);
   stone=mix(stone,stone*vec3(1.18,.98,.78),wN(wetAt.xz*.9+9.)*.6);
   stone=mix(stone,vec3(.008,.009,.011),wJoint*.9);
-  ${kind===1||kind===2?'stone*=1.-.55*max(wMark(wetAt.xz*.95),wMark(wetAt.zx*1.3+31.));':kind?'':'stone=mix(stone,stone*1.55*(1.-.72*max(wMark(wetAt.xz*1.25),wMark(wetAt.zx*1.7+31.))),wQuiet);'}
+  ${kind===1||kind===2||kind>3?'stone*=1.-.55*max(wMark(wetAt.xz*.95),wMark(wetAt.zx*1.3+31.));':kind?'':'stone=mix(stone,stone*1.55*(1.-.72*max(wMark(wetAt.xz*1.25),wMark(wetAt.zx*1.7+31.))),wQuiet);'}
   ${kind===3?'stone=vec3(.006,.016,.024);':''}${kind===2?`
   // The painting of the path from further off: its grit is left out, the way the drawn places leave it out.
   diffuseColor.rgb*=texture2D(map,vMapUv,3.2).rgb;
-  stone=pow(diffuseColor.rgb,vec3(1.25))*vec3(.40,.42,.45);`:kind===1?'stone=stone*1.35+.012;':''}
+  stone=pow(diffuseColor.rgb,vec3(1.25))*vec3(.40,.42,.45);`:kind===1?'stone=stone*1.35+.012;':''}${kind===4?`
+  // Where they have mended cars for forty years.
+  float oil=smoothstep(.60,.70,wN(wetAt.xz*.62+21.)*.8+wN(wetAt.xz*2.6+2.)*.2);stone=mix(stone*1.55+.014,vec3(.010,.010,.012),oil*.8);wPool=max(wPool,oil*.45);`:kind===5?'\n  stone=mix(stone,vec3(dot(stone,vec3(.333))),.4)*1.35+.006;':kind===6?'\n  stone=stone*1.25+.008;':kind===7?`
+  // Rolled grit, trodden pale down the middle, with the grass coming in at the sides.
+  float grit=wN(wetAt.xz*31.)*.35+wN(wetAt.xz*9.)*.65,worn=wN(wetAt.xz*.55+5.)*.7+wN(wetAt.xz*1.9)*.3,lawn=smoothstep(3.9,4.7,abs(wetAt.x)+(wN(wetAt.xz*1.3)-.5)*1.5);
+  stone=vec3(.062,.050,.036)*(.80+.30*grit)*(.78+.5*worn);stone=mix(stone,vec3(.020,.034,.014)*(.6+.9*wN(wetAt.xz*21.)),lawn);wPool*=1.-lawn;`:''}
+  stone*=wetTint;
   // By day the same stones are damp, not black.
   stone=mix(stone,stone*2.4+vec3(.030,.028,.025),wetDay);
   // Patched asphalt is the darker of the two by daylight. Paler, it read as snow.
-  stone*=1.-wetDay*${kind===1||kind===2?'.38':'.62*wQuiet'};
+  stone*=1.-wetDay*${kind===1||kind===2?'.38':kind?'.16':'.62*wQuiet'};
   diffuseColor.rgb=stone*mix(1.,.55,wPool);`)
       .replace('#include <roughnessmap_fragment>',`float roughnessFactor=mix(.50,.16,wPool);roughnessFactor=mix(roughnessFactor,.85,wJoint*(1.-wPool)*.7);`)
       .replace('#include <normal_fragment_maps>',`
@@ -88,7 +98,7 @@ vec4 wS;float wPool,wJoint,wQuiet;vec3 wNormal;`)
   outgoingLight=outgoingLight*(1.-min(.8,shine*.7))+mirrored*shine;
 #include <opaque_fragment>`);
   };
-  material.customProgramCacheKey=()=>'night-floor-7-'+name;return material;}
+  material.customProgramCacheKey=()=>'night-floor-8-'+name;return material;}
   const material=wetMaterial(surface,map);
   const [x0,x1,z0,z1]=box,mesh=new T.Mesh(new T.PlaneGeometry(x1-x0,z1-z0),material);mesh.name='wet-floor';mesh.rotation.x=-Math.PI/2;mesh.position.set((x0+x1)/2,0,(z0+z1)/2);mesh.receiveShadow=true;
   const eye=new T.PerspectiveCamera(),up=new T.Vector3(),way=new T.Vector3(),plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4();let frame=0;

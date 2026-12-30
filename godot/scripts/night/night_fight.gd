@@ -95,10 +95,10 @@ func _init(config: Dictionary, protagonist: String = "aatami") -> void:
 	# What the place does (web v4.149). An outing written before that says nothing of it.
 	b["place"] = NightGround.of(config.get("ground"))
 	if not b["place"].is_empty():
-		b["cover"] = NightGround.cover(config["ground"], b["cover"])
+		b["cover"] = NightGround.cover(config["ground"], b["cover"], bool(config.get("lay", 0)))
 	# What stands loose on the full cover (web v4.148). An outing written before
 	# that has none, so an old save replays as it was.
-	b["loose"] = b["cover"].keys().filter(func(c): return NightRules.is_wall(b, c)) if config.get("loose", false) else []
+	b["loose"] = b["cover"].keys().filter(func(c): return NightRules.is_wall(b, c) and not b["cover"][c].get("bare", false)) if config.get("loose", false) else []
 	if b["rng"] == 0:
 		b["rng"] = 104729
 	b["plans"] = NightRules.plan_round(b)

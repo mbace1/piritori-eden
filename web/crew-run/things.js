@@ -34,6 +34,8 @@ export const THINGS={
   mooring:{foot:[-.24,.24,-.24,.24],high:.56},
   // Small enough to pick up and throw (v4.148).
   beercase:{small:true,foot:[-.21,.21,-.16,.16],high:.32},pot:{small:true,foot:[-.23,.23,-.23,.23],high:.50},bucket:{small:true,foot:[-.18,.18,-.18,.18],high:.36},bundle:{small:true,foot:[-.22,.22,-.17,.17],high:.27},keg:{small:true,foot:[-.23,.23,-.23,.23],high:.59},
+  // A car up on blocks, along the board: it takes three squares and stands a little off them.
+  wreck:{foot:[-.64,1.18,-2.00,2.00],high:1.62},drum:{foot:[-.32,.32,-.32,.32],high:1.08},
   tug:{foot:[-5.56,5.56,-1.92,1.92],high:5.0},car:{foot:[-1.98,1.98,-.86,.86],high:1.42},kiosk:{foot:[-1.27,1.27,-.86,1.00],high:2.80},booth:{foot:[-.48,.48,-.48,.48],high:2.42},
   tram:{foot:[-3.72,6.2,-1.26,1.26],high:4.6},
 };
@@ -183,6 +185,12 @@ export function createThings(T){
       barrels(){[[-.31,0,'blue'],[.31,.03,'rust']].forEach(([x,z,c])=>within([x,0,z],[0,rnd()*6,0],()=>{
         add('metal',c,turned([[0,.02],[.272,.02],[.278,0],[.290,.002],[.293,.014],[.286,.028],[.283,.05],[.283,.27],[.297,.288],[.297,.302],[.283,.32],[.283,.56],[.297,.578],[.297,.592],[.283,.61],[.283,.83],[.288,.852],[.294,.866],[.289,.880],[.277,.880],[.272,.862],[0,.862]],34),undefined,undefined,{shade:.16});
         add('metal','steelDark',turned([[.036,.862],[.036,.878],[.030,.884],[0,.884]],14),[.15,0,.05]);add('metal','steelDark',turned([[.020,.862],[.020,.874],[0,.876]],12),[-.17,0,-.04]);}));},
+      drum(){
+        // The one they keep a fire in: burnt at the top, holes knocked round the foot.
+        add('metal','rust',turned([[0,.10],[.268,.10],[.276,0],[.290,.002],[.293,.014],[.283,.05],[.283,.27],[.297,.288],[.297,.302],[.283,.32],[.283,.56],[.297,.578],[.297,.592],[.283,.61],[.283,.80],[.290,.852],[.296,.868],[.289,.880],[.270,.876],[.262,.80],[.258,.60],[0,.58]],30),undefined,undefined,{shade:.22});
+        for(let i=0;i<7;i++){const a=i*.8976;add('lit',0xff7a28,soft(.075,.055,.012,.005),[Math.sin(a)*.284,.17,Math.cos(a)*.284],[0,a,0]);}
+        for(const [x,z,a,t] of [[-.08,.05,.3,.5],[.10,-.04,1.4,-.45],[.02,.10,2.4,.35]])add('dull','woodDark',can(.028,.62,.022,7),[x,.78,z],[t*.6,a,t]);},
+      wreck(){within([.35,.17,0],[0,Math.PI/2,0],()=>this.car());for(const x of [-.23,.93])for(const z of [-1.0,1.0])for(let i=0;i<2;i++)box('dull','stone',x,.085+i*.16,z+(i?.02:0),.38,.15,.20,{b:.012});tyre(-.24,.10,1.62);},
       bollard(){add('paint','iron',turned([[0,0],[.125,0],[.128,.012],[.122,.05],[.108,.085],[.090,.11],[.083,.14],[.080,.30],[.074,.62],[.072,.66],[.090,.675],[.094,.69],[.090,.705],[.066,.72],[.062,.735],[.078,.76],[.084,.785],[.078,.815],[.058,.840],[.030,.853],[0,.857]],24));},
       mooring(){
         // What a boat is tied to, worn bright where the rope goes round.

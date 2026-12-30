@@ -24,13 +24,35 @@ export const GROUND={
   yard:{pits:{'0,3':'pit'}},
   park:{pits:{'2,6':'trough'}},
 };
+// How each ground is laid out (v4.150). Until then all five had the courtyard's
+// seven pieces in the same squares, so a street was fought like a yard.
+//   street     Barriers along both kerbs and nothing between them: whoever wants
+//              to be across has to cross the rails.
+//   quay       Stacks make a lane along the edge. It is the short way, and it is
+//              the one where a shove ends in the water.
+//   yard       A car up on blocks closes one side, pallets make the corners.
+//   park       Open round the trough, with the benches facing it.
+// `hard` fills a square (`as` when it is not the place's usual thing; `bare`
+// when nothing loose stands on it), `low` stands on the line between two.
+// Nobody starts, waits or arrives on a square of `hard`.
+// A fight carries `config.lay`; one saved before this plays on the old squares.
+export const LAY={
+  street:{hard:[['3,2'],['5,3'],['5,6']],low:[['2,3','north'],['3,3','north'],['2,6','south'],['3,6','south']]},
+  quay:{hard:[['3,3'],['3,6'],['0,5']],low:[['3,4','east'],['1,4','north'],['1,6','west'],['2,6','north']],target:'4,2'},
+  yard:{hard:[['5,3',{as:'none',bare:true}],['5,4',{as:'wreck',bare:true}],['5,5',{as:'none',bare:true}],['2,6']],low:[['1,1','north'],['2,3','north'],['3,4','north']],target:'5,2'},
+  park:{hard:[['0,3'],['5,3']],low:[['1,3','north'],['4,4','south'],['1,6','west'],['3,6','west']],target:'5,2'},
+};
+const laid=id=>new Map([...LAY[id].hard.map(([c,more])=>[c,{hardBlock:true,softBlock:false,propId:'lab-full',effect:'blocks movement and sight',...more}]),
+  ...LAY[id].low.map(([c,edge])=>[c,{softBlock:true,hardBlock:false,edge,propId:'lab-partial',effect:'Facing edge: -25 percentage points gun accuracy; walk around'}])]);
+/** Where a colleague lies or the lost kit is, when it is on the east side. */
+export const eastOf=(id,lay)=>(lay&&LAY[id]?.target)||{street:'5,2',quay:'4,3'}[id]||'5,3';
 /** What being shoved into each costs in health, and whether the next turn goes with it. */
 export const FALL={water:{out:true},steps:{hp:2,lost:true},pit:{hp:2,lost:true},trough:{hp:1,lost:true}};
 const xy=c=>c.split(',').map(Number);
 /** The ground a battle starts with, or nothing for a fight that does not say where it is. */
-export function groundOf(id){const g=Object.hasOwn(GROUND,id??'')?GROUND[id]:null;return g&&(g.rails?{id,rails:[...g.rails],leaves:g.first}:{id,pits:{...g.pits}});}
+export function groundOf(id,lay){const g=Object.hasOwn(GROUND,id??'')?GROUND[id]:null;return g&&(g.rails?{id,...(lay?{lay}:{}),rails:[...g.rails],leaves:g.first}:{id,...(lay?{lay}:{}),pits:{...g.pits}});}
 /** The cover of this ground: the same pieces in the same order, without what a pit replaces. */
-export const groundCover=(id,cover)=>{const g=GROUND[id];return new Map([...cover].filter(([c])=>!g?.pits?.[c]).map(([c,v])=>[g?.cover?.[c]??c,v]));};
+export const groundCover=(id,cover,lay)=>{const g=GROUND[id];if(lay&&LAY[id])return laid(id);return new Map([...cover].filter(([c])=>!g?.pits?.[c]).map(([c,v])=>[g?.cover?.[c]??c,v]));};
 /** What there is to fall into on this square, or nothing. */
 export const pitAt=(b,cell)=>b.place?.pits?.[cell]??null;
 /** Can nobody stand here? */

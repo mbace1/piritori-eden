@@ -89,6 +89,7 @@ static func config(kind: String, key: String, staged: Dictionary, fighter_ids: A
 	# pit, a trough or a moving tram to show.
 	if kit == "quay":
 		out["ground"] = kit
+		out["lay"] = 1
 	return out
 
 

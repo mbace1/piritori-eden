@@ -188,6 +188,9 @@ for (const [i, c] of MADE.entries()) for (const seed of [1, 2, 5]) RUNS.push([`$
 for (const [ground, style, made, seed] of [['street', 'pusher', 0, 1202], ['street', 'pusher', 1, 1210], ['street', 'pusher', 3, 1208], ['street', 'brawler', 2, 1201], ['street', 'thrower', 5, 1206], ['yard', 'pusher', 2, 1202], ['yard', 'pusher', 2, 1209], ['yard', 'wild', 4, 1203],
   ['park', 'pusher', 0, 1203], ['park', 'pusher', 3, 1208], ['park', 'thrower', 1, 1204], ['courtyard', 'pusher', 0, 1206], ['courtyard', 'pusher', 3, 1208], ['courtyard', 'brawler', 5, 1202], ['quay', 'pusher', 0, 1205], ['quay', 'pusher', 1, 1203], ['quay', 'wild', 4, 1207], ['quay', 'thrower', 2, 1201]]) { const c = MADE[made], id = `${c.id}-${ground}-${style}-${seed}`; RUNS.push([id, { ...c, ground, loose: true, id, outing: { ...c.outing, id } }, style, seed]); }
 
+// How each ground is laid out (v4.150): the same fights with the place's own cover.
+for (const [i, ground] of ['street', 'quay', 'yard', 'park', 'courtyard'].entries()) for (const [style, made] of [['pusher', 0], ['thrower', 2], ['brawler', 5], ['wild', 4]]) { const c = MADE[made], seed = 1301 + i * 7 + made, id = `${c.id}-${ground}-laid-${style}-${seed}`; RUNS.push([id, { ...c, ground, lay: 1, loose: true, id, outing: { ...c.outing, id } }, style, seed]); }
+
 function play([name, config, style, seed], explain = -1) {
   const session = R.makeMission(content, config), b = session.battle, next = driver(session, style, seed), rows = [];
   let seen = b.log.length;
@@ -210,8 +213,8 @@ if (at > 0) { play(RUNS.find(r => r[0] === process.argv[at + 1]), Number(process
 const runs = RUNS.map(r => play(r)).map(run => {
   let last = run.start;
   const rows = run.rows.map(row => { const o = { do: row.do, ok: row.ok }; for (const k of ['at', 'units', 'plans', 'mission', 'log', 'shown']) if (row[k] !== last[k]) o[k] = row[k]; last = row; return o; });
-  const { id, night, objective, crew, outing, loose, ground } = run.config;
-  return { ...run, config: { id, night, objective, crew, ...(loose ? { loose } : {}), ...(ground ? { ground } : {}), outing: { id: outing.id, goal: outing.goal, heat: outing.heat, place: outing.place, wayOut: outing.wayOut, side: outing.side, rivals: outing.rivals } }, rows };
+  const { id, night, objective, crew, outing, loose, ground, lay } = run.config;
+  return { ...run, config: { id, night, objective, crew, ...(loose ? { loose } : {}), ...(ground ? { ground } : {}), ...(lay ? { lay } : {}), outing: { id: outing.id, goal: outing.goal, heat: outing.heat, place: outing.place, wayOut: outing.wayOut, side: outing.side, rivals: outing.rivals } }, rows };
 });
 
 // A set of fights that never reloads proves nothing about reloading.

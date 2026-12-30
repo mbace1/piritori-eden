@@ -8,7 +8,7 @@ import {LAYOUTS,PITS,dress,lay,facing,footprint} from './layouts.js?v=11';
 import {createThings} from './things.js?v=3';
 import {workshop,harbour,plate} from './painted.js?v=1';
 import {fetchPacked} from '../fight-module/packed.js?v=1';
-import {nightLight,nightMaterials,dayMaterials,nightAir,wetFloor,MIRROR,SKY} from '../night3d/night.js?v=6';
+import {nightLight,nightMaterials,dayMaterials,nightAir,wetFloor,MIRROR,lookOf} from '../night3d/night.js?v=6';
 
 export const LOCATIONS={courtyard:'Porttikongi · rain courtyard',yard:'Linjat · service yard',street:'Kallio · tram street',quay:'Sörnäinen · quay',park:'Karhupuisto · park'};
 // A fight that is under way stays where it is, whatever the address says: the place has rules now.
@@ -180,7 +180,7 @@ export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
  const tram=layout.tram?createThings(T).stand([['tram',layout.tram.x,0,layout.tram.z,0]],false):null;if(tram){tram.name='tram';group.add(tram);}
   const tramCar=tram?{home:layout.tram.x,at(at){tram.position.x=at-layout.tram.x;},lamps(){}}:null;
  if(layout.bay)group.add(workshop(T,...layout.bay));
- const lamps=layout.lamps.map(([x,y,z,r])=>[x,y,z,r]),lampOwners=layout.lamps.map(l=>byId[l[4]]);
+ const lamps=layout.lamps.map(([x,y,z,r,,dim])=>[x,y,z,r,null,dim]),lampOwners=layout.lamps.map(l=>byId[l[4]]);
  lamps.forEach(([x,y,z,r],i)=>{into=lampOwners[i]??null;put('lamp',x,y,z,r);into=null;});
  const batches=[];
  const paint=new T.Color();
@@ -255,16 +255,17 @@ export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
  // The same place lit for a night fight (night3d/): wet cobbles that mirror the
  // lamps, the windows and the people, one lit passage, drizzle and leaves.
  function nightPlace(){
-  const light=!!opts.light,day=!!opts.day,still=matchMedia?.('(prefers-reduced-motion: reduce)').matches,arch=layout.arch??null,beams=layout.beams??[];
-  floorMat.dispose();group.remove(floor);const box=layout.floor??[-23,23,-25,25],ground=wetFloor(renderer,world,{light,box,sky:day?SKY:null});for(const {kind,at} of pits)if(kind!=='trough')ground.hole(at.x,at.z,.51);group.add(ground.mesh);for(const m of more)m.material=ground.material;
+  const light=!!opts.light,day=!!opts.day,look=lookOf(id,day),still=matchMedia?.('(prefers-reduced-motion: reduce)').matches,arch=layout.arch??null,beams=layout.beams??[];
+  floorMat.dispose();group.remove(floor);const box=layout.floor??[-23,23,-25,25],ground=wetFloor(renderer,world,{light,box,look,surface:look.surface,sky:day?look.back:null});for(const {kind,at} of pits)if(kind!=='trough')ground.hole(at.x,at.z,.51);group.add(ground.mesh);for(const m of more)m.material=ground.material;
   (day?dayMaterials:nightMaterials)(mats);group.traverse(o=>{const m=o.material;if(o.name==='road'){m.dispose();o.material=ground.wetMaterial('asphalt');}else if(m?.name==='pane'){m.color.setHex(day?0x35434b:0x2e1c0c);m.emissive.setHex(day?0x26343c:0xffa348);m.emissiveIntensity=day?.5:2.4;o.layers.enable(MIRROR);}else if(m?.name==='water'){m.dispose();o.material=ground.wetMaterial('water');}else if([things,tram,tug].includes(o.parent))o.layers.enable(MIRROR);else if(m?.name==='shows')o.layers.enable(MIRROR);});
+  if(day)for(const s of signs)s.glow.visible=s.spill.visible=false;   // a sign throws no colour on the ground at two in the afternoon
   // The waiting tram's two headlamps.
   if(tram)for(const dz of [-.66,.66]){const l=new T.Mesh(new T.CircleGeometry(.105,24),new T.MeshBasicMaterial({color:new T.Color(0xffe6b8).multiplyScalar(6)}));l.position.set(layout.tram.x-3.594,.86,layout.tram.z+dz);l.rotation.y=-Math.PI/2;l.layers.enable(MIRROR);l.raycast=()=>{};tram.add(l);}
   // The wet shows what is bright and what is big; only what stands in the yard,
   // and the passage the light comes out of, throws a shadow.
   const mirrored=new Set([mats.window_lit,mats.lit,mats.plaster,mats.curtain,mats.green,mats.stone]),casts=/^(container|low_wall|planter|pallets|bicycle|bike_rack|archway)/;
   group.traverse(o=>{if(!o.isMesh||o===ground.mesh)return;if(mirrored.has(o.material)||o.material.isMeshBasicMaterial)o.layers.enable(MIRROR);if(o.isInstancedMesh)o.castShadow=o.castShadow&&casts.test(o.name);});for(const m of [things,tram,tug].flatMap(g=>g?.children??[]))if(m.material.envMapIntensity!==undefined)m.material.envMapIntensity=.12;
-  const lit=nightLight(world,{lamps,arch,archTo:layout.archTo,beams,light,day}),air=nightAir(world,group,{lamps,arch,beams,light,still,day,...(layout.leaves?{board:layout.leaves}:{})});
+  const lit=nightLight(world,{lamps,arch,archTo:layout.archTo,beams,light,day,look}),air=nightAir(world,group,{lamps,arch,beams,light,still,day,look,fire:layout.fire??null,...(layout.leaves?{board:layout.leaves}:{})});
   if(tram){const [lamp]=lit.thrown??[],[halo]=air.haloes,x=lamp?.position.x,to=lamp?.target.position.x,power=lamp?.intensity,h=halo?.position.x,shine=halo?.material.opacity;let near=1,bright=1;const show=()=>{if(lamp)lamp.intensity=power*near*bright;if(halo)halo.material.opacity=shine*near*Math.min(1.5,bright);};
    Object.assign(tramCar,{at(at){const d=at-layout.tram.x;tram.position.x=d;if(lamp){lamp.position.x=x+d;lamp.target.position.x=to+d;}if(halo)halo.position.x=h+d;near=d>0?Math.max(0,1-d/20):Math.max(0,1+d/9);show();},lamps(v){bright=v;show();}});}
   return {police:lit.police,update(){},beforeRender:camera=>ground.reflect(camera),recover(){},tick(dt){ground.tick(dt);air.tick(dt);lit.tick(dt);},metrics:()=>({look:'lantern noir',floor:ground.metrics(),lights:lit.lights.length})};

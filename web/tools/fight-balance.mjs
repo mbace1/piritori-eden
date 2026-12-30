@@ -40,11 +40,15 @@ const R = await import('../crew-run/run.js?v=44');
 const { threats, routes, forecast } = await import('../fight-module/tactics.js?v=17');
 const { next, ORDERS } = await import('../fight-module/brain.js?v=4');
 if (process.env.RULES) Object.assign(R.RULES, JSON.parse(process.env.RULES));
+// LAYS='{"park":{"hard":[["0,3"]],"low":[]}}': try another arrangement of a place's cover (fight-module/ground.js LAY).
+if (process.env.LAYS) Object.assign((await import('../fight-module/ground.js?v=1')).LAY, JSON.parse(process.env.LAYS));
 const { nameFrom } = await import('../../people/roster.mjs?v=1');
 const crewData = { content, crew: new Map(content.crew.map(c => [c.id, { ...c, name: c.name ?? nameFrom(c.id) }])) };
 const rowOf = cell => Number(cell.split(',')[1]);
 
+let kit = null;
 function nightShift(outing) {
+  kit = outing.kit;
   search = `?campaign=1&outing=${outing.id}&arena=${outing.kit}`;
   localStorage.removeItem(R.OUTING_SAVE_KEY);
   const run = R.loadRun(localStorage.getItem(R.OUTING_SAVE_KEY), content);
@@ -246,7 +250,7 @@ for (const f of fights) for (const heat of [0, 2, 3]) for (const policyName of (
   for (let s = 0; s < SEEDS; s += 1) res.push(play(f.make(heat, `m${s}h${heat}`), POLICIES[policyName]));
   const n = res.length, pct = k => Math.round(100 * res.filter(k).length / n);
   const avg = k => (res.reduce((a, r) => a + r[k], 0) / n).toFixed(1);
-  rows.push({ fight: f.name, goal: f.goal, heat, policy: policyName, win: pct(r => r.result === 'win'), withdraw: pct(r => r.result === 'withdraw'), loss: pct(r => r.result === 'loss'), rounds: avg('rounds'), routed: pct(r => r.routed), walked: pct(r => r.walked), police: pct(r => r.police), hpLost: avg('hpLost'), downs: avg('downs'), downed: pct(r => r.downs > 0), stuck: pct(r => r.stuck) });
+  rows.push({ fight: f.name, kit, goal: f.goal, heat, policy: policyName, win: pct(r => r.result === 'win'), withdraw: pct(r => r.result === 'withdraw'), loss: pct(r => r.result === 'loss'), rounds: avg('rounds'), routed: pct(r => r.routed), walked: pct(r => r.walked), police: pct(r => r.police), hpLost: avg('hpLost'), downs: avg('downs'), downed: pct(r => r.downs > 0), stuck: pct(r => r.stuck) });
 }
 if (TALLY) console.error(JSON.stringify(TALLY));
 console.log(JSON.stringify(rows));

@@ -15,7 +15,7 @@ and "readability and easy to understand interaction" (29 December).
 | **4.147 Blows** | A fist, a bat, a knife, a pipe and a shove each look and sound different, and so does being hit by one | Frame strips of each, by the page's own clock |
 | **4.148 Throw it** | A crate, a bin, a bike: stand by it and throw it, once | Done: "Win it" throws in 1 action of 30, "Nobody gets hurt" in 1 of 5. A throw is heard, or it was always right |
 | **4.149 The place joins in** | The tram comes through, the edge of the quay, the steps in the courtyard. Said a round ahead | Done: every place has one thing (tram, water, cellar steps, work pit, trough). Somebody is shoved into something in 65 of the thinking fighter's 480 fights and 34 of 360 for "Nobody gets hurt"; "Win it" would rather hit. Win rates hold |
-| **4.150 The places** | Each of the five has its own light, weather and depth, by day and by night | Side by side with the talk scenes |
+| **4.150 The places** | Each of the five has its own light, weather and depth, by day and by night | Done: `night3d/looks.js`, five grounds, and a layout each (`LAY` in `ground.js`), chosen by measuring. Test fighter wins as before; drawing cost the same |
 | **4.151 Hold him, tell him to go** | Two more things to do to a rival, on the same card as hit and shove | The test fighter |
 | **4.152 What you carry, what you know** | What you buy and learn changes the fight. (`feat/what-you-carry`, parked since the autumn) | Every weapon and skill moves the win rate, none by more than its price says |
 | **4.153 In and out** | How a fight starts, turns and ends: walking in, the last man running, who is hurt, the way home | Play every ending |
