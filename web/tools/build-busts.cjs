@@ -3,7 +3,8 @@
 //   NODE_PATH=$(npm root -g) node web/tools/build-busts.cjs [http://localhost:8791/web/]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const URLROOT = process.argv[2] || 'http://localhost:8791/web/', OUT = path.resolve(__dirname, '../../art/v3/characters/busts');
-const WHO = ['aatami', 'runner', 'driver', 'watcher', 'fixer', 'muscle', 'hired', 'hired-b'], SIZE = 200, OVER = 3;
+// The other four are drawn (web/tools/stage/crewheads.py).
+const WHO = ['aatami', 'runner', 'watcher', 'muscle'], SIZE = 200, OVER = 3;
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), page = await browser.newPage();
@@ -12,7 +13,7 @@ const WHO = ['aatami', 'runner', 'driver', 'watcher', 'fixer', 'muscle', 'hired'
   await page.goto(`${URLROOT}busts.html`);
   for (const who of WHO) {
     const url = await page.evaluate(async ({ who, SIZE, OVER }) => {
-      const T = await import('three'), { loadBodies, makeBody } = await import('./fight-module/body.js?v=12'), { personLight } = await import('./fight-module/person-look.js?v=5');
+      const T = await import('three'), { loadBodies, makeBody } = await import('./fight-module/body.js?v=12'), { personLight } = await import('./fight-module/person-look.js?v=6');
       const px = SIZE * OVER, renderer = window.R ??= new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
       renderer.setSize(px, px, false); renderer.outputColorSpace = T.SRGBColorSpace; renderer.setClearColor(0, 0);
       const bodies = await loadBodies([who]), scene = new T.Scene();
