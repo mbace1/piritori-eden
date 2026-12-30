@@ -4,7 +4,7 @@
   "arrival": {
    "wide": {
     "file": "arrival-wide.mp4",
-    "sha256": "0ab684e4805108d78d859fe370b716559d00969f5fb61449cd8b0895952896e3",
+    "sha256": "2dafca4415d8d984413d952ab45d645c0dc0ba6d2b2f51058e2135a6456ab080",
     "seconds": 25.167,
     "cuts": {
      "window": 104,
@@ -16,7 +16,7 @@
    },
    "tall": {
     "file": "arrival-tall.mp4",
-    "sha256": "ae8048d405fbeb738c148764f2717f8b94c7fbfba2dde95f38181f34cc30bbbb",
+    "sha256": "dc6fd0e7dafca3201358552b16d7606d238c247d7b5616fd861e23038e7adfcd",
     "seconds": 25.167,
     "cuts": {
      "window": 104,
@@ -32,61 +32,61 @@
   "arrival-comes": {
    "wide": {
     "file": "arrival-comes-wide.jpg",
-    "sha256": "7442d8f51992436e27cb4c4d7b14f9135cc6f7312b6259d1574880603779cf9a"
+    "sha256": "273eeae03edd3bae1d255254e81179187183e3768602781e19f0a6e888e0b534"
    },
    "tall": {
     "file": "arrival-comes-tall.jpg",
-    "sha256": "cca84e175d005f7ed5bbf4d24087db85df5d4dc7171af2b7c4796a99fbd46fbb"
+    "sha256": "8e5438d012eb159dbbcd4c68ebb0db78feb4635ee3027fd709cc211ddbd103d0"
    }
   },
   "arrival-sees": {
    "wide": {
     "file": "arrival-sees-wide.jpg",
-    "sha256": "de1f016ef631147a4c43b409958f81050b7cd386d1ee94af34179c892f56ec44"
+    "sha256": "cb4cc5a80695b3a96fbea6df4dcf0b78683fbfabd132bafdcb3737a3efde8622"
    },
    "tall": {
     "file": "arrival-sees-tall.jpg",
-    "sha256": "a8a79417cfbdf8a5cf5e61603ebf35be6231f852f153a4d3b5d0c291beb6fb2a"
+    "sha256": "91ec4eacdc0ed55f72026b4b8770862c4c80bd76bd2065045759ec4d83e395ca"
    }
   },
   "arrival-sign": {
    "wide": {
     "file": "arrival-sign-wide.jpg",
-    "sha256": "bc85b0419c604a01685326b276c2778a70ac73dc7c6b27988fb99a20d02a4ae0"
+    "sha256": "d63ccae02dc2137e8a14b3678eef54d0a7dd857e3e801419a6ebffa710c7b4a2"
    },
    "tall": {
     "file": "arrival-sign-tall.jpg",
-    "sha256": "78067ba3fe26c4d03eab7ee9abccfa809e2cf7d2c1e463429f9460db9bd50f3b"
+    "sha256": "dae03e8c4ff60a543ea7ad33d5c3929f30394c92a049cf36c360ba2f87542687"
    }
   },
   "arrival-steps": {
    "wide": {
     "file": "arrival-steps-wide.jpg",
-    "sha256": "d9d8f76146a2ba2e38d1dc189889165a7b791de25afb956bbff321233cc42171"
+    "sha256": "7bfd110553dc81bdffc35e8308f1e0ba7e9edd0d07f8c9f6cc90fa1f8b056813"
    },
    "tall": {
     "file": "arrival-steps-tall.jpg",
-    "sha256": "b3fce70c30a1c310fc50dfd91b55fda4b27a6ad7fa5d7e882a8d00e0680cb7af"
+    "sha256": "ad0d7df08088de0306fa944e0f82d1706ea7ac108687019fb447ad6799266cb6"
    }
   },
   "arrival-watched": {
    "wide": {
     "file": "arrival-watched-wide.jpg",
-    "sha256": "2f9a344a0a8aa06f9e1decc7b3f7f4887a8481784f6d5dda62975a4ea12388a1"
+    "sha256": "a82b6c6dc81eb986cac6f87b189a41b2464ef871b0c34126648f47598daaf39d"
    },
    "tall": {
     "file": "arrival-watched-tall.jpg",
-    "sha256": "adb3f5999f336c4336302488a117d9ecbdb99ce0c172f3d6d78f16d51b214adb"
+    "sha256": "0fc7981b9eb666d8c27f4aa22d6b52a068edace51186fdd8568d4a9623820c2f"
    }
   },
   "arrival-window": {
    "wide": {
     "file": "arrival-window-wide.jpg",
-    "sha256": "497aef94867d3bb34024c22396ca2801a2684aebe6a876f415daabb2aeaa83ef"
+    "sha256": "b5ab444a7a1152817822ac0f1de0b704bc0eae5a3508241d641148eff520406e"
    },
    "tall": {
     "file": "arrival-window-tall.jpg",
-    "sha256": "f52956c94cefd3a94748403020966d4be8d6275d7d98f11e286783570f6a01e8"
+    "sha256": "1a7497d7ff9934f4c2d46609adf4ea0af2a7c1745e0e431337f2b88ba317815a"
    }
   }
  },

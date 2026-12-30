@@ -11,90 +11,90 @@
       "loop": "piritori.mp4",
       "poster": "piritori.jpg",
       "set": "watch-back-door",
-      "moves": 3.75,
+      "moves": 4.59,
       "sha256": {
-        "loop": "331b5598a88fc6b77c6ffa942bf0d5d43ec958345531c5599f4ed76b015f16c3",
-        "poster": "b8dd687a67082911a8ab0ba1ad41ab668f420ea40aa37f6ef5f3e5cb489f1bd3"
+        "loop": "3a1e6805b5802f21d7071739bd5cde3abb97f75c863b2892851d814cc3027b8b",
+        "poster": "93b5c6d8234757c8e3d79f416275d20d6742d270917b474c0873f701aa57eaa7"
       }
     },
     "hakaniemi": {
       "loop": "hakaniemi.mp4",
       "poster": "hakaniemi.jpg",
       "set": "pickup-fish-stall",
-      "moves": 2.41,
+      "moves": 2.58,
       "sha256": {
-        "loop": "e01239c720e90151d833bf2322a6eec07e7353988af59e85c28503e4af35991f",
-        "poster": "26d026bb203e8049b9a3bbcb30ce62a50de628a20e020f444964390d6cbf9829"
+        "loop": "4ae7801db42fc29221a28f57da735790fa29cd3a8186ad2dcf59f2e2cd7f0a8c",
+        "poster": "6c380759c67e694da28d8724d53f39efa40139dc90a66664fd191d164109e7ba"
       }
     },
     "vaasankatu": {
       "loop": "vaasankatu.mp4",
       "poster": "vaasankatu.jpg",
       "set": "watch-back-door",
-      "moves": 3.55,
+      "moves": 3.8,
       "sha256": {
-        "loop": "c0c36e36d2b046462e788716adfe62927f166030806c82fdf360f602885f8517",
-        "poster": "7e4d7be124bbed75fc270b2c00cbb3bddf4d662764b08034d3d955446eda3408"
+        "loop": "91e32397c9ef6ae9e449e386fed72ecf9cd97fd7f103a03006dd5d117d11e79e",
+        "poster": "22c9401ebc75c9e974df746af0ff413da150055b20b68348c4cea71445db73a2"
       }
     },
     "linjat_yard": {
       "loop": "linjat_yard.mp4",
       "poster": "linjat_yard.jpg",
       "set": "pickup-yard-van",
-      "moves": 2.08,
+      "moves": 2.47,
       "sha256": {
-        "loop": "4f9defdecd736062e07951c09c9d91f884abebb9f834ca13e874724813d1e6de",
-        "poster": "d4e08dcaac7641879967ac087ded3af9c4b290164b4bb281e8852676f798e58a"
+        "loop": "c9525463702b483d66cd5971cbecbfc1421f3c865967d72ce639c5ba840337c2",
+        "poster": "1fda81f152d44d06c871a820b53776d921402e39511d77323215dbf73e5d9a59"
       }
     },
     "suvilahti": {
       "loop": "suvilahti.mp4",
       "poster": "suvilahti.jpg",
       "set": "pickup-boiler-hall",
-      "moves": 1.32,
+      "moves": 1.66,
       "sha256": {
-        "loop": "ef8311da02be98fa60c3814dfedecebddca3cf638145beb2edc345ca90e838d9",
-        "poster": "947577b352211569db39485971ef20e7430d2f1c4ba69d70a1fb70a6077172ee"
+        "loop": "01a12051214045834bcd3379b3605c5835ac5a2d5378f083b5e787f20110d775",
+        "poster": "357d888a7aa17f4c710669690528b3c11df03938b055786fb78d42da59f8bf21"
       }
     },
     "sornainen_harbour": {
       "loop": "sornainen_harbour.mp4",
       "poster": "sornainen_harbour.jpg",
       "set": "sale-quay-shift",
-      "moves": 1.74,
+      "moves": 1.83,
       "sha256": {
-        "loop": "ae5b152a27c0f2399d2ea7ac6f9118aebbef612fcaacf404f30b8a41fa42e73c",
-        "poster": "2c95b6aebdce50b8f07a2fe9faf9a9bacebfc7fffa4600142485b0735a942bc7"
+        "loop": "da0a57760431427977aeeb93b069f627064db0bc03ed163628aaf9053378c687",
+        "poster": "e45977c1353bc71e9c428a9b5400cbaa81915a9220f05fea5155dfc0680838c2"
       }
     },
     "karhupuisto": {
       "loop": "karhupuisto.mp4",
       "poster": "karhupuisto.jpg",
       "set": "sale-park-bench",
-      "moves": 3.35,
+      "moves": 3.2,
       "sha256": {
-        "loop": "b07ef9d51811d1ac4633c1ce08b2f3d9e151a05c18c7d7db4c9319a3762f5e35",
-        "poster": "a9ce12aac21e7a424f28c538de8b5e4041499e6bab87237455c76394f90a1b29"
+        "loop": "8e31baa038c4fcc46b97aa00c10b4f67681607af08c8995ebef1644b1be88b15",
+        "poster": "4f08d2c7defd254e5f33937a7321ddb08d09248e4bafa55e8c5fcced8b414b84"
       }
     },
     "torkkelinmaki": {
       "loop": "torkkelinmaki.mp4",
       "poster": "torkkelinmaki.jpg",
       "set": "hit-courtyard-ledger",
-      "moves": 2.76,
+      "moves": 2.94,
       "sha256": {
-        "loop": "ac988c9fbf96b2ace4373d971b16194e0c6b82c38fe7a694027b068eac1fb136",
-        "poster": "a53a776a2c8df9c2879c6225310b287088fc7bb78e05d358f38c1b7ea750fbe1"
+        "loop": "5318a1129a72f7800d6c609ae19a18dede03707d589ab4c8e8073d95ae9fecc3",
+        "poster": "4c7b7897f0c07d8524d6c254f2a91ba71153e59f8b70e3fb614131b5e29a9af6"
       }
     },
     "harju": {
       "loop": "harju.mp4",
       "poster": "harju.jpg",
       "set": "hit-courtyard-ledger",
-      "moves": 3.04,
+      "moves": 3.87,
       "sha256": {
-        "loop": "f19de95b386ad24072d5b9b36be368bad0b1c18cc407a5eeff481198007ad0b2",
-        "poster": "870e5080f029a19baf4ad00a72c3c21d429addae34f1c028fdddeb231ffa9fb6"
+        "loop": "e6ff447a00648a5df3291ecf98004ee79e3d9968d78d1d494bc481e7a87d5afa",
+        "poster": "5c0ff7528cd6b8e8361cb2d23063a23f1463803e285b4b5454f97a2c92e37e60"
       }
     }
   }

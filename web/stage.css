@@ -390,7 +390,8 @@
 @media (max-width: 760px) and (min-height: 561px) { #game .ramen-layout .sheet { max-height: 54%; } } #game .picture-screen:not(.encounter-layout) .stage-layer { right: var(--pic, 0px); } #game .ramen-layout:not(.street-layout):has(.stage-layer.here) .sign { display: none; }
 #game .talk-layer { position: absolute; z-index: 9; inset: 0 0 calc(var(--foot, 0px) - 16px); overflow: hidden; pointer-events: none; }
 /* A live place (stage.js): it fills the picture, and the people are drawn in it. */
-#game .stage-layer { inset: 0; z-index: 1; opacity: 0; transition: opacity .35s ease; } #game .stage-layer.here { opacity: 1; } #game[data-stage][data-talk]:not([data-talk="place"]) .sign { opacity: 0; } #game .stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* The still and the live place are framed a little apart, so two sharp pictures over each other looked like a ghost: the still goes out of focus as the live one comes in, then it is gone. */
+#game .stage-layer { inset: 0; z-index: 1; opacity: 0; transition: opacity .35s ease .07s; } #game .picture-screen:has(.stage-layer.here) .scene-image { filter: blur(14px); visibility: hidden; transition: filter .16s ease-out, visibility 0s .5s; } #game .stage-layer.here { opacity: 1; } #game[data-stage][data-talk]:not([data-talk="place"]) .sign { opacity: 0; } #game .stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #game .talk-figure { position: absolute; opacity: 0; transform: translateX(-26px); transition: opacity .22s ease, transform .3s cubic-bezier(.2, .7, .2, 1), top .32s cubic-bezier(.2, .7, .2, 1); will-change: transform; }
 #game .talk-figure[data-side="right"] { transform: translateX(26px); }
 #game .talk-figure.here { opacity: 1; transform: none; }

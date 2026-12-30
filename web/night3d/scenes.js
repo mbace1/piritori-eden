@@ -188,7 +188,8 @@ export function createScenes(at){
   function meet(world,kind,frame={}){
     const side=v=>at.units().filter(u=>u.side===v&&u.alive).map(u=>at.actor(u.id)),m=gather(world,kind,side('enemy'),side('player'));
     for(const a of m.all)if(!m.pair.includes(a))hide(a);
-    if(m.bag){m.lead.play('item',2);m.lead.at('item',.35);m.lead.stop(1e6);}
+    // His hands go in and out of the bag, over and over; every four seconds he is back where he began.
+    if(m.bag){const a=m.lead,go=a.update;let t=0;a.play('item',2);a.at('item',.35);a.update=dt=>{t+=dt;const w=t*Math.PI/2;a.elapsed=a.duration*(.33+.15*Math.sin(w*2)+.05*Math.sin(w*5))-dt;go.call(a,dt);};}
     const shot=twoShot(m.spot,m.view,m.side,m.pair,{back:Math.min(4.8,m.back),aside:.15,lift:.7,tall:.74,wide:.6,low:0,high:m.bag?1.4:1.95,...frame});
     return at.focus.open({kind:'scene',shot,strength:1});
   }

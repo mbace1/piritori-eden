@@ -16,7 +16,7 @@ function scene({kind='bat',people,cut=Infinity,focus=true}){
     const group=new T.Group();group.position.set(x,0,z);group.rotation.y=side==='player'?Math.PI:0;world.add(group);
     const a={id,real:true,group,kind:id==='me'?kind:'fists',mode:'idle',elapsed:0,duration:1,hold:0,down:false,covered:false,duck:0,peek:0,height:1.8,dim:{value:0},ring:{visible:true},prop:new T.Object3D(),
       play(mode,duration=.8){this.mode=mode;this.elapsed=0;this.duration=duration;this.down=mode==='down';},at(mode,t){if(this.mode===mode)this.elapsed=t*this.duration;},stop(s){this.hold=s;},tip:v=>v.set(0,1,0),unit:{id,side,alive}};
-    group.add(a.prop);actors.set(id,a);
+    group.add(a.prop);actors.set(id,a);group.userData.marks=on=>{a.ring.visible=on;};
   }
   const units=[...actors.values()].map(a=>a.unit),fail=()=>{throw Error('graphics lost');};
   const staging=createStaging({world:()=>world,actor:id=>actors.get(id),units:()=>units,calm:()=>false,stance:()=>{},air:()=>()=>{},hear:()=>{},later:()=>{},coverPoint:()=>new T.Vector3(),

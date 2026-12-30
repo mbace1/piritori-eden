@@ -10,82 +10,82 @@
     "pickup-fish-stall": {
       "loop": "pickup-fish-stall.mp4",
       "poster": "pickup-fish-stall.jpg",
-      "moves": 0.34,
+      "moves": 1.35,
       "sha256": {
-        "loop": "51073c7a9ba93625fae73c9db69bf5b571383bf34ceb1440fe3a017ba72350cf",
-        "poster": "13481eefa965033c27abd3c90f53fde86012121403cb5503d0073104d32d0f1e"
+        "loop": "a47fa791cdfee0efb8b9853b7778d9bd5920cce0c024e3d0214400b6cb4973eb",
+        "poster": "a528f0ef382d62baf745762c47b61a0d2262b5ee053a7891ac51d9afaafa8a44"
       }
     },
     "pickup-yard-van": {
       "loop": "pickup-yard-van.mp4",
       "poster": "pickup-yard-van.jpg",
-      "moves": 0.34,
+      "moves": 1.02,
       "sha256": {
-        "loop": "4287068247e02ff9fd65e88f69619e88099058e64c1206dd471aefb95698c0db",
-        "poster": "892b1a5c6cfa9f3a80a36698b097ca209a97d8a570ed9d0e008ee3be0be4d60d"
+        "loop": "adb7bae2a7ef903a25ab79e1c363cc29ae8cf42af5688d29c16a566a2b2ca4a5",
+        "poster": "160b1612eb199084b772304f7cc0a56ed142d4347e9fd5c848403ec253915ea4"
       }
     },
     "pickup-boiler-hall": {
       "loop": "pickup-boiler-hall.mp4",
       "poster": "pickup-boiler-hall.jpg",
-      "moves": 0.21,
+      "moves": 1.05,
       "sha256": {
-        "loop": "5b8d48126132443771a2c3a655219e142637457e0115aa2414c4a34893b391f0",
-        "poster": "1e84b92694053f56c6c0450743c508156bb86da0fea207e19fb7c10ff03be1c1"
+        "loop": "c38bcb1dd19903af9dcf69a15372be430f583b0db8eb6827ba48616c22e643ed",
+        "poster": "e95df8a6107c0f16b3a5c76fc2f22dfa17a7a9085fcd29314f944e52adbf48c0"
       }
     },
     "sale-quay-shift": {
       "loop": "sale-quay-shift.mp4",
       "poster": "sale-quay-shift.jpg",
-      "moves": 0.59,
+      "moves": 0.51,
       "sha256": {
-        "loop": "6590f9e0ba037bda54627f8d1e2d836a4ba7f605da364a05c0bdc01515422f3f",
-        "poster": "7cc58d1922d6605a123d9ba87b65f24d9f22d80c27eec77c89cd52f48847e784"
+        "loop": "50c69858752d09e98bb8ec1468432a7d644c88d4eb5c805fbac4659f85f71cef",
+        "poster": "6d2399bfd2e3f7398a3e5eceaba21bb23d325b5781a49bcfea89b62902c3af77"
       }
     },
     "sale-park-bench": {
       "loop": "sale-park-bench.mp4",
       "poster": "sale-park-bench.jpg",
-      "moves": 0.61,
+      "moves": 0.58,
       "sha256": {
-        "loop": "18b4be302edd1aff029d1c4a2737087460183736d105e7875c56824bf20d92a2",
-        "poster": "11835f45717ae4e3e655cb92862b8614eb878b300d812b14d2c435262d33af1d"
+        "loop": "46b7bd54490657353360a24b174db5bbca6a8f31504645986824ca2b8d27bbec",
+        "poster": "130d4f632e9af57d86e8355aa86346475262f06563be5217f394966f893fdd5a"
       }
     },
     "favour-mccormick-name": {
       "loop": "favour-mccormick-name.mp4",
       "poster": "favour-mccormick-name.jpg",
-      "moves": 0.53,
+      "moves": 0.52,
       "sha256": {
-        "loop": "d3c3bb889aa2eb214aeb1b2de7ba043c68b642d222a9c83d6978c67ced394890",
-        "poster": "100f80bafbf297fa1be9b0e050633e0f2c791db78ad186b8d0aff4dd04085195"
+        "loop": "ed76e7021fae209a800f4660c83d41a3492b874e233273cc47eabbf8566ef1ca",
+        "poster": "fd4f9e9f01ad770d914bc480a745ab3c613e5a31140c2a793ffce42fa9fbee31"
       }
     },
     "watch-back-door": {
       "loop": "watch-back-door.mp4",
       "poster": "watch-back-door.jpg",
-      "moves": 0.59,
+      "moves": 0.56,
       "sha256": {
-        "loop": "9efa91113095871fa8171e79c480b198a34c5c1aee45090ac85269305b68f47a",
-        "poster": "f2d486ab36fa9f25a4e54ba1604933c878fb43f79fd3b10212312b0a62ae6490"
+        "loop": "c1d3dc3ccb418c687db5efa74cb3b68d37086088b93dd3804d53f0ab7856cf9a",
+        "poster": "c2de81f502d6f5724c2bd664a5e5387a4fc4e59994835b911dff0bda81038cb7"
       }
     },
     "hit-bear-debt": {
       "loop": "hit-bear-debt.mp4",
       "poster": "hit-bear-debt.jpg",
-      "moves": 0.65,
+      "moves": 0.57,
       "sha256": {
-        "loop": "51510f4f13054873d00abd4c46c1f2396fbba3210b6707ace70f60900a976cc2",
-        "poster": "f8a362b121a7de2335e1d1799e48e30b4c7395cd7172d5f6cd647d18c069490b"
+        "loop": "d198f51ff664627d777e1ae3ace64cb250d4e06f7ff62b5e6cfa8fdb67697bb7",
+        "poster": "0d56916963f053054b56e3283ca458367e2f42f6524300e935d0cce1b414220b"
       }
     },
     "hit-courtyard-ledger": {
       "loop": "hit-courtyard-ledger.mp4",
       "poster": "hit-courtyard-ledger.jpg",
-      "moves": 0.56,
+      "moves": 0.65,
       "sha256": {
-        "loop": "55fb328ea8712468fb7a414a2e87a8648630d1fe66fccd6be3569463c18d3a22",
-        "poster": "4e60e4857114209d9ea917477abb8fa2aa79f4a4d216fd017b0b398ab3f13e54"
+        "loop": "884c408f645cbf42b8617740e29820412cb62d34b90224d7e8c50015da930e01",
+        "poster": "414015ba131528f22f7c370bab45a509a4414e2ffda2824dfd7384ec7b8c8f7b"
       }
     }
   }

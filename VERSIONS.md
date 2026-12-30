@@ -1,3 +1,18 @@
+## v4.144 — 2026-12-30
+
+**One look, second part.** The map, the small films of places and the arrival had not caught up with the drawings yet. On trial.
+
+- **The map has a day and a night.** A grey October day, and a wet blue night with the streets lit round the places you can go to. Land and water are painted. Every street and tram line is where it was, in the same colours.
+- **Every small film of a place is taken again** in the drawn look: nine places, nine deals and the walk home.
+- **A place comes into focus when you open it.** Two pictures used to lie over each other for a moment, like a ghost.
+- **In the arrival, Aatami stands in the light of the tram** and the man in the fur hat in the light of the street. They looked pasted on before.
+- **In a fight, the squares you can walk to and the arrows out are quieter,** so the people are what you see first. The edges of the squares are clearer.
+- **No yellow ring under somebody who is only talking** before a fight.
+
+### Port
+
+Web only. `HOURS` and `wash()` in `web/js/v3/city-board.js` (Toko Move's own files are untouched), `userData.marks` in `web/fight-module/body.js`, `tile()` in `web/fight-module/main.js`, `tone` and `rim` in `web/tools/arrival-film/drawn.cjs`. No rule and no save changed.
+
 ## v4.143 — 2026-12-30
 
 **One look.** The talks were drawn, and the fight, the tram, the news and the opening were not. Now they all have the same pen, the same flat light and the same paper. On trial.

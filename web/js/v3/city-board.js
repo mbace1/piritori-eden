@@ -33,7 +33,46 @@ export function loadCityBoard() {
   return loading;
 }
 
+// The same map in the light and the paint of the places it leads to: a wet blue
+// night with the streets lit round every place, a grey October day. Only colour
+// and surface; the lines, their inks and every street stay Toko Move's.
+const HOURS = {
+  night: { ...NIGHT_SKIN, id: 'kallio-night', paper: '#1d2433', surround: '#1d2433', water: '#0f2a40', waterFill: '#143a55', waterEdge: '#3d7c9c', district: '#8390a3', road: { major: '#6f6656', mid: '#514c4a', minor: '#3a3d47' }, ink: '#10141e', wash: .5, lamp: [255, 172, 84] },
+  day: { ...NIGHT_SKIN, id: 'kallio-day', paper: '#4a4f52', surround: '#4a4f52', water: '#36586a', waterFill: '#3f667a', waterEdge: '#8fb4c0', district: '#b9bfbe', road: { major: '#8d8b80', mid: '#77776f', minor: '#62665f' }, ink: '#2b2f33', wash: .42, lamp: null },
+};
+/** Paint that has dried unevenly, and the grain of the paper: one tile that repeats without a seam. */
+let paint_ = null;
+function wash() {
+  if (paint_) return paint_;
+  const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), im = x.createImageData(n, n);
+  let seed = 2003; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const layers = [[4, .5], [9, .3], [23, .2]].map(([k, a]) => ({ k, a, v: Float32Array.from({ length: k * k }, rnd) })), soft = t => t * t * (3 - 2 * t);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    let v = 0; for (const { k, a, v: g } of layers) { const u = i / n * k, w = j / n * k, a0 = u | 0, b0 = w | 0, a1 = (a0 + 1) % k, b1 = (b0 + 1) % k, p = soft(u - a0), q = soft(w - b0); v += a * ((g[b0 * k + a0] * (1 - p) + g[b0 * k + a1] * p) * (1 - q) + (g[b1 * k + a0] * (1 - p) + g[b1 * k + a1] * p) * q); }
+    // Steps with soft shoulders, the way a wash pools and dries, and a little grain over it.
+    const s = v * 7, step = (Math.floor(s) + soft(Math.min(1, (s % 1) * 2.2))) / 7, e = (step - .5) * 1.5 + (rnd() - .5) * .16, o = (j * n + i) * 4;
+    im.data[o] = im.data[o + 1] = im.data[o + 2] = e > 0 ? 255 : 0; im.data[o + 3] = Math.min(255, Math.abs(e) * (e > 0 ? 80 : 190));
+  }
+  x.putImageData(im, 0, 0); return (paint_ = c);
+}
+
 class CityBoard extends HopBoard {
+  // Land and water are painted before the streets go on.
+  drawWater(ctx, fit) {
+    super.drawWater(ctx, fit); const { W, H } = this.baseCam, d = this.d || 1, o = fit(60.18, 24.95), tile = ctx.createPattern(wash(), 'repeat');
+    // Held to the ground, not to the screen: it moves with the map.
+    tile.setTransform(new globalThis.DOMMatrix([1.7 * d, 0, 0, 1.7 * d, o.x % (435.2 * d), o.y % (435.2 * d)]));
+    ctx.save(); ctx.globalCompositeOperation = 'destination-over'; ctx.fillStyle = this.skin.paper; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = this.skin.wash; ctx.fillStyle = tile; ctx.fillRect(0, 0, W, H); ctx.restore();
+  }
+  // Every street has a dark edge under it, as everything drawn has; at night the lamps light those near a place.
+  drawStreets(ctx, fit) {
+    const { skin, d } = this, on = document.createElement('canvas'); on.width = this.baseCam.W; on.height = this.baseCam.H; const x = on.getContext('2d');
+    this.skin = { ...skin, road: { major: skin.ink, mid: skin.ink, minor: 'rgba(0,0,0,0)' } }; this.d = (d || 1) * 1.75; super.drawStreets(ctx, fit); this.skin = skin; this.d = d;
+    super.drawStreets(x, fit);
+    if (skin.lamp) { x.globalCompositeOperation = 'source-atop'; const [r, g, b] = skin.lamp; for (const n of this.net.nodes.values()) { const p = fit(n.lat, n.lon), far = 62 * (d || 1), glow = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, far); glow.addColorStop(0, `rgba(${r},${g},${b},.62)`); glow.addColorStop(.45, `rgba(${r},${g},${b},.26)`); glow.addColorStop(1, `rgba(${r},${g},${b},0)`); x.fillStyle = glow; x.fillRect(p.x - far, p.y - far, far * 2, far * 2); } }
+    ctx.drawImage(on, 0, 0);
+  }
   // A walk follows the streets worked out for it; a ride follows its line's rails.
   hopPath(hop) { return hop.path ?? super.hopPath(hop); }
   // One ground for a whole trip: no line is singled out and no name is written,
@@ -271,8 +310,8 @@ export function mountCityBoard(root, view) {
   if (before !== model.places.find(p => p.selected)?.id) own = null;
   if (fresh) handle(root);
   const size = `${box().w}x${box().h}@${dpr()}`, resized = size !== sizes; sizes = size;
-  if (!board && data) { board = new CityBoard(canvas, { pack: data.pack, ground: new Ground(data.ground), skin: NIGHT_SKIN, net: model.net }); board.resize(); }
-  else if (board) { board.net = model.net; if (resized) board.resize(); }
+  if (!board && data) { board = new CityBoard(canvas, { pack: data.pack, ground: new Ground(data.ground), skin: HOURS[model.hour] ?? HOURS.night, net: model.net }); board.resize(); }
+  else if (board) { board.net = model.net; board.skin = HOURS[model.hour] ?? HOURS.night; if (resized) board.resize(); }
   if (!data) loadCityBoard().then(json => { if (json && stage === root && root.isConnected) mountCityBoard(root, view); });
   if (trip) { if (trip.wait) cam ??= rest(); } else settle({ glide: !resized });
   place(!trip && !move); paint(); if (trip || move) wake(); say();

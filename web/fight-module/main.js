@@ -233,12 +233,12 @@ function sayComing(b,u){
   line.dataset.how=!left.length?'done':c.fatal?'fatal':c.calm?'calm':'hit';line.textContent=!left.length?'Everybody has gone. End the round.':c.text;
 }
 function clearHighlights(){for(const o of [...highlight.children]){o.geometry.dispose();o.material.dispose();highlight.remove(o);}}
-function tile(cell,color,opacity=.22,thin=false,barred=false){const p=position(cell),m=new T.Mesh(new T.PlaneGeometry(CELL*.9,CELL*.9),new T.MeshBasicMaterial({color,transparent:true,opacity:night?opacity*(byDay()?.8:.5):opacity,depthWrite:false,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.copy(p).setY(isCrew?.065:.025);highlight.add(m);
+function tile(cell,color,opacity=.22,thin=false,barred=false){const p=position(cell),m=new T.Mesh(new T.PlaneGeometry(CELL*.9,CELL*.9),new T.MeshBasicMaterial({color,transparent:true,opacity:night?opacity*(byDay()?.55:.36):opacity,depthWrite:false,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.copy(p).setY(isCrew?.065:.025);highlight.add(m);
   if(isCrew){if(night&&thin){
     // The way out is an arrow off the board, never a filled square: a filled square is one you can walk to.
     m.material.opacity*=.35;const w=CELL*.24,d=CELL*.15,t=CELL*.085,shape=new T.Shape([[-w,-d],[0,d],[w,-d],[w,-d+t],[0,d+t],[-w,-d+t]].map(q=>new T.Vector2(...q)));
-    for(const at of [-.16,.10]){const arrow=new T.Mesh(new T.ShapeGeometry(shape),new T.MeshBasicMaterial({color:0xa9ebe6,transparent:true,opacity:.62,depthWrite:false,side:T.DoubleSide,fog:false,toneMapped:false}));arrow.rotation.x=Math.PI/2;arrow.position.copy(m.position);arrow.position.y+=.008;arrow.position.z+=CELL*at;highlight.add(arrow);}
-    return;}const h=CELL*.45,outline=new T.LineLoop(new T.BufferGeometry().setFromPoints([new T.Vector3(-h,0,-h),new T.Vector3(h,0,-h),new T.Vector3(h,0,h),new T.Vector3(-h,0,h)]),new T.LineBasicMaterial({color,transparent:true,opacity:night?.55:.95,depthWrite:false,fog:false,toneMapped:false}));outline.position.copy(m.position).y+=.008;highlight.add(outline);
+    for(const at of [-.16,.10]){const arrow=new T.Mesh(new T.ShapeGeometry(shape),new T.MeshBasicMaterial({color:0xa9ebe6,transparent:true,opacity:.36,depthWrite:false,side:T.DoubleSide,fog:false,toneMapped:false}));arrow.rotation.x=Math.PI/2;arrow.position.copy(m.position);arrow.position.y+=.008;arrow.position.z+=CELL*at;highlight.add(arrow);}
+    return;}const h=CELL*.45,outline=new T.LineLoop(new T.BufferGeometry().setFromPoints([new T.Vector3(-h,0,-h),new T.Vector3(h,0,-h),new T.Vector3(h,0,h),new T.Vector3(-h,0,h)]),new T.LineBasicMaterial({color,transparent:true,opacity:night?.8:.95,depthWrite:false,fog:false,toneMapped:false}));outline.position.copy(m.position).y+=.008;highlight.add(outline);
     // A square that costs something is crossed out as well as red: not everybody sees the red.
     if(barred){const k=h*.42,cross=new T.LineSegments(new T.BufferGeometry().setFromPoints([new T.Vector3(-k,0,-k),new T.Vector3(k,0,k),new T.Vector3(k,0,-k),new T.Vector3(-k,0,k)]),outline.material.clone());cross.position.copy(outline.position);highlight.add(cross);}}
 }
@@ -632,7 +632,7 @@ function tick(now){
 // played by the stand-ins: a missing picture never costs anybody a turn.
 async function loadPeople(){
   try{
-    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight,blendNight},{createGrade},{createScenes,blendShots},place]=await Promise.all([import('./body.js?v=12'),import('./blow.js?v=11'),import('./person-look.js?v=6'),import('../night3d/lens.js?v=4'),import('../night3d/grade.js?v=6'),import('../night3d/scenes.js?v=7'),import('../night3d/night.js?v=5')]);
+    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight,blendNight},{createGrade},{createScenes,blendShots},place]=await Promise.all([import('./body.js?v=13'),import('./blow.js?v=12'),import('./person-look.js?v=6'),import('../night3d/lens.js?v=4'),import('../night3d/grade.js?v=7'),import('../night3d/scenes.js?v=8'),import('../night3d/night.js?v=5')]);
     const cast=()=>{const roster=crew.state().crew||[],known=new Set(roster.map(p=>p.id));return castFight({crew:[...roster,...session.battle.players.filter(p=>!known.has(p.id))],rivals:session.battle.enemies,lead:content.protagonist?.id});};
     let roles=cast(),late=false;const bodies=await loadBodies(roles.values()),template=id=>bodies.get(roles.get(id))||bodies.values().next().value;
     const lent={world:()=>world,actor:id=>actors.get(id),units:all,tween,callout:impactEffect,tracer:shotEffect,stance:coverStance,place:position,air:airOf,hear,later,
