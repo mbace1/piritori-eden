@@ -14,7 +14,7 @@ def save(a,p,q=84,lossless=False):Image.fromarray((np.clip(a,0,1)*255+.5).astype
 def pack(v,what):   # nearness in two bytes, and what it is: 1 wet ground, .5 leaves
     q=np.round(np.clip(v,0,1)*65535).astype('i4');return np.stack([(q>>8)/255.,(q&255)/255.,what],-1)
 def plate(name):
-    g,D=draw(f'{src}/{name}-far.exr',parts=True,mats=MT,ex=EX,line=.8 if name in('bankw','queuew','stopw','jadew','yardw','jaskaw','courtw','quayw','hakaw','suviw','underw','vanw','ventw') else 1.2 if BK or HE or JA or YA or RO or CO or QY or ARRIVE else 1.7);g=halo(g,D);H,W=D['z'].shape;save(g,name,84)
+    g,D=draw(f'{src}/{name}-far.exr',parts=True,mats=MT,ex=EX,line=.8 if name in('barw','bankw','queuew','stopw','jadew','yardw','jaskaw','courtw','quayw','hakaw','suviw','underw','vanw','ventw') else 1.2 if RA or BK or HE or JA or YA or RO or CO or QY or ARRIVE else 1.7);g=halo(g,D);H,W=D['z'].shape;save(g,name,84)
     if QY:   # the same place with the masts put out
         g2,D2=draw(f'{src}-off/{name}-far.exr',parts=True,mats='mats-quay-off',ex=EX,line=.8 if name=='quayw' else 1.2);save(halo(g2,D2),name+'-off',84)
     b=cv2.GaussianBlur(cv2.resize(g,(W//4,H//4),interpolation=cv2.INTER_AREA),(0,0),W/4*.009);save(b,name+'-soft',80)
@@ -128,7 +128,7 @@ if ARRIVE:S['views'][ARRIVE[3][1]]['shots']=dict(whole=dict(horizon=.40 if ARRIV
 for n in VW:   # a close look at a thing is held stiller than a look round a place
     if n in('env','envw','jcorner','jcornerw','jpas','jpasw'):S['views'][n]['sway']=.35
     if n in('runner','stopw'):S['views'][n]['sway']=.6   # a pole at arm's length
-for n in[n for n in VW if os.path.exists(f'{src}/{n}-near.exr')]:cut(n+'-near',line=.8 if n in('bankw','jaskaw') else 1.2 if BK or RO else 1.7);S['views'][n]['near']=[1.0,0,.1] if RO else [.3,0,.1] if RA or n in('teller','client','bankw') else [-2.65,0,.05] if n=='hall' else [14.36,1] if n in('aat','kaat') else [3.3,0]   # the railing: a wall of air along y = 3.3
+for n in[n for n in VW if os.path.exists(f'{src}/{n}-near.exr')]:cut(n+'-near',line=.8 if n in('barw','bankw','jaskaw') else 1.2 if RA or BK or RO else 1.7);S['views'][n]['near']=[1.0,0,.1] if RO else [.3,0,.1] if RA or n in('teller','client','bankw') else [-2.65,0,.05] if n=='hall' else [14.36,1] if n in('aat','kaat') else [3.3,0]   # the railing: a wall of air along y = 3.3
 src=HERE+'/px'
 for n in() if RA or BK or JA or YA or RO or CO or QY or(ARRIVE and 'tram' not in PLACE) else('tram-n','tram-front','tram-back'):S['sprites'][n]=dict(size=cut(n,'tram-mats',ex=1.25,line=1.5),px=112,x0=-.45,z0=0)
 __import__('walks').add(os.path.basename(out.rstrip('/')),S);ONLY or json.dump(S,open(out+'/stage.json','w'),indent=1);ONLY or ARRIVE or __import__('shots').stand(out);print({f:os.path.getsize(out+'/'+f)//1024 for f in sorted(os.listdir(out))})

@@ -12,7 +12,7 @@ import fs from 'node:fs';
 const { machine, step, describe } = await import('../js/v3/machine.js?v=1');
 const O = await import('../js/v3/outing.js?v=15');
 const { SCREENS, settleScreen, enterScreen } = await import('../js/v3/screens.js?v=9');
-const { journeyBlocker } = await import('../js/v3/journey.js?v=22');
+const { journeyBlocker } = await import('../js/v3/journey.js?v=23');
 const doc = fs.readFileSync(new URL('../../design/STATE_MACHINES.md', import.meta.url), 'utf8');
 
 // ── the primitive ──────────────────────────────────────────────────────────

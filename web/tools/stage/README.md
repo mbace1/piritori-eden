@@ -6,7 +6,7 @@ and looked at by a camera that moves. The people are 2D drawings that stand in i
 1. **Model.** `piri.py` is Piritori (Vaasanpuistikko) as it was about 2003; `karhu.py` is Karhupuisto, with the bear.
    Streets and buildings stand where `map/kallio-streets-v1.json` puts them (© OpenStreetMap contributors). The bear is
    `kw/bear.py`, which writes `kw/bear.npz`: run it first. Shop names are invented.
-   `ramen.py` is Toko's bar, after `art-src/scenes/toko-noodles-empty-v03.png`; `toko.py <drawing> <folder>` makes Toko out of
+   `ramen.py` is Toko's bar, after `art-src/scenes/toko-noodles-empty-v03.png` (`tfull.sh`; the names of dishes need the IPA Gothic font); `toko.py <drawing> <folder>` makes Toko out of
    his first drawing (`art-src/concepts/people/toko-slomo-notext-v01.png`) and `tface.py` the copy for phones without WebGL.
    `bank.py` is the bank by Pitkäsilta, after `art-src/scenes/bank-counter-v01.png` (an invented bank; no photograph of the real
    hall was found), by day (`DAY=1`) and in the evening: `bfull.sh`.

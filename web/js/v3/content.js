@@ -95,7 +95,7 @@ export async function loadFaces() {
 }
 
 /** A place to talk in that is alive (stage.js): the people who can stand in it, and where its pictures are. */
-export const STAGES = 7;   // one up whenever a picture or a person of a live place changes under the same name
+export const STAGES = 8;   // one up whenever a picture or a person of a live place changes under the same name
 export async function loadStage(faces, version = STAGES) {
   const base = new URL(FACES_URL.replace(/talk\/[^/]*$/, ''), import.meta.url), url = piece => new URL(`${piece}?v=${version}`, base).href, people = {};
   await Promise.all(faces.map(async face => { const f = await fetch(url(`stages/people/${face}/figure.json`)).then(r => (r.ok ? r.json() : null)).catch(() => null); if (f) people[face] = f; }));
