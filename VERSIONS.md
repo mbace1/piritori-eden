@@ -1,3 +1,20 @@
+## v4.148 — 2026-12-30
+
+**Throw it.** The fourth of ten versions about the fights. On trial.
+
+- **There is something loose on top of the big things:** a beer crate on the bin, a flower pot by the bandstand, papers on the tram street, a keg in the yard, a bucket on the quay. Stand beside it and it lights up.
+- **You can throw it, once.** Three squares, nothing and nobody in between. No dice. It takes 1, guard first, and **he stays where he is this turn**: if he was on his way to hit somebody, he does not get there.
+- **It is loud.** Every throw brings the police one step nearer, like a gunshot, and the card says so.
+- **It is on the same card as Hit and Shove.** No new button at the bottom. The card says what it does before you do it, and touching the thing itself says how to use it.
+- **You see it happen:** both hands, up over the head, across the yard, and it breaks where it should.
+- **The auto fighter knows it, and its two orders are further apart.** "Win it" seldom throws and wins about 68 in 100. "Nobody gets hurt" throws a lot, loses a third less health than before, and wins about 49, down from 57: the police get there first.
+
+**Still weak:** the weapon is out of sight while both hands are busy. The other side never throws. On a guard it still leaves the same blue star.
+
+### Port
+
+New rule: `throwView`, `looseBy`, `b.loose`, `u.halted` and the `throw` command in `tactics.js`; the outing carries `loose: true`, and one without it (any older save) replays as it was. Godot has the same rule in `night_rules.gd` and `night_fight.gd`, and `port/vectors/night.json` rev 8 adds 18 fights that throw. Its screen has no button for a shove or a throw yet. Pictures: `web/fight-module/loose.js`, `ACT.throw`, `toss()` in `blow.js`, `smash` in the sound book.
+
 ## v4.147 — 2026-12-30
 
 **Blows.** The third of ten versions about the fights. On trial.

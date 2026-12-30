@@ -340,7 +340,7 @@ static func plan_round(b: Dictionary) -> Array:
 ## changes in a fight, so it is shared.
 static func copy(b: Dictionary) -> Dictionary:
 	return {"players": b["players"].duplicate(true), "enemies": b["enemies"].duplicate(true),
-		"cover": b["cover"], "accuracy": b.get("accuracy", {}), "plans": b.get("plans", [])}
+		"cover": b["cover"], "accuracy": b.get("accuracy", {}), "plans": b.get("plans", []), "loose": b.get("loose", [])}
 
 
 ## A shove (COMBAT.md §9.11). Whoever stands next to you goes one step straight
@@ -376,6 +376,46 @@ static func shove_view(b: Dictionary, u: Dictionary, target: Dictionary, from: S
 	return v
 
 
+const THROW_REACH := 3
+
+## The loose thing somebody standing here has within arm's length, or "".
+static func loose_by(b: Dictionary, cell: String) -> String:
+	for c in b.get("loose", []):
+		if distance(c, cell) == 1 and not crosses_cover_edge(b, cell, c):
+			return c
+	return ""
+
+
+## A throw (design/BATTLE_OPTIONS.md 2, web v4.148). Whoever stands beside a
+## loose thing can throw it, once: three squares, nothing and nobody in between.
+## No dice. It takes 1, guard first, and he stays where he is until his next turn.
+static func throw_view(b: Dictionary, u: Dictionary, target: Dictionary, from: String = "") -> Dictionary:
+	if from == "":
+		from = String(u.get("cell", ""))
+	var v := {"valid": false, "reason": "", "from": from, "to": String(target.get("cell", "")), "thing": "", "guard": 0, "hp": 0}
+	if u.is_empty() or not u["alive"] or target.is_empty() or not target["alive"] or u["side"] == target["side"]:
+		v["reason"] = "No opposing target"
+		return v
+	var thing := loose_by(b, from)
+	if thing == "":
+		v["reason"] = "Nothing to throw"
+		return v
+	if distance(from, target["cell"]) > THROW_REACH:
+		v["reason"] = "Out of range"
+		return v
+	var people := {}
+	for other in alive(b):
+		if other["id"] != u["id"] and other["id"] != target["id"]:
+			people[other["cell"]] = true
+	for cell in sight_cells(from, target["cell"]):
+		if is_wall(b, cell) or people.has(cell):
+			v["reason"] = "Line blocked"
+			return v
+	var on_guard := mini(1, int(target["guard"]))
+	v.merge({"valid": true, "reason": "Clear", "thing": thing, "guard": on_guard, "hp": 1 - on_guard}, true)
+	return v
+
+
 ## What an announced plan comes to on the board as it stands now. The route and
 ## the target never change: a blocked rival goes as far as it can and stops.
 ## The preview and the enemy turn both read this.
@@ -389,7 +429,7 @@ static func plan_view(b: Dictionary, plan: Dictionary) -> Dictionary:
 	if plan["type"] == "attack" and (target.is_empty() or not target["alive"]):
 		v.merge({"valid": false, "reason": "No opposing target"}, true)
 		return v
-	var path: Array = plan["path"]
+	var path: Array = [] if u.get("halted", false) else plan["path"]
 	if not legal_path(b, u, path):
 		path = []
 		for cell in plan["path"]:

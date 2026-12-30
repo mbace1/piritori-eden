@@ -30,6 +30,8 @@ export const THINGS={
   logs:{low:true,foot:[-.61,.61,-.21,.21],high:.80},pallet:{low:true,foot:[-.60,.60,-.22,.22],high:.84},barrier:{low:true,foot:[-.60,.60,-.24,.24],high:1.12},sleepers:{low:true,foot:[-.61,.61,-.26,.26],high:.86},seat:{low:true,foot:[-.61,.61,-.32,.30],high:.90},
   tyres:{foot:[-.40,.45,-.40,.40],high:1.08},barrels:{foot:[-.62,.62,-.36,.36],high:.92},bollard:{foot:[-.13,.13,-.13,.13],high:.86},
   mooring:{foot:[-.24,.24,-.24,.24],high:.56},
+  // Small enough to pick up and throw (v4.148).
+  beercase:{small:true,foot:[-.21,.21,-.16,.16],high:.32},pot:{small:true,foot:[-.23,.23,-.23,.23],high:.50},bucket:{small:true,foot:[-.18,.18,-.18,.18],high:.36},bundle:{small:true,foot:[-.22,.22,-.17,.17],high:.27},keg:{small:true,foot:[-.23,.23,-.23,.23],high:.59},
   tug:{foot:[-5.56,5.56,-1.92,1.92],high:5.0},car:{foot:[-1.98,1.98,-.86,.86],high:1.42},kiosk:{foot:[-1.27,1.27,-.86,1.00],high:2.80},booth:{foot:[-.48,.48,-.48,.48],high:2.42},
   tram:{foot:[-3.72,6.2,-1.26,1.26],high:4.6},
 };
@@ -81,6 +83,24 @@ export function createThings(T){
     const wheel=(x,z,out)=>{within([x,.30,z],[Math.PI/2*out,0,0],()=>{tyre(0,0,0,[0,0,0],20,.88);add('metal','chrome',turned([[0,-.02],[.18,-.02],[.183,.052],[.170,.066],[.150,.052],[.10,.055],[.075,.078],[0,.088]],18));for(let i=0;i<5;i++){const a=i*1.2566;round('dull','iron',Math.cos(a)*.122,.056,Math.sin(a)*.122,.016,.006,{seg:8});}});};
 
     ({
+      beercase(){
+        // Twenty-four of them, in yellow plastic, a hand hole at each end.
+        const w=.40,d=.30,h=.27;box('gloss','yellow',0,.012,0,w,.024,d,{b:.004});for(const s of [-1,1]){for(const [y,k] of [[.055,.062],[.135,.05],[.245,.05]])box('gloss','yellow',0,y,s*(d/2-.009),w,k,.018,{b:.004});for(const [y,k] of [[.075,.10],[.250,.04]])box('gloss','yellow',s*(w/2-.009),y,0,.018,k,d-.03,{b:.004});
+          for(const x of [-.185,-.062,.062,.185])box('gloss','yellow',x,h/2,s*(d/2-.005),.022,h,.014,{b:.003});for(const z of [-.12,.12])box('gloss','yellow',s*(w/2-.005),h/2,z,.014,h,.05,{b:.003});}
+        for(let i=0;i<6;i++)for(let j=0;j<4;j++)if(rnd()>.12)bottle('glass',rnd()<.8?'green':'woodDark',-.155+i*.062,.025,-.097+j*.0645,.262+rnd()*.004);},
+      pot(){
+        // A heather somebody put out in September.
+        add('dull','rust',turned([[0,0],[.115,0],[.125,.01],[.155,.19],[.172,.195],[.176,.205],[.176,.240],[.168,.248],[.152,.246],[.148,.215],[0,.212]],28));add('dull',0x2a221b,turned([[.148,.214],[.09,.226],[0,.230]],16));
+        const list=[];for(let k=0;k<150;k++){const u=rnd()*Math.PI*2,r=.13*Math.sqrt(rnd()),l=.13+rnd()*.12;list.push([[Math.cos(u)*r,.215,Math.sin(u)*r],[Math.cos(u)*(r+.075*rnd()),.215+l,Math.sin(u)*(r+.075*rnd())],.010+rnd()*.006]);}
+        add('dull','leafDark',spikes(list.slice(0,60),[0,.2,0]));add('dull',0x8a4a6a,spikes(list.slice(60),[0,.2,0]));},
+      bucket(){
+        add('gloss','white',turned([[0,0],[.128,0],[.134,.006],[.158,.285],[.166,.290],[.167,.302],[.160,.308],[.151,.300],[.146,.262],[0,.262]],30));for(const y of [.235,.262])add('gloss','white',ring(.158,.006,{seg:30}),[0,y,0]);
+        add('gloss','blue',turned([[.1405,.075],[.1505,.190],[.149,.190],[.139,.075]],30));for(let i=0;i<7;i++){const a=rnd()*6.28,l=.03+rnd()*.07;add('gloss','cream',soft(.016+rnd()*.012,l,.010,.005),[Math.cos(a)*.157,.285-l/2,Math.sin(a)*.157],[0,-a+Math.PI/2,0]);}
+        pipe('metal','steel',Array.from({length:12},(_,k)=>{const t=k/11*Math.PI;return [Math.cos(t)*.168,.27+Math.sin(t)*.045,Math.sin(t)*.115];}),.004,{seg:6});},
+      bundle(){
+        for(let i=0;i<11;i++)box('dull',i%3?'paper':'white',(rnd()-.5)*.014,.011+i*.0205,(rnd()-.5)*.014,.38,.0195,.28,{b:.004,turn:[0,(rnd()-.5)*.05,0]});within([0,.2275,0],[-Math.PI/2,0,.02],()=>sheet('news',0,0,0,.37,.27));
+        for(const [w,d,x] of [[.012,.292,0],[.392,.012,0]])box('dull','rope',x,.2335,0,w,.008,d,{b:.002});for(const s of [-1,1]){box('dull','rope',0,.115,s*.147,.012,.232,.008,{b:.002});box('dull','rope',s*.197,.115,0,.008,.232,.012,{b:.002});}for(const s of [-1,1])add('dull','rope',ring(.022,.005),[s*.022,.243,0],[0,0,s*.3]);},
+      keg(){keg(0,0,0);},
       kegs(){for(const x of [-.225,.225])for(const z of [-.225,.225])keg(x,0,z);keg(-.20,.57,-.17);keg(.215,.57,.03);},
       crates(){crate(0,0,0,.90,.80,.05);crate(-.06,.83,.03,.56,.48,.42);},
       spool(){

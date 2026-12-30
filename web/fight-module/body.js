@@ -120,7 +120,7 @@ export function makeBody(template,unit,world){
       limb(side+'UpLeg',side+'Leg',side+'Foot',leg,V(f[0]*legK,ankle+f[1]*legK,f[2]*legK),knee,V(0,0,1));const q=footQ?Q().fromArray(footQ):euler(f[3],f[4],0);set(side+'Foot',q);set(side+'ToeBase',q);
     }
   }
-  a.play=(mode,duration=.8)=>{if(mode===a.mode&&(mode==='idle'||mode==='walk'))return;from=current;blend=0;a.mode=mode;a.elapsed=0;a.duration=duration;a.down=mode==='down';if(['strike','down'].includes(mode))a.take=a.take+1;prop.visible=!a.bare&&!['item','talk','rise','stand','give'].includes(mode);
+  a.play=(mode,duration=.8)=>{if(mode===a.mode&&(mode==='idle'||mode==='walk'))return;from=current;blend=0;a.mode=mode;a.elapsed=0;a.duration=duration;a.down=mode==='down';if(['strike','down'].includes(mode))a.take=a.take+1;prop.visible=!a.bare&&!['throw','item','talk','rise','stand','give'].includes(mode);
     // Whatever they were holding leaves their hand when they go down.
     dropped=mode==='down'?{at:prop.position.clone(),turn:prop.quaternion.clone(),t:0,side:a.take%2?1:-1}:null;};
   a.setWalkSpeed=v=>{a.walkSpeed=v;};
@@ -130,6 +130,8 @@ export function makeBody(template,unit,world){
   a.stop=seconds=>{a.hold=seconds;};
   /** Where the tag hangs: over the feet, or over the head of someone down. */
   a.crown=()=>{const p=bones.get('Head').getWorldPosition(V()),y=p.y+height-at('Head').y;return a.down?p.setY(Math.max(.3,y-.1)):group.position.clone().setY(group.position.y+Math.max(y,.9));};
+  /** Between the two hands: where something held in both is. */
+  a.grasp=out=>out.copy(bones.get('LeftHand').getWorldPosition(V())).add(bones.get('RightHand').getWorldPosition(V())).multiplyScalar(.5);
   a.tip=out=>loose?out.copy(loose[LINKS-1]):out.set(0,TIP[unit.equipment]??TIP[kind],0).applyMatrix4(prop.matrixWorld);
   a.update=dt=>{
     if(a.hold>0){a.hold-=dt;body.position.x=a.hold>0&&['hit','down','brace'].includes(a.mode)?Math.sin(a.hold*150)*.018:0;return;}

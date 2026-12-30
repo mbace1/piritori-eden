@@ -41,7 +41,7 @@ const SPARE := {"fight": ["1,5", "4,5", "3,4"], "getaway": ["1,2", "4,2", "2,3"]
 const CREW_LANES := {2: [2, 3], 3: [1, 2, 3]}
 
 ## One action a round each, beside one move.
-const ACTIONS := ["attack", "shove", "brace", "item", "reload", "help", "extract", "sprint", "aid", "offer"]
+const ACTIONS := ["attack", "shove", "throw", "brace", "item", "reload", "help", "extract", "sprint", "aid", "offer"]
 
 var b: Dictionary = {}
 ## Every command that was accepted, for a save: replayed on the same outing
@@ -92,6 +92,9 @@ func _init(config: Dictionary, protagonist: String = "aatami") -> void:
 			"police": {"at": POLICE_AT, "after_round": -1, "y": -1, "cells": [], "arrived": false,
 				"resolved": false, "posture": "", "taken": [], "saved": []}},
 	}
+	# What stands loose on the full cover (web v4.148). An outing written before
+	# that has none, so an old save replays as it was.
+	b["loose"] = b["cover"].keys().filter(func(c): return NightRules.is_wall(b, c)) if config.get("loose", false) else []
 	if b["rng"] == 0:
 		b["rng"] = 104729
 	b["plans"] = NightRules.plan_round(b)
@@ -238,6 +241,8 @@ func command(type: String, value: String = "") -> Dictionary:
 			ok = _attack(u, NightRules.find(b["enemies"], value), events)
 		"shove":
 			ok = _shove(u, NightRules.find(b["enemies"], value), events)
+		"throw":
+			ok = _throw(u, NightRules.find(b["enemies"], value), events)
 		"brace":
 			ok = true
 			u["guard"] = mini(4, u["guard"] + 2)
@@ -349,6 +354,23 @@ func _shove(u: Dictionary, target: Dictionary, events: Array) -> bool:
 	return true
 
 
+func _throw(u: Dictionary, target: Dictionary, events: Array) -> bool:
+	var v := NightRules.throw_view(b, u, target)
+	if not v["valid"]:
+		return false
+	b["loose"].erase(v["thing"])
+	target["guard"] -= v["guard"]
+	target["hp"] -= v["hp"]
+	target["alive"] = target["hp"] > 0
+	if target["alive"]:
+		target["halted"] = true
+	events.append({"type": "throw", "id": u["id"], "target": target["id"], "view": v, "down": not target["alive"]})
+	_log("%s throws something at %s: %s%s." % [u["label"], target["label"], "1 HP" if v["hp"] > 0 else "1 guard",
+		", and it stops him where he is" if target["alive"] else ""])
+	_finish()
+	return true
+
+
 ## The rivals carry out what they announced, in order, and announce again.
 func _enemy_turn(events: Array) -> void:
 	for plan in b["plans"]:
@@ -371,6 +393,8 @@ func _enemy_turn(events: Array) -> void:
 		if plan["type"] == "hold":
 			events.append({"type": "hold", "id": u["id"], "reason": "Holds position"})
 			_log("%s holds position." % u["label"])
+	for u in NightRules.units(b):
+		u.erase("halted")
 	if active():
 		b["round"] += 1
 		b["acted"] = []
@@ -507,8 +531,9 @@ func _after(type: String, events: Array) -> void:
 				m["heat"] += 1
 			if e["down"]:
 				m["heat"] += 2
-		elif e["type"] == "shove":
-			m["heat"] += (2 if e["down"] else 0) + (2 if e["other_down"] else 0)
+		elif e["type"] in ["shove", "throw"]:
+			m["heat"] += (2 if e["down"] else 0) + (2 if e.get("other_down", false) else 0) \
+					+ (1 if e["type"] == "throw" else 0)
 	if type == "end":
 		m["heat"] += 1
 	if type == "withdraw":

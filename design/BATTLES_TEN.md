@@ -13,7 +13,7 @@ and "readability and easy to understand interaction" (29 December).
 | **4.145 Who is who** | Name, health and danger sit with their person and never on somebody else. Nobody is hidden behind a bench | Every place, first two rounds, phone and iPad: no tag over a face, no tag over a tag |
 | **4.146 The people** | Hands, faces, hair and clothes that hold up in the close camera | A close-up of every body next to its drawing |
 | **4.147 Blows** | A fist, a bat, a knife, a pipe and a shove each look and sound different, and so does being hit by one | Frame strips of each, by the page's own clock |
-| **4.148 Throw it** | A crate, a bin, a bike: stand by it and throw it, once | The test fighter: used, and not always the best move |
+| **4.148 Throw it** | A crate, a bin, a bike: stand by it and throw it, once | Done: "Win it" throws in 1 action of 30, "Nobody gets hurt" in 1 of 5. A throw is heard, or it was always right |
 | **4.149 The place joins in** | The tram comes through, the edge of the quay, the steps in the courtyard. Said a round ahead | As above, and nobody is surprised by it |
 | **4.150 The places** | Each of the five has its own light, weather and depth, by day and by night | Side by side with the talk scenes |
 | **4.151 Hold him, tell him to go** | Two more things to do to a rival, on the same card as hit and shove | The test fighter |

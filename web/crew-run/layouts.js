@@ -51,8 +51,14 @@ export const COVER={
   street:{hard:['cabinet','sandbag'],low:['barrier']},
   yard:{hard:['kegs','crates'],low:['pallet']},
   quay:{hard:['crates','spool'],low:['sleepers']},
-  park:{hard:['podium','trough'],low:['seat']},
+  park:{hard:['podium','cabinet'],low:['seat']},
 };
+// What stands loose on top of the full cover, in the order the cover comes
+// (v4.148). The rules only know that something is there.
+export const LOOSE={courtyard:['beercase','pot','bucket'],street:['bundle','beercase','bucket'],yard:['beercase','bucket','keg'],quay:['bucket','beercase','keg'],park:['pot','bundle','beercase']};
+export const LOOSE_NAME={beercase:'beer crate',pot:'flower pot',bucket:'paint bucket',bundle:'bundle of papers',keg:'keg'};
+/** Which loose thing belongs on which square of full cover: Map(cell → kind). */
+export const looseThings=(place,cover)=>{const kinds=LOOSE[place]??LOOSE.courtyard;return new Map([...cover].filter(([,v])=>v.hardBlock).map(([cell],i)=>[cell,kinds[i%kinds.length]]));};
 /** Which thing stands for each piece of cover: [name,cell,edge|null], taking
  *  turns so that no two the same stand next to each other. */
 export function dress(place,cover){

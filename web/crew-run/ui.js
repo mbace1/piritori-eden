@@ -1,10 +1,10 @@
 import {missionCue} from '../fight-module/readability.js?v=6';
-import {LOCATIONS,locationId} from './locations.js?v=18';
-import {wayOut,saveKey,OUTING_SAVE_KEY,policeOutcome,POLICE_AT,RULES,startHeat,carrierOf,newRun,available,rescueTarget,configure,toggleCrew,launch,launchConfig,waitNight,callReserve,makeMission,restoreMission,missionCheckpoint,settle,continueRun,loadRun} from './run.js?v=42';
+import {LOCATIONS,locationId} from './locations.js?v=19';
+import {wayOut,saveKey,OUTING_SAVE_KEY,policeOutcome,POLICE_AT,RULES,startHeat,carrierOf,newRun,available,rescueTarget,configure,toggleCrew,launch,launchConfig,waitNight,callReserve,makeMission,restoreMission,missionCheckpoint,settle,continueRun,loadRun} from './run.js?v=43';
 import {icon} from './icons.js?v=4';
-import {coordinate,weapon} from '../fight-module/tactics.js?v=15';
-import {ORDERS,ordersFor} from '../fight-module/brain.js?v=2';
-import {pulloutCost} from '../js/v3/outing.js?v=15';
+import {coordinate,weapon} from '../fight-module/tactics.js?v=16';
+import {ORDERS,ordersFor} from '../fight-module/brain.js?v=3';
+import {pulloutCost} from '../js/v3/outing.js?v=16';
 const $=id=>document.getElementById(id),text=(tag,value,className)=>{const e=document.createElement(tag);e.textContent=value;if(className)e.className=className;return e;};
 const dist=(a,b)=>{const[x,y]=a.split(',').map(Number),[u,v]=b.split(',').map(Number);return Math.abs(x-u)+Math.abs(y-v);};
 export function mountCrew({content,button,replaceSession,getSession,refresh,run,tile,pick,getAuto=()=>null,onHold=()=>null,setAuto=()=>{}}){
@@ -37,7 +37,7 @@ export function mountCrew({content,button,replaceSession,getSession,refresh,run,
   if(ready){const controls=document.createElement('div');controls.className='crew-pick';const pick=state.outing?button('In the fight',()=>{},{'aria-pressed':'true','data-crew':p.id}):button(picked?'Selected':'Choose crew',()=>act(()=>toggleCrew(state,p.id)),{'aria-pressed':String(picked),'data-crew':p.id});pick.disabled=state.outing?true:!picked&&state.selected.length>=3;controls.append(pick,button('Equip',()=>equip(p),{'aria-label':'Equip '+p.name}));card.append(controls);}
   else card.append(stamp(p.missing?'RECOVER':'RESTING',p.missing?'missing':'resting'));const record=document.createElement('div');record.className='crew-record';record.append(text('p',`${p.fights} outings survived · ${p.wounds} wounds`),text('p',p.aptitudes.slice(0,2).join(' / '),'aptitudes'));if(p.memories[0])record.append(text('p',p.memories[0],'crew-memory'));card.append(record);return card;
  }
- function rules(){const d=document.createElement('details');d.className='field-notes';d.append(text('summary','Field notes · costs & pressure'));for(const line of ['Each person gets one Move and one Action, in either order.','Help an adjacent fallen ally once. Field kit: 3 HP; other kits: 1 HP.','Extract uses Action at any south-edge cell. Leave opponents alive if you can.','Pressure: enemy turn +1, gunshot +1, anyone down +2. At 5, arrivals are announced at A8 / F8 before entry. They cannot attack on entry.'])d.append(text('p',line));return d;}
+ function rules(){const d=document.createElement('details');d.className='field-notes';d.append(text('summary','Field notes · costs & pressure'));for(const line of ['Each person gets one Move and one Action, in either order.','Help an adjacent fallen ally once. Field kit: 3 HP; other kits: 1 HP.','Extract uses Action at any south-edge cell. Leave opponents alive if you can.','Pressure: enemy turn +1, gunshot +1, something thrown +1, anyone down +2. At 5, arrivals are announced at A8 / F8 before entry. They cannot attack on entry.'])d.append(text('p',line));return d;}
  function wayOutButton(){const el=button('Way out',()=>pick('offer'),{id:'way-out'});el.prepend(icon('offer'));return el;}
  function paintBattle(b,u){
   const selected=$('selected-unit');selected.replaceChildren();if(!u)return;selected.append(face(u));const info=document.createElement('div');info.className='selected-info';info.append(text('h2',u.name));const vitality=text('p',`Health ${u.hp}/${u.maxHp} · Guard ${u.guard}${u.maxAmmo?' · Rounds '+u.ammo+'/'+u.maxAmmo:''}`,'vitality');const segments=document.createElement('span');segments.className='condition-pips';segments.setAttribute('aria-hidden','true');for(let i=0;i<u.maxHp;i++)segments.append(text('i','',i<u.hp?'filled':''));vitality.append(segments);info.append(vitality);const budget=document.createElement('p');budget.className='action-budget';budget.append(stamp(u.evacuated?'HOME':!u.alive?'DOWN':b.moved.includes(u.id)?'MOVE USED':'MOVE READY',b.moved.includes(u.id)?'used':''),stamp(!u.alive?'':b.acted.includes(u.id)?'ACTION USED':'ACTION READY',b.acted.includes(u.id)?'used':''));info.append(budget);selected.append(info);

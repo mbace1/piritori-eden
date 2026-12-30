@@ -1,4 +1,4 @@
-import {createTacticalSession} from './tactics.js?v=15';
+import {createTacticalSession} from './tactics.js?v=16';
 import { createState } from '../js/v3/state.js?v=28';
 import { createBattleState, endPlayerPhase, autoCommand, selectAction, selectUnit, playerAttack, moveUnit, brace, useItem, withdrawBattle, negotiateBattle, resultEffects, choosePolicePosture } from './resolver.js?v=25';
 

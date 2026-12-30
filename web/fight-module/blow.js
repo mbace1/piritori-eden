@@ -19,6 +19,8 @@ const FALLS=1.05,GROUND=.62,SHOVE=.82;
 // shoved. A knockdown gets half as much again.
 const HELD={body:.13,guard:.07},SHOVED={body:.20,guard:.08},JOLT={body:.65,guard:.4},SOFTER={held:.55,shoved:.45,jolt:.6};
 
+const THROW=1.35,TAKES=.20,LETS=.60;
+
 export function createStaging(at){
   let jolt=null,sweeping=null,fighting=null,bursts=[];const trail=[];let ribbon=null;
   const flat=v=>v.setY(0),facing=d=>Math.atan2(d.x,d.z),near=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -134,6 +136,31 @@ export function createStaging(at){
     a.play('idle');at.stance(a,v.from);if(!e.down){b.play('idle');at.stance(b,v.to);}if(o&&!e.otherDown){o.play('idle');at.stance(o,o.unit.cell);}
   }
 
+  // Something thrown: off whatever it stood on, up over the head, across, and to bits.
+  async function toss(e){
+    const v=e.view,a=at.actor(e.id),b=at.actor(e.target),home=a.group.position.clone(),there=b.group.position.clone(),d=flat(there.clone().sub(home)),calm=at.calm(),kind=v.hpDamage?'body':'guard',down=e.down?fallWay(b,d.clone().normalize()):null;d.normalize();
+    const held=at.loose.at(v.thing),stood=held?.position.clone()??home.clone().setY(1.2),reach=flat(stood.clone().sub(home)).normalize(),c=held?.userData.centre??new T.Vector3(),spot=new T.Vector3();
+    fighting=[a.id,b.id];a.covered=b.covered=false;a.play('idle');at.stance(b,v.to);b.covered=false;
+    const token=at.focus.open({kind:'blow',id:e.id,target:e.target,from:home.clone(),to:there.clone(),fall:down});
+    try{
+      const turn=way=>{const from=a.group.rotation.y,by=near(from,facing(way));return k=>{a.group.rotation.y=from+by*k;};};
+      const to=turn(reach);await Promise.all([at.focus.to(1,token,.34),at.tween(.30,t=>{to(swing(t));a.group.position.copy(home).addScaledVector(reach,.17*swing(t));})]);
+      a.play('throw',THROW);const thing=at.loose.take(v.thing)??held;await at.tween(THROW*TAKES,()=>{});a.at('throw',TAKES);at.hear('cloth',home);
+      // It goes with the hands, and the body comes round under it.
+      const grab=a.grasp(new T.Vector3()),off=stood.clone().add(c).sub(grab),round=turn(d);
+      const carry=k=>{if(!thing)return;a.group.updateMatrixWorld(true);a.grasp(spot).addScaledVector(off,1-k);thing.position.copy(spot).sub(c);thing.position.y+=k*.06;};
+      await at.tween(THROW*(LETS-TAKES),t=>{round(swing(Math.min(1,t/.62)));a.group.position.copy(home).addScaledVector(reach,.17*(1-swing(Math.min(1,t/.62))));carry(swing(Math.min(1,t*3)));});a.at('throw',LETS);carry(1);
+      at.hear('swing-stick',home);
+      const from=thing?.position.clone()??home.clone().setY(1.7),where=there.clone().addScaledVector(d,-.16).setY(b.height*(kind==='body'?.72:.79)),flight=Math.max(.20,from.distanceTo(where)/9.5),spin=thing?.rotation.x??0;
+      if(kind==='guard')at.later(Math.max(0,flight-.16),()=>{});b.group.rotation.y=facing(d.clone().negate());b.play('brace',.8);
+      await at.tween(flight,t=>{if(!thing)return;thing.position.lerpVectors(from,where.clone().sub(c),t);thing.position.y+=.34*Math.sin(Math.PI*t)*Math.min(1,flight/.3);thing.rotation.x=spin+t*3.4;});
+      at.hear('smash',where);if(thing)at.loose.smash(thing,where,d);
+      const after=await land({kind:'gun',stop:s=>a.stop(s)},b,{...e,quiet:true,forecast:{hpDamage:v.hpDamage,guardDamage:v.guardDamage}},kind,where,d,at.focus.quaternion(),down??d);
+      b.group.position.copy(after.shoved);await Promise.all([at.focus.to(0,token,.34),at.tween(.34,t=>{if(!e.down)b.group.position.lerpVectors(after.shoved,there,swing(t));})]);
+    }finally{fighting=null;a.group.position.copy(home);if(!e.down)b.group.position.copy(there);at.focus.close(token);}
+    a.play('idle');at.stance(a,v.from);if(!e.down){b.play('idle');at.stance(b,v.to);}
+  }
+
   // A shot is two pictures: who fires, then who it was fired at. The street
   // between them can be the length of the board, and on a phone one picture of
   // both would make two dots of them.
@@ -161,7 +188,7 @@ export function createStaging(at){
     /** Somebody who was down before the picture was drawn. */
     lying(a){const way=fallWay(a,new T.Vector3(0,0,a.unit.side==='enemy'?-1:1));a.group.rotation.y=facing(way.negate());},
     attack:e=>at.actor(e.id).kind==='gun'?shot(e):blow(e),
-    shove,
+    shove,toss,
     /** Every frame: who looks at whom, who is dimmed, what is still in the air. */
     tick(dt,focus){
       const pair=['gun','blow','solo'].includes(focus?.kind)&&focus.strength>.3?[focus.id,focus.target,...(focus.other?[focus.other]:[])]:null,units=at.units(),seen=units.filter(u=>u.alive&&!u.waiting&&!u.evacuated);

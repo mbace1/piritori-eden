@@ -28,4 +28,8 @@ const field = (players, enemies, more = {}) => ({ status: 'active', round: 1, co
   b.moved = ['a']; assert.equal(B.stepUp(b, a, r), null, 'no step without a move'); b.acted = ['a']; assert.equal(B.next(b), null, 'nobody left to go');
   assert.equal(B.coming(b).calm, true);
 }
+{ // Thinking about a throw must not stop anybody for real (v4.148): the idea used to stay on him.
+  const a = unit('a', 'player', '2,1'), r = unit('r', 'enemy', '2,3'), b = field([a], [r], { cover: new Map([['1,1', { hardBlock: true }]]), loose: ['1,1'], plans: [{ id: 'r', type: 'attack', target: 'a', path: ['2,2'], to: '2,2' }] }), was = JSON.stringify(b);
+  for (const order of Object.keys(B.ORDERS)) B.best(b, a, { order }); assert.equal(JSON.stringify(b), was, 'reading a throw leaves him as he was');
+}
 console.log(`brain OK: win ${mean('auto-win', 'win').toFixed(0)}% at ${mean('auto-win', 'hpLost').toFixed(1)} health, safe ${mean('auto-safe', 'win').toFixed(0)}% at ${mean('auto-safe', 'hpLost').toFixed(1)}, out ${mean('auto-out', 'win').toFixed(0)}%`);

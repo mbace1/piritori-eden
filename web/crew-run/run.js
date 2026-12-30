@@ -1,8 +1,8 @@
 import {hireling,nameFrom} from '../../people/roster.mjs?v=1';
-import {createSession} from '../fight-module/session.js?v=39';
-import {createTacticalSession,weapon,WEAPONS} from '../fight-module/tactics.js?v=15';
-import {readCampaignSave,campaignRun,campaignOuting,outingRun,applyCampaignReceipt,CAMPAIGN_SAVE_KEY} from './campaign-adapter.js?v=31';
-import {outingPhase,pulloutCost} from '../js/v3/outing.js?v=15';
+import {createSession} from '../fight-module/session.js?v=40';
+import {createTacticalSession,weapon,WEAPONS} from '../fight-module/tactics.js?v=16';
+import {readCampaignSave,campaignRun,campaignOuting,outingRun,applyCampaignReceipt,CAMPAIGN_SAVE_KEY} from './campaign-adapter.js?v=32';
+import {outingPhase,pulloutCost} from '../js/v3/outing.js?v=16';
 
 // Connected C pilot. C.17 can opt into the authored campaign through the
 // narrow receipt adapter; the ordinary Night Shift save remains independent.
@@ -23,9 +23,9 @@ export function configure(state,id,changes){if(state.phase!=='prep')return false
 export function toggleCrew(state,id){if(state.outing||state.phase!=='prep'||!available(state).some(p=>p.id===id))return false;state.selected=state.selected.includes(id)?state.selected.filter(v=>v!==id):state.selected.length<3?[...state.selected,id]:state.selected;return true;}
 export function launchConfig(state){
  const selected=available(state).filter(p=>state.selected.includes(p.id));if(selected.length<2||selected.length>3)throw Error('Choose two or three ready crew.');
- if(state.outing){const id=state.outing.id;return {id,night:state.night,objective:state.outing.goal==='getaway'?'getaway':'fight',crew:copy(selected),target:null,outing:copy(state.outing),site:'north',bridgeReceiptId:`${state.bridge.id}:${id}`};}
+ if(state.outing){const id=state.outing.id;return {id,night:state.night,objective:state.outing.goal==='getaway'?'getaway':'fight',crew:copy(selected),target:null,...(RULES.loose?{loose:true}:{}),outing:copy(state.outing),site:'north',bridgeReceiptId:`${state.bridge.id}:${id}`};}
  const target=rescueTarget(state),objective=target?'rescue':'recovery',id=`night-${state.night}`;
- return {id,night:state.night,objective,crew:copy(selected),target:copy(target),site:state.night%2?'north':'east',bridgeReceiptId:state.bridge?.id?`${state.bridge.id}:${id}`:null};
+ return {id,night:state.night,objective,crew:copy(selected),target:copy(target),...(RULES.loose?{loose:true}:{}),site:state.night%2?'north':'east',bridgeReceiptId:state.bridge?.id?`${state.bridge.id}:${id}`:null};
 }
 export function launch(state){if(state.phase!=='prep')throw Error('Outing already started');state.active={config:launchConfig(state),checkpoint:null};state.phase='battle';return copy(state.active.config);}
 export function waitNight(state){if(state.phase!=='prep')return false;state.ledger.unshift({id:`rest-${state.night}`,title:'A quiet night',text:'Ready crew stayed home. Wounded colleagues rested. Missing people still need help.'});state.night++;state.selected=available(state).slice(0,3).map(p=>p.id);return true;}
@@ -64,7 +64,7 @@ function tacticalPerson(p,base,extra={}){
 // v4.94: a place at its hottest starts at 5 of 6, so the police are a round away
 // (ROADMAP §5 row 9: over half the fights at heat 3 should bring them).
 export const startHeat=heat=>RULES.heatStart[Math.max(0,Math.min(3,Number(heat)||0))];
-export const RULES={policeAt:6,wayOut:3,heatStart:[0,1,2,5],rout:2/3,rivalHarm:1,rivalHp:0,carryReach:3,accuracy:{'hands':80,'baseball-bat':70,'tire-iron':75,'pipe':90,'baton':85,'chain':65,'folding-knife':90}};
+export const RULES={loose:true,smash:1,policeAt:6,wayOut:3,heatStart:[0,1,2,5],rout:2/3,rivalHarm:1,rivalHp:0,carryReach:3,accuracy:{'hands':80,'baseball-bat':70,'tire-iron':75,'pipe':90,'baton':85,'chain':65,'folding-knife':90}};
 export const POLICE_AT=RULES.policeAt;
 /** Who carries the take in a getaway: the first fighter who is not the
  *  protagonist. One rule, so the brief names the one the board slows. */
@@ -74,6 +74,11 @@ const POLICE_RESCUE_REACH=1;
 const OUTING_ROWS={fight:{crew:1,front:4,middle:5,back:6},getaway:{crew:5,front:3,middle:2,back:1}};
 const OUTING_LANE={1:1,2:2,3:4},OUTING_CREW_X={2:[2,3],3:[1,2,3]};
 const OUTING_SPARE={fight:['1,5','4,5','3,4'],getaway:['1,2','4,2','2,3']};
+// What the street hears: a shot, somebody going down, something breaking (v4.148).
+const noise=(b,events)=>events.reduce((n,e)=>n+(e.down?2:0)+(e.otherDown?2:0)+(e.type==='throw'?RULES.smash:e.type==='attack'&&weapon(b.players.concat(b.enemies).find(p=>p.id===e.id)).magazine?1:0),0);
+// What can be thrown stands on top of the full cover, one on each (v4.148). A
+// fight saved before that has none, so it replays as it was.
+const looseCells=b=>[...b.cover].filter(([,c])=>c.hardBlock).map(([cell])=>cell);
 const seedOf=t=>[...String(t)].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261);
 const weightOf=u=>u.tough?2:1,rowOf=c=>xy(c)[1];
 function outingCell(goal,formation,i,taken){
@@ -125,7 +130,7 @@ function makeOuting(content,config){
  withdrawText:`The crew pulls out.${pulloutCost(outing.kind)}`,
  // The dice are the outing's own: seeded from its id, so a reload replays the
  // same rolls and two outings do not roll the same fight.
- prepare(b){b.rng=seedOf(config.id)||104729;if(RULES.accuracy)b.accuracy={...RULES.accuracy};b.mission={id:config.id,objective:config.objective,goal,protagonist:content.protagonist?.id||null,targetId:null,targetCell:null,recovered:false,carrierId:null,
+ prepare(b){b.rng=seedOf(config.id)||104729;if(config.loose)b.loose=looseCells(b);if(RULES.accuracy)b.accuracy={...RULES.accuracy};b.mission={id:config.id,objective:config.objective,goal,protagonist:content.protagonist?.id||null,targetId:null,targetCell:null,recovered:false,carrierId:null,
   heat:startHeat(outing.heat),police:{at:RULES.policeAt,afterRound:null,y:null,cells:[],arrived:false,resolved:false,posture:null,taken:[],saved:[]},routed:false,end:null,
   place:outing.place||null,wayOut:outing.wayOut||null,side:outing.side||null};},
  finish(b){if(b.status!=='active')return;const m=b.mission;
@@ -166,7 +171,7 @@ function makeOuting(content,config){
  },
  after(b,type,events){
   const m=b.mission,pol=m.police;
-  m.heat+=events.reduce((n,e)=>n+(e.type==='attack'?(weapon(b.players.concat(b.enemies).find(p=>p.id===e.id)).magazine?1:0)+(e.down?2:0):e.type==='shove'?(e.down?2:0)+(e.otherDown?2:0):0),0)+(type==='end'?1:0);
+  m.heat+=noise(b,events)+(type==='end'?1:0);
   if(type==='withdraw'){
    // Pulling out leaves the downed. With the police already on the way, they are found.
    for(const p of b.players.filter(p=>p.alive))evacuate(p,events);
@@ -203,7 +208,7 @@ export function makeMission(content,config){
  b.selectedId=b.players[0].id;b.status='active';b.result=null;b.round=1;b.log=[];
  b.objective=config.target?'Bring your colleague home. Rescue, then extract through the south edge.':'Recover the lost kit and bring the crew home.';
  const options={rules:'c17-v1',shove:RULES.shove!==false,actions:['help','extract','sprint','aid','recover'],reject:t=>['auto','talk'].includes(t),
- prepare(b){b.mission={id:config.id,objective:config.objective,targetId:config.target?.id||null,targetCell,recovered:false,carrierId:null,heat:0,arrival:null,arrived:false,resolved:false};},
+ prepare(b){if(config.loose)b.loose=looseCells(b);b.mission={id:config.id,objective:config.objective,targetId:config.target?.id||null,targetCell,recovered:false,carrierId:null,heat:0,arrival:null,arrived:false,resolved:false};},
  finish(b){if(b.status!=='active')return;if(!b.players.some(p=>p.alive)){b.status='complete';b.result=b.players.some(p=>p.evacuated)?'withdraw':'loss';if(objectiveExtracted(b))b.result='win';}},
  action(b,u,type,value,events){
   if(type==='extract'&&xy(u.cell)[1]===0){u.extracted=true;u.evacuated=true;u.alive=false;events.push({type:'extract',id:u.id});b.log.unshift(`${u.name} reached the exit with their kit.`);return true;}
@@ -217,7 +222,7 @@ export function makeMission(content,config){
   return false;
  },
  after(b,type,events){
-  const m=b.mission;m.heat+=events.reduce((n,e)=>n+(e.type==='attack'?(weapon(b.players.concat(b.enemies).find(p=>p.id===e.id)).magazine?1:0)+(e.down?2:0):e.type==='shove'?(e.down?2:0)+(e.otherDown?2:0):0),0)+(type==='end'?1:0);
+  const m=b.mission;m.heat+=noise(b,events)+(type==='end'?1:0);
   if(type==='withdraw')b.log.unshift('Standing crew escaped. Anyone down stays missing until recovered.');
   if(type==='withdraw')for(const p of b.players.filter(p=>p.alive)){p.evacuated=true;p.alive=false;events.push({type:'extract',id:p.id});}
   if(b.status==='active'&&!m.arrival&&m.heat>=5){m.arrival={afterRound:b.round,cells:['0,7','5,7']};b.log.unshift(`Rivals heard the fight. Two arrivals after enemy turn ${b.round}; A8 / F8. They will show plans before attacking.`);}
@@ -232,7 +237,7 @@ export function makeMission(content,config){
 }
 export const missionCheckpoint=s=>({snapshot:s.snapshot(),actions:s.history.map(({type,actor,value})=>({type,actor,value}))});
 export function objectiveExtracted(b){if(b.mission.goal)return b.result==='win';const id=b.mission.targetId||b.mission.carrierId;return !!id&&b.players.some(p=>p.id===id&&p.extracted);}
-export function restoreMission(content,config,saved){const s=makeMission(content,config);if(!saved)return s;if(!Array.isArray(saved.actions)||saved.actions.length>1000)throw Error('Invalid outing history');for(const {type,actor,value}of saved.actions){if(!['move','attack','brace','shove','item','reload','end','withdraw','help','extract','sprint','aid','recover','police','offer'].includes(type))throw Error('Unknown outing command');if(actor!==s.battle.selectedId&&!s.command('select',actor).ok)throw Error('Invalid outing actor');if(!s.command(type,value).ok)throw Error('Invalid outing command');}if(saved.snapshot.selectedId!==s.battle.selectedId)s.command('select',saved.snapshot.selectedId);if(JSON.stringify(s.snapshot())!==JSON.stringify(saved.snapshot))throw Error('Outing checkpoint mismatch');return s;}
+export function restoreMission(content,config,saved){const s=makeMission(content,config);if(!saved)return s;if(!Array.isArray(saved.actions)||saved.actions.length>1000)throw Error('Invalid outing history');for(const {type,actor,value}of saved.actions){if(!['move','attack','brace','shove','throw','item','reload','end','withdraw','help','extract','sprint','aid','recover','police','offer'].includes(type))throw Error('Unknown outing command');if(actor!==s.battle.selectedId&&!s.command('select',actor).ok)throw Error('Invalid outing actor');if(!s.command(type,value).ok)throw Error('Invalid outing command');}if(saved.snapshot.selectedId!==s.battle.selectedId)s.command('select',saved.snapshot.selectedId);if(JSON.stringify(s.snapshot())!==JSON.stringify(saved.snapshot))throw Error('Outing checkpoint mismatch');return s;}
 /** An outing's people, as Act I will read them: home, hurt, carried, missing
  *  or arrested. Aatami is never missing and never taken. */
 function outingChanges(state,b,protagonist){

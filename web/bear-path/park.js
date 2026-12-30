@@ -1,6 +1,6 @@
 import {EDGES} from '../fight-module/cover-edges.js?v=3';
-import {createThings} from '../crew-run/things.js?v=1';
-import {dress} from '../crew-run/layouts.js?v=9';
+import {createThings} from '../crew-run/things.js?v=2';
+import {dress} from '../crew-run/layouts.js?v=10';
 import * as T from 'three';
 import {developmentLook} from './development-look.js?v=7';
 

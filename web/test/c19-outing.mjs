@@ -17,10 +17,10 @@ const doors = read('../../content/doors-v1.json');
 const { createState, SAVE_KEY, fighters, recordFight, fightsToday } = await import('../js/v3/state.js?v=28');
 const { stageFight, doorFightStage, roadFightStage } = await import('../js/v3/places.js?v=2');
 const { doorFightEffects, templateOf } = await import('../js/v3/doors.js?v=22');
-const O = await import('../js/v3/outing.js?v=15');
-const R = await import('../crew-run/run.js?v=42');
+const O = await import('../js/v3/outing.js?v=16');
+const R = await import('../crew-run/run.js?v=43');
 const { missionCue } = await import('../fight-module/readability.js?v=6');
-const { coordinate, routes, forecast, shoveView, threats, WEAPONS } = await import('../fight-module/tactics.js?v=15');
+const { coordinate, routes, forecast, shoveView, throwView, threats, WEAPONS } = await import('../fight-module/tactics.js?v=16');
 const { nameFrom } = await import('../../people/roster.mjs?v=1');
 
 // As content.js loads it: an authored slot is named by the generator.
@@ -245,7 +245,7 @@ const down = (b, id) => { const u = [...b.players, ...b.enemies].find(x => x.id 
     assert.equal(threats(b, { id: t.id, cell: view.to }).views.find(v => v.id === t.id).valid, false, 'and from one step back he cannot');
     assert.ok(was.length); const e = s.command('shove', t.id).record.events[0];
     assert.deepEqual([e.type, t.cell, t.hp, b.rng], ['shove', '2,5', hp, dice], 'back a step, unhurt, and no dice');
-    assert.equal(b.plans[0].to, '2,4', 'his plan is the one he announced'); assert.ok(b.acted.includes(u.id) && !b.moved.includes(u.id), 'it is the Action, not the Move');
+    assert.equal(b.plans[0].to, '2,4', 'his plan is the one he announced'); assert.ok(b.acted.includes(u.id) && !b.moved.includes(u.id), 'it is the Action, not the Move'); 
     assert.equal(s.command('shove', t.id).ok, false, 'once');
   }
   {
@@ -271,6 +271,44 @@ const down = (b, id) => { const u = [...b.players, ...b.enemies].find(x => x.id 
       if (b.status === 'active') s.command('end');
     }
     assert.ok(shoved > 0); assert.deepEqual(R.restoreMission(content, run.active.config, JSON.parse(JSON.stringify(R.missionCheckpoint(s)))).snapshot(), s.snapshot());
+  }
+}
+
+// The throw (v4.148): what stands loose on the full cover, once, three squares.
+// It takes 1, guard first, and he does not walk this turn.
+{
+  const { outing } = actOne('hit-courtyard-ledger', 'torkkelinmaki', { nonce: 'throw' }), fresh = () => nightShift(outing).fight;
+  const set = (s, players, enemies) => { const b = s.battle; b.enemies.forEach((e, i) => { e.cell = enemies[i] ?? `${i + 3},7`; }); b.players.forEach((p, i) => { p.cell = players[i] ?? `${i + 3},0`; }); b.selectedId = b.players[0].id; b.plans = []; return [b, b.players[0], b.enemies[0]]; };
+  const first = fresh().battle; assert.deepEqual([...first.loose].sort(), [...first.cover].filter(([, c]) => c.hardBlock).map(([c]) => c).sort(), 'one on every piece of full cover');
+  {
+    const s = fresh(), [b, u, t] = set(s, ['0,2'], ['2,2']), dice = b.rng, hp = t.hp; t.guard = 1; t.equipment = 'folding-knife';
+    b.plans = [{ id: t.id, type: 'attack', target: u.id, path: ['1,2'], to: '1,2' }];
+    assert.equal(threats(b).totals[u.id].attacks, 1, 'he is about to walk up and hit');
+    assert.equal(threats(b, { id: t.id, halted: true }).totals[u.id], undefined, 'stopped where he is, he cannot');
+    assert.equal(throwView(b, u, t).thing, '0,3'); const e = s.command('throw', t.id).record.events[0];
+    assert.deepEqual([e.type, t.guard, t.hp, t.halted, b.rng, b.loose.includes('0,3')], ['throw', 0, hp, true, dice, false], 'the guard takes it, no dice, and it is gone');
+    assert.ok(b.acted.includes(u.id) && !b.moved.includes(u.id), 'it is the Action, not the Move');
+    const was = u.hp; s.command('end'); assert.deepEqual([t.halted, u.hp], [undefined, was], 'his turn went by; next round he walks again');
+  }
+  {
+    const s = fresh(), [b, u, t] = set(s, ['0,2'], ['2,2']); t.guard = 0; t.hp = 1; const heat = b.mission.heat, e = s.command('throw', t.id).record.events[0];
+    assert.deepEqual([e.down, t.alive, t.halted], [true, false, undefined], 'it can put him down'); assert.ok(b.mission.heat >= heat + 3, 'and that is heard too');
+    assert.equal(throwView(b, u, b.enemies[1]).reason, 'Nothing to throw', 'once');
+  }
+  {
+    const s = fresh(), [b, u, t] = set(s, ['0,2'], ['0,6']);
+    for (const [at, to, reason] of [['0,2', '4,2', 'Out of range'], ['0,2', '0,4', 'Line blocked'], ['3,0', '3,2', 'Nothing to throw']]) { u.cell = at; t.cell = to; assert.equal(throwView(b, u, t).reason, reason); }
+    u.cell = '0,2'; t.cell = '2,2'; b.players[1].cell = '1,2'; assert.equal(throwView(b, u, t).reason, 'Line blocked', 'never over a friend');
+    t.cell = '4,2'; assert.equal(s.command('throw', t.id).ok, false); assert.deepEqual([b.acted.length, b.loose.length], [0, 3], 'a refused one costs nothing');
+  }
+  { // It is loud, like a shot: one nearer the police.
+    const s = fresh(), [b, , t] = set(s, ['0,2'], ['2,2']); t.guard = 1; const heard = b.mission.heat; s.command('throw', t.id); assert.equal(b.mission.heat, heard + 1);
+  }
+  { // Saved with one thrown, it comes back exactly; saved before v4.148, it has none.
+    const { run, fight: s } = nightShift(outing), b = s.battle; let thrown = 0;
+    for (let n = 0; n < 12 && b.status === 'active' && !b.mission.police.arrived; n++) { for (const p of b.players.filter(p => p.alive)) { s.command('select', p.id); const to = [...routes(b, p).keys()].find(c => b.enemies.some(e => throwView(b, p, e, c).valid)); if (to && to !== p.cell) s.command('move', to); const t = b.enemies.find(e => throwView(b, p, e).valid); if (t && s.command('throw', t.id).ok) thrown++; } if (b.status === 'active') s.command('end'); }
+    assert.ok(thrown > 0); assert.deepEqual(R.restoreMission(content, run.active.config, JSON.parse(JSON.stringify(R.missionCheckpoint(s)))).snapshot(), s.snapshot());
+    const { loose, ...before } = run.active.config; assert.equal(loose, true); assert.equal('loose' in R.makeMission(content, before).snapshot(), false, 'an older save knows nothing of it');
   }
 }
 

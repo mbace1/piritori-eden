@@ -75,6 +75,22 @@ export function shoveView(b,u,target,from=u?.cell){
   const other=alive(b).find(v=>v.id!==u.id&&v.cell===to);
   return other?{...out,to:target.cell,hits:'person',other:other.id,hpDamage:1}:out;
 }
+/** THROW (design/BATTLE_OPTIONS.md 2). A battle may list the cells that have a
+ *  loose thing on top (`b.loose`, always a cell of full cover). Whoever stands
+ *  beside one can throw it, once: three squares, nothing and nobody in between.
+ *  No dice. It takes 1, guard first, and he stays where he is until his next
+ *  turn: he keeps his plan but not the steps in it. */
+export const THROW_REACH=3;
+export const looseBy=(b,cell)=>(b.loose||[]).find(c=>distance(c,cell)===1&&!crossesCoverEdge(b,cell,c))??null;
+export function throwView(b,u,target,from=u?.cell){
+  const fail=reason=>({valid:false,reason,from,to:target?.cell});
+  if(!u?.alive||!target?.alive||u.side===target.side)return fail('No opposing target');
+  const thing=looseBy(b,from);if(!thing)return fail('Nothing to throw');
+  if(distance(from,target.cell)>THROW_REACH)return fail('Out of range');
+  const people=new Set(alive(b).filter(v=>v.id!==u.id&&v.id!==target.id).map(v=>v.cell)),blocked=sightCells(from,target.cell).find(c=>b.cover.get(c)?.hardBlock||people.has(c));
+  if(blocked)return {...fail('Line blocked'),blocked};
+  const guardDamage=Math.min(1,target.guard);return {valid:true,reason:'Clear',from,to:target.cell,thing,guardDamage,hpDamage:1-guardDamage};
+}
 export const targets=(b,u,from=u.cell)=>b.enemies.filter(v=>forecast(b,u,v,from).valid);
 function copyBattle(b){return {...structuredClone({...b,cover:undefined}),cover:b.cover};}
 function legalPath(b,u,path){let at=u.cell;for(const c of path){if(distance(at,c)!==1||b.cover.get(c)?.hardBlock||crossesCoverEdge(b,at,c)||alive(b).some(v=>v.id!==u.id&&v.cell===c))return false;at=c;}return path.length<=4;}
@@ -111,7 +127,7 @@ export function planView(b,plan){
   if(plan.type==='attack'&&!target?.alive)return {...plan,valid:false,reason:'No opposing target'};
   // Keep the committed target and route, but stop at the first blocked step.
   // The preview uses this same truncated route as the eventual enemy turn.
-  let path=plan.path;
+  let path=u.halted?[]:plan.path;
   if(!legalPath(b,u,path)){
     path=[];
     for(const cell of plan.path){const next=[...path,cell];if(!legalPath(b,u,next))break;path=next;}
@@ -126,7 +142,7 @@ export function planView(b,plan){
 }
 export function threats(b,preview=null){
   const sim=copyBattle(b),totals={},views=[];
-  if(preview){const u=units(sim).find(v=>v.id===preview.id);if(u)u.cell=preview.cell;}
+  if(preview){const u=units(sim).find(v=>v.id===preview.id);if(u){if(preview.halted)u.halted=true;if(preview.cell)u.cell=preview.cell;}}
   for(const plan of b.plans){const v=planView(sim,plan);views.push(v);if(!v.valid)continue;
     const u=units(sim).find(n=>n.id===v.id);u.cell=v.to;
     if(v.type==='attack'){const target=units(sim).find(n=>n.id===v.target),total=totals[target.id]??={hp:0,guard:0,attacks:0};
@@ -142,7 +158,7 @@ export function createTacticalSession(battle,mode,scenario,data,options={}){
   for(const u of units(battle)){u.ammo=weapon(u).magazine??null;u.maxAmmo=u.ammo;}
   options.prepare?.(battle);
   const history=[];
-  const snapshot=()=>structuredClone({rules:options.rules||'c11-v1',...(battle.mission?{mission:battle.mission}:{}),round:battle.round,status:battle.status,result:battle.result,selectedId:battle.selectedId,moved:battle.moved,acted:battle.acted,plans:battle.plans,rng:battle.rng,units:units(battle),log:battle.log.slice(0,18)});
+  const snapshot=()=>structuredClone({rules:options.rules||'c11-v1',...(battle.mission?{mission:battle.mission}:{}),...(battle.loose?{loose:[...battle.loose]}:{}),round:battle.round,status:battle.status,result:battle.result,selectedId:battle.selectedId,moved:battle.moved,acted:battle.acted,plans:battle.plans,rng:battle.rng,units:units(battle),log:battle.log.slice(0,18)});
   const log=s=>battle.log.unshift(s),finish=()=>{if(options.finish){options.finish(battle);return;}if(!battle.enemies.some(u=>u.alive)||!battle.players.some(u=>u.alive)){battle.status='complete';battle.result=battle.players.some(u=>u.alive)?'win':'loss';}};
   function attack(u,target,events){const f=forecast(battle,u,target);if(!f.valid)return false;
     battle.rng=(Math.imul(battle.rng,1664525)+1013904223)>>>0;const roll=battle.rng/4294967296*100,hit=roll<f.chance,impact=hit?(f.hpDamage?'body':'guard'):f.cover==='partial'&&roll<f.base?'cover':'miss';
@@ -156,6 +172,11 @@ export function createTacticalSession(battle,mode,scenario,data,options={}){
     events.push({type:'shove',id:u.id,target:target.id,view:f,down:!target.alive,otherDown:!!other&&!other.alive});
     log(`${u.label} shoves ${target.label}${f.hits==='wall'?' against something hard: 1 HP':f.hits==='person'?` into ${other.label}: 1 HP each`:` back to ${coordinate(f.to)}`}.`);finish();return true;
   }
+  function throwing(u,target,events){const f=throwView(battle,u,target);if(!f.valid)return false;
+    battle.loose=battle.loose.filter(c=>c!==f.thing);target.guard-=f.guardDamage;target.hp-=f.hpDamage;target.alive=target.hp>0;if(target.alive)target.halted=true;
+    events.push({type:'throw',id:u.id,target:target.id,view:f,down:!target.alive});
+    log(`${u.label} throws something at ${target.label}: ${f.hpDamage?'1 HP':'1 guard'}${target.alive?', and it stops him where he is':''}.`);finish();return true;
+  }
   function move(u,path,events){if(!path.length||!legalPath(battle,u,path))return false;u.cell=path.at(-1);events.push({type:'move',id:u.id,to:u.cell,path:[...path]});return true;}
   function enemyTurn(events){
     for(const plan of battle.plans){if(battle.status!=='active')break;const u=battle.enemies.find(v=>v.id===plan.id),v=planView(battle,plan);
@@ -165,6 +186,7 @@ export function createTacticalSession(battle,mode,scenario,data,options={}){
       if(plan.type==='reload'){u.ammo=u.maxAmmo;events.push({type:'reload',id:u.id});log(`${u.label} reloads.`);}
       if(plan.type==='hold'){events.push({type:'hold',id:u.id,reason:'Holds position'});log(`${u.label} holds position.`);}
     }
+    for(const u of units(battle))delete u.halted;
     if(battle.status==='active'){battle.round++;battle.acted=[];battle.moved=[];planRound(battle);log(`Round ${battle.round}: new enemy plans revealed.`);}
   }
   function command(type,value){
@@ -175,12 +197,13 @@ export function createTacticalSession(battle,mode,scenario,data,options={}){
     // A mission's free command belongs to the crew, not to one person's
     // action budget (Act I v4.74: the answer to the police).
     if(options.free?.includes(type)){if(!options.action(battle,u,type,value,events))return {ok:false};options.after?.(battle,type,events);finish();const record={type,value,actor:u?.id,before,after:snapshot(),events};history.push(record);return {ok:true,record};}
-    const isAction=['attack','brace','item','reload',...(options.shove?['shove']:[]),...(options.actions||[])].includes(type);
+    const isAction=['attack','brace','item','reload',...(options.shove?['shove']:[]),...(battle.loose?['throw']:[]),...(options.actions||[])].includes(type);
     if(isAction&&(!u?.alive||actionUsed))return {ok:false,message:'Action already used. Movement is separate.'};
     if(options.actions?.includes(type))ok=options.action(battle,u,type,value,events);
     else if(type==='move'&&u?.alive&&!battle.moved.includes(u.id)){const path=routes(battle,u).get(value);ok=!!path&&move(u,path,events);if(ok){battle.moved.push(u.id);log(`${u.label} moved to ${coordinate(value)}. ${actionUsed?'Action used.':'Action ready.'}`);}}
     else if(type==='attack')ok=attack(u,battle.enemies.find(v=>v.id===value),events);
     else if(type==='shove'&&options.shove)ok=shove(u,battle.enemies.find(v=>v.id===value),events);
+    else if(type==='throw'&&battle.loose)ok=throwing(u,battle.enemies.find(v=>v.id===value),events);
     else if(type==='brace'){ok=true;u.guard=Math.min(4,u.guard+2);events.push({type:'brace',id:u.id});log(`${u.label} braces: guard ${u.guard}.`);}
     else if(type==='reload'&&u.maxAmmo&&u.ammo<u.maxAmmo){u.ammo=u.maxAmmo;ok=true;events.push({type:'reload',id:u.id});log(`${u.label} reloads. Movement stays available.`);}
     else if(type==='item'&&u.itemIds.includes('training-bandage')&&u.hp<u.maxHp){u.hp=Math.min(u.maxHp,u.hp+2);u.itemIds=[];ok=true;events.push({type:'item',id:u.id});log(`${u.label} bandages +2 HP.`);}

@@ -36,6 +36,10 @@ export const SOUNDS={
   // Two flat hands and a coat.
   shove:{takes:2,drive:1.2,level:.56,layers:[
     {noise:[320,1700],for:.060,level:1.10},{noise:[320,1700],at:.022,for:.060,level:.70},{tone:[150,70],glide:.07,for:.13,level:.60},{noise:[300,2400],at:.03,rise:.05,for:.22,level:.42}]},
+  // A crate of bottles, a pot, a bucket: one knock, and then the pieces.
+  smash:{takes:2,drive:1.5,level:.88,layers:[
+    {noise:[700,3800],for:.030,level:.95},{tone:[260,110],glide:.06,for:.12,level:.62},{noise:[240,1400],for:.11,level:1.0},
+    ...[.012,.041,.078,.13,.205,.30].flatMap((at,i)=>[{noise:[2600+i*420,11000],at,for:.05,level:.62-i*.08},{tone:[2700+i*390,2600+i*370],at,for:.07,level:.07}])]},
   'hit-fists':{takes:2,drive:1.6,level:.80,layers:[
     {noise:[700,3600],for:.034,level:.85},{tone:[330,150],glide:.06,for:.09,level:.42},{tone:[165,60],glide:.07,for:.17,level:.70},{noise:[240,1300],for:.10,level:1.05},{noise:[260,1500],at:.02,rise:.02,for:.14,level:.20}]},
   'hit-knife':{takes:2,drive:1.4,level:.72,layers:[

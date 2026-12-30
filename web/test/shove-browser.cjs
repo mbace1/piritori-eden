@@ -10,10 +10,11 @@ const RUNS={
   back:{size:[390,844,true],route:[['end'],['select','crew-0'],['move','2,3']],on:'rival-1',words:/^Shove Leather back a step/,to:'4,3',hurt:{}},
   wall:{size:[1280,800],route:[...early,['move','1,5']],on:'rival-0',words:/^Shove Brown coat against something hard: −1 HP/,hurt:{'rival-0':1}},
   person:{size:[844,390,true],route:[...early,['move','3,3']],on:'rival-1',words:/^Shove Leather into .+: −1 HP each/,hurt:{'rival-1':1},other:1},
+  throw:{size:[390,844,true],route:[['end'],['select','crew-0'],['move','1,3']],on:'rival-0',act:'Throw',words:/^Throw the beer crate at Brown coat: −1 guard, and it stops him where he is/,guard:1,hurt:{}},
   plain:{size:[390,844,true],query:'&people=old',route:[...early,['move','1,5']],on:'rival-0',words:/against something hard/,hurt:{'rival-0':1}},
 };
 async function one(browser,name){
-  const {size:[width,height,touch],query='',route,on,words,to,hurt,other}=RUNS[name],ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:dpr,hasTouch:!!touch,isMobile:!!touch}),p=await ctx.newPage(),errors=[];ctx.setDefaultTimeout(90000);
+  const {size:[width,height,touch],query='',route,on,words,to,hurt,other,act='Shove',guard}=RUNS[name],ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:dpr,hasTouch:!!touch,isMobile:!!touch}),p=await ctx.newPage(),errors=[];ctx.setDefaultTimeout(90000);
   p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/404/.test(m.text()))errors.push(m.text());});
   const idle=()=>p.waitForFunction(()=>window.fightModule&&!fightModule.metrics().busy&&!fightModule.metrics().layoutPaused,null,{timeout:90000}),tap=async sel=>{const el=typeof sel==='string'?p.locator(sel):sel;await el.scrollIntoViewIfNeeded();await el[touch?'tap':'click']();},snap=()=>p.evaluate(()=>fightModule.snapshot());
   await p.goto(`${base}?arena=courtyard${query}`);await idle();await tap('#crew-deploy');await idle();
@@ -32,13 +33,13 @@ async function one(browser,name){
   }await p.setViewportSize({width,height});await idle();}
   const before=await snap(),hp=Object.fromEntries(before.units.map(u=>[u.id,u.hp])),cell=before.units.find(u=>u.id===on).cell;
   if(await p.locator('[data-action="attack"]').getAttribute('aria-pressed')!=='true')await tap('[data-action="attack"]');await touchPerson(p,on);
-  const card=p.locator('#tactical-preview'),said=await card.locator('p').allInnerTexts();assert.ok(said.some(t=>words.test(t)),`${name}: the card says what it does: ${said}`);assert.match(said[0],/to hit/,`${name}: and what the blow does`);
-  const names=(await card.getByRole('button').allInnerTexts()).map(t=>t.trim());assert.deepEqual(names.slice(-3),['Hit','Shove','Cancel'],name);
+  const card=p.locator('#tactical-preview'),said=await card.locator('p').allInnerTexts();assert.ok(said.some(t=>words.test(t)),`${name}: the card says what it does: ${said}`);if(act==='Shove')assert.match(said[0],/to hit/,`${name}: and what the blow does`);
+  const names=(await card.getByRole('button').allInnerTexts()).map(t=>t.trim());if(act==='Shove')assert.deepEqual(names.slice(-3),['Hit','Shove','Cancel'],name);else assert.ok(names.includes(act),names.join());
   for(const b of await card.getByRole('button').all()){const r=await b.boundingBox();assert.ok(r.height>=44&&r.width>=44&&r.x>=0&&r.x+r.width<=width&&r.y+r.height<=height,`${name}: a finger fits on every choice`);}
   assert.deepEqual(await snap(),before,`${name}: reading it costs nothing`);if(out)await p.screenshot({path:`${out}/shove-${name}-card.png`});
-  await tap(card.getByRole('button',{name:'Shove',exact:true}));await idle();
+  await tap(card.getByRole('button',{name:act,exact:true}));await idle();
   const after=await snap(),of=id=>after.units.find(u=>u.id===id);
-  assert.equal(of(on).cell,to||cell,`${name}: where he ends up`);assert.ok(after.acted.includes('crew-0'),name);
+  assert.equal(of(on).cell,to||cell,`${name}: where he ends up`);assert.ok(after.acted.includes('crew-0'),name);if(guard){const was=before.units.find(u=>u.id===on);assert.deepEqual([was.guard-of(on).guard,before.loose.length-after.loose.length],[guard,1],`${name}: the guard, and one thing fewer`);}
   const lost=after.units.filter(u=>u.hp<hp[u.id]);assert.equal(lost.length,Object.keys(hurt).length+(other||0),`${name}: who is hurt`);for(const u of lost)assert.equal(hp[u.id]-u.hp,1,`${name}: ${u.id} loses one`);for(const id of Object.keys(hurt))assert.ok(lost.some(u=>u.id===id),`${name}: ${id}`);
   // Everybody is drawn where the rules say they are.
   const off=await p.evaluate(()=>{const v=fightModule.view(),s=fightModule.snapshot();return v.points.filter(q=>{const u=s.units.find(u=>u.id===q.id),c=u&&u.alive&&v.cells.find(c=>c.cell===u.cell);return c&&Math.hypot(c.x-q.feet.x,c.y-q.feet.y)>14;}).map(q=>q.id);});assert.deepEqual(off,[],`${name}: nobody stands beside their square`);

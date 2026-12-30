@@ -130,6 +130,12 @@ func _shown(fight: NightFight) -> Array:
 		for t in (b["enemies"] if a["side"] == "player" else b["players"]):
 			var s := NightRules.shove_view(b, a, t)
 			out.append("%s|%s %s" % [a["id"], t["id"], ",".join(["1" if s["valid"] else "0", s["reason"], _or(s["to"]), _or(s["hits"]), _or(s["other"]), str(s["hp"])])])
+	if b["loose"].size() > 0:
+		out.append("loose " + "+".join(b["loose"]))
+		for a in NightRules.alive(b):
+			for t in (b["enemies"] if a["side"] == "player" else b["players"]):
+				var w := NightRules.throw_view(b, a, t)
+				out.append("%s~%s %s" % [a["id"], t["id"], ",".join(["1" if w["valid"] else "0", w["reason"], _or(w["thing"]), str(w["hp"]), str(w["guard"])])])
 	out.append("threat " + _threat(NightRules.threats(b)))
 	if u["alive"]:
 		out.append("if " + _threat(NightRules.threats(b, {"id": u["id"], "cell": reach.keys()[-1]})))

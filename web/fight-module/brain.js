@@ -5,14 +5,15 @@
 // Each fighter weighs every square they can reach, and everything they can do from it, by what it leaves behind: harm
 // done, whose plan is broken, and what the plans that still stand would do to the crew. An ORDER says how much a bruise
 // matters and where everybody is going.
-import { routes, forecast, shoveView, threats } from './tactics.js?v=15';
+import { routes, forecast, shoveView, throwView, threats } from './tactics.js?v=16';
 
-// The two are measured apart (tools/fight-balance.mjs, 36 fights × 30 seeds): `win` wins 73% and costs two health;
-// `safe` loses next to nothing and puts nobody on the ground, but the police are there first more often, so it wins 57%.
+// The two are measured apart (tools/fight-balance.mjs, 36 fights × 30 seeds): `win` wins 68% and costs two and a half health;
+// `safe` loses next to nothing and puts nobody on the ground, but it throws whatever is loose, which is heard, and
+// the police are there first more often, so it wins 49%. `loud` is what that noise is worth to each (v4.148).
 // On the way out there is one plan that beats the others at both, so there is nothing to choose (83%, half a health).
 export const ORDERS = {
-  win: { name: 'Win it', says: 'They back off sooner. Somebody will get hurt.', fear: .5, close: .25, hurry: .5 },
-  safe: { name: 'Nobody gets hurt', says: 'Behind things, guard up. The police may get here first.', fear: 2.2, close: .1 },
+  win: { name: 'Win it', says: 'They back off sooner. Somebody will get hurt.', fear: .5, close: .25, hurry: .5, loud: 1.6 },
+  safe: { name: 'Nobody gets hurt', says: 'Behind things, guard up. The police may get here first.', fear: 2.2, close: .1, loud: .1 },
   out: { name: 'Everybody out', says: 'Whoever carries it goes first.', fear: 2 },
 };
 /** The orders that make sense for the job. */
@@ -21,13 +22,15 @@ export const ordersFor = battle => battle.mission?.goal === 'getaway' ? ['out'] 
 const row = cell => Number(cell.split(',')[1]), apart = (a, b) => Math.abs(a.split(',')[0] - b.split(',')[0]) + Math.abs(row(a) - row(b));
 const all = b => b.players.concat(b.enemies), standing = u => u.alive && !u.evacuated;
 /** What `f` reads if these people were like this. They are put back whatever happens. */
-function trial(changes, f) { const was = changes.map(([u]) => ({ ...u })); for (const [u, to] of changes) Object.assign(u, to); try { return f(); } finally { changes.forEach(([u], i) => Object.assign(u, was[i])); } }
+function trial(changes, f) { const was = changes.map(([u]) => ({ ...u })); for (const [u, to] of changes) Object.assign(u, to); try { return f(); } finally { changes.forEach(([u, to], i) => { for (const k of Object.keys(to)) if (k in was[i]) u[k] = was[i][k]; else delete u[k]; }); } }
 
 /** The best thing `p` can do now: {cell, act, on} (act: attack, shove, brace, extract or nothing). */
-export function best(b, p, { order = 'win', canShove = true, fear = ORDERS[order].fear, home: pull = ORDERS[order].home ?? 1, close = ORDERS[order].close ?? .25, hurry = ORDERS[order].hurry ?? 0 } = {}) {
+export function best(b, p, { order = 'win', canShove = true, canThrow = canShove, fear = ORDERS[order].fear, home: pull = ORDERS[order].home ?? 1, close = ORDERS[order].close ?? .25, hurry = ORDERS[order].hurry ?? 0, loud = ORDERS[order].loud ?? .8 } = {}) {
   const getaway = b.mission?.goal === 'getaway', weight = e => (e.tough ? 2 : 1), law = b.mission?.police;
   // The police are the clock: the nearer they are, the less a bruise matters.
   const left = law ? (law.afterRound === null ? law.at - b.mission.heat : 0) : 5, afraid = fear * Math.max(.25, Math.min(1, left / 5));
+  // Something breaking is heard, as long as nobody has called them yet.
+  const noise = law && law.afterRound === null ? loud * Math.min(3, 5 / Math.max(1, left)) : 0;
   const danger = () => afraid * Object.values(threats(b).totals).reduce((n, t) => n + t.hp + t.guard * .35, 0);
   const near = () => Math.min(...b.enemies.filter(e => e.alive).map(e => apart(e.cell, p.cell)), 9);
   const way = () => getaway ? row(p.cell) * (p.carrying ? 2 : 1) * -.9 * pull : -close * near();
@@ -46,6 +49,9 @@ export function best(b, p, { order = 'win', canShove = true, fear = ORDERS[order
           const c = f.chance / 100, hp = e.hp - f.hpDamage, down = hp <= 0, after = trial([[e, { hp, guard: e.guard - f.guardDamage, alive: !down }]], danger);
           offer(at + c * (f.hpDamage + f.guardDamage * .5 + (down ? (2.5 + hurry) * weight(e) : 0) + hurry * .5 * weight(e) - after) - (1 - c) * danger(), { cell, act: 'attack', on: e.id });
         }
+        const w = canThrow && b.loose?.length ? throwView(b, p, e) : null;
+        if (w?.valid) { const hp = e.hp - w.hpDamage, down = hp <= 0, after = trial([[e, { hp, guard: e.guard - w.guardDamage, alive: !down, halted: true }]], danger);
+          offer(at - noise + w.hpDamage + w.guardDamage * .5 + (down ? (2.5 + hurry) * weight(e) : 0) - after, { cell, act: 'throw', on: e.id }); }
         if (!canShove) continue;
         const v = shoveView(b, p, e); if (!v.valid) continue;
         const other = all(b).find(x => x.id === v.other), hurt = x => ({ hp: x.hp - v.hpDamage, alive: x.hp > v.hpDamage }), fallen = [e, other].filter(x => x && x.side === 'enemy' && v.hpDamage >= x.hp).reduce((n, x) => n + 2.5 * weight(x), 0);
