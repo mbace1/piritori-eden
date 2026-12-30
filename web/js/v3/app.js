@@ -1,6 +1,6 @@
 import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from './visits.js?v=23';
 import { settleScreen, enterScreen } from './screens.js?v=9';
-import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
+import { mountNewsreader, disposeNewsreader } from './newsreader.js?v=1';
 import { renderChapterPeople } from './chapter-narrative.js?v=4';
 import { loadGameData, loadMarketNews, loadStreet, loadTalks, loadFaces, loadStage, STAGES, shortestPath, assetUrl } from './content.js?v=12';
 import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=8';
@@ -608,7 +608,7 @@ function render() {
     ramen: renderRamen,
     case: renderCase,
   };
-  disposeSceneSpeaker();
+  disposeNewsreader();
   const fresh = onScreen !== mode, film = fresh ? null : root.querySelector('.scene-viewport video.scene-image'), scrolled = fresh ? 0 : root.querySelector('.sheet-in')?.scrollTop ?? 0;
   leaveScreen(root, onScreen, mode, reducedMotion); onScreen = mode;
   root.style.setProperty('--now', sceneClock());
@@ -626,7 +626,7 @@ function render() {
   // map scrolled away. Same-mode re-renders keep their place.
   if (root.dataset.shown !== mode) { root.scrollTop = 0; root.dataset.shown = mode; }
   const speakerHost = root.querySelector('[data-speaker]');
-  if (speakerHost) mountSceneSpeaker(speakerHost, assetUrl(data, speakerHost.dataset.asset), speakerHost.dataset.speaker);
+  if (speakerHost) mountNewsreader(speakerHost, data.content.news[0].arvo_copy);
   mountTalk();
 
   // DESIGN_AUTHORITY.md addendum 2026-08-28: real 3D, not just registered
@@ -2321,8 +2321,7 @@ function renderNews() {
     <div class="picture-screen news-layout">
       <section class="tv-shell" aria-label="Television bulletin presented by fictional newscaster Arvo Linde">
         <div class="tv-screen">
-          <div class="studio"></div>
-          <div class="scene-speaker arvo-speaker" data-speaker="arvo" data-asset="presenter-arvo-linde-v05" aria-label="Arvo Linde"></div><div class="arvo arvo-fallback" aria-hidden="true"><i class="body"></i><i class="shirt"></i><i class="tie"></i><i class="head"></i><i class="hair"></i><i class="face-line"></i></div>
+          <div class="scene-speaker arvo-speaker" data-speaker="arvo" role="img" aria-label="Arvo Linde reads the news"></div>
           <div class="news-lower-third">Arvo Linde <span>The evening news</span></div>
         </div>
         <div class="tv-knobs" aria-hidden="true"><i></i><i></i></div>

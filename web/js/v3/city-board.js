@@ -178,7 +178,7 @@ function settle({ glide = true } = {}) {
 // map is plenty" (owner, 25 December 2026): so it is there the first time on each
 // line and not after that, on foot there is none, and when something happens on
 // board the ride is the whole screen (app.js renderRoad).
-const LOOPS = { metro: new URL('../../../art/v3/rides/metro.mp4', import.meta.url), day: new URL('../../../art/v3/rides/tram-day.mp4', import.meta.url), night: new URL('../../../art/v3/rides/tram-night.mp4', import.meta.url) };
+const LOOPS = { metro: new URL('../../../art/v3/rides/metro.mp4?v=2', import.meta.url), day: new URL('../../../art/v3/rides/tram-day.mp4?v=2', import.meta.url), night: new URL('../../../art/v3/rides/tram-night.mp4?v=2', import.meta.url) };
 const loops = new Map(), ridden = new Set();
 const loopOf = (leg, hour = model?.hour) => (leg?.kind !== 'ride' ? null : leg.by === 'M' ? 'metro' : hour === 'day' ? 'day' : 'night');
 /** The view for something that happens on board along these places: the first line he takes. What can only happen on

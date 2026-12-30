@@ -25,18 +25,15 @@ void main(){
   float bend=max(abs(a.x+a.y-2.*c),abs(a.z+a.w-2.*c))*z*z/h;
   gl_FragColor=vec4(smoothstep(.55,1.7,bend),0.,0.,1.);
 }`;
-const LAST=`varying vec2 vUv;uniform sampler2D scene,soft,softer,glow,drawn;uniform float ink;uniform sampler2D depth;uniform vec2 range,size;uniform vec4 focus;uniform float time,flash,day;uniform vec3 tint;
+const LAST=`varying vec2 vUv;uniform sampler2D scene,soft,softer,glow,depth;uniform vec2 range,size;uniform vec4 focus;uniform float flash,day;uniform vec3 tint;
 float far(float d){return range.x*range.y/(range.y-d*(range.y-range.x));}
-float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 vec3 film(vec3 x){x*=.86;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){
   float z=far(texture2D(depth,vUv).r);
   float blur=clamp(max((focus.x-z)/focus.y,(z-focus.z)/focus.w),0.,1.);
   vec3 c=max(texture2D(scene,vUv).rgb,0.);
   c=mix(c,texture2D(soft,vUv).rgb,smoothstep(.02,.5,blur));c=mix(c,texture2D(softer,vUv).rgb,smoothstep(.4,1.,blur));
-  vec2 p=.55/size;float line=(texture2D(drawn,vUv+p).r+texture2D(drawn,vUv-p).r+texture2D(drawn,vUv+vec2(p.x,-p.y)).r+texture2D(drawn,vUv+vec2(-p.x,p.y)).r)*.25;
-  c*=1.-min(1.,line*1.25)*ink*(1.-smoothstep(.0,.7,blur)*.75);
-  c+=texture2D(glow,vUv).rgb*mix(.16,.05,day);
+  c+=texture2D(glow,vUv).rgb*mix(.12,.03,day);
   c+=flash*tint;
   // Night: shadows lean blue, lamplight leans amber.
   float l=dot(c,vec3(.2126,.7152,.0722));c=mix(mix(c*vec3(.86,1.,1.22),c*vec3(1.07,1.,.92),smoothstep(.02,.45,l)),mix(c*vec3(.93,1.,1.08),c*vec3(1.05,1.,.93),smoothstep(.03,.6,l)),day);
@@ -45,7 +42,26 @@ void main(){
   c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.+.12*(1.-smoothstep(.3,.8,m)));
   c=film(c*1.18);
   vec2 v=vUv-.5;v.x*=min(1.,size.x/size.y);c*=1.-smoothstep(.34,.92,length(v))*mix(.62,.30,day);
-  c=pow(c,vec3(1./2.2));c+=(h(gl_FragCoord.xy+fract(time)*61.)-.5)*.022;
+  gl_FragColor=vec4(pow(c,vec3(1./2.2)),blur);
+}`;
+// The hand that drew the places people talk in (web/tools/stage/style.py), live:
+// inside a shape the colour lies flat, light goes down in steps, the pen goes
+// over it, and it is all on the same paper. The paper lies still.
+const PAINT=`varying vec2 vUv;uniform sampler2D film,drawn;uniform vec2 size;uniform float ink,brush;
+float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
+float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
+void main(){
+  // Small differences are painted over, large ones are kept: a coat goes flat, a face stays a face.
+  vec2 t=brush/size;vec4 mid=texture2D(film,vUv);vec3 c=mid.rgb*1.2;float all=1.2;
+  for(int k=0;k<TAPS;k++){float a=float(k)*2.39996,r=.9+float(k)*3.6/float(TAPS-1);vec3 v=texture2D(film,vUv+vec2(cos(a),sin(a))*r*t).rgb,d=v-mid.rgb;float w=exp(-dot(d,d)*95.-r*r*.03);c+=v*w;all+=w;}
+  c/=all;
+  float l=max(lum(c),.002),a=l*11.,f=fract(a),e=clamp((f-.5)/.34+.5,0.,1.);e=e*e*(3.-2.*e);
+  float to=mix(l,(floor(a)+e)/11.,.62);c*=to/l;c=mix(vec3(lum(c)),c,1.16);
+  vec2 p=.55/size;float line=(texture2D(drawn,vUv+p).r+texture2D(drawn,vUv-p).r+texture2D(drawn,vUv+vec2(p.x,-p.y)).r+texture2D(drawn,vUv+vec2(-p.x,p.y)).r)*.25;
+  vec2 g=gl_FragCoord.xy*(780./size.y);line=min(1.,line*1.25)*(.82+.3*n(g/9.))*ink*(1.-smoothstep(0.,.8,mid.a)*.7);
+  c=mix(c,c*.16+vec3(.046,.05,.063),clamp(line,0.,1.));
+  float paper=(h(floor(g*1.4))-.5)*.022+(n(g/4.)-.5)*.020+(n(g/46.)-.5)*.030;c=c*(1.+paper*1.6)+paper*.3;
   gl_FragColor=vec4(c,1.);
 }`;
 export function createGrade(renderer,{light=false,day=false}={}){
@@ -57,10 +73,10 @@ export function createGrade(renderer,{light=false,day=false}={}){
   const pass=(fragmentShader,uniforms)=>new T.ShaderMaterial({vertexShader:quad,fragmentShader,uniforms,depthTest:false,depthWrite:false,toneMapped:false});
   const mDown=pass(DOWN,{map:{value:null},texel:{value:new T.Vector2()},first:{value:0}}),mUp=pass(UP,{map:{value:null},add:{value:null},texel:{value:new T.Vector2()},mixing:{value:1}});
   const drawn=new T.WebGLRenderTarget(4,4,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false}),mInk=pass(INK,{depth:{value:main.depthTexture},range:{value:new T.Vector2()},size:{value:new T.Vector2()},pixel:{value:.001},width:{value:1}});
-  const mLast=pass(LAST,{drawn:{value:drawn.texture},ink:{value:.9},scene:{value:main.texture},soft:{value:null},softer:{value:null},glow:{value:null},depth:{value:main.depthTexture},range:{value:new T.Vector2()},size:{value:new T.Vector2()},focus:{value:new T.Vector4(6,4,20,14)},time:{value:0},flash:{value:0},day:{value:day?1:0},tint:{value:new T.Color(1,.8,.55)}});
+  const film=new T.WebGLRenderTarget(4,4,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false}),mPaint=pass(`#define TAPS ${light?9:16}\n`+PAINT,{film:{value:film.texture},drawn:{value:drawn.texture},size:{value:new T.Vector2()},ink:{value:.94},brush:{value:1}}),mLast=pass(LAST,{scene:{value:main.texture},soft:{value:null},softer:{value:null},glow:{value:null},depth:{value:main.depthTexture},range:{value:new T.Vector2()},size:{value:new T.Vector2()},focus:{value:new T.Vector4(6,4,20,14)},flash:{value:0},day:{value:day?1:0},tint:{value:new T.Color(1,.8,.55)}});
   const blit=(m,to)=>{mesh.material=m;renderer.setRenderTarget(to);renderer.render(scene,cam);};let W=0,H=0;
-  function fit(w,h){if(w===W&&h===H)return;W=w;H=h;main.setSize(w,h);drawn.setSize(w,h);down.forEach((t,i)=>t.setSize(Math.max(2,w>>i+1),Math.max(2,h>>i+1)));up.forEach((t,i)=>t.setSize(Math.max(2,w>>i+1),Math.max(2,h>>i+1)));}
-  const api={ok:true,ink:mLast.uniforms.ink,focus:mLast.uniforms.focus.value,flash:mLast.uniforms.flash,
+  function fit(w,h){if(w===W&&h===H)return;W=w;H=h;main.setSize(w,h);drawn.setSize(w,h);film.setSize(w,h);down.forEach((t,i)=>t.setSize(Math.max(2,w>>i+1),Math.max(2,h>>i+1)));up.forEach((t,i)=>t.setSize(Math.max(2,w>>i+1),Math.max(2,h>>i+1)));}
+  const api={ok:true,ink:mPaint.uniforms.ink,brush:mPaint.uniforms.brush,focus:mLast.uniforms.focus.value,flash:mLast.uniforms.flash,
     draw(world,camera,w,h){
       fit(w,h);const tone=renderer.toneMapping,auto=renderer.autoClear;renderer.toneMapping=T.NoToneMapping;
       try{
@@ -68,11 +84,11 @@ export function createGrade(renderer,{light=false,day=false}={}){
         const shadow=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;
         let from=main;down.forEach((t,i)=>{mDown.uniforms.map.value=from.texture;mDown.uniforms.texel.value.set(1/from.width,1/from.height);mDown.uniforms.first.value=i?0:1;blit(mDown,t);from=t;});
         for(let i=N-2;i>=0;i--){const src=i===N-2?down[N-1]:up[i+1];mUp.uniforms.map.value=src.texture;mUp.uniforms.add.value=down[i].texture;mUp.uniforms.texel.value.set(1/src.width,1/src.height);mUp.uniforms.mixing.value=.85;blit(mUp,up[i]);}
-        const u=mLast.uniforms;u.soft.value=down[0].texture;u.softer.value=down[1].texture;u.glow.value=up[0].texture;u.range.value.set(camera.near,camera.far);u.size.value.set(w,h);u.time.value=(u.time.value+.0137)%1;
-        const i=mInk.uniforms;i.range.value.copy(u.range.value);i.size.value.copy(u.size.value);i.pixel.value=2*Math.tan(camera.fov*Math.PI/360)/h;i.width.value=Math.max(1,h/900);blit(mInk,drawn);
-        blit(mLast,null);renderer.shadowMap.autoUpdate=shadow;
+        const u=mLast.uniforms;u.soft.value=down[0].texture;u.softer.value=down[1].texture;u.glow.value=up[0].texture;u.range.value.set(camera.near,camera.far);u.size.value.set(w,h);
+        const i=mInk.uniforms;i.range.value.copy(u.range.value);i.size.value.copy(u.size.value);i.pixel.value=2*Math.tan(camera.fov*Math.PI/360)/h;i.width.value=Math.max(1,h/760);blit(mInk,drawn);
+        blit(mLast,film);const q=mPaint.uniforms;q.size.value.set(w,h);q.brush.value=Math.max(.8,h/800);blit(mPaint,null);renderer.shadowMap.autoUpdate=shadow;
       }finally{renderer.setRenderTarget(null);renderer.toneMapping=tone;renderer.autoClear=auto;}
     },
-    dispose(){main.dispose();drawn.dispose();mInk.dispose();[...down,...up].forEach(t=>t.dispose());for(const m of [mDown,mUp,mLast])m.dispose();mesh.geometry.dispose();}};
+    dispose(){main.dispose();drawn.dispose();film.dispose();mInk.dispose();[...down,...up].forEach(t=>t.dispose());for(const m of [mDown,mUp,mLast,mPaint])m.dispose();mesh.geometry.dispose();}};
   return api;
 }

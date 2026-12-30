@@ -11,7 +11,7 @@ vec2 Drop(vec2 uv,float t){vec2 UV=uv;uv.y+=t*.75;vec2 a=vec2(6.,1.);vec2 grid=a
 float Still(vec2 uv,float t){uv*=40.;vec2 id=floor(uv);uv=fract(uv)-.5;vec3 n=N13(id.x*107.45+id.y*3543.654);vec2 p=(n.xy-.5)*.7;float d=length(uv-p);float f=Saw(.025,fract(t+n.z));return smoothstep(.3,0.,d)*fract(n.z*10.)*f;}
 vec2 Drops(vec2 uv,float t){float s=Still(uv,t);vec2 a=Drop(uv,t),b=Drop(uv*1.85+3.1,t);float c=smoothstep(.3,1.,s+a.x+b.x);return vec2(c,max(a.y,b.y));}
 void main(){vec2 s=vC.xy/vC.w*.5+.5;vec2 uv=vL.xy*vec2(.62,.62);float t=time*.22;vec2 c=Drops(uv,t)*wet;vec2 e=vec2(.0016,0.);float cx=Drops(uv+e,t).x*wet,cy=Drops(uv+e.yx,t).x*wet;vec2 n=vec2(cx-c.x,cy-c.x);
- float edge=smoothstep(.0,.5,abs(vL.y-.55));float lod=mix((1.35+1.2*edge)*(.35+.65*wet),.2,clamp(c.x*1.4+c.y,0.,1.));vec2 q=clamp(s+n*.55,vec2(.002),vec2(.998));vec3 col=min(textureLod(outside,q,lod).rgb,vec3(6.));col*=.92;col+=vec3(.020,.022,.024)*(1.-c.y)+vec3(.25,.22,.17)*pow(max(0.,c.x),3.)*.10*n.y*20.;gl_FragColor=vec4(col,1.);}`;
+ float edge=smoothstep(.0,.5,abs(vL.y-.55));float lod=mix((.35+.9*edge)*(.35+.65*wet),.2,clamp(c.x*1.4+c.y,0.,1.));vec2 q=clamp(s+n*.55,vec2(.002),vec2(.998));vec3 col=min(textureLod(outside,q,lod).rgb,vec3(6.));col*=.92;col+=vec3(.020,.022,.024)*(1.-c.y)+vec3(.25,.22,.17)*pow(max(0.,c.x),3.)*.10*n.y*20.;gl_FragColor=vec4(col,1.);}`;
 export async function buildInside(renderer,{who='hired',others=[],metro=false}={}){
   const bodies=await loadBodies([who,...others]),scene=new T.Scene();scene.background=new T.Color(0x020306);
   const m=(color,roughness=.7,metalness=0,o={})=>new T.MeshStandardMaterial({color,roughness,metalness,...o});
@@ -22,6 +22,10 @@ export async function buildInside(renderer,{who='hired',others=[],metro=false}={
   box(L,.05,2.4,mats.floor,0,-.025,0);box(L,.72,.06,mats.green,0,.36,Z);box(L,.035,.10,mats.wood,0,.735,Z+.03);box(L,.55,.06,mats.cream,0,1.98,Z);box(L,.06,2.4,mats.ceil,0,2.28,0);box(L,.34,.05,mats.cream,0,2.12,Z+.14,0);
   for(let i=-3;i<=3;i++){box(.13,1.06,.09,mats.cream,i*W,1.24,Z+.005);box(W-.13,.05,.05,mats.steel,i*W+W/2,1.42,Z+.02);}
   const glass=new T.Mesh(new T.PlaneGeometry(L,1.0),new T.ShaderMaterial({uniforms:{outside:{value:null},res:{value:new T.Vector2()},time:{value:0},wet:{value:1}},vertexShader:`varying vec3 vL;varying vec4 vC;void main(){vL=position;vC=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=vC;}`,fragmentShader:GLASS}));glass.position.set(0,F+1.24,Z-.01);scene.add(glass);
+  // the far end of the car: a wall, a door with a window in it, a lamp-lit corridor of green and cream
+  {const X=5.1;box(.06,.95,2.4,mats.green,X,.47,0);box(.06,1.4,2.4,mats.cream,X,1.62,0);box(.05,1.95,.78,mats.wood,X-.04,.98,-.05);box(.03,.80,.52,mats.dark,X-.075,1.42,-.05);box(.02,.70,.43,m(0x26364a,.3,0,{emissive:0x31465e,emissiveIntensity:.8}),X-.095,1.42,-.05);box(.04,.03,.16,mats.pole,X-.10,.98,.24);
+   box(.03,.46,.40,mats.steel,X-.05,1.52,-.82);box(.02,.40,.34,m(0xc9a13a,.8),X-.07,1.52,-.82);box(.03,.26,.62,mats.dark,X-.05,2.10,-.05);box(.012,.14,.46,m(0x2a1a08,.6,0,{emissive:0xe08a2a,emissiveIntensity:.9}),X-.075,2.10,-.05);
+   box(L,2.3,.05,mats.cream,0,1.15,1.2);}
   // rows of seats, two and two, all facing the way we go
   const round=(w,h,d,r)=>{const s=new T.Shape(),a=w/2,b=h/2;s.moveTo(-a+r,-b);s.lineTo(a-r,-b);s.quadraticCurveTo(a,-b,a,-b+r);s.lineTo(a,b-r);s.quadraticCurveTo(a,b,a-r,b);s.lineTo(-a+r,b);s.quadraticCurveTo(-a,b,-a,b-r);s.lineTo(-a,-b+r);s.quadraticCurveTo(-a,-b,-a+r,-b);const g=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:3,curveSegments:6});g.translate(0,0,-d/2);return g;};
   const back=round(.43,.50,.045,.09),base=round(.43,.42,.05,.07);

@@ -1,5 +1,5 @@
 import {missionCue} from '../fight-module/readability.js?v=6';
-import {LOCATIONS,locationId} from './locations.js?v=17';
+import {LOCATIONS,locationId} from './locations.js?v=18';
 import {wayOut,saveKey,OUTING_SAVE_KEY,policeOutcome,POLICE_AT,RULES,startHeat,carrierOf,newRun,available,rescueTarget,configure,toggleCrew,launch,launchConfig,waitNight,callReserve,makeMission,restoreMission,missionCheckpoint,settle,continueRun,loadRun} from './run.js?v=42';
 import {icon} from './icons.js?v=4';
 import {coordinate,weapon} from '../fight-module/tactics.js?v=15';

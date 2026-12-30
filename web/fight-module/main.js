@@ -1,6 +1,6 @@
 import {fighterLabel} from './readability.js?v=6';
 import {gunView,blendGunView} from './aim-camera.js?v=2';
-import {loadLocationAssets,buildLocation,locationId} from '../crew-run/locations.js?v=17';
+import {loadLocationAssets,buildLocation,locationId} from '../crew-run/locations.js?v=18';
 import {mountCrew} from '../crew-run/ui.js?v=55';
 import {portraitStudio} from '../crew-run/portraits.js?v=3';
 import {EDGES,coverEdges} from './cover-edges.js?v=3';
@@ -632,7 +632,7 @@ function tick(now){
 // played by the stand-ins: a missing picture never costs anybody a turn.
 async function loadPeople(){
   try{
-    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight,blendNight},{createGrade},{createScenes,blendShots},place]=await Promise.all([import('./body.js?v=12'),import('./blow.js?v=11'),import('./person-look.js?v=6'),import('../night3d/lens.js?v=4'),import('../night3d/grade.js?v=5'),import('../night3d/scenes.js?v=7'),import('../night3d/night.js?v=4')]);
+    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight,blendNight},{createGrade},{createScenes,blendShots},place]=await Promise.all([import('./body.js?v=12'),import('./blow.js?v=11'),import('./person-look.js?v=6'),import('../night3d/lens.js?v=4'),import('../night3d/grade.js?v=6'),import('../night3d/scenes.js?v=7'),import('../night3d/night.js?v=5')]);
     const cast=()=>{const roster=crew.state().crew||[],known=new Set(roster.map(p=>p.id));return castFight({crew:[...roster,...session.battle.players.filter(p=>!known.has(p.id))],rivals:session.battle.enemies,lead:content.protagonist?.id});};
     let roles=cast(),late=false;const bodies=await loadBodies(roles.values()),template=id=>bodies.get(roles.get(id))||bodies.values().next().value;
     const lent={world:()=>world,actor:id=>actors.get(id),units:all,tween,callout:impactEffect,tracer:shotEffect,stance:coverStance,place:position,air:airOf,hear,later,

@@ -8,7 +8,7 @@ import {LAYOUTS,dress,lay,facing,footprint} from './layouts.js?v=9';
 import {createThings} from './things.js?v=1';
 import {workshop,harbour,plate} from './painted.js?v=1';
 import {fetchPacked} from '../fight-module/packed.js?v=1';
-import {nightLight,nightMaterials,dayMaterials,nightAir,wetFloor,MIRROR,SKY} from '../night3d/night.js?v=4';
+import {nightLight,nightMaterials,dayMaterials,nightAir,wetFloor,MIRROR,SKY} from '../night3d/night.js?v=5';
 
 export const LOCATIONS={courtyard:'Porttikongi · rain courtyard',yard:'Linjat · service yard',street:'Kallio · tram street',quay:'Sörnäinen · quay',park:'Karhupuisto · park'};
 export function locationId(){const id=new URLSearchParams(location.search).get('arena');return Object.hasOwn(LOCATIONS,id)?id:'courtyard';}

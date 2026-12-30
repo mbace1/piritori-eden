@@ -39,7 +39,7 @@ vec4 wS;float wPool,wJoint,wQuiet;vec3 wNormal;`)
       .replace('#include <map_fragment>',`
   wS=${kind?'vec4(.5,.5,1.,.5)':`texture2D(wetStones,wetAt.xz/${TILE.toFixed(2)})`};
   float broad=wN(wetAt.xz*${kind===1?'vec2(.20,.75)':'.42'}+3.)*.62+wN(wetAt.xz*1.35)*.28+wN(wetAt.xz*4.1)*.10;
-  ${kind?'wS.rg+=(vec2(wN(wetAt.xz*31.),wN(wetAt.xz*31.+40.))-.5)*GRAIN;wS.a=wN(wetAt.xz*23.)*.55+wN(wetAt.xz*3.1)*.45;wS.b=1.;'.replace('GRAIN',kind===2?'.10':'.16'):''}
+  ${kind?'wS.rg+=(vec2(wN(wetAt.xz*31.),wN(wetAt.xz*31.+40.))-.5)*GRAIN;wS.a=wN(wetAt.xz*17.)*.16+wN(wetAt.xz*3.1)*.62+.11;wS.b=1.;'.replace('GRAIN',kind===2?'.05':'.06'):''}
   // Stones show in patches, whole stones at a time; between them the ground is
   // worn smooth and quiet, so what stands on it is what is seen.
   ${kind?'wQuiet=0.;':`wQuiet=1.-smoothstep(.0,.05,wN(wetAt.xz*.47+17.)*.72+wN(wetAt.xz*1.7+5.)*.28+(wS.a-.5)*.16-.585);
@@ -48,8 +48,10 @@ vec4 wS;float wPool,wJoint,wQuiet;vec3 wNormal;`)
   vec3 stone=mix(vec3(.020,.026,.036),vec3(.062,.066,.074),wS.a);
   stone=mix(stone,stone*vec3(1.18,.98,.78),wN(wetAt.xz*.9+9.)*.6);
   stone=mix(stone,vec3(.008,.009,.011),wJoint*.9);
-  ${kind?'':'stone=mix(stone,stone*1.55*(1.-.72*max(wMark(wetAt.xz*1.25),wMark(wetAt.zx*1.7+31.))),wQuiet);'}
-  ${kind===3?'stone=vec3(.006,.016,.024);':''}${kind===2?`#include <map_fragment>
+  ${kind===1||kind===2?'stone*=1.-.55*max(wMark(wetAt.xz*.95),wMark(wetAt.zx*1.3+31.));':kind?'':'stone=mix(stone,stone*1.55*(1.-.72*max(wMark(wetAt.xz*1.25),wMark(wetAt.zx*1.7+31.))),wQuiet);'}
+  ${kind===3?'stone=vec3(.006,.016,.024);':''}${kind===2?`
+  // The painting of the path from further off: its grit is left out, the way the drawn places leave it out.
+  diffuseColor.rgb*=texture2D(map,vMapUv,3.2).rgb;
   stone=pow(diffuseColor.rgb,vec3(1.25))*vec3(.40,.42,.45);`:kind===1?'stone=stone*1.35+.012;':''}
   // By day the same stones are damp, not black.
   stone=mix(stone,stone*2.4+vec3(.030,.028,.025),wetDay);
@@ -84,7 +86,7 @@ vec4 wS;float wPool,wJoint,wQuiet;vec3 wNormal;`)
   outgoingLight=outgoingLight*(1.-min(.8,shine*.7))+mirrored*shine;
 #include <opaque_fragment>`);
   };
-  material.customProgramCacheKey=()=>'night-floor-5-'+name;return material;}
+  material.customProgramCacheKey=()=>'night-floor-6-'+name;return material;}
   const material=wetMaterial(surface,map);
   const [x0,x1,z0,z1]=box,mesh=new T.Mesh(new T.PlaneGeometry(x1-x0,z1-z0),material);mesh.name='wet-floor';mesh.rotation.x=-Math.PI/2;mesh.position.set((x0+x1)/2,0,(z0+z1)/2);mesh.receiveShadow=true;
   const eye=new T.PerspectiveCamera(),up=new T.Vector3(),way=new T.Vector3(),plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4();let frame=0;
