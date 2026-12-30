@@ -466,7 +466,7 @@ function playArrival(from = state) {
   const interest = data.content.campaign.settlement?.nightly_interest_eur;
   const debt = `Aatami steps off the 3 at Piritori with €${Math.round(from.cash)}, ${Math.round(from.markka)} mk and a debt of €${Math.round(from.debt)}${interest ? ` that grows by €${interest} every night` : ''}.`;
   return playScene([
-    // The film's own cuts (web/tools/arrival-film/film.py, and arrival-sound.js hears them too).
+    // The film's own cuts (web/tools/arrival-film/drawn.cjs, and arrival-sound.js hears them too).
     { picture: 'arrival-window', seconds: 104 / 24, at: '65% 50%' },
     { picture: 'arrival-comes', seconds: 108 / 24, push: [1, 1.08], at: '60% 45%' },
     { picture: 'arrival-steps', seconds: 140 / 24, at: '50% 40%' },
@@ -476,7 +476,7 @@ function playArrival(from = state) {
   ], { inside: $('game'), label: 'Arrival', film: 'arrival', sound: arrivalSound, lines: [
     { from: .5, to: 5.4, text: 'Kallio, 2003. It has rained for a week and the gutters have given up.' },
     { from: 7.4, to: 14.4, text: debt },
-    { from: 15.1, to: 18.3, text: 'Up Vaasankatu the Tokon Ramen sign flickers.' },
+    { from: 15.1, to: 18.3, text: 'Up Vaasankatu the light at Tokon Ramen flickers.' },
     { from: 18.8, to: 25.1, text: 'The man in the fur hat is at the tram stop again. He was there yesterday. Nobody gets on with him.' },
   ], home: () => { const him = document.querySelector('.map-aatami circle')?.getBoundingClientRect(); return him?.width ? { x: him.left + him.width / 2, y: him.top + him.height / 2 } : null; } });
 }

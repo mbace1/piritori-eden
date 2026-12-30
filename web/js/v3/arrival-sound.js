@@ -9,8 +9,8 @@ import { output, hush } from './sound.js?v=8';
 
 /** Where each shot starts, in seconds. The same cuts as the film's (web/test/arrival-film.mjs). */
 export const CUTS = Object.freeze({ window: 0, comes: 104 / 24, steps: 212 / 24, sign: 352 / 24, watched: 448 / 24, end: 604 / 24 });
-/** When a heel lands: in the street behind him, then through the puddle. */
-export const HEELS = Object.freeze({ steps: [2, 18, 34, 50, 66, 82, 98, 114, 130].map(f => f / 24), sign: [0, 16, 32, 48, 64, 80].map(f => f / 24) });
+/** When a heel lands: the two steps down from the tram. Then he stands there. */
+export const HEELS = Object.freeze({ steps: [2, 16].map(f => f / 24), sign: [] });
 /** When the sign's transformer gives up, and how much light is left: [from, to, share]. */
 export const FLICKER = Object.freeze([[2.21, 2.25, .3], [2.38, 2.42, .12], [2.46, 2.50, .6], [2.58, 3.04, .02], [3.04, 3.08, .75], [3.12, 3.21, .05], [3.25, 3.29, .9], [3.33, 3.37, .2], [3.71, 3.75, .45]]);
 const LEVEL = 2.1;
@@ -41,7 +41,7 @@ export function score(ctx, into, from = 0) {
   // ── rain: outside, and on a tram's roof
   for (const side of [0, 1]) {
     const p = side ? .8 : -.8;
-    bed(white[side], [filter('highpass', 500), filter('lowpass', 6800)], [[W, 0], [C - .06, 0], [C + .06, .042], [O, .042], [O + .4, .034], [E - .8, .034], [E, 0]], p);
+    bed(white[side], [filter('highpass', 500), filter('lowpass', 6800)], [[W, 0], [C - .06, 0], [C + .06, .042], [N - .02, .042], [N + .02, .010], [O - .02, .010], [O + .02, .034], [E - .8, .034], [E, 0]], p);
     bed(white[1 - side], [filter('lowpass', 420)], [[W, .0], [W + .3, .085], [C - .05, .085], [C + .05, .012], [E, 0]], p);
     bed(white[side], [filter('bandpass', 1300, .8)], [[W, 0], [W + .3, .016], [C - .05, .016], [C + .05, 0], [E, 0]], p);
   }

@@ -4,7 +4,7 @@
   "arrival": {
    "wide": {
     "file": "arrival-wide.mp4",
-    "sha256": "7bc5268e962ca4a374c7a0adb9539b4d8a9a392e1da79bb4e321a99b3385e204",
+    "sha256": "0ab684e4805108d78d859fe370b716559d00969f5fb61449cd8b0895952896e3",
     "seconds": 25.167,
     "cuts": {
      "window": 104,
@@ -16,7 +16,7 @@
    },
    "tall": {
     "file": "arrival-tall.mp4",
-    "sha256": "638fa3b56bb55ab65b1f111d34bb0c788d4784981f526e2673cda782c3b3c1d5",
+    "sha256": "ae8048d405fbeb738c148764f2717f8b94c7fbfba2dde95f38181f34cc30bbbb",
     "seconds": 25.167,
     "cuts": {
      "window": 104,
@@ -32,65 +32,65 @@
   "arrival-comes": {
    "wide": {
     "file": "arrival-comes-wide.jpg",
-    "sha256": "44e3ebc4489418f97b1a0b8b4ea6954fb087ed85fe4284dbab33659f71d43644"
+    "sha256": "7442d8f51992436e27cb4c4d7b14f9135cc6f7312b6259d1574880603779cf9a"
    },
    "tall": {
     "file": "arrival-comes-tall.jpg",
-    "sha256": "3163ec0433f08bfd92dd7416771c3d9be1b73edc6588c5d4bb53d4d280b1a60a"
+    "sha256": "cca84e175d005f7ed5bbf4d24087db85df5d4dc7171af2b7c4796a99fbd46fbb"
    }
   },
   "arrival-sees": {
    "wide": {
     "file": "arrival-sees-wide.jpg",
-    "sha256": "73e201e014b4fe17d9ddd71b10461983666197807c761e7de73dd1fe8d4098dc"
+    "sha256": "de1f016ef631147a4c43b409958f81050b7cd386d1ee94af34179c892f56ec44"
    },
    "tall": {
     "file": "arrival-sees-tall.jpg",
-    "sha256": "03afd09c2cb84531de8607e2511c50d027b68cc99bdcc797cf3266dea26ed6ad"
+    "sha256": "a8a79417cfbdf8a5cf5e61603ebf35be6231f852f153a4d3b5d0c291beb6fb2a"
    }
   },
   "arrival-sign": {
    "wide": {
     "file": "arrival-sign-wide.jpg",
-    "sha256": "fab8c5db24044847be6ea79a5023046ecbd252f4b99f9f12373dd2e6ffa0072c"
+    "sha256": "bc85b0419c604a01685326b276c2778a70ac73dc7c6b27988fb99a20d02a4ae0"
    },
    "tall": {
     "file": "arrival-sign-tall.jpg",
-    "sha256": "b691946497f02a0af9f452611701f7b9104ec60009be78a3e521d7fd6d0885d9"
+    "sha256": "78067ba3fe26c4d03eab7ee9abccfa809e2cf7d2c1e463429f9460db9bd50f3b"
    }
   },
   "arrival-steps": {
    "wide": {
     "file": "arrival-steps-wide.jpg",
-    "sha256": "f3f9bb0b6d294d590b6b822046e7359d2f6db930f441b3c3d39b3642b9104292"
+    "sha256": "d9d8f76146a2ba2e38d1dc189889165a7b791de25afb956bbff321233cc42171"
    },
    "tall": {
     "file": "arrival-steps-tall.jpg",
-    "sha256": "5a98a9fcaad8b72c8aafe07f338c71eeb0c359f7c90aebc721dac9ae20ea1814"
+    "sha256": "b3fce70c30a1c310fc50dfd91b55fda4b27a6ad7fa5d7e882a8d00e0680cb7af"
    }
   },
   "arrival-watched": {
    "wide": {
     "file": "arrival-watched-wide.jpg",
-    "sha256": "3061f8150f05f0f91c5f54e454493e3567760301be095e4848aa8252c04b173c"
+    "sha256": "2f9a344a0a8aa06f9e1decc7b3f7f4887a8481784f6d5dda62975a4ea12388a1"
    },
    "tall": {
     "file": "arrival-watched-tall.jpg",
-    "sha256": "fd6fbbc4a813758847bc8b9bb28921402d1de24d319199abfe8eab957a29ba48"
+    "sha256": "adb3f5999f336c4336302488a117d9ecbdb99ce0c172f3d6d78f16d51b214adb"
    }
   },
   "arrival-window": {
    "wide": {
     "file": "arrival-window-wide.jpg",
-    "sha256": "d13ea27b15d164303559ce10bd30a0424301079e62046c7f55fc0f21e6cdc56f"
+    "sha256": "497aef94867d3bb34024c22396ca2801a2684aebe6a876f415daabb2aeaa83ef"
    },
    "tall": {
     "file": "arrival-window-tall.jpg",
-    "sha256": "8bf7c68eba17127d79a9b1f2f93137bb3708ac16deb8708642f5fdb36ebe7117"
+    "sha256": "f52956c94cefd3a94748403020966d4be8d6275d7d98f11e286783570f6a01e8"
    }
   }
  },
- "made": "web/tools/arrival-film: modelled in code, rendered in Blender (Cycles), finished in finish.py; the people are the game's own",
+ "made": "web/tools/arrival-film/drawn.cjs and drawn-cut.py: the live places and people of the game (js/v3/stage.js), taken frame by frame",
  "title": {
   "years": [
    1968,

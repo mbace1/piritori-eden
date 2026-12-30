@@ -1,5 +1,5 @@
-// The story's scenes: a film of the game's own 3D streets (art/v3/story/, made by
-// web/tools/arrival-film/), one line at a time on the paper strip people talk on.
+// The story's scenes: a film of the game's own drawn places and people (art/v3/story/,
+// made by web/tools/arrival-film/drawn.cjs), one line at a time on the paper strip people talk on.
 // Owner, 25 December 2026: "Even cinematic story telling moments"; 26 December:
 // "No more these. Can be done with 3d", and then "at the level of quality where
 // someone who does this for a living would be impressed". The rules are in
@@ -37,9 +37,9 @@ export function playScene(shots, { inside, label, lines = [], film = null, sound
     const img = document.createElement('img'); img.className = 'story-picture'; img.alt = ''; img.style.cssText = `--from: ${push[0]}; --to: ${push[1]}; --at: ${at}; --long: ${seconds + .6}s`; pictures.append(img); return img;
   });
   // Two stills ahead, not all of them at once; and none but the first while there is a film.
-  const fetchTo = last => frames.slice(0, last + 1).forEach((img, i) => { if (!img.src) img.src = new URL(`${shots[i].picture}-${tall}.jpg`, HERE); });
+  const fetchTo = last => frames.slice(0, last + 1).forEach((img, i) => { if (!img.src) img.src = new URL(`${shots[i].picture}-${tall}.jpg?v=2`, HERE); });
   const video = moving ? document.createElement('video') : null;
-  if (video) { Object.assign(video, { muted: true, playsInline: true, preload: 'auto', disablePictureInPicture: true, src: new URL(`${film}-${tall}.mp4`, HERE) }); video.setAttribute('playsinline', ''); video.className = 'story-film'; pictures.append(video); }
+  if (video) { Object.assign(video, { muted: true, playsInline: true, preload: 'auto', disablePictureInPicture: true, src: new URL(`${film}-${tall}.mp4?v=2`, HERE) }); video.setAttribute('playsinline', ''); video.className = 'story-film'; pictures.append(video); }
   inside.append(veil); for (const el of others) el.inert = true; veil.querySelector('.story-skip').focus({ preventScroll: true });
   return new Promise(resolve => {
     let over = false, told = video ? 'waiting' : 'stills', since = performance.now(), base = 0, frame = 0, shown = -1, said = null, heard = false, last = 0, moved = since;
