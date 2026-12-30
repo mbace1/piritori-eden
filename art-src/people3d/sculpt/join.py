@@ -17,6 +17,15 @@ for o in os:
     for k,w in(('Head',h),('neck',(1-h)*nk),('Spine',(1-h)*(1-nk))):
         G=o.vertex_groups.new(name=k)
         for i in np.nonzero(w>.004)[0]: G.add([int(i)],float(w[i]),'REPLACE')
+# thin enough for a phone: flat places give their triangles away, outlines and seams keep them
+def thin(o,ratio):
+    bpy.context.view_layer.objects.active=o;d=o.modifiers.new('thin','DECIMATE');d.ratio=ratio;d.use_collapse_triangulate=True
+    while o.modifiers[0]!=d: bpy.ops.object.modifier_move_up(modifier='thin')
+    n=sum(len(f.vertices)-2 for f in o.data.polygons)
+    with bpy.context.temp_override(object=o,active_object=o,selected_objects=[o]): bpy.ops.object.modifier_apply(modifier='thin')
+    print('THIN',o.name,n,sum(len(f.vertices)-2 for f in o.data.polygons))
+for o in os: thin(o,.36)
+thin(T,.52)
 bpy.ops.object.select_all(action='DESELECT');[o.select_set(True) for o in os+[T]];bpy.context.view_layer.objects.active=T;bpy.ops.object.join()
 print('TRIS',sum(len(f.vertices)-2 for f in T.data.polygons),'UV',len(T.data.uv_layers),'MAT',len(T.data.materials))
 bpy.ops.object.select_all(action='DESELECT');T.select_set(True);arm.select_set(True);bpy.context.view_layer.objects.active=arm
