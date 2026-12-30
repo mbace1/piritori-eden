@@ -8,6 +8,7 @@
 - **You are told first.** Over his head it says "shove · water", the arrow points into it, and the card says in words what it does. In the first quiet moment a line says what this place is good for.
 - **No new button.** It is the same shove. Nobody walks into any of it by mistake, and a shot goes over.
 - **They know it too:** they keep off the rails before the tram goes, and do not stand by the edge unless they are after somebody.
+- **Fixed: a tap on a square behind somebody lying on the ground was lost.** The game still thought they stood there.
 - **The auto fighter uses it.** "Nobody gets hurt" wins about 56 in 100 now, up from 49. "Win it" and "Everybody out" are where they were.
 
 **Still weak:** "Win it" never shoves anybody into anything: a hit is worth more to it. The street's trick is about timing, and the test fighter never uses it to catch somebody. The splash is drawn thicker than the harbour water around it.
