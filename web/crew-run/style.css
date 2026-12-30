@@ -132,3 +132,4 @@ body.facing header,body.facing #panel,body.facing #mission-bar,body.facing .acto
 .cut-wait{position:absolute;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));width:64px;height:3px;margin-left:-32px;border-radius:2px;background:linear-gradient(90deg,#ffbb5c00,#ffbb5c,#ffbb5c00) 0 0/200% 100%;opacity:0;animation:cut-wait 1.2s linear infinite,cut-late .3s 1.6s forwards}
 @keyframes cut-in{to{transform:scale(1.07)}}@keyframes cut-wait{from{background-position:200% 0}to{background-position:0 0}}@keyframes cut-late{to{opacity:.9}}
 @media (prefers-reduced-motion:reduce){.cut,.cut *{animation:none!important;transition:none!important}.cut-wait{opacity:.9}}
+#tactical-preview .verb{width:100%;text-align:left;vertical-align:top}#tactical-preview .verb small{display:block;font-weight:500}#tactical-preview .verb:not(#commit-preview){color:var(--paper,#efe4cb);background:#24323a}
