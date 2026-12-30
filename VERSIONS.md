@@ -9,7 +9,7 @@
 
 ### Port
 
-`redraw`, `mend`, `tuck` and `drop` in `web/tools/build-fight-people.mjs`, drawings in `art-src/people3d/ink/`. New files for `bruiser`, `raver`, `hired` and `heavy` in `art/v3/fight3d/`, with the same bones and the same moves. No rule, no vector and no save changed.
+`redraw`, `mend`, `tuck` and `drop` in `web/tools/build-fight-people.mjs`, drawings in `art-src/people3d/ink/`. New files for `bruiser`, `raver`, `hired` and `heavy` in `art/v3/fight3d/`, with the same bones and the same moves; Godot reads the same four and its reference file is renewed. No rule, no vector and no save changed.
 
 ## v4.145 — 2026-12-30
 
