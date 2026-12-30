@@ -669,7 +669,7 @@ html body .arcade-home { display: none; }
 .tv-shell { position: relative; min-height: 540px; padding: 34px 42px 60px; background: #3c3029; border: 8px solid #17191a; border-radius: 22px 18px 40px 30px; box-shadow: inset 0 0 0 7px #745f49, 10px 12px 0 rgba(0,0,0,.35); }
 .tv-screen { position: relative; height: 100%; min-height: 420px; overflow: hidden; border: 12px solid #111618; border-radius: 42px / 28px; background: linear-gradient(#536a6e, #293d43); }
 .tv-screen::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(255,255,255,.045) 0 1px, transparent 1px 4px); mix-blend-mode: screen; }
-.news-lower-third { position: absolute; left: 6%; right: 6%; bottom: 6%; z-index: 3; padding: 10px 13px; color: #10171c; background: var(--ink); border-left: 14px solid var(--magenta); font: 700 calc(12px*var(--u,1))/1.25 var(--mono); }
+.news-lower-third { position: absolute; left: 6%; right: 6%; bottom: 4%; z-index: 3; padding: 10px 13px; color: #10171c; background: var(--ink); border-left: 14px solid var(--magenta); font: 700 calc(12px*var(--u,1))/1.25 var(--mono); }
 .tv-knobs { position: absolute; right: 12px; bottom: 10px; display: flex; gap: 8px; }
 .tv-knobs i { width: 23px; height: 23px; border-radius: 50%; background: #17191a; border: 3px solid #806a55; }
 .news-copy { padding: 18px; overflow: auto; }

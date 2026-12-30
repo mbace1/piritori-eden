@@ -1,18 +1,18 @@
 // Arvo Linde on the television (v4.143): the drawing the owner picked, in the drawn world of everybody else (web/tools/stage/arvo.py).
-// Five small pictures on top of each other. He breathes, blinks, and his mouth moves for as long as his line takes to read.
+// Small pictures on top of each other. He breathes, blinks, and his mouth moves for as long as his line takes to read.
 let stop = () => {};
 export function disposeNewsreader() { stop(); stop = () => {}; }
 
 export function mountNewsreader(host, words = '') {
   disposeNewsreader(); if (!host) return;
-  const at = name => new URL(`../../../art/v3/presenter/arvo/${name}.webp?v=1`, import.meta.url).href;
+  const at = name => new URL(`../../../art/v3/presenter/arvo/${name}.webp?v=2`, import.meta.url).href;
   const add = (name, cls, to = host) => { const img = new Image(); img.alt = ''; img.className = cls; img.src = at(name); to.append(img); return img; };
   host.dataset.status = 'loading';
   const studio = add('studio', 'news-studio'), man = document.createElement('div'); man.className = 'news-man'; host.append(man);
-  const body = add('arvo', '', man), shut = add('shut', 'part', man), says = [1, 2, 3].map(n => add(`say${n}`, 'part', man));
+  const body = add('arvo', '', man), shut = add('shut', 'part', man), says = [1, 2, 3].map(n => add(`say${n}`, 'part', man)), desk = add('desk', 'news-desk');
   let dead = false, timer = 0;
   stop = () => { dead = true; clearInterval(timer); host.replaceChildren(); };
-  Promise.all([studio, body, shut, ...says].map(img => img.decode())).then(() => {
+  Promise.all([studio, body, shut, desk, ...says].map(img => img.decode())).then(() => {
     if (dead) return; host.dataset.status = 'ready';
     const still = matchMedia('(prefers-reduced-motion: reduce)'), talk = Math.min(16, words.length / 15); let t = 0, blink = 2.4;
     const draw = () => { if (document.hidden) return; t += .1;

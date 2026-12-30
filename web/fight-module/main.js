@@ -1,7 +1,7 @@
 import {fighterLabel} from './readability.js?v=6';
 import {gunView,blendGunView} from './aim-camera.js?v=2';
 import {loadLocationAssets,buildLocation,locationId} from '../crew-run/locations.js?v=18';
-import {mountCrew} from '../crew-run/ui.js?v=55';
+import {mountCrew} from '../crew-run/ui.js?v=56';
 import {portraitStudio} from '../crew-run/portraits.js?v=3';
 import {EDGES,coverEdges} from './cover-edges.js?v=3';
 import * as T from 'three';

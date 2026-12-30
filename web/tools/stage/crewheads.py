@@ -18,7 +18,10 @@ class Pen:
     def shape(s,p,fill,line=13,sharp=False,clip=None):
         q=[(x*Z,y*Z) for x,y in p] if sharp else curve(p);l,d=s.new();d.polygon(q,fill=fill)
         if line:
-            d.line(q+q[:2],fill=INK,width=int(line*Z),joint='curve')
+            ring=np.array(q+q[:1]);L=np.hypot(*np.diff(ring,axis=0).T);n=len(L)
+            for (x0,y0),(x1,y1),l_,i in zip(ring[:-1],ring[1:],L,range(n)):
+                for t in np.arange(0,1,max(.02,1.2/max(l_,1))):
+                    x,y=x0+(x1-x0)*t,y0+(y1-y0)*t;ph=np.arctan2(y-ring[:,1].mean(),x-ring[:,0].mean());r=line*Z/2*(1+.16*np.sin(2*ph+.6)+.07*np.sin(5*ph));d.ellipse((x-r,y-r,x+r,y+r),fill=INK)
         if clip:l.putalpha(ImageChops.multiply(l.getchannel('A'),s.mask(clip)))
         s._over(l)
     def mask(s,p):m=Image.new('L',s.im.size,0);ImageDraw.Draw(m).polygon(curve(p),fill=255);return m

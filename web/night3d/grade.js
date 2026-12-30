@@ -47,9 +47,7 @@ void main(){
 // The hand that drew the places people talk in (web/tools/stage/style.py), live:
 // inside a shape the colour lies flat, light goes down in steps, the pen goes
 // over it, and it is all on the same paper. The paper lies still.
-const PAINT=`varying vec2 vUv;uniform sampler2D film,drawn;uniform vec2 size;uniform float ink,brush;
-float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
+const PAINT=`varying vec2 vUv;uniform sampler2D film,drawn,paper;uniform vec2 size;uniform float ink,brush;
 float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
 void main(){
   // Small differences are painted over, large ones are kept: a coat goes flat, a face stays a face.
@@ -59,11 +57,19 @@ void main(){
   float l=max(lum(c),.002),a=l*11.,f=fract(a),e=clamp((f-.5)/.34+.5,0.,1.);e=e*e*(3.-2.*e);
   float to=mix(l,(floor(a)+e)/11.,.62);c*=to/l;c=mix(vec3(lum(c)),c,1.16);
   vec2 p=.55/size;float line=(texture2D(drawn,vUv+p).r+texture2D(drawn,vUv-p).r+texture2D(drawn,vUv+vec2(p.x,-p.y)).r+texture2D(drawn,vUv+vec2(-p.x,p.y)).r)*.25;
-  vec2 g=gl_FragCoord.xy*(780./size.y);line=min(1.,line*1.25)*(.82+.3*n(g/9.))*ink*(1.-smoothstep(0.,.8,mid.a)*.7);
+  vec2 g=gl_FragCoord.xy*(780./size.y);vec4 pap=texture2D(paper,g/256.);line=min(1.,line*1.25)*(.82+.3*pap.g)*ink*(1.-smoothstep(0.,.8,mid.a)*.7);
   c=mix(c,c*.16+vec3(.046,.05,.063),clamp(line,0.,1.));
-  float paper=(h(floor(g*1.4))-.5)*.022+(n(g/4.)-.5)*.020+(n(g/46.)-.5)*.030;c=c*(1.+paper*1.6)+paper*.3;
+  float grain=(pap.r-.5)*.072;c=c*(1.+grain*1.6)+grain*.3;
   gl_FragColor=vec4(c,1.);
 }`;
+// One sheet of paper, 256 across, that meets itself at the edges: r the grain, g how hard the pen was pressed.
+function sheet(){
+  const N=256,data=new Uint8Array(N*N*4);let seed=7;const rnd=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296;
+  const grid=n=>{const v=Float32Array.from({length:n*n},rnd),e=f=>f*f*(3-2*f);return (x,y)=>{const a=x/N*n,b=y/N*n,i=Math.floor(a),j=Math.floor(b),f=e(a-i),g=e(b-j),at=(p,q)=>v[(q%n)*n+p%n];return (at(i,j)*(1-f)+at(i+1,j)*f)*(1-g)+(at(i,j+1)*(1-f)+at(i+1,j+1)*f)*g;};};
+  const fine=grid(64),wide=grid(6),pen=grid(28);
+  for(let y=0,k=0;y<N;y++)for(let x=0;x<N;x++,k+=4){data[k]=255*(.5+((rnd()-.5)*.022+(fine(x,y)-.5)*.02+(wide(x,y)-.5)*.03)/.072);data[k+1]=255*pen(x,y);data[k+3]=255;}
+  const t=new T.DataTexture(data,N,N);t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;return t;
+}
 export function createGrade(renderer,{light=false,day=false}={}){
   const gl=renderer.getContext(),half=gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'),make=(w,h,extra={})=>new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false,...extra});
   if(!half)return {ok:false};
@@ -73,7 +79,7 @@ export function createGrade(renderer,{light=false,day=false}={}){
   const pass=(fragmentShader,uniforms)=>new T.ShaderMaterial({vertexShader:quad,fragmentShader,uniforms,depthTest:false,depthWrite:false,toneMapped:false});
   const mDown=pass(DOWN,{map:{value:null},texel:{value:new T.Vector2()},first:{value:0}}),mUp=pass(UP,{map:{value:null},add:{value:null},texel:{value:new T.Vector2()},mixing:{value:1}});
   const drawn=new T.WebGLRenderTarget(4,4,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false}),mInk=pass(INK,{depth:{value:main.depthTexture},range:{value:new T.Vector2()},size:{value:new T.Vector2()},pixel:{value:.001},width:{value:1}});
-  const film=new T.WebGLRenderTarget(4,4,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false}),mPaint=pass(`#define TAPS ${light?9:16}\n`+PAINT,{film:{value:film.texture},drawn:{value:drawn.texture},size:{value:new T.Vector2()},ink:{value:.94},brush:{value:1}}),mLast=pass(LAST,{scene:{value:main.texture},soft:{value:null},softer:{value:null},glow:{value:null},depth:{value:main.depthTexture},range:{value:new T.Vector2()},size:{value:new T.Vector2()},focus:{value:new T.Vector4(6,4,20,14)},flash:{value:0},day:{value:day?1:0},tint:{value:new T.Color(1,.8,.55)}});
+  const paper=sheet(),film=new T.WebGLRenderTarget(4,4,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false}),mPaint=pass(`#define TAPS ${light?8:12}\n`+PAINT,{paper:{value:paper},film:{value:film.texture},drawn:{value:drawn.texture},size:{value:new T.Vector2()},ink:{value:.94},brush:{value:1}}),mLast=pass(LAST,{scene:{value:main.texture},soft:{value:null},softer:{value:null},glow:{value:null},depth:{value:main.depthTexture},range:{value:new T.Vector2()},size:{value:new T.Vector2()},focus:{value:new T.Vector4(6,4,20,14)},flash:{value:0},day:{value:day?1:0},tint:{value:new T.Color(1,.8,.55)}});
   const blit=(m,to)=>{mesh.material=m;renderer.setRenderTarget(to);renderer.render(scene,cam);};let W=0,H=0;
   function fit(w,h){if(w===W&&h===H)return;W=w;H=h;main.setSize(w,h);drawn.setSize(w,h);film.setSize(w,h);down.forEach((t,i)=>t.setSize(Math.max(2,w>>i+1),Math.max(2,h>>i+1)));up.forEach((t,i)=>t.setSize(Math.max(2,w>>i+1),Math.max(2,h>>i+1)));}
   const api={ok:true,ink:mPaint.uniforms.ink,brush:mPaint.uniforms.brush,focus:mLast.uniforms.focus.value,flash:mLast.uniforms.flash,
@@ -89,6 +95,6 @@ export function createGrade(renderer,{light=false,day=false}={}){
         blit(mLast,film);const q=mPaint.uniforms;q.size.value.set(w,h);q.brush.value=Math.max(.8,h/800);blit(mPaint,null);renderer.shadowMap.autoUpdate=shadow;
       }finally{renderer.setRenderTarget(null);renderer.toneMapping=tone;renderer.autoClear=auto;}
     },
-    dispose(){main.dispose();drawn.dispose();film.dispose();mInk.dispose();[...down,...up].forEach(t=>t.dispose());for(const m of [mDown,mUp,mLast,mPaint])m.dispose();mesh.geometry.dispose();}};
+    dispose(){main.dispose();drawn.dispose();film.dispose();paper.dispose();mInk.dispose();[...down,...up].forEach(t=>t.dispose());for(const m of [mDown,mUp,mLast,mPaint])m.dispose();mesh.geometry.dispose();}};
   return api;
 }

@@ -3,11 +3,11 @@ import { settleScreen, enterScreen } from './screens.js?v=9';
 import { mountNewsreader, disposeNewsreader } from './newsreader.js?v=1';
 import { renderChapterPeople } from './chapter-narrative.js?v=4';
 import { loadGameData, loadMarketNews, loadStreet, loadTalks, loadFaces, loadStage, STAGES, shortestPath, assetUrl } from './content.js?v=12';
-import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=8';
+import { leave as leaveScreen, arrive as arriveAt, passage } from './passage.js?v=9';
 import { mountTitle } from './title.js?v=1';
 import { pictureHtml, fitPicture, sceneClock, SQUARES } from './scenery.js?v=2';
 import { icon, markOf, hasMark } from './icons.js?v=1';
-import { nudge as moveMap, mountCityBoard, travel, finish as finishTrip, travelling, toggleWide, isWide, waysOf, cityBoard, linesAt, rideFilm, drawChip } from './city-board.js?v=9';
+import { nudge as moveMap, mountCityBoard, travel, finish as finishTrip, travelling, toggleWide, isWide, waysOf, cityBoard, linesAt, rideFilm, drawChip } from './city-board.js?v=10';
 import {
   SAVE_KEY, createState, throwDice, loadState, saveState, currentSchedule, currentEncounter,
   formatBlock, requirementStatus, choiceStatus, chooseEncounter, advanceSchedule, deployedCrew,
@@ -26,8 +26,8 @@ import { wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } fro
 import { createPauseMenu } from './pause.js?v=9';
 import { createPlaylog, summarise, report as playReport } from './playlog.js?v=4';
 import { TESTS } from './testlist.js?v=5';
-import { playScene, scene } from './cinema.js?v=2';
-import * as arrivalSound from './arrival-sound.js?v=4';
+import { playScene, scene } from './cinema.js?v=3';
+import * as arrivalSound from './arrival-sound.js?v=5';
 import { wake as wakeSound, till, steps, sting, murmur, bell, spit, thud, tram as tramSound, soundOn, setSound, soundState } from './sound.js?v=8';
 import { createFaces, beatsOf, onPicture } from './talk.js?v=6';
 import { marked } from './moods.js?v=1';
@@ -149,7 +149,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.142';
+const APP_VERSION = 'v4.143';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Waist-up cut-ins (cutin-stage.js; owner, 2026-10-23: NPCs "zoomed from waist up layered over with a text bubble and

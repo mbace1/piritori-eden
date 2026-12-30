@@ -12,6 +12,8 @@
 .arvo-speaker img { display:block; }
 .news-studio { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 62%; }
 .news-man { position:absolute; left:50%; bottom:16%; width:min(94cqw,80cqh); margin-left:calc(min(94cqw,80cqh)/-2); transform-origin:50% 100%; }
+.arvo-speaker { --man:min(94cqw,80cqh); }
+.news-desk { position:absolute; left:0; bottom:0; width:100%; height:calc(16cqh + var(--man)*.062); object-fit:cover; object-position:50% 0; box-shadow:0 -10px 22px -6px rgba(10,6,4,.55); }
 .news-man img { width:100%; height:auto; }
 .news-man .part { position:absolute; inset:0; visibility:hidden; }
 .news-man .part.on { visibility:visible; }

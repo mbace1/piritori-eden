@@ -1,3 +1,18 @@
+## v4.143 — 2026-12-30
+
+**One look.** The talks were drawn, and the fight, the tram, the news and the opening were not. Now they all have the same pen, the same flat light and the same paper. On trial.
+
+- **Fights are drawn while they move.** The picture is painted flat, the light falls in steps, and dark lines go round people and things. The film grain is gone.
+- **The tram and the metro** are the same drawing, from a seat with the whole car in view: rain in drops on the glass, a line map on the wall, seams in the seats.
+- **Arvo reads the news as the drawing you picked,** yellow jacket and all, with his arms on a real desk. He blinks, breathes, and his mouth moves for as long as his line lasts.
+- **The arrival is told again with the game's own places:** the seat on the 3, the tram coming in, Aatami on the platform, Toko's bar, and the man in the fur hat, who has a drawing now.
+- **Four of your crew had a blurry picture** (the driver, the fixer and the two for hire). They are drawn like the others.
+- **The light in the bar goes out once in the arrival,** not five times in a second.
+
+### Port
+
+Web only. `web/night3d/grade.js` (the PAINT pass), `web/js/v3/newsreader.js` instead of `scene-speaker.js`, `web/tools/arrival-film/drawn.cjs`, `web/tools/stage/{arvo,furhat,crewheads}.py`. No rule and no save changed.
+
 ## v4.142 — 2026-12-30
 
 **Toko's bar looks lived in.** The counter was flat pink, the walls were bare and the lines too thick. It is built closer to the first painting of it now. On trial.

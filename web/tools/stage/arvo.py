@@ -18,6 +18,11 @@ c=cv2.bilateralFilter(c.astype('f4'),0,16,4)
 lab=cv2.cvtColor((c/255).astype('f4'),cv2.COLOR_RGB2LAB);s=cv2.GaussianBlur(lab,(0,0),1.4)
 gx,gy=[cv2.Sobel(s,cv2.CV_32F,*d,ksize=3)/8 for d in((1,0),(0,1))];m=np.sqrt((gx**2+gy**2).sum(-1))
 line=np.clip((m-2.6)/4.2,0,1);line=cv2.GaussianBlur(line,(0,0),.8)
+# the original's sleeves end in a torn corner at each elbow, and white shows between arm and side: sewn up
+for q in ([(150,1370),(74,1420),(84,1462),(116,1510),(146,1520),(200,1440)],[(1450,1370),(1528,1420),(1518,1462),(1486,1510),(1456,1520),(1400,1440)]):
+    m_=np.zeros((H,W),'u1');cv2.fillPoly(m_,[np.array(q,np.int32)],1);m_=cv2.GaussianBlur(m_.astype('f4'),(0,0),6)>.5;new=m_&(al<.9);c[new]=np.median(c[1420:1470,250:330].reshape(-1,3),0);al[m_]=1
+for x0,x1 in((365,412),(1190,1240)):
+    b_=c[1310:1402,x0:x1];w_=(b_.max(-1)-b_.min(-1)<45)&(b_.mean(-1)>90);w_=cv2.dilate(w_.astype('u1'),np.ones((9,9),'u1'))>0;b_[w_]=np.median(c[1230:1290,385:400].reshape(-1,3),0)
 rim=np.clip(cv2.GaussianBlur((al>.5).astype('f4'),(0,0),1.)-cv2.erode((al>.5).astype('f4'),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9))),0,1)
 wob=np.clip(.86+noise(H,W,34)*.12,.5,1.1);k=np.clip(np.maximum(line*.62,rim)*wob,0,1)
 # paint: a little darker and warmer, light from the upper left, dry patches
@@ -66,6 +71,13 @@ for i in range(1,5):d.line(q(i*240,868,i*240,1200),fill=(60,36,22),width=7)
 s=np.array(s.resize((SW,SH),1)).astype('f4');y,x=np.mgrid[0:SH,0:SW].astype('f4');warm=np.exp(-(((x-600)/520)**2+((y-520)/520)**2));s*=(.62+.55*warm)[...,None]
 s=s*(1+(noise(SH,SW,2)*.02+noise(SH,SW,14)*.03+noise(SH,SW,120)*.05)[...,None]);step=s.mean(-1,keepdims=True);s=s*((np.round(step/14)*14*.4+step*.6+2)/(step+2))
 Image.fromarray(np.clip(s,0,255).astype('u1')).save(O+'studio.webp',quality=82,method=6)
+# the front of the desk he leans on: it stands before him, so his arms rest on something
+DW,DH=1200,420;s=Image.new('RGB',(DW*2,DH*2),(104,64,38));d=ImageDraw.Draw(s)
+for i in range(6):d.rectangle(q(i*200,58,i*200+200,DH),fill=((104,64,38),(97,59,35))[i%2]);d.line(q(i*200,58,i*200,DH),fill=(46,27,17),width=9)
+d.rectangle(q(0,0,DW,58),fill=(158,104,62));d.line(q(0,5,DW,5),fill=(20,20,24),width=14);d.line(q(0,58,DW,58),fill=(20,20,24),width=11)
+for i in range(26):x=(i*173)%1200;d.line(q(x,20+i*7%30,x+60+i*11%90,21+i*7%30),fill=(126,78,45),width=4)
+s=np.array(s.resize((DW,DH),1)).astype('f4');y,x=np.mgrid[0:DH,0:DW].astype('f4');s*=(.55+.42*np.exp(-((x-600)/560)**2)-.12*np.clip(y/DH,0,1))[...,None];s*=(1+(noise(DH,DW,2)*.02+noise(DH,DW,16)*.035+noise(DH,DW,110)*.05)[...,None])
+Image.fromarray(np.clip(s,0,255).astype('u1')).save(O+'desk.webp',quality=82,method=6)
 st=Image.open(O+'studio.webp').convert('RGBA');fr=[]
 for e in((),('say1',),('say2',),('say3','shut')):
     b=st.copy();m=Image.open(O+'arvo.webp').convert('RGBA')

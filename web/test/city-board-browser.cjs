@@ -48,13 +48,13 @@ async function run(browser, base, name) {
     const spots = [], over = new Set(); let free = 0; for (const end = Date.now() + 15000; Date.now() < end;) { const m = await map(); if (!m.travelling) break; spots.push([m.leg?.by ?? 'foot', ...m.at, m.view]); if (m.view) free = Math.max(free, await open()); for (const id of await onPins()) over.add(id); await page.waitForTimeout(60); }
     ok(`${name}: the trip is seen, by metro, and it ends`, spots.length > 3 && spots.some(s => s[0] === 'M') && !(await map()).travelling, JSON.stringify(spots.at(-1)));
     ok(`${name}: and it ends in the place he went to`, await page.locator('.place-layout[data-place="piritori"]').count() === 1);
-    ok(`${name}: on the metro he looks out into the tunnel, and only then`, spots.some(s => s[3] === 'metro.mp4') && spots.every(s => !s[3] || s[3] === 'metro.mp4') && !(await map()).view, JSON.stringify(spots.map(s => s[3])));
+    ok(`${name}: on the metro he looks out into the tunnel, and only then`, spots.some(s => /^metro\.mp4\?v=\d+$/.test(s[3])) && spots.every(s => !s[3] || /^metro\.mp4\?v=\d+$/.test(s[3])) && !(await map()).view, JSON.stringify(spots.map(s => s[3])));
     ok(`${name}: and the sheet does not lie over what he sees`, free > .9, `${Math.round(free * 100)}% of it is open`);
     ok(`${name}: on the way no name is written over its own place`, !over.size, [...over].join(', '));
     ok(`${name}: watching changed nothing`, JSON.stringify({ ...await state(), log: 0 }) === JSON.stringify({ ...moved, log: 0 }));
     // A tap ends it.
     await stand('siltasaari'); await go('harju'); await page.waitForFunction(() => window.__ptv3.map.view, null, { timeout: 8000 }).catch(() => {}); const seat = await map(), hour = await page.evaluate(() => window.__ptv3.data.content.schedule[window.__ptv3.state.scheduleIndex].block);
-    ok(`${name}: from the tram he sees the city, by ${hour}`, seat.view === `tram-${hour === 'day' ? 'day' : 'night'}.mp4`, seat.view);
+    ok(`${name}: from the tram he sees the city, by ${hour}`, (seat.view ?? '').split('?')[0] === `tram-${hour === 'day' ? 'day' : 'night'}.mp4`, seat.view);
     const hides = await page.evaluate(() => { const a = document.querySelector('.map-aatami circle').getBoundingClientRect(); return ['.map-view', '.sheet'].filter(s => { const v = document.querySelector(s)?.getBoundingClientRect(); return v && a.bottom > v.top + 8 && a.right > v.left && a.left < v.right; }); });
     ok(`${name}: and neither it nor the sheet covers him`, !hides.length, hides.join(', ')); await press('.map-stage .map-anchor-hit[data-anchor="harju"]').catch(() => {});
     ok(`${name}: a tap goes straight to the end`, !(await map()).travelling && !(await map()).view && (await state()).selectedAnchor === 'harju');
