@@ -2,6 +2,7 @@ import { hiringPool } from '../../../people/hiring.mjs?v=1';
 import { crewLooks } from '../../../people/looks.mjs?v=1';
 import { rand01 } from '../../../market/model.mjs?v=2';
 import { machine, step } from './machine.js?v=1';
+import { PERK_MOST } from '../../fight-module/tactics.js?v=18';
 import { recordResult } from './chapter.js?v=5';
 
 export const SAVE_KEY = 'piritori-to-eden:v3';
@@ -446,7 +447,7 @@ export function grantGlory(state, crewId) {
 export function spendPerk(state, data, crewId, perk) {
   if (unspentPerkPoints(state, crewId) <= 0) return false;
   const perks = data.content?.perks ?? [];
-  if (!perks.includes(perk)) return false;
+  if (!perks.includes(perk) || perkValue(state, crewId, perk) >= PERK_MOST) return false;
   const bag = { ...(state.crewPerks[crewId] ?? {}) };
   bag[perk] = (Number(bag[perk] ?? 0) | 0) + 1;
   state.crewPerks[crewId] = bag;
@@ -536,6 +537,20 @@ export function learnSkill(state, data, crewId, skillId) {
   have.push(skillId);
   state.crewSkills[crewId] = have;
   return true;
+}
+
+/** A skill the fight no longer has, or more points in one thing than it counts (v4.152),
+ *  gives its points back. Returns how many came back. */
+export function giveBack(state, data) {
+  const real = new Set((data.content?.skills ?? []).map(s => String(s.id))); let back = 0;
+  for (const [id, had] of Object.entries(state.crewSkills)) {
+    const kept = had.filter(s => real.has(s)), n = had.length - kept.length;
+    if (n) { state.crewSkills[id] = kept; state.crewPerkPoints[id] = unspentPerkPoints(state, id) + n; back += n; }
+  }
+  for (const [id, bag] of Object.entries(state.crewPerks)) for (const [perk, n] of Object.entries(bag)) if (n > PERK_MOST) {
+    state.crewPerks[id] = { ...state.crewPerks[id], [perk]: PERK_MOST }; state.crewPerkPoints[id] = unspentPerkPoints(state, id) + n - PERK_MOST; back += n - PERK_MOST;
+  }
+  return back;
 }
 
 export function aptitudesOf(state, data, crewId) {

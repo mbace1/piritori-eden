@@ -17,7 +17,7 @@ and "readability and easy to understand interaction" (29 December).
 | **4.149 The place joins in** | The tram comes through, the edge of the quay, the steps in the courtyard. Said a round ahead | Done: every place has one thing (tram, water, cellar steps, work pit, trough). Somebody is shoved into something in 65 of the thinking fighter's 480 fights and 34 of 360 for "Nobody gets hurt"; "Win it" would rather hit. Win rates hold |
 | **4.150 The places** | Each of the five has its own light, weather and depth, by day and by night | Done: `night3d/looks.js`, five grounds, and a layout each (`LAY` in `ground.js`), chosen by measuring. Test fighter wins as before; drawing cost the same |
 | **4.151 Hold him, tell him to go** | Two more things to do to a rival, on the same card as hit and shove | Done: `holdView`, `goView`. The card is one button per thing now. Held 3 in 100 actions, sent home 2, and the test fighter wins as before |
-| **4.152 What you carry, what you know** | What you buy and learn changes the fight. (`feat/what-you-carry`, parked since the autumn) | Every weapon and skill moves the win rate, none by more than its price says |
+| **4.152 What you carry, what you know** | What you buy and learn changes the fight. (`feat/what-you-carry`, parked since the autumn) | Done: weapons already counted (v4.116); now 24 skills and all five kinds of point are rules, each with its own test. The win rate by itself is too rough to price them |
 | **4.153 In and out** | How a fight starts, turns and ends: walking in, the last man running, who is hurt, the way home | Play every ending |
 | **4.154 The last pass** | Speed on a phone, balance, and everything a stranger finds wrong | Fresh eyes on real play, all fights, all sizes |
 

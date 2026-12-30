@@ -1,4 +1,4 @@
-import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from './visits.js?v=23';
+import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from './visits.js?v=24';
 import { settleScreen, enterScreen } from './screens.js?v=12';
 import { mountNewsreader, disposeNewsreader } from './newsreader.js?v=2';
 import { renderChapterPeople } from './chapter-narrative.js?v=4';
@@ -16,13 +16,13 @@ import {
   shipmentCrew, shipmentRoutes, shipmentOdds, defaultShipmentPlan, crewState,
   isNamed, careerLeft, careerIsVisible, ageCrew,
   levelOf, unspentPerkPoints, perkValue, skillsOf, skillOffer, spendPerk,
-  learnSkill, spendPerkPointOnSkill, train,
+  learnSkill, spendPerkPointOnSkill, train, giveBack,
   droppedKit, takeLoot, loseKitOf, canFenceHere, sellLoot, resaleAt, conditionWord, isPurchasable,
   canShopHere, buyOf, buyEquipment, streetStock,
   battleCrew, chapterProgress, chapterGoalMet, chapterEndingAvailable, attemptChapterEnding, settleMission,
   forecastEnding, recordFight, fightsToday, fighters, stepBackIfReady, forOneJob,
-} from './state.js?v=28';
-import { wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } from './shelf.js?v=9';
+} from './state.js?v=29';
+import { wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } from './shelf.js?v=10';
 import { createPauseMenu } from './pause.js?v=9';
 import { createPlaylog, summarise, report as playReport } from './playlog.js?v=4';
 import { TESTS } from './testlist.js?v=5';
@@ -37,26 +37,27 @@ import { rumbleOn, setRumble } from '../pad.js?v=1';
 import { warmFight } from './warm.js?v=3';
 import { createStage } from './stage.js?v=13';
 import { whyLocked } from './locks.js?v=3';
-import { board, bestTrade, known, markSeen, INFO } from './board.js?v=14';
-import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=10';
-import { previewJourney, commitJourney } from './journey.js?v=23';
+import { board, bestTrade, known, markSeen, INFO } from './board.js?v=15';
+import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=11';
+import { previewJourney, commitJourney } from './journey.js?v=24';
 import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=26';
 import { loadCutin, CUTINS, W as CUTIN_W, H as CUTIN_H } from './cutin-stage.js?v=5';
-import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=22';
+import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=23';
 import { turnPlan, nextChapter, chapterResult, chapterTiers, replayChapter, keepBest } from './chapter.js?v=5';
-import { loadDoors, loadDoorPictures, loadPlaceFilms, offerDoors, takeDoor, doorBlocker, templateOf, registerTaken, doorFightEffects, canFight, isDoorBlock, standAtScene, homeOf, escalation } from './doors.js?v=22';
+import { loadDoors, loadDoorPictures, loadPlaceFilms, offerDoors, takeDoor, doorBlocker, templateOf, registerTaken, doorFightEffects, canFight, isDoorBlock, standAtScene, homeOf, escalation } from './doors.js?v=23';
 import { loadFamilies, standings, settleStanding } from './standing.js?v=2';
 import { loadPlaces, stageFight, doorFightStage, roadFightStage, placeAt } from './places.js?v=2';
+import { PERK_MOST } from '../../fight-module/tactics.js?v=18';
 import { whoCarries, giveTo, usable, weaponName, weaponDoes, whoHasIt, pieceHolders, firstName, BARE } from './arms.js?v=9';
 import { doorOuting, roadOuting, missionOuting, missionStakes, outingUrl, openingLine, openOuting, settledOuting, outingLines, outingSpoils, settledFlag, moveOuting } from './outing.js?v=18';
-import { loadRoadEvents, rollRoad, resolveRoad, pendingRoad, choiceOpen, forceRoad, settleRoad } from './road.js?v=24';
+import { loadRoadEvents, rollRoad, resolveRoad, pendingRoad, choiceOpen, forceRoad, settleRoad } from './road.js?v=25';
 import {
   createBattleState, attachGrowth, selectedUnit, selectUnit, selectAction, playerAttack, brace, useItem,
   validMoveCells, moveUnit, endPlayerPhase, autoCommand, withdrawBattle,
   negotiateBattle, resultEffects, injuredPlayers, selectStance,
   policeAwaitingPosture, choosePolicePosture, takenByPolice, savedFromPolice, POLICE_POSTURE,
   attackTargets, syncAlliesFor, coverStandingLine, coverAttackLine,
-} from './battle.js?v=31';
+} from './battle.js?v=32';
 import { LANES, ROWS, totalRows, depthOf, parseSlotKey, slotKey, describeSlot } from './grid.js?v=2';
 import { boot as bootChrome } from './chrome.js?v=2';
 import { STANCE, STANCES } from './stance.js?v=2';
@@ -91,9 +92,6 @@ const UI = {
     cover_blocks: 'Blocked — nothing gets through that.',
     cover_intercepts: 'Something is in the way. The swing will be caught.',
     cover_pierced: 'This weapon goes through it.',
-    'crew.level_n': 'Level %d',
-    'crew.pick_skill': 'Something new:',
-    'crew.pick_perk': 'Or put %d point into:',
     'crew.train': 'Train with a veteran',
     'crew.trained': 'Already trained',
     'perk.strength': 'Strength',
@@ -118,9 +116,6 @@ const UI = {
     cover_blocks: 'Estetty — mikään ei mene läpi.',
     cover_intercepts: 'Jotain on tiellä. Isku jää kiinni.',
     cover_pierced: 'Tämä ase menee siitä läpi.',
-    'crew.level_n': 'Taso %d',
-    'crew.pick_skill': 'Jotain uutta:',
-    'crew.pick_perk': 'Tai laita %d piste:',
     'crew.train': 'Harjoittele veteraanin kanssa',
     'crew.trained': 'Jo harjoiteltu',
     'perk.strength': 'Voima',
@@ -130,9 +125,6 @@ const UI = {
     'perk.toughness': 'Sitkeys',
   },
   ja: {
-    'crew.level_n': 'レベル%d',
-    'crew.pick_skill': '新しく覚える:',
-    'crew.pick_perk': 'または%dポイントを:',
     'crew.train': 'ベテランに訓練してもらう',
     'crew.trained': '訓練済み',
     'perk.strength': '力',
@@ -149,7 +141,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.151';
+const APP_VERSION = 'v4.152';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Waist-up cut-ins (cutin-stage.js; owner, 2026-10-23: NPCs "zoomed from waist up layered over with a text bubble and
@@ -579,6 +571,7 @@ function renderNav(screen) {
     button.setAttribute('aria-current', state.mode === mode ? 'page' : 'false');
     button.setAttribute('aria-label', tr(mode));
     button.querySelector('span:last-child').textContent = tr(mode);
+    if (mode === 'ledger') { const waits = growers().length > 0; button.classList.toggle('waits', waits); if (waits) button.setAttribute('aria-label', `${tr(mode)}: somebody can learn something`); }
   }
   $('game').dataset.mode = state.mode;
   $('game').dataset.screen = screen;
@@ -1590,7 +1583,7 @@ function renderLedger() {
   const pages = { money: renderMoney, people: renderPeople, gear: renderGear, jobs: renderJobs };
   return `<div class="book-screen">
     ${sheet('book', BOOK.map(([id]) => `<div class="book-page" data-page="${id}" ${id === bookPage ? '' : 'hidden'}>${pages[id]()}</div>`).join(''), 'aria-label="Ledger"').replace('<div class="sheet-in">', `<header class="book-head">
-      <div class="book-tabs" role="tablist">${BOOK.map(([id, name]) => `<button type="button" role="tab" data-action="book-page" data-page="${id}" aria-selected="${id === bookPage}">${name}</button>`).join('')}</div>
+      <div class="book-tabs" role="tablist">${BOOK.map(([id, name]) => `<button type="button" role="tab" data-action="book-page" data-page="${id}" aria-selected="${id === bookPage}"${id === 'people' && growers().length ? ' class="waits"' : ''}>${name}</button>`).join('')}</div>
       <button class="round close" type="button" data-action="to-map" aria-label="Close the book">${icon('close')}</button>
     </header><div class="sheet-in">`)}
   </div>`;
@@ -1679,42 +1672,31 @@ function skillLabel(skillId) {
   return sk?.label ?? skillId;
 }
 
-/** Growth spend lines — silent when nothing pending (UX_SPEC §19 / Godot _add_level_lines). */
+/** What a point in each of the five does in a fight (run.js, tacticalPerson). */
+const PERK_DOES = { strength: 'Every hit takes 1 more.', speed: 'One tile further.', wits: 'Hits 5% more often.', nerve: 'Starts with 1 more guard.', toughness: '1 more health.' };
+/** Somebody with a point to spend and something to spend it on. */
+function canGrow(id) {
+  if (!state.recruited.includes(id) || state.retiredCrew.includes(id) || state.arrestedCrew.includes(id) || unspentPerkPoints(state, id) <= 0) return false;
+  return skillOffer(state, data, id).length > 0 || (data.content.perks ?? []).some(p => perkValue(state, id, p) < PERK_MOST);
+}
+const growers = () => state.recruited.filter(canGrow);
+
+/** What somebody has learned in fights, and what they could learn now (v4.152): one
+ *  choice a point, and each says what it does. Silent when there is nothing to say. */
 function renderGrowth(member) {
-  if (!state.recruited.includes(member.id)) return '';
-  if (state.retiredCrew.includes(member.id) || state.arrestedCrew.includes(member.id)) return '';
-  const points = unspentPerkPoints(state, member.id);
-  const offer = skillOffer(state, data, member.id);
-  const known = skillsOf(state, member.id);
-  const canTrain = state.retiredCrew.length > 0
-    && !state.trainedCrew.includes(member.id)
-    && !isNamed(state, data, member.id)
-    && state.recruited.includes(member.id);
-  if (points <= 0 && offer.length === 0 && known.length === 0 && !canTrain) {
-    // Still show level once they have fights behind them.
-    if (levelOf(state, member.id) <= 1 && !state.crewFights[member.id]) return '';
+  const id = member.id, who = esc(firstName(state, data, id));
+  if (!state.recruited.includes(id) || state.retiredCrew.includes(id) || state.arrestedCrew.includes(id)) return '';
+  const known = skillsOf(state, id).map(s => (data.content.skills ?? []).find(k => k.id === s)).filter(Boolean), perks = (data.content.perks ?? []).filter(p => perkValue(state, id, p) > 0);
+  const canTrain = state.retiredCrew.length > 0 && !state.trainedCrew.includes(id) && !isNamed(state, data, id);
+  let html = '';
+  if (known.length || perks.length) html += `<ul class="learned" aria-label="What ${who} has learned">${known.map(k => `<li><b>${esc(k.label)}</b> ${esc(k.note)}</li>`).join('')}${perks.map(p => `<li><b>${esc(tr(`perk.${p}`))}${perkValue(state, id, p) > 1 ? ` ×${perkValue(state, id, p)}` : ''}</b> ${esc(PERK_DOES[p])}</li>`).join('')}</ul>`;
+  if (canGrow(id)) {
+    const points = unspentPerkPoints(state, id);
+    html += `<div class="grow" data-grow="${esc(id)}"><h4>${who} can learn ${points > 1 ? `${points} things` : 'something'}. Choose one.</h4>${skillOffer(state, data, id).map(sk => option({ action: 'learn-skill', attrs: `data-crew="${esc(id)}" data-skill="${esc(sk.id)}"`, title: esc(sk.label), sub: esc(sk.note) })).join('')}
+      <div class="grow-more">${(data.content.perks ?? []).filter(p => perkValue(state, id, p) < PERK_MOST).map(p => `<button class="option" type="button" data-action="spend-perk" data-crew="${esc(id)}" data-perk="${esc(p)}"><strong>${esc(tr(`perk.${p}`))}</strong><span>${esc(PERK_DOES[p])}</span></button>`).join('')}</div></div>`;
   }
-  const perkIds = data.content.perks ?? [];
-  let html = `<p class="dim">${esc(tr('crew.level_n', levelOf(state, member.id)))}</p>`;
-  if (offer.length && points > 0) {
-    html += `<p class="dim">${esc(tr('crew.pick_skill'))}</p>`;
-    html += offer.map(sk => `<button class="paper-button" data-action="learn-skill" data-crew="${esc(member.id)}" data-skill="${esc(sk.id)}">${esc(sk.label)} — ${esc(sk.note ?? '')}</button>`).join('');
-  }
-  if (points > 0) {
-    html += `<p class="dim">${esc(tr('crew.pick_perk', points))}</p>`;
-    html += `<div class="route-steps">${perkIds.map(pid => {
-      const n = perkValue(state, member.id, pid);
-      return `<button class="paper-button" data-action="spend-perk" data-crew="${esc(member.id)}" data-perk="${esc(pid)}">${esc(tr(`perk.${pid}`))} ${n}</button>`;
-    }).join('')}</div>`;
-  }
-  if (known.length) {
-    html += `<p class="dim">${esc(known.map(skillLabel).join(', '))}</p>`;
-  }
-  if (canTrain) {
-    html += `<button class="paper-button cyan" data-action="train-crew" data-crew="${esc(member.id)}">${esc(tr('crew.train'))}</button>`;
-  } else if (state.trainedCrew.includes(member.id)) {
-    html += `<span class="tag">${esc(tr('crew.trained'))}</span>`;
-  }
+  if (canTrain) html += `<button class="paper-button cyan" data-action="train-crew" data-crew="${esc(id)}">${esc(tr('crew.train'))}</button>`;
+  else if (state.trainedCrew.includes(id)) html += `<span class="tag">${esc(tr('crew.trained'))}</span>`;
   return html;
 }
 
@@ -2528,6 +2510,7 @@ function renderFightStrip() {
     <p class="section-label">After the fight${f.place ? ` · ${esc(f.place)}` : ''}</p>
     ${f.lines.map((line, i) => (i ? `<p>${esc(line)}</p>` : `<h2>${esc(line)}</h2>`)).join('')}
     ${f.stakes ? `<p class="consequence-strip">${esc(f.stakes[0].toUpperCase() + f.stakes.slice(1))}.</p>` : ''}
+    ${growers().map(id => option({ action: 'grow', attrs: `data-crew="${esc(id)}"`, cls: 'main', title: `${esc(firstName(state, data, id))} can learn something`, sub: 'Choose what' })).join('')}
   </section>`;
 }
 
@@ -2658,6 +2641,8 @@ function handleRootClick(event) {
     lettingGo = null; openBook(target.dataset.page);
   } else if (action === 'book-page') {
     bookPage = target.dataset.page; render();
+  } else if (action === 'grow') {
+    openBook('people'); document.querySelector(`[data-grow="${CSS.escape(target.dataset.crew)}"]`)?.scrollIntoView({ block: 'center' });
   } else if (action === 'cancel-journey') {
     journeyDraft = null; inspectAnchor(state.selectedAnchor); render();
   } else if (action === 'go-lead') {
@@ -2854,14 +2839,14 @@ function handleRootClick(event) {
     persist(); render();
   } else if (action === 'spend-perk') {
     const ok = spendPerk(state, data, target.dataset.crew, target.dataset.perk);
-    logToast(ok ? 'Point spent.' : 'Cannot spend that point.');
+    logToast(ok ? `${firstName(state, data, target.dataset.crew)}: ${tr(`perk.${target.dataset.perk}`)}. ${PERK_DOES[target.dataset.perk]}` : 'Cannot spend that point.');
     persist(); render();
   } else if (action === 'learn-skill') {
     const crewId = target.dataset.crew;
     const skillId = target.dataset.skill;
     if (learnSkill(state, data, crewId, skillId)) {
       spendPerkPointOnSkill(state, crewId);
-      logToast(`Learned ${skillLabel(skillId)}.`);
+      logToast(`${firstName(state, data, crewId)} has learned ${skillLabel(skillId)}.`);
     } else {
       logToast('Cannot learn that.');
     }
@@ -2986,6 +2971,7 @@ async function boot() {
     faces = await loadFaces().then(({ index, url }) => createFaces({ index, url, reducedMotion, murmur })).catch(() => null);
     const hasSave = Boolean(localStorage.getItem(SAVE_KEY));
     state = loadState(data.content);
+    { const back = giveBack(state, data); if (back) logToast(`${back} point${back === 1 ? '' : 's'} came back: what was learned has changed. Look at People.`); }
     settleRoad(state, roadEvents); // a waiting road event the content no longer has (v4.102)
     registerTaken(state, data, doors); // a taken door is the block's encounter; put it back
     attachGrowth(state.battle, state, data); // a saved fight comes back without its live campaign link

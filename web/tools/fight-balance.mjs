@@ -32,9 +32,9 @@ const content = read('../../content/era1-slice-v1.json');
 const places = read('../../content/places-v1.json');
 const doors = read('../../content/doors-v1.json');
 const roadEvents = read('../../content/road-events-v1.json');
-const { createState, SAVE_KEY, fighters } = await import('../js/v3/state.js?v=28');
+const { createState, SAVE_KEY, fighters } = await import('../js/v3/state.js?v=29');
 const { stageFight, doorFightStage, roadFightStage, placeAt } = await import('../js/v3/places.js?v=2');
-const { templateOf } = await import('../js/v3/doors.js?v=22');
+const { templateOf } = await import('../js/v3/doors.js?v=23');
 const O = await import('../js/v3/outing.js?v=18');
 const R = await import('../crew-run/run.js?v=45');
 const { threats, routes, forecast } = await import('../fight-module/tactics.js?v=18');
@@ -60,6 +60,11 @@ function baseState(heat, anchor) {
   state.recruited = ['crew-slot-runner', 'crew-slot-muscle', 'crew-slot-wheels'];
   state.deployed = [...state.recruited];
   if (anchor) state.pressure[anchor] = heat;
+  // KNOW='{"skills":["wall"],"perks":{"speed":1},"gear":["pipe"],"who":1}': the first `who` hires have learned this.
+  const know = JSON.parse(process.env.KNOW || '{}'), who = state.recruited.slice(0, know.who ?? 1);
+  for (const id of who) { if (know.skills) state.crewSkills[id] = know.skills; if (know.perks) state.crewPerks[id] = know.perks; }
+  for (const id of know.gear ?? []) state.equipment.push({ id, condition: 'good' });
+  if (know.gun) state.carry = { [who[0]]: know.gun };
   return state;
 }
 // Policy: close on the nearest rival and swing; answer the police by backing off.

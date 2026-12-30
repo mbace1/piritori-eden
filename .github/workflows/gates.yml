@@ -347,6 +347,7 @@ jobs:
         run: |
           node web/test/crew-run.mjs
           node web/test/c19-outing.mjs
+          node web/test/know.mjs
           node web/test/level-layout.mjs
           node web/test/fight-places.mjs
           node web/test/shapes.mjs

@@ -70,7 +70,7 @@ What was said about it since (all 28 December 2026):
 - [ ] **5. Nobody loses a game.** Begin again and the campaign you had is kept; the title screen brings it back (web, v4.115). *Left:* the old "Night Shift C.19" card on the hub, which can mark your crew missing in the same save. *M*
 - [x] **6. The first trade counts.** The first sale puts €23 on the €400, and the trade does the rest (web, v4.117). Following only the lit button still ends there: the money is the trade's. *M*
 - [ ] **7. You choose who goes, and hurt people heal.** Today the first three you hired always go, no wound ever heals, and a hurt person fights as well as a fresh one. *M*
-- [ ] **8. What you buy and learn matters in a fight.** The biggest thing the plans had missed. A knife, a bat or a gun you buy or take can only be sold again. The skills you pick when somebody levels up do nothing in a real fight, nor do three of the five perks. *NEW, L*
+- [x] **8. What you buy and learn matters in a fight.** Done in v4.116 (weapons) and v4.152 (24 skills, all five points). The biggest thing the plans had missed. A knife, a bat or a gun you buy or take can only be sold again. The skills you pick when somebody levels up do nothing in a real fight, nor do three of the five perks. *NEW, L*
 - [ ] **9. Careful fighting pays.** Thinking wins about 5 points more than rushing in. One page with measured options; you pick. *?, M*
 - [ ] **10. A fight on offer every day.** Today jobs come only on days 8, 9 and 10. *Yes (29 September), L*
 - [ ] **11. Money you can feel.** Prices move where you trade (done, 11a). A missed debt payment has a consequence. One line each evening says what tomorrow costs. Later, a better fence you earn. *Prices NEW, M*

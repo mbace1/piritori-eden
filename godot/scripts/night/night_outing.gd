@@ -45,6 +45,7 @@ static func person(id: String) -> Dictionary:
 				role = "runner"
 	return {"id": id, "name": _name_of(id, rec), "role": role, "equipment": equipment, "kit": kit,
 		"color": COATS[NightFight.seed_of(id) % COATS.size()], "perks": GameState.perks_of(id).duplicate(),
+		"skills": Array(GameState.skills_of(id)),
 		"appearanceSeed": NightFight.seed_of("c17:" + id)}
 
 
@@ -79,7 +80,7 @@ static func config(kind: String, key: String, staged: Dictionary, fighter_ids: A
 		var p := person(String(f))
 		if not p.is_empty():
 			crew.append(p)
-	var out := {"id": id, "crew": crew, "outing": {"id": id, "kind": kind, "key": key, "battle": staged.get("id", ""),
+	var out := {"id": id, "know": 1, "crew": crew, "outing": {"id": id, "kind": kind, "key": key, "battle": staged.get("id", ""),
 		"anchor": anchor, "goal": "getaway" if goal == "getaway" else "fight", "heat": heat_at(anchor),
 		"kit": kit if kit in PLACES else "courtyard", "place": place.get("name", ""),
 		"marks": GameState.fought_places.get(kit if kit in PLACES else "courtyard", {"fights": 0, "police": false, "hurt": false}),
@@ -142,7 +143,7 @@ static func spoils(fight: NightFight, outing: Dictionary) -> PackedStringArray:
 		return got
 	for r in outing["rivals"]:
 		var u := NightRules.find(fight.b["enemies"], r["id"])
-		if u.is_empty() or u["alive"] or u["fled"] or r["carries"] == "":
+		if u.is_empty() or u["alive"] or (u["fled"] and not u.get("left", false)) or r["carries"] == "":
 			continue
 		var item: Dictionary = GameState._equipment(r["carries"])
 		if String(item.get("kind", "")) == "weapon":

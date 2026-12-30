@@ -190,3 +190,6 @@ body.night{--body:Barlow,"Segoe UI",sans-serif;--sheet:#131c2b;--sheet-2:#1c2839
 .night .command-console:has(.verb) #utility-actions{display:none}
 @media(orientation:landscape){.night #tactical-preview:has(.verb){display:flex;flex-wrap:wrap}.night #tactical-preview:has(.verb) p{flex:1 1 100%}.night #tactical-preview:has(.verb) .verb{flex:1 1 100px}.night #tactical-preview:has(.verb) .foot{flex:0 0 auto;align-items:stretch}.night #tactical-preview:has(.verb) .foot button{min-height:100%;min-width:76px}}
 .night .combat-callout{white-space:nowrap}
+/* Something somebody has learned, as it works (v4.152). */
+.night .combat-callout.known{padding:4px 9px;color:#10181d;background:#8ed6d8;border-radius:3px;font:800 calc(14px*var(--u,1))/1.1 var(--body);letter-spacing:.04em;text-shadow:none;white-space:nowrap}
+.night #selected-unit .knows{margin:1px 0 0;color:#8ed6d8;font:600 calc(13px*var(--u,1))/1.2 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

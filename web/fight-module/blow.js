@@ -123,14 +123,17 @@ export function createStaging(at){
       a.at('shove',LANDS);b.play('stagger',.80);at.hear('shove',there);const held=calm?0:.05;a.stop(held);b.stop(held);await at.tween(held+.01,()=>{});
       const steps=[.30,.72];const back=(seconds,ease)=>at.tween(seconds,t=>{if(!v.hits&&steps.length&&t>=steps[0]){steps.shift();at.hear('step',b.group.position);}b.group.position.lerpVectors(there,far,ease(t));});
       if(v.into)await acts.into(e,b,there,d,took);
-      else if(!v.hits){const words=Promise.resolve(at.callout(there.clone().lerp(far,.5).setY(b.height*.8),'shove',b,{...e,down:false,forecast:took}));words.catch(()=>{});await Promise.all([words,back(.50,t=>1-(1-t)**2)]);}
+      else if(!v.hits){const words=Promise.resolve(at.callout(there.clone().lerp(far,.5).setY(b.height*.8),v.hpDamage?'body':'shove',b,{...e,down:e.down&&!!v.hpDamage,quiet:true,forecast:took}));words.catch(()=>{});
+        // A shoulder can finish it (v4.152): he goes back, and does not get up.
+        if(v.hpDamage)at.hear('hit-fists',there,.8);if(e.down)at.later(.18,()=>{b.hurt='gut';b.play('down',FALLS);goesDown(b,d);at.later(FALLS*GROUND,()=>at.hear('fall',far));});
+        await Promise.all([words,back(.50,t=>1-(1-t)**2)]);if(e.down)await at.tween(.45,()=>{});}
       else{
         await back(.15,t=>t);const where=far.clone().addScaledVector(d,.16).setY(b.height*.62);
         burst(where,'body',.24,at.focus.quaternion());at.hear(v.hits==='wall'?'fall':'hit-fists',where,.9);if(!calm)jolt={power:e.down||e.otherDown?1:.7,t:0};
         b.hurt='side';b.play(e.down?'down':'hit',e.down?FALLS:.62);if(e.down)goesDown(b,d);
         if(o){o.covered=false;o.hurt='gut';o.play(e.otherDown?'down':'hit',e.otherDown?FALLS:.62);}
         if(e.down||e.otherDown)at.later(FALLS*GROUND,()=>at.hear('fall',far));
-        await Promise.all([at.callout(where,'body',b,{...e,quiet:true,forecast:took}),...(o?[at.callout(where,'body',o,{...e,quiet:true,target:o.id,down:e.otherDown,forecast:took})]:[])]);
+        await Promise.all([at.callout(where,'body',b,{...e,quiet:true,forecast:took}),...(o?[at.callout(where,'body',o,{...e,quiet:true,target:o.id,down:e.otherDown,forecast:{...took,hpDamage:1}})]:[])]);
         if(e.down||e.otherDown)await at.tween(.45,()=>{});
       }
       await Promise.all([at.focus.to(0,token,.34),at.tween(.34,t=>{const k=swing(t);a.group.position.lerpVectors(step,home,k);if(v.hits&&!v.into&&!e.down)b.group.position.lerpVectors(far,there,k);})]);

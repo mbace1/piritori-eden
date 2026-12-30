@@ -154,6 +154,28 @@ func grant_level(crew_id: String) -> void:
 	state_changed.emit()
 
 
+## A skill the fight no longer has, or more points in one thing than it counts,
+## gives its points back (web v4.152). Returns how many came back.
+func give_back() -> int:
+	var real: Array = ContentRegistry.slice.get("skills", []).map(func(s): return String(s["id"]))
+	var back := 0
+	for id in crew_skills:
+		var had := Array(crew_skills[id])
+		var kept := had.filter(func(s): return String(s) in real)
+		if kept.size() < had.size():
+			crew_skills[id] = PackedStringArray(kept)
+			crew_perk_points[id] = unspent_perk_points(id) + had.size() - kept.size()
+			back += had.size() - kept.size()
+	for id in crew_perks:
+		for perk in crew_perks[id]:
+			var over: int = int(crew_perks[id][perk]) - NightRules.PERK_MOST
+			if over > 0:
+				crew_perks[id][perk] = NightRules.PERK_MOST
+				crew_perk_points[id] = unspent_perk_points(id) + over
+				back += over
+	return back
+
+
 ## Glory: survived at near-death, or two in one round (§9.11).
 func grant_glory(crew_id: String) -> void:
 	crew_perk_points[crew_id] = unspent_perk_points(crew_id) + GLORY_PERK_POINTS
@@ -168,6 +190,8 @@ func spend_perk(crew_id: String, perk: String) -> bool:
 		return false
 	if not ContentRegistry.slice.get("perks", []).has(perk):
 		return false
+	if perk_value(crew_id, perk) >= NightRules.PERK_MOST:
+		return false # a fight counts no more than that (web v4.152)
 	var p: Dictionary = crew_perks.get(crew_id, {})
 	p[perk] = int(p.get(perk, 0)) + 1
 	crew_perks[crew_id] = p
@@ -2433,4 +2457,5 @@ func from_dict(d: Dictionary) -> bool:
 	fought_places = (d.get("fought_places", {}) as Dictionary).duplicate(true)
 	generated_crew = d.get("generated_crew", {})
 	_restore_generated_crew()
+	give_back()
 	return true

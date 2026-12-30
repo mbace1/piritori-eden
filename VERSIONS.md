@@ -1,3 +1,22 @@
+## v4.152 — 2026-12-30
+
+**What they know.** The eighth of ten versions about the fights. On trial.
+
+- **What somebody learns works in the fight.** People have been levelling up all along, and only Strength and Toughness did anything. The 52 skills did nothing at all. Now there are 24, two for each of the twelve kinds of person, and every one is a rule.
+- **Every choice says what it does, in one line.** Shoulder: a shove from them hurts. Wall: bracing gives everybody beside them 1 guard. Quick hands: putting somebody down does not use up the action. Hold fire: the first shot does not bring the police nearer.
+- **All five kinds of point work.** Strength is 1 more on every hit, Toughness 1 more health, Nerve 1 more guard to start with, Speed one more tile, Wits 5% more often. Two of one thing at most.
+- **You are told.** After the third fight the map says "Reijo can learn something". It opens their page at the choice, and there is a dot on the ledger until it is made.
+- **In the fight** their skills stand under their name, and when one works, its name comes up over their head.
+- **The buttons know it too:** the card's "Shove" says "Back a step, and −1 health" when a shoulder does it.
+- **The auto fighter bandages itself and helps people up.** It never did either.
+- **If somebody of yours had learned something that is gone,** the point comes back to spend again.
+
+**Still weak:** measured with one of three people knowing one thing, 20 fights each, most of them make a fight easier, and those about not getting hurt do the most. That is too few to say by how much. The ones for when it goes wrong (spare keys, side street, carry) hardly show in it: their rules are tested one by one instead. The rivals know nothing of their own. On the old board fight, for a device without 3D, only four of them count.
+
+### Port
+
+New: `knows()` and `PERK_MOST` in `tactics.js`; `know: 1` in the outing, without which nobody knows anything and an old save replays as it was; `skills`, `wits`, `reach` on units, `shrugged`, `shot` and `left` as they happen; events carry `knew: [{id, skill}]` for the picture and `quiet` for a shot nobody heard. `content/era1-slice-v1.json` `skills` is replaced. `giveBack(state)` runs on load. Godot has all 24 and the five in `night_rules.gd` and `night_fight.gd`, `give_back()` in the state, and `port/vectors/night.json` rev 12 adds 54 fights: every board the same. Its fight screen does not say the names yet. `web/test/know.mjs` holds every skill to its line.
+
 ## v4.151 — 2026-12-30
 
 **Hold him, tell him to go.** The seventh of ten versions about the fights. On trial.

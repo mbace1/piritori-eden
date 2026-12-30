@@ -794,6 +794,17 @@ growing (COMBAT.md §9.11)")
 	check("an unknown perk is refused", not GameState.spend_perk(who, "charisma"))
 	check("and the point was not eaten", GameState.unspent_perk_points(who) == 1)
 
+	# A fight counts two of any one of the five (web v4.152): no third is sold,
+	# and a save with more, or with a trick there is no more, gets its points back.
+	GameState.crew_perks[who]["speed"] = NightRules.PERK_MOST
+	check("a third point in one thing is refused", not GameState.spend_perk(who, "speed"))
+	GameState.crew_perks[who]["speed"] = 4
+	GameState.crew_skills[who] = PackedStringArray(["no-such-trick"])
+	check("an old save gets its points back", GameState.give_back() == 3 and GameState.unspent_perk_points(who) == 4)
+	check("and nothing else is touched", GameState.give_back() == 0 and GameState.skills_of(who).is_empty())
+	GameState.crew_perks[who]["speed"] = 1
+	GameState.crew_perk_points[who] = 1
+
 	# Skills come from the aptitudes this person holds, so the test asks what
 	# they could actually learn rather than inventing one.
 	var offer: Array = GameState.skill_offer(who)
@@ -923,10 +934,10 @@ skills")
 	var thin: PackedStringArray = []
 	for c in pool:
 		var id := String((c as Dictionary).get("id", ""))
-		if int(per.get(id, 0)) < 3:
+		if int(per.get(id, 0)) < 2:
 			covered = false
 			thin.append(id)
-	check("every aptitude has at least three", covered, " ".join(thin))
+	check("every aptitude has two, one at each of the first two tiers", covered, " ".join(thin))
 
 	# Ids unique, aptitudes real, tiers sane.
 	var seen: Dictionary = {}

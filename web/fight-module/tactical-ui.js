@@ -1,6 +1,6 @@
 import {coverEdges,coverDescription} from './cover-edges.js?v=3';
 import {called} from './people.js?v=8';
-import {routes,forecast,shoveView,throwView,looseBy,holdView,goView,threats,coordinate,coverName,weapon} from './tactics.js?v=18';
+import {routes,forecast,shoveView,throwView,looseBy,holdView,goView,knows,threats,coordinate,coverName,weapon} from './tactics.js?v=18';
 import {onRails,tramNow} from './ground.js?v=2';
 import {ORDERS,ordersFor,stepUp} from './brain.js?v=5';
 
@@ -27,10 +27,10 @@ export function tacticalUI({getSession,button,tile,edgeMark,intentLine,run,hint,
   function verbs(b,u,t,f){
     const S=getSession(),s=shoveOf(b,u,t),w=throwOf(b,u,t),gun=u.equipment.includes('handgun'),rows=[];
     if(f.valid)rows.push({act:'attack',name:gun?'Shoot':'Hit',says:`${f.chance}%: ${lost(f)}.${f.cover==='partial'?' His cover costs you 25%.':f.flanked?' You are past his cover.':''}`});
-    if(s.valid){const off=t.hp>s.hpDamage?callsOff(b,t,{cell:s.to}):'';rows.push({act:'shove',name:'Shove',says:s.hits==='water'?'Into the water. He is out of the fight.':s.into?`${FALLS[s.hits].replace(/^./,c=>c.toUpperCase())}: −${s.hpDamage} health, past his guard${t.hp>s.hpDamage?', and he loses a turn':''}.`:onto(b,s)?'Onto the rails. The tram is coming: he has to jump, and loses a turn.':`${s.hits==='wall'?`Against something hard: −${s.hpDamage} health.`:s.hits==='person'?`Into ${first(b,s.other)}: −${s.hpDamage} health each.`:'Back a step.'}${off?` ${off}`:''}`});}
-    if(S.hold&&holdView(b,u,t).valid){const off=callsOff(b,t,{held:u.id});rows.push({act:'hold',name:'Hold',says:`He stays put this round.${off?` ${off}`:''}${t.guard?' Blows go past his guard.':''}`});}
-    if(w.valid){const off=t.hp>w.hpDamage?callsOff(b,t,{halted:true}):'',m=b.mission;rows.push({act:'throw',name:`Throw the ${looseName(w.thing)}`,says:`${w.hpDamage?`−${w.hpDamage} health`:`−${w.guardDamage} guard`}${t.hp>w.hpDamage?', and he stays put':''}.${off?` ${off}`:''}${m?.police?m.police.afterRound===null?' Loud: police +1.':'':m&&!m.arrival?' Loud: pressure +1.':''}`});}
-    if(S.hold&&goView(b,u,t).valid)rows.push({act:'go',name:'Tell him to go',says:'He is hurt and alone. He leaves, and keeps his things.'});
+    if(s.valid){const off=t.hp>s.hpDamage?callsOff(b,t,{cell:s.to}):'';rows.push({act:'shove',name:'Shove',says:s.hits==='water'?'Into the water. He is out of the fight.':s.into?`${FALLS[s.hits].replace(/^./,c=>c.toUpperCase())}: −${s.hpDamage} health, past his guard${t.hp>s.hpDamage?', and he loses a turn':''}.`:onto(b,s)?'Onto the rails. The tram is coming: he has to jump, and loses a turn.':`${s.hits==='wall'?`Against something hard: −${s.hpDamage} health.`:s.hits==='person'?s.hpDamage>1?`Into ${first(b,s.other)}: −${s.hpDamage} health, and −1 for ${first(b,s.other)}.`:`Into ${first(b,s.other)}: −${s.hpDamage} health each.`:s.hpDamage?`Back a step, and −${s.hpDamage} health.`:'Back a step.'}${off?` ${off}`:''}`});}
+    if(S.hold&&holdView(b,u,t).valid){const off=callsOff(b,t,{held:u.id});rows.push({act:'hold',name:'Hold',says:`He stays put this round.${off?` ${off}`:''}${t.guard?knows(b,u,'hold-them-there')?' His guard is gone.':' Blows go past his guard.':''}`});}
+    if(w.valid){const off=t.hp>w.hpDamage?callsOff(b,t,{halted:true}):'',m=b.mission;rows.push({act:'throw',name:`Throw the ${looseName(w.thing)}`,says:`${w.hpDamage?`−${w.hpDamage} health`:`−${w.guardDamage} guard`}${t.hp>w.hpDamage?', and he stays put':''}.${off?` ${off}`:''}${knows(b,u,'everyone-knows')?'':m?.police?m.police.afterRound===null?' Loud: police +1.':'':m&&!m.arrival?' Loud: pressure +1.':''}`});}
+    if(S.hold&&goView(b,u,t).valid)rows.push({act:'go',name:'Tell him to go',says:`${knows(b,u,'loud')?'He is hurt':'He is hurt and alone'}. He leaves, and ${knows(b,u,'split-the-difference')?'his things stay here':'keeps his things'}.`});
     // Out of reach, the quiet thing comes first: the yellow one is what you would mostly want.
     return f.valid?rows:rows.sort((a,b)=>(b.act==='go')-(a.act==='go'));
   }

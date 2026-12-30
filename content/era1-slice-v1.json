@@ -2939,55 +2939,39 @@
       "id": "hold-them-there",
       "aptitude": "bruiser",
       "label": "Hold them there",
-      "note": "A pinned target loses its guard as well as its footing.",
+      "note": "Anybody they hold loses all his guard as well.",
       "hooks": "pin",
       "tier": 1
     },
     {
-      "id": "no-room",
+      "id": "shoulder",
       "aptitude": "bruiser",
-      "label": "No room",
-      "note": "Enemies adjacent to your target cannot reposition either.",
-      "hooks": "pin",
+      "label": "Shoulder",
+      "note": "A shove from them hurts: 1 health, past any guard.",
+      "hooks": "shove",
       "tier": 2
-    },
-    {
-      "id": "wind-up",
-      "aptitude": "bruiser",
-      "label": "Wind-up",
-      "note": "Skip a round to hit for double. Everyone can see you doing it.",
-      "hooks": "telegraph",
-      "tier": 3
     },
     {
       "id": "wall",
       "aptitude": "anchor",
       "label": "Wall",
-      "note": "You count as hard cover for whoever is behind you.",
+      "note": "Bracing gives everybody beside them 1 guard.",
       "hooks": "cover",
       "tier": 1
-    },
-    {
-      "id": "take-it",
-      "aptitude": "anchor",
-      "label": "Take it",
-      "note": "Absorb the harm aimed at an adjacent ally.",
-      "hooks": "cover",
-      "tier": 2
     },
     {
       "id": "planted",
       "aptitude": "anchor",
       "label": "Planted",
-      "note": "Nothing repositions you — not a shove, not a blast, not the police.",
-      "hooks": "shove",
-      "tier": 3
+      "note": "Starts every fight with 2 more guard.",
+      "hooks": "condition",
+      "tier": 2
     },
     {
       "id": "in-the-gap",
       "aptitude": "blade",
       "label": "In the gap",
-      "note": "Extra harm against anyone standing in cover.",
+      "note": "Blows go past 1 guard. Shots do not.",
       "hooks": "cover",
       "tier": 1
     },
@@ -2995,119 +2979,79 @@
       "id": "quick-hands",
       "aptitude": "blade",
       "label": "Quick hands",
-      "note": "You act first when tempo ties.",
+      "note": "Putting somebody down does not use up the action.",
       "hooks": "initiative",
       "tier": 2
-    },
-    {
-      "id": "bleed",
-      "aptitude": "blade",
-      "label": "Bleed",
-      "note": "A hit takes a little more the following round, whatever else happens.",
-      "hooks": "condition",
-      "tier": 3
     },
     {
       "id": "steady-hand",
       "aptitude": "shooter",
       "label": "Steady hand",
-      "note": "Ignore the first cover in the lane.",
+      "note": "Low walls do not spoil the aim.",
       "hooks": "cover",
       "tier": 1
     },
     {
-      "id": "aimed",
+      "id": "hold-fire",
       "aptitude": "shooter",
-      "label": "Aimed",
-      "note": "You always have the exact read on your own target.",
-      "hooks": "intel",
-      "tier": 2
-    },
-    {
-      "id": "one-in-the-air",
-      "aptitude": "shooter",
-      "label": "One in the air",
-      "note": "Fire to scatter: no harm, everyone in the lane loses nerve — and the heat rises.",
+      "label": "Hold fire",
+      "note": "The first shot in a fight does not bring the police nearer.",
       "hooks": "heat",
-      "tier": 3
+      "tier": 2
     },
     {
       "id": "call-it",
       "aptitude": "spotter",
       "label": "Call it",
-      "note": "Your marked target's aim is read by the whole crew.",
+      "note": "Everybody beside them hits 10% more often.",
       "hooks": "intel",
       "tier": 1
-    },
-    {
-      "id": "shared-eyes",
-      "aptitude": "spotter",
-      "label": "Shared eyes",
-      "note": "Allies attacking your marked target ignore soft cover.",
-      "hooks": "cover",
-      "tier": 2
     },
     {
       "id": "watch-the-hands",
       "aptitude": "spotter",
       "label": "Watch the hands",
-      "note": "You see the opposition's intent a round before they commit.",
+      "note": "Harder to hit: 15% more blows and shots miss.",
       "hooks": "telegraph",
-      "tier": 3
-    },
-    {
-      "id": "out-of-the-way",
-      "aptitude": "courier",
-      "label": "Out of the way",
-      "note": "A shove also breaks a pin.",
-      "hooks": "pin",
-      "tier": 1
+      "tier": 2
     },
     {
       "id": "carry",
       "aptitude": "courier",
       "label": "Carry",
-      "note": "Drag a downed ally one cell. This is how somebody gets out.",
+      "note": "Anybody they help up has 2 health more.",
       "hooks": "rescue",
-      "tier": 2
-    },
-    {
-      "id": "first-there",
-      "aptitude": "courier",
-      "label": "First there",
-      "note": "You start the fight one cell further forward than you should be.",
-      "hooks": "deployment",
-      "tier": 3
-    },
-    {
-      "id": "backbone",
-      "aptitude": "muscle",
-      "label": "Backbone",
-      "note": "Adjacent allies do not rout.",
-      "hooks": "nerve",
       "tier": 1
+    },
+    {
+      "id": "out-of-the-way",
+      "aptitude": "courier",
+      "label": "Out of the way",
+      "note": "Can step again after a hit, a shove or a throw.",
+      "hooks": "reposition",
+      "tier": 2
     },
     {
       "id": "shrug",
       "aptitude": "muscle",
       "label": "Shrug",
-      "note": "The first hit you take each fight lands softer.",
+      "note": "The first hit in a fight takes 1 less.",
       "hooks": "condition",
-      "tier": 2
+      "tier": 1
     },
     {
       "id": "loud",
       "aptitude": "muscle",
       "label": "Loud",
-      "note": "Enemies hesitate to close on you. It also makes the night noisier.",
-      "hooks": "heat",
-      "tier": 3
+      "note": "A hurt man goes when told to, even with a friend beside him.",
+      "hooks": "nerve",
+      "tier": 2
     },
     {
-      "id": "hand-off",
+      "id": "pockets",
       "aptitude": "runner",
-      "label": "Hand-off",
-      "note": "Pass a weapon to any ally on the board.",
+      "label": "Pockets",
+      "note": "Always has a bandage.",
       "hooks": "equipment",
       "tier": 1
     },
@@ -3115,47 +3059,31 @@
       "id": "long-legs",
       "aptitude": "runner",
       "label": "Long legs",
-      "note": "Move two cells instead of one.",
+      "note": "One tile further, whatever they carry.",
       "hooks": "reposition",
       "tier": 2
-    },
-    {
-      "id": "no-goodbyes",
-      "aptitude": "runner",
-      "label": "No goodbyes",
-      "note": "Withdrawing costs you nothing.",
-      "hooks": "withdrawal",
-      "tier": 3
     },
     {
       "id": "patterns",
       "aptitude": "watcher",
       "label": "Patterns",
-      "note": "Read intent two rounds ahead instead of one.",
+      "note": "Anybody who goes for them and misses loses his guard.",
       "hooks": "telegraph",
       "tier": 1
     },
     {
-      "id": "tell",
+      "id": "bad-feeling",
       "aptitude": "watcher",
-      "label": "Tell",
-      "note": "You know when somebody is about to break.",
-      "hooks": "nerve",
-      "tier": 2
-    },
-    {
-      "id": "count-them",
-      "aptitude": "watcher",
-      "label": "Count them",
-      "note": "You know how many are coming if it gets loud, and from which end.",
+      "label": "Bad feeling",
+      "note": "The police take one step longer to come.",
       "hooks": "heat",
-      "tier": 3
+      "tier": 2
     },
     {
       "id": "reasonable",
       "aptitude": "fixer",
       "label": "Reasonable",
-      "note": "A bloodless exit is on the table a round earlier.",
+      "note": "A man on his own goes when told to, as soon as he is hurt at all.",
       "hooks": "stand-down",
       "tier": 1
     },
@@ -3163,191 +3091,39 @@
       "id": "split-the-difference",
       "aptitude": "fixer",
       "label": "Split the difference",
-      "note": "Somebody who stands down leaves their weapon behind.",
+      "note": "Anybody told to go leaves his things behind.",
       "hooks": "loot",
       "tier": 2
-    },
-    {
-      "id": "names",
-      "aptitude": "fixer",
-      "label": "Names",
-      "note": "Somebody who runs was never here. They do not raise the heat.",
-      "hooks": "heat",
-      "tier": 3
-    },
-    {
-      "id": "engine-running",
-      "aptitude": "driver",
-      "label": "Engine running",
-      "note": "Pull an ally out of the fight without the usual cost.",
-      "hooks": "withdrawal",
-      "tier": 1
     },
     {
       "id": "spare-keys",
       "aptitude": "driver",
       "label": "Spare keys",
-      "note": "One of yours on the ground is not taken when the police arrive.",
+      "note": "If the police come, one of yours on the ground is not taken.",
       "hooks": "police",
-      "tier": 2
-    },
-    {
-      "id": "back-door",
-      "aptitude": "driver",
-      "label": "Back door",
-      "note": "You know which end they will come in at, and you chose it.",
-      "hooks": "police",
-      "tier": 3
-    },
-    {
-      "id": "the-yard",
-      "aptitude": "local",
-      "label": "The yard",
-      "note": "Turn a piece of the place into cover, once.",
-      "hooks": "cover",
       "tier": 1
-    },
-    {
-      "id": "back-way",
-      "aptitude": "local",
-      "label": "Back way",
-      "note": "Your crew deploys anywhere in your own band.",
-      "hooks": "deployment",
-      "tier": 2
-    },
-    {
-      "id": "who-lives-here",
-      "aptitude": "local",
-      "label": "Who lives here",
-      "note": "Third parties do not turn on you, even provoked.",
-      "hooks": "third-party",
-      "tier": 3
-    },
-    {
-      "id": "shoulder",
-      "aptitude": "bruiser",
-      "label": "Shoulder",
-      "note": "Your pin also moves them one cell. Where they end up is your problem.",
-      "hooks": "shove",
-      "tier": 2
-    },
-    {
-      "id": "no-mercy",
-      "aptitude": "bruiser",
-      "label": "No mercy",
-      "note": "Hitting somebody already down finishes it. It is loud, and it is seen.",
-      "hooks": "heat",
-      "tier": 3
-    },
-    {
-      "id": "last-one-standing",
-      "aptitude": "anchor",
-      "label": "Last one standing",
-      "note": "While you are the only one of yours upright, you take half of everything.",
-      "hooks": "condition",
-      "tier": 3
-    },
-    {
-      "id": "dig-in",
-      "aptitude": "anchor",
-      "label": "Dig in",
-      "note": "Stay put a whole round and your cover counts as hard until you move.",
-      "hooks": "cover",
-      "tier": 2
-    },
-    {
-      "id": "two-quick",
-      "aptitude": "blade",
-      "label": "Two quick",
-      "note": "Strike twice at half force. Cover eats the first one.",
-      "hooks": "cover",
-      "tier": 3
-    },
-    {
-      "id": "shiv",
-      "aptitude": "blade",
-      "label": "Shiv",
-      "note": "You are never unarmed. There is always something.",
-      "hooks": "equipment",
-      "tier": 1
-    },
-    {
-      "id": "suppress",
-      "aptitude": "shooter",
-      "label": "Suppress",
-      "note": "Nobody in the lane repositions next round, including yours.",
-      "hooks": "pin",
-      "tier": 3
-    },
-    {
-      "id": "hold-fire",
-      "aptitude": "shooter",
-      "label": "Hold fire",
-      "note": "Skip the round and the next shot cannot be intercepted by anything soft.",
-      "hooks": "cover",
-      "tier": 2
-    },
-    {
-      "id": "second-pair-of-eyes",
-      "aptitude": "spotter",
-      "label": "Second pair of eyes",
-      "note": "Your mark survives your own downing. Somebody else took over watching.",
-      "hooks": "intel",
-      "tier": 3
-    },
-    {
-      "id": "grab-them",
-      "aptitude": "courier",
-      "label": "Grab them",
-      "note": "Shove an ally instead of an enemy. They will not thank you.",
-      "hooks": "shove",
-      "tier": 2
-    },
-    {
-      "id": "hold-the-line",
-      "aptitude": "muscle",
-      "label": "Hold the line",
-      "note": "Allies adjacent to you cannot be shoved.",
-      "hooks": "shove",
-      "tier": 2
-    },
-    {
-      "id": "pockets",
-      "aptitude": "runner",
-      "label": "Pockets",
-      "note": "You can carry one more thing than anybody else.",
-      "hooks": "equipment",
-      "tier": 2
-    },
-    {
-      "id": "bad-feeling",
-      "aptitude": "watcher",
-      "label": "Bad feeling",
-      "note": "You know one round early when it is about to get loud enough to bring somebody.",
-      "hooks": "heat",
-      "tier": 3
-    },
-    {
-      "id": "owe-me",
-      "aptitude": "fixer",
-      "label": "Owe me",
-      "note": "Somebody who stands down is remembered as owing you.",
-      "hooks": "third-party",
-      "tier": 3
     },
     {
       "id": "side-street",
       "aptitude": "driver",
       "label": "Side street",
-      "note": "Withdrawing takes an adjacent ally with you.",
+      "note": "When you pull out, whoever is down beside them comes too.",
       "hooks": "withdrawal",
       "tier": 2
+    },
+    {
+      "id": "the-yard",
+      "aptitude": "local",
+      "label": "The yard",
+      "note": "What they throw takes 1 more.",
+      "hooks": "cover",
+      "tier": 1
     },
     {
       "id": "everyone-knows",
       "aptitude": "local",
       "label": "Everyone knows",
-      "note": "Heat rises more slowly here. It is your street.",
+      "note": "What they throw does not bring the police nearer.",
       "hooks": "heat",
       "tier": 2
     }

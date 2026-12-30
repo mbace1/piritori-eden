@@ -6,7 +6,7 @@
 // done, whose plan is broken, and what the plans that still stand would do to the crew. An ORDER says how much a bruise
 // matters and where everybody is going.
 import { onRails, tramNow, lying } from './ground.js?v=2';
-import { routes, forecast, shoveView, throwView, holdView, goView, threats } from './tactics.js?v=18';
+import { routes, forecast, knows, shoveView, throwView, holdView, goView, threats } from './tactics.js?v=18';
 
 // The two are measured apart (tools/fight-balance.mjs, 36 fights × 30 seeds): `win` wins 68% and costs two and a half health;
 // `safe` loses next to nothing and puts nobody on the ground, but it throws whatever is loose, which is heard, and
@@ -45,7 +45,11 @@ export function best(b, p, { order = 'win', canShove = true, canThrow = canShove
       if (getaway && canAct && row(cell) === 0) offer(6 * pull + (p.carrying ? 3 : 0), { cell, act: 'extract' });
       const at = way() - stand() - (cell === home ? 0 : .02);
       offer(at - danger(), { cell }); if (!canAct) continue;
-      if (p.guard < 4) offer(at - trial([[p, { guard: Math.min(4, p.guard + 2) }]], danger) - .05, { cell, act: 'brace' });
+      const by = knows(b, p, 'wall') ? b.players.filter(m => m !== p && standing(m) && m.guard < 4 && apart(m.cell, cell) === 1) : [];
+      if (p.guard < 4 || by.length) offer(at - trial([[p, { guard: Math.min(4, p.guard + 2) }], ...by.map(m => [m, { guard: m.guard + 1 }])], danger) - .05, { cell, act: 'brace' });
+      // A bandage, and a friend on the ground (v4.152): both cost the turn, so they wait for a quiet one unless somebody is about to fall.
+      if (p.itemIds?.length && p.hp < p.maxHp) { const more = Math.min(2, p.maxHp - p.hp); offer(at + more * afraid * .8 + (p.hp <= 2 ? .6 : 0) - trial([[p, { hp: p.hp + more }]], danger), { cell, act: 'item' }); }
+      for (const m of b.players) if (!m.alive && !m.evacuated && !m.taken && !m.helped && m !== p && apart(m.cell, cell) <= 1 && m.cell !== cell && !all(b).some(v => v.alive && v.cell === m.cell)) offer(at + 3 + (law && law.afterRound !== null ? 1.5 : 0) - danger(), { cell, act: 'help', on: m.id });
       for (const e of b.enemies.filter(v => v.alive)) {
         const f = forecast(b, p, e);
         if (f.valid) {
@@ -54,16 +58,16 @@ export function best(b, p, { order = 'win', canShove = true, canThrow = canShove
         }
         const w = canThrow && b.loose?.length ? throwView(b, p, e) : null;
         if (w?.valid) { const hp = e.hp - w.hpDamage, down = hp <= 0, after = trial([[e, { hp, guard: e.guard - w.guardDamage, alive: !down, halted: true }]], danger);
-          offer(at - noise + w.hpDamage + w.guardDamage * .5 + (down ? (2.5 + hurry) * weight(e) : 0) - after, { cell, act: 'throw', on: e.id }); }
+          offer(at - (knows(b, p, 'everyone-knows') ? 0 : noise) + Math.min(1, w.hpDamage) + w.guardDamage * .5 + (down ? (2.5 + hurry) * weight(e) : 0) - after, { cell, act: 'throw', on: e.id }); }
         if (canHold && goView(b, p, e).valid) offer(at + e.hp + (2.5 + hurry) * weight(e) - .5 - trial([[e, { alive: false }]], danger), { cell, act: 'go', on: e.id });
         // Holding him is worth what the others can do about it.
         if (canHold && holdView(b, p, e).valid) { const mates = trial([[e, { held: p.id }]], () => b.players.filter(m => m !== p && standing(m) && !b.acted.includes(m.id) && (b.moved.includes(m.id) ? [m.cell] : [...routes(b, m).keys()]).some(c => forecast(b, m, e, c).valid)).length);
-          offer(at + Math.min(e.guard, mates) * .8 - trial([[e, { held: p.id }]], danger), { cell, act: 'hold', on: e.id }); }
+          offer(at + Math.min(e.guard, mates) * .8 + (knows(b, p, 'hold-them-there') ? e.guard * .5 : 0) - trial([[e, { held: p.id }]], danger), { cell, act: 'hold', on: e.id }); }
         if (!canShove) continue;
         const v = shoveView(b, p, e); if (!v.valid) continue;
-        const other = all(b).find(x => x.id === v.other), hurt = x => ({ hp: x.hp - v.hpDamage, alive: x.hp > v.hpDamage }), sunk = v.hits === 'water', fallen = [e, other].filter(x => x && x.side === 'enemy' && (sunk || v.hpDamage >= x.hp)).reduce((n, x) => n + 2.5 * weight(x), 0);
-        const after = trial([[e, { cell: v.to, ...hurt(e), ...(v.lost ? { lost: v.hits } : {}) }], ...(other ? [[other, hurt(other)]] : [])], danger);
-        offer(at + (sunk ? Math.min(2, e.hp) : v.hpDamage) * (1 + (other ? (other.side === 'enemy' ? 1 : -1.5) : 0)) + fallen - after, { cell, act: 'shove', on: e.id, hits: v.hits });
+        const other = all(b).find(x => x.id === v.other), hurt = (x, n = v.hpDamage) => ({ hp: x.hp - n, alive: x.hp > n }), sunk = v.hits === 'water', fallen = [e, other].filter(x => x && x.side === 'enemy' && (sunk || (x === e ? v.hpDamage : 1) >= x.hp)).reduce((n, x) => n + 2.5 * weight(x), 0);
+        const after = trial([[e, { cell: v.to, ...hurt(e), ...(v.lost ? { lost: v.hits } : {}) }], ...(other ? [[other, hurt(other, 1)]] : [])], danger);
+        offer(at + (sunk ? Math.min(2, e.hp) : v.hpDamage) + (other ? (other.side === 'enemy' ? 1 : -1.5) : 0) + fallen - after, { cell, act: 'shove', on: e.id, hits: v.hits });
       }
     }
   } finally { p.cell = home; }

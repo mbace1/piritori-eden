@@ -95,6 +95,26 @@ static func is_wall(b: Dictionary, cell: String) -> bool:
 	return b["cover"].has(cell) and b["cover"][cell]["hard"]
 
 
+# ── what somebody has learned (web v4.152) ─────────────────────────────────
+
+## The most points one person can put into one thing, and the furthest anybody goes.
+const PERK_MOST := 2
+const REACH_MOST := 6
+
+## A fight that does not say `know` is from before anybody had learned anything.
+static func knows(b: Dictionary, u: Dictionary, id: String) -> bool:
+	return b.get("know", false) and not u.is_empty() and id in u.get("skills", [])
+
+
+## What it adds to the chance: a point of wits is 5, somebody beside them who
+## calls it 10, and somebody who watches the hands takes 15 away.
+static func sure(b: Dictionary, u: Dictionary, target: Dictionary, from: String) -> int:
+	var n := maxi(0, int(u.get("wits", 0))) * 5
+	if alive(b).any(func(v): return v["id"] != u["id"] and v["side"] == u["side"] and distance(v["cell"], from) == 1 and knows(b, v, "call-it")):
+		n += 10
+	return n - (15 if knows(b, target, "watch-the-hands") else 0)
+
+
 # ── cover ──────────────────────────────────────────────────────────────────
 
 ## The low walls a cell can use: its own, and any neighbour's that faces it.
@@ -231,12 +251,17 @@ static func forecast(b: Dictionary, u: Dictionary, target: Dictionary, from: Str
 			return no
 	var base := int(b.get("accuracy", {}).get(u["equipment"], w["accuracy"]))
 	var wall := cover_protection(b, from, target["cell"]) if gun else {}
-	var partial := not wall.is_empty()
+	var partial := not wall.is_empty() and not knows(b, u, "steady-hand")
 	var damage: int = w["damage"] + maxi(0, int(u.get("harm_bonus", 0)))
-	var on_guard := 0 if target.has("held") else mini(target["guard"], maxi(0, damage - int(w["pierce"])))
+	var past := int(w["pierce"]) + (1 if not gun and knows(b, u, "in-the-gap") else 0)
+	var on_guard := 0 if target.has("held") else mini(target["guard"], maxi(0, damage - past))
+	var shrugs: bool = damage > on_guard and not target.get("shrugged", false) and knows(b, target, "shrug")
+	var chance := base - (25 if partial else 0)
+	if b.get("know", false):
+		chance = clampi(chance + sure(b, u, target, from), 5, 100)
 	return {"valid": true, "reason": "Clear", "from": from, "to": target["cell"], "blocked": "",
-		"base": base, "chance": base - (25 if partial else 0), "damage": damage, "guard": on_guard,
-		"hp": mini(target["hp"], damage - on_guard), "cover": "partial" if partial else "exposed",
+		"base": base, "chance": chance, "shrugs": shrugs, "damage": damage, "guard": on_guard,
+		"hp": mini(target["hp"], maxi(0, damage - on_guard - (1 if shrugs else 0))), "cover": "partial" if partial else "exposed",
 		"cover_edge": wall.get("edge", ""), "cover_anchor": wall.get("anchor", ""),
 		"flanked": gun and not partial and not cover_edges(b, target["cell"]).is_empty()}
 
@@ -254,7 +279,7 @@ static func legal_path(b: Dictionary, u: Dictionary, path: Array) -> bool:
 			if v["id"] != u["id"] and v["cell"] == c:
 				return false
 		at = c
-	return path.size() <= 4
+	return path.size() <= maxi(4, int(u.get("reach", 4)))
 
 
 # ── what the rivals will do ────────────────────────────────────────────────
@@ -342,7 +367,7 @@ static func plan_round(b: Dictionary) -> Array:
 static func copy(b: Dictionary) -> Dictionary:
 	return {"players": b["players"].duplicate(true), "enemies": b["enemies"].duplicate(true),
 		"round": b.get("round", 1), "place": b.get("place", {}).duplicate(true),
-		"cover": b["cover"], "accuracy": b.get("accuracy", {}), "plans": b.get("plans", []), "loose": b.get("loose", [])}
+		"cover": b["cover"], "accuracy": b.get("accuracy", {}), "plans": b.get("plans", []), "loose": b.get("loose", []), "know": b.get("know", false)}
 
 
 ## A shove (COMBAT.md §9.11). Whoever stands next to you goes one step straight
@@ -368,19 +393,20 @@ static func shove_view(b: Dictionary, u: Dictionary, target: Dictionary, from: S
 	if next.x < 0 or next.x >= 6 or next.y < 0 or next.y >= 8:
 		v["reason"] = "Nowhere for him to go"
 		return v
-	v.merge({"valid": true, "reason": "Clear", "to": key(next)}, true)
+	var more := 1 if knows(b, u, "shoulder") else 0
+	v.merge({"valid": true, "reason": "Clear", "to": key(next), "hp": mini(more, target["hp"])}, true)
 	var pit := NightGround.pit_at(b, v["to"])
 	if pit != "" and not crosses_cover_edge(b, at, v["to"]):
 		var fall: Dictionary = NightGround.FALL[pit]
 		v.merge({"to": at, "into": v["to"], "hits": pit, "lost": fall["lost"],
-			"hp": target["hp"] if fall["out"] else mini(fall["hp"], target["hp"])}, true)
+			"hp": target["hp"] if fall["out"] else mini(fall["hp"] + more, target["hp"])}, true)
 		return v
 	if NightGround.shut(b, v["to"]) or crosses_cover_edge(b, at, v["to"]):
-		v.merge({"to": at, "hits": "wall", "hp": 1}, true)
+		v.merge({"to": at, "hits": "wall", "hp": 1 + more}, true)
 		return v
 	for other in alive(b):
 		if other["id"] != u["id"] and other["cell"] == v["to"]:
-			v.merge({"to": at, "hits": "person", "other": other["id"], "hp": 1}, true)
+			v.merge({"to": at, "hits": "person", "other": other["id"], "hp": 1 + more}, true)
 			return v
 	return v
 
@@ -420,8 +446,9 @@ static func throw_view(b: Dictionary, u: Dictionary, target: Dictionary, from: S
 		if is_wall(b, cell) or people.has(cell):
 			v["reason"] = "Line blocked"
 			return v
-	var on_guard := mini(1, int(target["guard"]))
-	v.merge({"valid": true, "reason": "Clear", "thing": thing, "guard": on_guard, "hp": 1 - on_guard}, true)
+	var n := 2 if knows(b, u, "the-yard") else 1
+	var on_guard := mini(n, int(target["guard"]))
+	v.merge({"valid": true, "reason": "Clear", "thing": thing, "guard": on_guard, "hp": mini(target["hp"], n - on_guard)}, true)
 	return v
 
 
@@ -467,9 +494,9 @@ static func go_view(b: Dictionary, u: Dictionary, target: Dictionary) -> Diction
 		v["reason"] = "Out of reach"
 	elif target.get("tough", false):
 		v["reason"] = "He does not scare"
-	elif target["hp"] > target["max_hp"] * GO_HURT:
+	elif target["hp"] >= target["max_hp"] if knows(b, u, "reasonable") else target["hp"] > target["max_hp"] * GO_HURT:
 		v["reason"] = "Not hurt enough"
-	elif alive(b).any(func(o): return o["id"] != target["id"] and o["side"] == target["side"] and distance(o["cell"], target["cell"]) <= GO_ALONE):
+	elif not knows(b, u, "loud") and alive(b).any(func(o): return o["id"] != target["id"] and o["side"] == target["side"] and distance(o["cell"], target["cell"]) <= GO_ALONE):
 		v["reason"] = "His friends are near"
 	else:
 		v = {"valid": true, "reason": "Clear"}
@@ -549,4 +576,6 @@ static func threats(b: Dictionary, preview: Dictionary = {}) -> Dictionary:
 			total["attacks"] += 1
 			target["guard"] -= v["guard"]
 			target["hp"] -= v["hp"]
+			if v.get("shrugs", false):
+				target["shrugged"] = true
 	return {"views": views, "totals": totals}

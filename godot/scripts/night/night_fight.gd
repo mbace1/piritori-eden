@@ -59,16 +59,19 @@ func _init(config: Dictionary, protagonist: String = "aatami") -> void:
 	var goal := "getaway" if outing.get("goal", "") == "getaway" else "fight"
 	var crew: Array = config["crew"]
 	var lanes: Array = CREW_LANES.get(crew.size(), CREW_LANES[3])
+	# What they have learned counts (web v4.152); an outing written before says nothing of it.
+	var know := bool(config.get("know", 0))
 	var players: Array = []
 	for i in crew.size():
-		players.append(_crew_unit(crew[i], i, "%d,%d" % [lanes[i], CREW_ROW[goal]]))
+		players.append(_crew_unit(crew[i], i, "%d,%d" % [lanes[i], CREW_ROW[goal]], know))
 	# A getaway is out WITH something: the first who is not the protagonist
 	# carries it and is slower, so the others have someone to screen.
 	if goal == "getaway":
 		for p in players:
 			if p["id"] != protagonist:
 				p["carrying"] = true
-				p["reach"] = CARRY_REACH
+				if not (know and "long-legs" in p["skills"]):
+					p["reach"] = mini(NightRules.REACH_MOST, p["reach"] + CARRY_REACH - 4)
 				break
 	var enemies: Array = []
 	var taken := {}
@@ -92,6 +95,9 @@ func _init(config: Dictionary, protagonist: String = "aatami") -> void:
 			"police": {"at": POLICE_AT, "after_round": -1, "y": -1, "cells": [], "arrived": false,
 				"resolved": false, "posture": "", "taken": [], "saved": []}},
 	}
+	b["know"] = know
+	if players.any(func(p): return NightRules.knows(b, p, "bad-feeling")):
+		b["mission"]["police"]["at"] += 1
 	# What the place does (web v4.149). An outing written before that says nothing of it.
 	b["place"] = NightGround.of(config.get("ground"))
 	if not b["place"].is_empty():
@@ -117,15 +123,26 @@ static func seed_of(text: String) -> int:
 	return h
 
 
-static func _crew_unit(p: Dictionary, i: int, cell: String) -> Dictionary:
+## Strength is harm, toughness health, nerve guard to start with, wits aim and
+## speed tiles (web v4.152). Before that only the first two did anything.
+static func _crew_unit(p: Dictionary, i: int, cell: String, know: bool = false) -> Dictionary:
 	var perks: Dictionary = p.get("perks", {})
-	var hp := 5 + maxi(0, int(perks.get("toughness", 0)))
+	var skills: Array = Array(p.get("skills", []))
+	var perk := func(id): return clampi(int(perks.get(id, 0)), 0, NightRules.PERK_MOST if know else 99)
+	var hp: int = 5 + perk.call("toughness")
+	var guard := int(NightRules.weapon(p)["guard"])
+	var reach := 4
+	var items := ["training-bandage"] if p["kit"] == "light" else []
+	if know:
+		guard = mini(4, guard + perk.call("nerve") + (2 if "planted" in skills else 0))
+		reach = mini(NightRules.REACH_MOST, 4 + perk.call("speed") + (1 if "long-legs" in skills else 0))
+		if "pockets" in skills:
+			items.append("training-bandage")
 	return _unit({"id": p["id"], "name": p["name"], "label": str(i + 1), "side": "player", "role": p["role"],
 		"equipment": p["equipment"], "kit": p["kit"], "color": int(p.get("color", 0)),
 		"appearance_seed": int(p.get("appearanceSeed", 0)), "hp": hp, "max_hp": hp,
-		"guard": int(NightRules.weapon(p)["guard"]),
-		"harm_bonus": maxi(0, int(perks.get("strength", 0))), "cell": cell,
-		"items": ["training-bandage"] if p["kit"] == "light" else []})
+		"guard": guard, "reach": reach, "skills": skills, "wits": perk.call("wits") if know else 0,
+		"harm_bonus": perk.call("strength"), "cell": cell, "items": items})
 
 
 static func _rival_unit(r: Dictionary, i: int, cell: String) -> Dictionary:
@@ -189,6 +206,9 @@ func police_outcome(posture: String) -> Dictionary:
 	var y := maxi(0, m["police"]["y"])
 	var fallen: Array = b["players"].filter(func(p):
 		return not p["alive"] and not p["evacuated"] and not p["taken"] and p["id"] != m["protagonist"])
+	# Spare keys: one of them is not taken.
+	if not fallen.is_empty() and b["players"].any(func(p): return p["alive"] and NightRules.knows(b, p, "spare-keys")):
+		fallen = fallen.slice(1)
 	if posture != "HELP_FRIENDS":
 		return {"taken": fallen.map(func(p): return p["id"]), "saved": []}
 	var standing: Array = b["players"].filter(func(p): return p["alive"] and not p["evacuated"])
@@ -254,8 +274,11 @@ func command(type: String, value: String = "") -> Dictionary:
 		"brace":
 			ok = true
 			u["guard"] = mini(4, u["guard"] + 2)
+			var by: Array = b["players"].filter(func(v): return v["alive"] and v["id"] != u["id"] and v["guard"] < 4 and NightRules.distance(v["cell"], u["cell"]) == 1) if NightRules.knows(b, u, "wall") else []
+			for v in by:
+				v["guard"] += 1
 			events.append({"type": "brace", "id": u["id"]})
-			_log("%s braces: guard %d." % [u["label"], u["guard"]])
+			_log("%s braces: guard %d.%s" % [u["label"], u["guard"], "" if by.is_empty() else " %s: 1 guard more." % ", ".join(by.map(func(v): return v["label"]))])
 		"reload":
 			ok = u["max_ammo"] > 0 and u["ammo"] < u["max_ammo"]
 			if ok:
@@ -266,7 +289,7 @@ func command(type: String, value: String = "") -> Dictionary:
 			ok = u["items"].has("training-bandage") and u["hp"] < u["max_hp"]
 			if ok:
 				u["hp"] = mini(u["max_hp"], u["hp"] + 2)
-				u["items"] = []
+				u["items"].remove_at(0)
 				events.append({"type": "item", "id": u["id"]})
 				_log("%s bandages +2 HP." % u["label"])
 		"end":
@@ -279,8 +302,11 @@ func command(type: String, value: String = "") -> Dictionary:
 			_log("The crew pulls out. The job is lost.")
 	if not ok:
 		return no
-	if is_action:
+	# Quick hands keep the action; whoever is out of the way gets the step back.
+	if is_action and not (type == "attack" and events.any(func(e): return e.get("id") == u["id"] and e.get("down", false)) and NightRules.knows(b, u, "quick-hands")):
 		b["acted"].append(u["id"])
+	if type in ["attack", "shove", "throw"] and NightRules.knows(b, u, "out-of-the-way"):
+		b["moved"].erase(u["id"])
 	return _done(type, value, u, events)
 
 
@@ -334,7 +360,14 @@ func _attack(u: Dictionary, target: Dictionary, events: Array) -> bool:
 		target["hp"] -= f["hp"]
 		target["guard"] -= f["guard"]
 		target["alive"] = target["hp"] > 0
-	events.append({"type": "attack", "id": u["id"], "target": target["id"], "hit": hit, "impact": impact,
+		if f["shrugs"]:
+			target["shrugged"] = true
+	elif u["guard"] > 0 and NightRules.knows(b, target, "patterns"):
+		u["guard"] = 0
+	var quiet: bool = NightRules.weapon(u)["magazine"] > 0 and not u.get("shot", false) and NightRules.knows(b, u, "hold-fire")
+	if quiet:
+		u["shot"] = true
+	events.append({"type": "attack", "id": u["id"], "target": target["id"], "hit": hit, "impact": impact, "quiet": quiet,
 		"forecast": f, "down": not target["alive"]})
 	_log("%s → %s: %s (%d%%)." % [u["label"], target["label"],
 		"%d HP, %d guard" % [f["hp"], f["guard"]] if hit
@@ -350,10 +383,10 @@ func _shove(u: Dictionary, target: Dictionary, events: Array) -> bool:
 	var other := NightRules.find(NightRules.units(b), v["other"])
 	target["cell"] = v["to"]
 	target.erase("held")
-	for hurt in [target, other]:
-		if v["hp"] > 0 and not hurt.is_empty():
-			hurt["hp"] -= v["hp"]
-			hurt["alive"] = hurt["hp"] > 0
+	for hurt in [[target, v["hp"]], [other, 1]]:
+		if hurt[1] > 0 and not hurt[0].is_empty():
+			hurt[0]["hp"] -= hurt[1]
+			hurt[0]["alive"] = hurt[0]["hp"] > 0
 	if v["hits"] == "water":
 		target["wet"] = true
 	if v["lost"] and target["alive"]:
@@ -362,10 +395,11 @@ func _shove(u: Dictionary, target: Dictionary, events: Array) -> bool:
 		"down": not target["alive"], "other_down": not other.is_empty() and not other["alive"]})
 	var fell := "" if v["into"] == "" else (" into the water" if v["hits"] == "water" else
 		" into the %s: %d HP" % ["cellar steps" if v["hits"] == "steps" else v["hits"], v["hp"]])
-	_log("%s shoves %s%s." % [u["label"], target["label"], fell if fell != "" else
+	_log("%s shoves %s%s%s." % [u["label"], target["label"], fell if fell != "" else
 		" against something hard: 1 HP" if v["hits"] == "wall" else
 		(" into %s: 1 HP each" % other["label"] if v["hits"] == "person"
-			else " back to %s" % NightRules.coordinate(v["to"]))])
+			else " back to %s" % NightRules.coordinate(v["to"])),
+		", and it hurts" if v["into"] == "" and NightRules.knows(b, u, "shoulder") else ""])
 	_finish()
 	return true
 
@@ -374,6 +408,8 @@ func _hold(u: Dictionary, target: Dictionary, events: Array) -> bool:
 	if not NightRules.hold_view(b, u, target)["valid"]:
 		return false
 	target["held"] = u["id"]
+	if NightRules.knows(b, u, "hold-them-there"):
+		target["guard"] = 0
 	if not b["moved"].has(u["id"]):
 		b["moved"].append(u["id"])
 	events.append({"type": "grab", "id": u["id"], "target": target["id"]})
@@ -384,7 +420,7 @@ func _hold(u: Dictionary, target: Dictionary, events: Array) -> bool:
 func _tell_to_go(u: Dictionary, target: Dictionary, events: Array) -> bool:
 	if not NightRules.go_view(b, u, target)["valid"]:
 		return false
-	target.merge({"alive": false, "fled": true, "evacuated": true, "sent": true}, true)
+	target.merge({"alive": false, "fled": true, "evacuated": true, "sent": true, "left": NightRules.knows(b, u, "split-the-difference")}, true)
 	events.append({"type": "go", "id": u["id"], "target": target["id"]})
 	_log("%s tells %s to go, and he goes." % [u["label"], target["label"]])
 	_finish()
@@ -401,8 +437,10 @@ func _throw(u: Dictionary, target: Dictionary, events: Array) -> bool:
 	target["alive"] = target["hp"] > 0
 	if target["alive"]:
 		target["halted"] = true
-	events.append({"type": "throw", "id": u["id"], "target": target["id"], "view": v, "down": not target["alive"]})
-	_log("%s throws something at %s: %s%s." % [u["label"], target["label"], "1 HP" if v["hp"] > 0 else "1 guard",
+	events.append({"type": "throw", "id": u["id"], "target": target["id"], "view": v, "down": not target["alive"],
+		"quiet": NightRules.knows(b, u, "everyone-knows")})
+	var took: Array = (["%d HP" % v["hp"]] if v["hp"] > 0 else []) + (["%d guard" % v["guard"]] if v["guard"] > 0 else [])
+	_log("%s throws something at %s: %s%s." % [u["label"], target["label"], ", ".join(took),
 		", and it stops him where he is" if target["alive"] else ""])
 	_finish()
 	return true
@@ -529,7 +567,7 @@ func _outing_action(u: Dictionary, type: String, value: String, events: Array) -
 		for v in NightRules.alive(b):
 			if v["cell"] == t["cell"]:
 				return false
-		t["hp"] = mini(t["max_hp"], 3 if u["kit"] == "medical" else 1)
+		t["hp"] = mini(t["max_hp"], (3 if u["kit"] == "medical" else 1) + (2 if NightRules.knows(b, u, "carry") else 0))
 		t["alive"] = true
 		t["helped"] = true
 		b["acted"].append(t["id"])
@@ -578,16 +616,20 @@ func _after(type: String, events: Array) -> void:
 	var pol: Dictionary = m["police"]
 	for e in events:
 		if e["type"] == "attack":
-			if NightRules.weapon(NightRules.find(NightRules.units(b), e["id"]))["magazine"] > 0:
+			if NightRules.weapon(NightRules.find(NightRules.units(b), e["id"]))["magazine"] > 0 and not e["quiet"]:
 				m["heat"] += 1
 			if e["down"]:
 				m["heat"] += 2
 		elif e["type"] in ["shove", "throw"]:
 			m["heat"] += (2 if e["down"] else 0) + (2 if e.get("other_down", false) else 0) \
-					+ (1 if e["type"] == "throw" else 0)
+					+ (1 if e["type"] == "throw" and not e["quiet"] else 0)
 	if type == "end":
 		m["heat"] += 1
 	if type == "withdraw":
+		# Side street: whoever is down beside them comes too.
+		for p in b["players"].filter(func(p): return p["alive"] and NightRules.knows(b, p, "side-street")):
+			for d in b["players"].filter(func(d): return not d["alive"] and not d["evacuated"] and NightRules.distance(d["cell"], p["cell"]) == 1):
+				_evacuate(d, events)
 		# Pulling out leaves the downed. With the police already on the way,
 		# they are found.
 		for p in b["players"].filter(func(p): return p["alive"]):

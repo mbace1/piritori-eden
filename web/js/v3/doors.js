@@ -29,7 +29,7 @@
 //     A `jobs: false` block has scenes only: the first people you can hire.
 //
 // Pure: no DOM, no clock. The browser and bare node share this file.
-import { deterministicRoll, requirementStatus, fightsToday, fighters } from './state.js?v=28';
+import { deterministicRoll, requirementStatus, fightsToday, fighters } from './state.js?v=29';
 import { doorAllowed, doorFavoured } from './standing.js?v=2';
 
 const DOORS_URL = '../../../content/doors-v1.json';
