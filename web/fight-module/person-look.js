@@ -91,7 +91,7 @@ export function hiddenMaterial(side){
     s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ngl_Position.z-=.0028*gl_Position.w;');
     s.fragmentShader=s.fragmentShader
       .replace('#include <common>','#include <common>\nuniform float pLine,pThrough;')
-      .replace('#include <opaque_fragment>','if(pThrough<.5)discard;float cell=max(3.,pLine*2.4);vec2 at=gl_FragCoord.xy/cell;at.x+=mod(floor(at.y),2.)*.5;if(length(fract(at)-.5)>.36)discard;outgoingLight*=.62;\n#include <opaque_fragment>');
+      .replace('#include <opaque_fragment>','if(pThrough<.5)discard;float cell=max(3.,pLine*2.4);vec2 at=gl_FragCoord.xy/cell;at.x+=mod(floor(at.y),2.)*.5;if(length(fract(at)-.5)>.27)discard;outgoingLight*=.62;\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey=()=>'piritori-hidden-2';return m;
+  m.customProgramCacheKey=()=>'piritori-hidden-3';return m;
 }

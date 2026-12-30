@@ -1,3 +1,19 @@
+## v4.145 — 2026-12-30
+
+**Who is who.** The first of ten versions about the fights. On trial.
+
+- **A stranger is called by what you see of them:** Beard, Leather, Camera, Orange, Brown coat. They used to be R1 and R2, which told you nothing and are also two buttons on a controller. The same name is on the head, on the button and in the line that says who is coming at you.
+- **The tag stands on its own person.** Name on top, health under it, right over the head. It used to float a man's width up and to the left.
+- **What is coming at you is the top of the tag,** in red, and it never covers a face.
+- **Somebody behind a bench is less of a green pattern** and more of a person.
+- **On a wide screen the shade under the goal no longer greys out the names of the ones at the back.**
+
+**Still weak:** when two of theirs stand close together, one tag still goes to the side. Everybody in cover crouches the same way.
+
+### Port
+
+`callRivals` and `CALLED` in `web/fight-module/people.js` (Godot can show the same names, from the same bodies), `placeLabels` in `web/fight-module/framing.js` (a face is never covered). Labels only: no rule, no vector and no save changed.
+
 ## v4.144 — 2026-12-30
 
 **One look, second part.** The map, the small films of places and the arrival had not caught up with the drawings yet. On trial.

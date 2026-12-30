@@ -57,7 +57,7 @@ body.night{--glass:#0b1015b8;--edge:#ffffff24;grid-template-rows:44px auto minma
 /* A name is one line, always. What someone can do besides gets a row of its own. */
 .night #selected-unit h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}.night .vitality{white-space:normal}
 /* Marks over heads: health in the side's colour, guard as small shields. */
-.night .actor-label{background:none;border:0;padding:0;gap:4px;outline:0!important;flex-wrap:nowrap;text-shadow:0 0 3px #000,0 1px 2px #000,0 0 8px #000}
+.night .actor-label{background:none;border:0;padding:0;gap:2px;flex-direction:column;align-items:center;outline:0!important;flex-wrap:nowrap;text-shadow:0 0 3px #000,0 1px 2px #000,0 0 8px #000}
 .night .actor-label small{display:none}
 .night .actor-label b{font-size:calc(14px*var(--u,1));opacity:.92}
 .night .marks{display:flex;flex-direction:column;gap:2px;filter:drop-shadow(0 0 2px #000) drop-shadow(0 1px 2px #000)}
@@ -68,7 +68,7 @@ body.night{--glass:#0b1015b8;--edge:#ffffff24;grid-template-rows:44px auto minma
 .night .actor-label.down b{opacity:.6}
 .night .odds,.night .threat-badge{margin:0;padding:2px 6px;border-radius:9px;font:700 calc(12px*var(--u,1))/1.15 Arial,sans-serif;font-style:normal;text-shadow:none;white-space:nowrap}
 .night .odds{background:#ffd28a;color:#1b1206}.night .odds.no{background:#1a2025cc;color:#a9b2b2;font-weight:600}
-.night .threat-badge{background:#c4412f}
+.night .odds,.night .threat-badge{order:-1}.night .threat-badge{background:#c4412f}
 .night .label-leaders{opacity:.55}
 .night .exit-marker{background:none;border:0;padding:0;text-shadow:0 0 4px #000,0 1px 2px #000;color:#a9ebe6;font-size:calc(15px*var(--u,1));letter-spacing:.08em}.night .exit-marker small{display:none}
 @media(orientation:portrait){
@@ -177,3 +177,5 @@ body.night{--body:Barlow,"Segoe UI",sans-serif;--sheet:#131c2b;--sheet-2:#1c2839
 @media(min-width:740px) and (min-height:700px) and (pointer:fine){.night{--fine:1}}
 /* Nobody is left behind: the good answer looks like one. */
 .night #mission-actions [data-police].all-away{border-color:#7fe0ae}.night [data-police].all-away small{color:#7fe0ae}
+/* On a wide screen the goal is a small box in the corner: the shade under it stops above their heads. */
+@media(orientation:landscape){.night::before{height:84px}}

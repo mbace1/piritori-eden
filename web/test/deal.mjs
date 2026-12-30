@@ -13,7 +13,7 @@ const content = read('../../content/era1-slice-v1.json'), doors = read('../../co
 const { createState, loadState, throwDice, deterministicRoll, SAVE_KEY } = await import('../js/v3/state.js?v=28');
 const { doorOuting } = await import('../js/v3/outing.js?v=15');
 const { round } = await import('../night3d/round.js?v=1');
-const { castFight } = await import('../fight-module/people.js?v=7');
+const { castFight } = await import('../fight-module/people.js?v=8');
 
 // ── the dice ──────────────────────────────────────────────────────────────
 const risky = doors.templates.flatMap(t => t.choices.filter(c => c.escalates).map(c => ({ door: t, choice: c })));

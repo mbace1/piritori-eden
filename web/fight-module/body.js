@@ -3,8 +3,8 @@ import {GLTFLoader} from '../vendor/jsm/loaders/GLTFLoader.js?v=1';
 import {fetchPacked} from './packed.js?v=1';
 import {sample,mix} from './body-poses.js?v=4';
 import {loadMoves,recorded} from './moves.js?v=3';
-import {personMaterial,inkMaterial,hiddenMaterial} from './person-look.js?v=6';
-import {heightOf,heldKind} from './people.js?v=7';
+import {personMaterial,inkMaterial,hiddenMaterial} from './person-look.js?v=7';
+import {heightOf,heldKind} from './people.js?v=8';
 
 // Real bodies for a fight. All of them share one 24-joint skeleton, so one set
 // of whole-body poses (body-poses.js) drives every one: a pose says where the

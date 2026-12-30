@@ -10,7 +10,7 @@ import { createFaces } from '../js/v3/talk.js?v=6';
 import { loadStage } from '../js/v3/content.js?v=12';
 import { createStage } from '../js/v3/stage.js?v=13';
 import { marked } from '../js/v3/moods.js';
-import { castFight } from '../fight-module/people.js?v=7';
+import { castFight } from '../fight-module/people.js?v=8';
 
 // A stranger is called what you can see of them. The crews' names are made up by the game and nobody has said one yet.
 export const CALLED = { heavy: 'The one with the beard', lad: 'The lad', lookout: 'The one with the camera', buyer: 'The man in the scarf', muscle: 'The big one' };

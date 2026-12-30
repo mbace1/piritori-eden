@@ -59,3 +59,22 @@ export function castFight({crew=[],rivals=[],lead=null}){
 }
 // What somebody has in their hand, from the kit's name.
 export const heldKind=equipment=>{const e=equipment||'';return e.includes('handgun')?'gun':e==='folding-knife'?'knife':!e||/hands|fist|unarmed|none/.test(e)?'fists':'bat';};
+// What you would call somebody you do not know, across a yard: the one thing you
+// see first. A stranger's tag says this (v4.145); it used to say R1 and R2,
+// which name nobody and are also two buttons on a controller.
+const CALLED={heavy:'Beard',bruiser:'Leather',lookout:'Camera',lad:'Orange',buyer:'Brown coat',raver:'Mohawk',enforcer:'Green coat',
+  muscle:'Bomber',driver:'Armband',runner:'Beanie',fixer:'Goggles',watcher:'Hood',hired:'Red trousers','hired-b':'Dreads',aatami:'Stripes'};
+/** What each rival is called: `callRivals(rivals, cast)` → Map(id → name). Two of a kind are told apart by a number. */
+export function callRivals(rivals,cast){
+  const seen=new Map(),calls=new Map();
+  for(const r of rivals){const name=CALLED[cast.get(r.id)]??'Stranger',n=(seen.get(name)??0)+1;seen.set(name,n);calls.set(r.id,n>1?`${name} ${n}`:name);}
+  return calls;
+}
+// Said on the screen only. The fight keeps its own R1 and R2: a saved fight is
+// played through again and must come out the same, whoever wears which coat.
+let calls=new Map();
+export function nameRivals(rivals,cast){calls=callRivals(rivals,cast);}
+/** What the screen calls somebody. */
+export const called=u=>u&&(calls.get(u.id)??u.label);
+/** The same in a line of the log, which the rules wrote. */
+export const calledIn=(text,units)=>units.reduce((s,u)=>calls.has(u.id)?s.replace(new RegExp(`\\b${u.label}\\b`,'g'),calls.get(u.id)):s,text);

@@ -44,7 +44,7 @@ export const intersects=(a,b,gap=0)=>a.x<b.x+b.width+gap&&a.x+a.width+gap>b.x&&a
 // Small deterministic screen-space layout. Try nearby positions above each
 // fighter, avoiding bodies, the HUD and tags already placed. Leaders preserve
 // identity when a tag moves away from its actor's projected head.
-// How much of a tag lies over something. A tag on another man's face names the wrong man: it goes beside him instead.
+// How much of a tag lies over something. A tag on another man's face names the wrong man: it goes beside him instead, and never over a face at all.
 const shared=(a,b)=>Math.max(0,Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y))/Math.min(a.width*a.height,b.width*b.height);
 export function placeLabels(items,width,height,obstacles=[]) {
   const placed=[],bodies=items.map(i=>i.body).filter(Boolean),people=items.map(i=>i.person).filter(Boolean),gap=5;
@@ -54,7 +54,7 @@ export function placeLabels(items,width,height,obstacles=[]) {
       const x=Math.max(4,Math.min(width-item.width-4,item.anchor.x-item.width/2+col*(item.width+gap)/2));
       const y=Math.max(4,Math.min(height-item.height-4,item.anchor.y-item.height-7-row*(item.height+gap)/2));
       const rect={x,y,width:item.width,height:item.height};
-      const blocked=placed.some(p=>intersects(rect,p,gap))||obstacles.some(o=>intersects(rect,o,3))||bodies.some(b=>intersects(rect,b,3));
+      const blocked=placed.some(p=>intersects(rect,p,gap))||obstacles.some(o=>intersects(rect,o,3))||bodies.some(b=>intersects(rect,b,3))||people.some(q=>intersects(rect,q.head));
       if(!blocked)candidates.push({...rect,id:item.id,anchor:item.anchor,score:Math.abs(col)*9+Math.abs(row)*12+Math.abs(x+item.width/2-item.anchor.x)*.1+people.reduce((sum,q)=>sum+shared(rect,q.head)*70+shared(rect,q.body)*26,0)});
     }
     // Extreme manual zoom can put an actor off-screen. Keep its tag reachable

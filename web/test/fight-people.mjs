@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
-import {BODIES,PEOPLE_KEY,castFight,heightOf,newPeople} from '../fight-module/people.js';
+import {BODIES,PEOPLE_KEY,callRivals,castFight,heightOf,newPeople} from '../fight-module/people.js';
 import {STEPS,createQuality} from '../fight-module/quality.js';
 import {sample,mix} from '../fight-module/body-poses.js';
 const root=new URL('../../',import.meta.url),read=p=>readFileSync(new URL(p,root),'utf8');
@@ -76,9 +76,16 @@ const rivals=[{id:'rival-0',role:'runner'},{id:'rival-1',role:'muscle'},{id:'riv
   assert.ok(bodies);
   execFileSync(process.execPath,[fileURLToPath(new URL('web/tools/build-fight-people.mjs',root)),'--check'],{stdio:'pipe'});
 }
+// A stranger is called by what you see of them, never by a letter and a number that is also a button on a controller (v4.145).
+{
+  const every=Object.keys(BODIES).map(b=>({id:b})),calls=callRivals(every,new Map(every.map(r=>[r.id,r.id])));
+  assert.equal(new Set(calls.values()).size,every.length,'no two bodies are called the same');
+  for(const [id,name]of calls){assert.notEqual(name,'Stranger',`${id} has something you can call them by`);assert.ok(!/^[LR]\d/.test(name)&&name.length<=12,`${name} fits over a head`);}
+  assert.deepEqual([...callRivals([{id:'a'},{id:'b'}],new Map([['a','heavy'],['b','heavy']])).values()],['Beard','Beard 2'],'two of a kind are told apart');
+}
 // Loaded twice under two names, a module's state splits: one token each.
 {
-  const files=['web/fight-module/main.js','web/fight-module/body.js','web/fight-module/blow.js','web/fight-module/blow-camera.js','web/crew-run/startup.js','web/crew-run/ui.js','web/crew-run/portraits.js','web/crew-run/locations.js','web/bear-path/park.js'],tokens=new Map();
+  const files=['web/fight-module/main.js','web/fight-module/tactical-ui.js','web/fight-module/body.js','web/fight-module/blow.js','web/fight-module/blow-camera.js','web/crew-run/startup.js','web/crew-run/ui.js','web/crew-run/portraits.js','web/crew-run/locations.js','web/bear-path/park.js'],tokens=new Map();
   for(const f of files)for(const [,path,v] of read(f).matchAll(/['"](?:\.{1,2}\/)+(?:[\w-]+\/)*([\w-]+\.js)\?v=(\d+)['"]/g)){const was=tokens.get(path);assert.ok(!was||was===v,`${path} is asked for as v=${was} and v=${v}`);tokens.set(path,v);}
 }
 console.log(JSON.stringify({test:'fight-people',passed:true,bodies:Object.keys(BODIES).length}));
