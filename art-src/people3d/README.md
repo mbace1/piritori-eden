@@ -5,6 +5,7 @@ The house ink drawings are the reference and the paint. `dress.py` takes a rigge
 - `people.json`: one entry a person, with where things are on the drawing in its own pixels. A name that starts with `_` is a recipe nobody wears in a fight.
 - `uv run --no-project --with opencv-python-headless --with numpy python art-src/people3d/dress.py [name …]` writes `art/v3/cast3d/drawn-<name>-v01.glb` and its row in `art/v3/manifest.json`. `OUT=dir` writes somewhere else and registers nothing. `LOOK=dir` saves the picture that is laid on the body.
 - `node web/tools/build-fight-people.mjs` then makes the small ones the fight loads (`art/v3/fight3d/`).
+- A face that is blurry up close gets drawn again there: `redraw` in that script, with an SVG from `ink/` (600 units = 40 cm, from 2 cm above the crown). `mend`, `tuck` and `drop` repair paint, hems and scraps on one body.
 - `NODE_PATH=$(npm root -g) node web/tools/build-door-pictures.cjs` films the doors again, because the people in them are the ones you fight.
 - `node web/test/fight-people.mjs` checks the casting, the files and the register.
 

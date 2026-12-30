@@ -1,3 +1,16 @@
+## v4.146 — 2026-12-30
+
+**The people.** The second of ten versions about the fights. On trial.
+
+- **Three men had blurry faces up close: Leather, Mohawk and Red trousers.** Their faces, collars, hood and choker are drawn now, with the same pen as everybody else.
+- **Beard is in one piece.** He had skin-coloured holes in his shoulders, scraps hanging off his neck and a torn hem on his coat.
+
+**Still weak:** below the chest, the clothes of those three have fewer pen lines than the others'. The hands are big and simple. On some heads the hair has a hard step above the ear, seen from the side.
+
+### Port
+
+`redraw`, `mend`, `tuck` and `drop` in `web/tools/build-fight-people.mjs`, drawings in `art-src/people3d/ink/`. New files for `bruiser`, `raver`, `hired` and `heavy` in `art/v3/fight3d/`, with the same bones and the same moves. No rule, no vector and no save changed.
+
 ## v4.145 — 2026-12-30
 
 **Who is who.** The first of ten versions about the fights. On trial.

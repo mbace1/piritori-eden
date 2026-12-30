@@ -39,7 +39,7 @@ const masters = join(repo, 'art/v3/cast3d'), out = join(repo, 'art/v3/fight3d'),
 // Who can be in a fight, how tall they stand, and what gets painted out.
 export const PEOPLE = {
   'hired-b': { from: 'hired-b-v01', height: 1.80 },
-  hired: { from: 'hired-v01', height: 1.78, plainTrousers: true },
+  hired: { from: 'hired-v01', height: 1.78, plainTrousers: true, redraw: [{ ink: 'hired-head', wide: .4 }] },
   // Dressed from the ink drawings that talk in the meetings (art-src/people3d):
   // who you meet is who you fight. "drawn": one picture, not hundreds of scraps.
   aatami: { from: 'drawn-aatami-v01', height: 1.78, drawn: true },
@@ -49,15 +49,17 @@ export const PEOPLE = {
   watcher: { from: 'drawn-watcher-v01', height: 1.74, drawn: true },
   muscle: { from: 'drawn-muscle-v01', height: 1.90, drawn: true },
   enforcer: { from: 'drawn-enforcer-v01', height: 1.92, drawn: true },
-  heavy: { from: 'drawn-heavy-v01', height: 1.90, drawn: true, beard: [.12, .125, .25, .215] },
+  heavy: { from: 'drawn-heavy-v01', height: 1.90, drawn: true, beard: [.12, .125, .25, .215],
+    drop: { y: [1.545, 1.645], at: [-.02, 0], r: .108 }, tuck: [{ y: [.6, .668], at: [-.015, 0], r: [.27, .165] }],
+    mend: { like: [.13, .42], at: [[0, .215, .098, .36], [.76, 0, .79, .28], [.342, .185, .391, .36], [.391, .215, .424, .32], [.18, .652, .202, .69], [.572, .652, .592, .69]] } },
   lad: { from: 'drawn-lad-v01', height: 1.72, drawn: true },
   lookout: { from: 'drawn-lookout-v01', height: 1.80, drawn: true },
   buyer: { from: 'drawn-buyer-v01', height: 1.78, drawn: true },
-  bruiser: { from: 'f01-heavy-bruiser-v02', height: 1.88 },
-  raver: { from: 'street-raver-v01', height: 1.82 },
+  bruiser: { from: 'f01-heavy-bruiser-v02', height: 1.88, redraw: [{ ink: 'bruiser-head', wide: .4 }] },
+  raver: { from: 'street-raver-v01', height: 1.82, redraw: [{ ink: 'raver-head', wide: .4 }] },
 };
 const sha = file => createHash('sha256').update(readFileSync(file)).digest('hex');
-const RECIPE = 3;
+const RECIPE = 4;
 
 if (process.argv.includes('--check')) {
   const built = existsSync(index) ? JSON.parse(readFileSync(index, 'utf8')) : null, wrong = [];
@@ -96,11 +98,11 @@ function register(people) {
 }
 
 // Everything below runs in the page: it needs a real image decoder.
-async function prepare({ id, from, height, plainTrousers, drawn, beard }) {
+async function prepare({ id, from, height, plainTrousers, drawn, beard, tuck = [], drop, mend, redraw = [] }) {
   const T = await import('three'), { GLTFLoader } = await import('/web/vendor/jsm/loaders/GLTFLoader.js');
   const gltf = await new GLTFLoader().loadAsync(`/art/v3/cast3d/${from}.glb`);
   let mesh; gltf.scene.traverse(n => { if (n.isSkinnedMesh) mesh = n; });
-  const g = mesh.geometry, pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, idx = g.index;
+  const g = mesh.geometry, idx = g.index; let pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
   const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), names = mesh.skeleton.bones.map(b => b.name);
   // The bind pose, read from the skin itself: the files' own node poses differ.
   const bind = mesh.skeleton.boneInverses.map(m => m.clone().invert());
@@ -126,6 +128,10 @@ async function prepare({ id, from, height, plainTrousers, drawn, beard }) {
       v.copy(wrist).addScaledVector(ax, d).addScaledVector(down, h).addScaledVector(across, c * .94); pos.setXYZ(i, v.x, v.y, v.z);
     }
   }
+  // The torn rims a cut leaves (a neck, a hem) go in under the cloth.
+  for (const k of tuck) for (let i = 0; i < pos.count; i++) { const y = pos.getY(i), z = pos.getZ(i), dx = pos.getX(i) - k.at[0], dz = z - k.at[1], far = Math.hypot(dx / k.r[0], dz / k.r[1]); if (y < k.y[0] || y > k.y[1] || far <= 1 || z > (k.z ?? 9) || Math.abs(dx) > .4) continue; pos.setX(i, k.at[0] + dx / far); pos.setZ(i, k.at[1] + dz / far); }
+  // What the cut left hanging round the back of a neck: whatever stands out past it. The neck under it is whole.
+  if (drop) for (let t = 0; t < idx.count; t += 3) { const a = [0, 1, 2].map(k => idx.getX(t + k)), hang = i => pos.getY(i) > drop.y[0] && pos.getY(i) < drop.y[1] && pos.getZ(i) < -.01 && Math.hypot(pos.getX(i) - drop.at[0], pos.getZ(i) - drop.at[1]) < .3; if (a.every(hang) && a.some(i => Math.hypot(pos.getX(i) - drop.at[0], pos.getZ(i) - drop.at[1]) > drop.r)) for (let k = 1; k < 3; k++) idx.setX(t + k, a[0]); }
   g.computeVertexNormals();
   // Points split along a texture seam must still share one normal, or the
   // light breaks along the cut.
@@ -134,7 +140,7 @@ async function prepare({ id, from, height, plainTrousers, drawn, beard }) {
 
   // ── the texture ──
   const image = mesh.material.map.image, size = Math.min(1024, image.width > 1024 ? 1024 : image.width), canvas = document.createElement('canvas'); canvas.width = canvas.height = size;
-  const x = canvas.getContext('2d', { willReadFrequently: true }); x.drawImage(image, 0, 0, size, size); const img = x.getImageData(0, 0, size, size), px = img.data;
+  const x = canvas.getContext('2d', { willReadFrequently: true }); x.drawImage(image, 0, 0, size, size); const img = x.getImageData(0, 0, size, size); let px = img.data;
   const flat = document.createElement('canvas'); flat.width = flat.height = size; const f = flat.getContext('2d', { willReadFrequently: true });
   const tri = t => [0, 1, 2].map(k => { const i = idx.getX(t * 3 + k); return [uv.getX(i) * size, uv.getY(i) * size]; }), tris = idx.count / 3;
   const path = pts => { f.beginPath(); pts.forEach(([a, b], i) => i ? f.lineTo(a, b) : f.moveTo(a, b)); f.closePath(); };
@@ -177,15 +183,57 @@ async function prepare({ id, from, height, plainTrousers, drawn, beard }) {
     const o = (v * size + u) * 4, hi = Math.max(px[o], px[o + 1], px[o + 2]), lo = Math.min(px[o], px[o + 1], px[o + 2]);
     if (hi - lo < 34) for (let c = 0; c < 3; c++) px[o + c] *= .42;
   }
+  // Where the drawing ends the picture runs on in whatever was there: skin and bandage on a shoulder. Cloth, like the cloth in front.
+  if (mend) { const a = (Math.round(mend.like[1] * size) * size + Math.round(mend.like[0] * size)) * 4, cloth = [px[a], px[a + 1], px[a + 2]]; for (const [l, t0, r, b] of mend.at) for (let v = Math.round(t0 * size); v < b * size; v++) for (let u = Math.round(l * size); u < r * size; u++) for (let c = 0; c < 3; c++) px[(v * size + u) * 4 + c] = cloth[c] + ((u * 7 + v * 13) % 5) - 2; }
   x.putImageData(img, 0, 0);
+
+  // Three people were painted before there was a drawing of them, in hundreds of
+  // scraps a few texels wide, so close up they had no face. What faces us in a
+  // window is laid out again as one picture, flat as the drawings are, and the
+  // ink (art-src/people3d/ink, drawn on the front of this very body) goes over it.
+  const fresh = new Set(), BLOCK = 512, tall = redraw.length ? size + BLOCK : size;
+  if (redraw.length) {
+    const was = canvas.getContext('2d').getImageData(0, 0, size, size).data, sheet = document.createElement('canvas'); sheet.width = size; sheet.height = tall; const sx = sheet.getContext('2d'); sx.drawImage(canvas, 0, 0);
+    const add = { from: [], uv: [] };
+    for (const [b, w] of redraw.entries()) {
+      const top = w.top ?? height + .02, left = -w.wide / 2, k = BLOCK / w.wide, X = i => (pos.getX(i) - left) * k, Y = i => (top - pos.getY(i)) * k;
+      const depth = new Float32Array(BLOCK * BLOCK).fill(-1e9), who = new Int32Array(BLOCK * BLOCK).fill(-1), block = new ImageData(BLOCK, BLOCK), fit = [];
+      for (let t = 0; t < tris; t++) {
+        const [a, c, e] = [0, 1, 2].map(q => idx.getX(t * 3 + q)), ax = X(a), ay = Y(a), bx = X(c), by = Y(c), cx = X(e), cy = Y(e), area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+        if (area >= -1e-6) continue; // turned away
+        let all = 0;
+        for (let y = Math.max(0, Math.floor(Math.min(ay, by, cy))); y <= Math.min(BLOCK - 1, Math.ceil(Math.max(ay, by, cy))); y++) for (let q = Math.max(0, Math.floor(Math.min(ax, bx, cx))); q <= Math.min(BLOCK - 1, Math.ceil(Math.max(ax, bx, cx))); q++) {
+          const px = q + .5, py = y + .5, u = ((bx - px) * (cy - py) - (by - py) * (cx - px)) / area, v = ((cx - px) * (ay - py) - (cy - py) * (ax - px)) / area; if (u < 0 || v < 0 || u + v > 1) continue; all++;
+          const m = 1 - u - v, z = u * pos.getZ(a) + v * pos.getZ(c) + m * pos.getZ(e), o = y * BLOCK + q; if (z <= depth[o]) continue; depth[o] = z; who[o] = t;
+          const tu = Math.min(size - 1, (u * uv.getX(a) + v * uv.getX(c) + m * uv.getX(e)) * size | 0), tv = Math.min(size - 1, (u * uv.getY(a) + v * uv.getY(c) + m * uv.getY(e)) * size | 0), s = (tv * size + tu) * 4; for (let c = 0; c < 3; c++) block.data[o * 4 + c] = was[s + c]; block.data[o * 4 + 3] = 255;
+        }
+        const inside = [ax, bx, cx].every(n => n > 1 && n < BLOCK - 1) && [ay, by, cy].every(n => n > 1 && n < BLOCK - 1), n = V().subVectors(V().fromBufferAttribute(pos, c), V().fromBufferAttribute(pos, a)).cross(V().subVectors(V().fromBufferAttribute(pos, e), V().fromBufferAttribute(pos, a))).normalize();
+        if (inside && n.z > .18) fit.push([t, all]);
+      }
+      const seen = new Map(); for (const t of who) seen.set(t, (seen.get(t) || 0) + 1);
+      // Colour runs on past the outline, or the pale of nothing shows along it.
+      let rim = []; for (let i = 0; i < who.length; i++) if (who[i] >= 0) rim.push(i);
+      for (let step = 0; step < 6; step++) { const next = []; for (const i of rim) for (const j of [i - 1, i + 1, i - BLOCK, i + BLOCK]) if (j >= 0 && j < who.length && !block.data[j * 4 + 3]) { for (let c = 0; c < 4; c++) block.data[j * 4 + c] = block.data[i * 4 + c]; next.push(j); } rim = next; }
+      // Cloth and hair come out as flat paint: every point takes the middle colour of those round it.
+      const soft = block.data.slice(); for (let y = 5; y < BLOCK - 5; y++) for (let q = 5; q < BLOCK - 5; q++) { const o = (y * BLOCK + q) * 4; if (who[o / 4] < 0) continue; const near = []; for (let v = -5; v <= 5; v += 2) for (let u = -5; u <= 5; u += 2) { const j = o + (v * BLOCK + u) * 4; if (soft[j + 3]) near.push(j); } near.sort((m, n) => soft[m] + soft[m + 1] * 2 + soft[m + 2] - soft[n] - soft[n + 1] * 2 - soft[n + 2]); const j = near[near.length >> 1]; for (let c = 0; c < 3; c++) block.data[o + c] = soft[j + c]; }
+      sx.putImageData(block, b * BLOCK, size);
+      const ink = new Image(); ink.src = `/art-src/people3d/ink/${w.ink}.svg`; await ink.decode(); sx.drawImage(ink, b * BLOCK, size, BLOCK, BLOCK);
+      for (const [t, all] of fit) { if (all && (seen.get(t) || 0) < all * .5) continue;
+        for (let q = 0; q < 3; q++) { const i = idx.getX(t * 3 + q), at = pos.count + add.from.length; add.from.push(i); add.uv.push((b * BLOCK + X(i)) / size, (size + Y(i)) / tall); fresh.add(at); idx.setX(t * 3 + q, at); } }
+    }
+    const grow = a => { const n = a.itemSize, src = a.array, all = new src.constructor((a.count + add.from.length) * n); all.set(src.subarray(0, a.count * n)); add.from.forEach((i, j) => { for (let c = 0; c < n; c++) all[(a.count + j) * n + c] = src[i * n + c]; }); return new T.BufferAttribute(all, n, a.normalized); };
+    const before = pos.count, flat = new Float32Array((before + add.from.length) * 2); for (let i = 0; i < before; i++) { flat[i * 2] = uv.getX(i); flat[i * 2 + 1] = uv.getY(i) * size / tall; } flat.set(add.uv, before * 2);
+    pos = grow(pos); nor = grow(nor); si = grow(si); sw = grow(sw); uv = new T.BufferAttribute(flat, 2);
+    canvas.width = size; canvas.height = tall; x.drawImage(sheet, 0, 0); px = x.getImageData(0, 0, size, tall).data;
+  }
 
   // Each point's own colour, sampled a little inside its scrap.
   const sum = new Float32Array(pos.count * 3); for (let t = 0; t < tris; t++) { const a = [0, 1, 2].map(k => idx.getX(t * 3 + k)), u = a.reduce((m, i) => m + uv.getX(i), 0) / 3, v = a.reduce((m, i) => m + uv.getY(i), 0) / 3; for (const i of a) { sum[i * 3] += u; sum[i * 3 + 1] += v; sum[i * 3 + 2]++; } }
   const count = pos.count, paint = new Uint8Array(count * 4), P = new Float32Array(count * 3), N = new Int8Array(count * 4), U = new Uint16Array(count * 2), J = new Uint8Array(count * 4), W = new Uint8Array(count * 4), I = new Uint16Array(idx.count);
   if (count > 65535) throw Error(`${id}: ${count} points is more than a 16-bit index holds`);
   for (let i = 0; i < count; i++) {
-    const m = sum[i * 3 + 2] || 1, u = uv.getX(i) * .35 + sum[i * 3] / m * .65, v = uv.getY(i) * .35 + sum[i * 3 + 1] / m * .65, o = (Math.min(size - 1, Math.max(0, v * size | 0)) * size + Math.min(size - 1, Math.max(0, u * size | 0))) * 4;
-    paint.set([px[o], px[o + 1], px[o + 2], drawn ? 0 : 255], i * 4); P.set([pos.getX(i), pos.getY(i), pos.getZ(i)], i * 3);
+    const m = sum[i * 3 + 2] || 1, u = uv.getX(i) * .35 + sum[i * 3] / m * .65, v = uv.getY(i) * .35 + sum[i * 3 + 1] / m * .65, o = (Math.min(tall - 1, Math.max(0, v * tall | 0)) * size + Math.min(size - 1, Math.max(0, u * size | 0))) * 4;
+    paint.set([px[o], px[o + 1], px[o + 2], drawn || fresh.has(i) ? 0 : 255], i * 4); P.set([pos.getX(i), pos.getY(i), pos.getZ(i)], i * 3);
     N.set([nor.getX(i), nor.getY(i), nor.getZ(i)].map(a => Math.round(Math.max(-1, Math.min(1, a)) * 127)), i * 4);
     U.set([uv.getX(i), uv.getY(i)].map(a => Math.round(Math.max(0, Math.min(1, a)) * 65535)), i * 2);
     // Weights in 255ths that still add up to exactly one.
@@ -225,7 +273,7 @@ function write(id, d) {
 
 const { createRequire } = await import('node:module');
 const { chromium } = createRequire(import.meta.url)('playwright');
-const mime = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html' };
+const mime = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.svg': 'image/svg+xml' };
 const server = createServer((q, r) => { const p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p === '/') { r.writeHead(200, { 'content-type': 'text/html' }); r.end('<script type="importmap">{"imports":{"three":"/web/vendor/three.module.min.js"}}</script>'); return; } const f = join(repo, p); if (!f.startsWith(repo) || !existsSync(f) || statSync(f).isDirectory()) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': mime[extname(f)] || 'application/octet-stream' }); r.end(readFileSync(f)); });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const browser = await chromium.launch(), rows = {};
