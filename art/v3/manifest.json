@@ -2299,6 +2299,25 @@
       "note": "C.08 environment prototype. D009 records relative preference, not owner approval of this derivative. Final runtime/device visual acceptance pending. See design/BEAR_PATH_C08_VERIFICATION.md."
     },
     {
+      "id": "surface-karhupuisto-gravel-v02",
+      "kind": "texture-3d",
+      "file": "environment3d/park-ground-study-v02.webp",
+      "source": "Built-in Image Generation",
+      "source_version": "1",
+      "approval_status": "unreviewed-prototype",
+      "review_status": "not-owner-approved",
+      "production_status": "playable-test-only",
+      "layer": "location-stage",
+      "era": "2003",
+      "role": "Karhupuisto ground surface",
+      "format": "webp",
+      "sha256": "51353859002fb45453c2f10c724cf72852f8e23eb10a6bd7ba7872542b4bbfdc",
+      "bytes": 536772,
+      "baked_text": false,
+      "baked_ui": false,
+      "note": "v01, the same picture, packed for a phone (3.5 MB before)."
+    },
+    {
       "id": "cutin-jaska-rig-v01",
       "kind": "cutin-rig",
       "approval_status": "approved",

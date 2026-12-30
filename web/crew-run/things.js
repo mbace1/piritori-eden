@@ -12,7 +12,7 @@
 // `T` is three.js, lent by whoever calls, so test/things.mjs can build every
 // one of them in bare node. Everything of one kind in a place is one mesh.
 import {block,soft,turned,can,tube,curve,ring,skin,cut,ball,stack,tile,spikes,sack} from './shapes.js?v=1';
-import {thingsMaterial} from './things-material.js?v=2';
+import {thingsMaterial} from './things-material.js?v=3';
 import {posters,POSTER} from './painted.js?v=1';
 const TINT={wood:0x8a6844,woodDark:0x66492f,birch:0xa89d8a,bark:0x5b4a3b,cutWood:0xa98a62,tar:0x3c3026,steel:0xa3acae,steelDark:0x4d565a,iron:0x23292d,stone:0x8a8f8c,granite:0x8d7f76,brick:0x7c4838,mortar:0x74695e,
   cream:0xd2c6a4,paper:0xc9bd98,red:0xa8362a,white:0xd9d4c4,yellow:0xd8a02c,green:0x3f6b52,tram:0x2f6a4c,tramCream:0xd6bd80,teal:0x35646a,blue:0x3a5878,grey:0x6d7570,sand:0x9a8156,sack:0x9c927c,rubber:0x1c1f22,plastic:0x15181b,glass:0x18242f,leaf:0x3f5131,leafDark:0x25331f,rust:0x7d4a2c,ochre:0xa8752a,chrome:0xc4cacb,rope:0xa08a5e};
@@ -334,7 +334,7 @@ export function createThings(T){
   }
   /** Many parts as one piece of geometry. */
   function join(list,paper){
-    const g=new T.BufferGeometry(),sizes={p:['position',3],n:['normal',3],c:['color',3],f:['feel',3],...(paper?{u:['uv',2]}:{})};
+    const g=new T.BufferGeometry(),sizes={p:['position',3],n:['normal',3],c:['color',3],f:['feel',3],...(paper?{u:['uv',2]}:{}),...(list[0]?.h?{h:['home',2]}:{})};
     for(const [k,[name,size]] of Object.entries(sizes)){const arr=new Float32Array(list.reduce((n,s)=>n+s[k].length,0));let o=0;for(const s of list){arr.set(s[k],o);o+=s[k].length;}g.setAttribute(name,new T.BufferAttribute(arr,size));}
     const total=g.attributes.position.count,index=new (total>65535?Uint32Array:Uint16Array)(list.reduce((n,s)=>n+s.i.length,0));let o=0,from=0;for(const s of list){for(let k=0;k<s.i.length;k++)index[o+k]=s.i[k]+from;o+=s.i.length;from+=s.p.length/3;}g.setIndex(new T.BufferAttribute(index,1));return g;
   }
@@ -343,7 +343,7 @@ export function createThings(T){
    *  anywhere anybody sees: `shadows` false. */
   function stand(list,shadows=true){
     const group=new T.Group(),bins={},paint=thingsMaterial(T,posters,list.some(([n])=>THINGS[n].deep));group.name='things';
-    list.forEach(([name,x,y,z,r=0],i)=>{for(const [kind,g] of Object.entries(make(name,i+1))){g.applyMatrix4(new T.Matrix4().makeRotationY(r).setPosition(x,y,z));const a=g.attributes;(bins[kind]??=[]).push({p:a.position.array,n:a.normal.array,c:a.color.array,f:a.feel.array,...(a.uv?{u:a.uv.array}:{}),i:g.index.array});}});
+    list.forEach(([name,x,y,z,r=0],i)=>{for(const [kind,g] of Object.entries(make(name,i+1))){g.applyMatrix4(new T.Matrix4().makeRotationY(r).setPosition(x,y,z));const a=g.attributes;(bins[kind]??=[]).push({p:a.position.array,n:a.normal.array,c:a.color.array,f:a.feel.array,...(a.uv?{u:a.uv.array}:{}),h:Float32Array.from({length:a.position.count*2},(_,k)=>k%2?z:x),i:g.index.array});}});
     for(const [kind,parts] of Object.entries(bins)){const m=new T.Mesh(join(parts,kind==='paper'),paint[kind]);m.name='things-'+kind;m.castShadow=shadows&&kind==='solid';m.receiveShadow=true;m.raycast=()=>{};group.add(m);}
     return group;
   }

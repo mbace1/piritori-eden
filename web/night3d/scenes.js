@@ -1,7 +1,7 @@
 import * as T from 'three';
-import {shotFrom} from '../fight-module/blow-camera.js?v=4';
+import {shotFrom} from '../fight-module/blow-camera.js?v=5';
 import {round} from './round.js?v=1';
-import {endingOf,standsHow} from './endings.js?v=1';
+import {endingOf,standsHow} from './endings.js?v=2';
 import {skin,tube,curve,ring,soft} from '../crew-run/shapes.js?v=1';
 // The moments round a night fight that are not blows: how it opens, how a side
 // that has had enough leaves, and what the police look like coming in. Like
@@ -229,7 +229,7 @@ export function createScenes(at){
     if(check.length&&at.hides)for(const b of [back,back*.8,back*.62,2.2])for(const k of [.12,-.12,.4,-.4,.7,-.7]){
       const cost=(back-b)*.25+Math.abs(k)*.5;if(cost>=least||least<Infinity&&performance.now()-began>250)continue;
       const n=at.hides(shotOf(b,k),check)+cost;if(n<least){least=n;from=[b,k];}}
-    return at.focus.open({kind:'scene',strength:1,make:()=>shotOf(...from)});
+    return at.focus.open({kind:'scene',strength:1,from:spot.clone(),to:spot.clone(),alone:true,make:()=>shotOf(...from)});
   }
   function bare(){things.traverse(o=>{o.geometry?.dispose?.();o.material?.dispose?.();});things.removeFromParent();things.clear();}
 
@@ -302,9 +302,9 @@ export function createScenes(at){
     const seen=runs.filter(r=>r.ours===runs[0].ours),longest=Math.max(...seen.map(r=>r.wait+r.total/speed(r)))+(seen.length<runs.length?.35:0);for(const r of runs){r.a.covered=false;r.a.play(r.ours||pace!==RUN?'idle':'yield',.6);}
     // Seen from behind the ones who stayed, as wide as it takes to see them go.
     // If both sides go, it is the first of them that is watched, and whoever they leave.
-    const {camera,width,height}=window_(),stay=at.units().filter(u=>u.alive&&!u.evacuated&&!ids.includes(u.id)).map(u=>at.actor(u.id)),ends=seen.map(r=>r.points.at(-1)),centre=[...seen.map(r=>r.points[0]),...ends].reduce((m,p)=>m.add(p),new T.Vector3()).multiplyScalar(.5/seen.length),toward=runs[0].ours?1:-1;
+    const {camera,width,height}=window_(),stay=at.units().filter(u=>u.alive&&!u.evacuated&&!ids.includes(u.id)).map(u=>at.actor(u.id)),ends=seen.map(r=>{/* The first five metres of it: whoever runs, runs out of the picture. */let left=5;for(let i=0;i<r.lengths.length;i++){if(r.lengths[i]>=left)return r.points[i].clone().lerp(r.points[i+1],left/r.lengths[i]);left-=r.lengths[i];}return r.points.at(-1);}),centre=[...seen.map(r=>r.points[0]),...ends].reduce((m,p)=>m.add(p),new T.Vector3()).multiplyScalar(.5/seen.length),toward=runs[0].ours?1:-1;
     const left=seen.length<runs.length?at.units().filter(u=>!u.evacuated&&!u.waiting&&!ids.includes(u.id)&&(u.side==='player')===seen[0].ours).map(u=>[at.actor(u.id),u.alive]):[];
-    const shot=shotFrom(camera,centre.clone().setY(.9),new T.Vector3(1.6,5.2,-toward*9),[...[...seen.map(r=>r.points[0]),...ends].flatMap(p=>box(p,.5,0,2.1)),...stay.slice(0,2).flatMap(a=>box(a.group.position,.4,0,1.9)),...left.flatMap(([a,up])=>box(a.group.position,up?.5:1.2,0,up?2:.5))],{width,height,tall:.60,wide:.94});
+    const shot=shotFrom(camera,centre.clone().setY(.9),new T.Vector3(1.6,5.2,-toward*9),[...[...seen.map(r=>r.points[0]),...ends].flatMap(p=>box(p,.5,0,2.1)),...stay.slice(0,2).flatMap(a=>box(a.group.position,.4,0,1.9)),...left.flatMap(([a,up])=>box(a.group.position,up?.5:1.2,0,up?2:.5))],{width,height,tall:.60,wide:width>600?.78:.88});
     const token=at.focus.open({kind:'scene',shot:before??shot,strength:before?1:0});
     if(before)await at.tween(.7,t=>at.focus.shot(between(before,shot,swing(t)),token));else await at.focus.to(1,token,.45);let foot=0;
     await at.tween(longest,t=>{const s=t*longest;for(const r of runs){let d=Math.max(0,s-r.wait)*speed(r),i=0;const with_=pairs.get(r.a);if(d<=0)continue;if(r.a.mode!=='walk')for(const a of with_?[r.a,with_]:[r.a]){a.play('walk');a.setWalkSpeed?.(speed(r));}if(d>=r.total){r.a.group.visible=false;if(with_)with_.group.visible=false;continue;}while(i<r.lengths.length-1&&d>r.lengths[i])d-=r.lengths[i++];

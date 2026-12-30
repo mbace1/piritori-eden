@@ -412,7 +412,7 @@ jobs:
     # outing-browser plays three whole fights through the software renderer:
     # 16 min in run 1109, cut off at 20 in run 1110 with every check passing.
     # Since v4.108 the three run side by side.
-    timeout-minutes: 25
+    timeout-minutes: 32
     name: a door fight in Night Shift (Act I v4.74-v4.75) / ${{ matrix.fight }}
     runs-on: ubuntu-latest
     strategy:

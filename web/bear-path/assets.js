@@ -12,7 +12,7 @@ export async function loadParkAssets(manifest,profile){
   if(crypto.subtle){const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');if(hash!==entry.sha256)throw Error('Park asset version mismatch '+id);}
   return {entry,bytes,url};
  }
- const [bear,ground]=await Promise.all([asset('prop-karhupuisto-bear-v02'),asset('surface-karhupuisto-gravel-v01')]);
+ const [bear,ground]=await Promise.all([asset('prop-karhupuisto-bear-v02'),asset('surface-karhupuisto-gravel-v02')]);
  const model=await new GLTFLoader().parseAsync(bear.bytes,new URL('.',bear.url).href);
  const objectURL=URL.createObjectURL(new Blob([ground.bytes],{type:'image/png'}));
  let texture;try{texture=await new T.TextureLoader().loadAsync(objectURL);}finally{URL.revokeObjectURL(objectURL);}

@@ -1,8 +1,8 @@
 import {missionCue} from '../fight-module/readability.js?v=8';
 import {shut} from '../fight-module/ground.js?v=2';
-import {LOCATIONS,locationId} from './locations.js?v=21';
+import {LOCATIONS,locationId} from './locations.js?v=22';
 import {wayOut,saveKey,OUTING_SAVE_KEY,policeOutcome,POLICE_AT,RULES,startHeat,carrierOf,newRun,available,rescueTarget,configure,toggleCrew,launch,launchConfig,waitNight,callReserve,makeMission,restoreMission,missionCheckpoint,settle,continueRun,loadRun} from './run.js?v=46';
-import {icon} from './icons.js?v=4';
+import {called} from '../fight-module/people.js?v=8';import {icon} from './icons.js?v=4';
 import {coordinate,weapon} from '../fight-module/tactics.js?v=19';
 import {ORDERS,ordersFor} from '../fight-module/brain.js?v=6';
 import {pulloutCost} from '../js/v3/outing.js?v=19';
@@ -40,15 +40,16 @@ export function mountCrew({content,button,replaceSession,getSession,refresh,run,
  }
  function rules(){const d=document.createElement('details');d.className='field-notes';d.append(text('summary','Field notes · costs & pressure'));for(const line of ['Each person gets one Move and one Action, in either order.','Help an adjacent fallen ally once. Field kit: 3 HP; other kits: 1 HP.','Extract uses Action at any south-edge cell. Leave opponents alive if you can.','Pressure: enemy turn +1, gunshot +1, something thrown +1, anyone down +2. At 5, arrivals are announced at A8 / F8 before entry. They cannot attack on entry.'])d.append(text('p',line));return d;}
  function wayOutButton(){const el=button('Way out',()=>pick('offer'),{id:'way-out'});el.prepend(icon('offer'));return el;}
- function paintBattle(b,u){
-  const selected=$('selected-unit');selected.replaceChildren();if(!u)return;selected.append(face(u));const info=document.createElement('div');info.className='selected-info';info.append(text('h2',u.name));const vitality=text('p',`Health ${u.hp}/${u.maxHp} · Guard ${u.guard}${u.maxAmmo?' · Rounds '+u.ammo+'/'+u.maxAmmo:''}`,'vitality');const segments=document.createElement('span');segments.className='condition-pips';segments.setAttribute('aria-hidden','true');for(let i=0;i<u.maxHp;i++)segments.append(text('i','',i<u.hp?'filled':''));vitality.append(segments);info.append(vitality);if(b.know&&u.skills?.length){const known=u.skills.map(id=>content.skills?.find(k=>k.id===id)?.label).filter(Boolean).join(', ');if(known)info.append(text('p',known,'knows'));}const budget=document.createElement('p');budget.className='action-budget';budget.append(stamp(u.evacuated?'HOME':!u.alive?'DOWN':b.moved.includes(u.id)?'MOVE USED':'MOVE READY',b.moved.includes(u.id)?'used':''),stamp(!u.alive?'':b.acted.includes(u.id)?'ACTION USED':'ACTION READY',b.acted.includes(u.id)?'used':''));info.append(budget);selected.append(info);
+ function paintBattle(b,u,acting){
+  const selected=$('selected-unit');selected.classList.toggle('acting',!!acting&&!!state.outing);selected.replaceChildren();if(!u)return;selected.append(face(u));const info=document.createElement('div');info.className='selected-info';info.append(text('h2',u.name));const vitality=text('p',`Health ${u.hp}/${u.maxHp} · Guard ${u.guard}${u.maxAmmo?' · Rounds '+u.ammo+'/'+u.maxAmmo:''}`,'vitality');const segments=document.createElement('span');segments.className='condition-pips';segments.setAttribute('aria-hidden','true');for(let i=0;i<u.maxHp;i++)segments.append(text('i','',i<u.hp?'filled':''));vitality.append(segments);if(acting&&state.outing){const who=id=>{const p=b.players.concat(b.enemies).find(v=>v.id===id);return p?b.players.includes(p)?p.name.split(' ')[0]:called(p)||p.name:'';};info.replaceChildren(text('h2',`${who(acting.by)} → ${who(acting.at)}`));selected.replaceChildren(info);}
+  else info.append(vitality);if(!acting&&b.know&&u.skills?.length){const known=u.skills.map(id=>content.skills?.find(k=>k.id===id)?.label).filter(Boolean).join(', ');if(known)info.append(text('p',known,'knows'));}const budget=document.createElement('p');budget.className='action-budget';budget.append(stamp(u.evacuated?'HOME':!u.alive?'DOWN':b.moved.includes(u.id)?'MOVE USED':'MOVE READY',b.moved.includes(u.id)?'used':''),stamp(!u.alive?'':b.acted.includes(u.id)?'ACTION USED':'ACTION READY',b.acted.includes(u.id)?'used':''));info.append(budget);selected.append(info);
   for(const el of document.querySelectorAll('#roster button')){const p=b.players.find(p=>p.id===el.dataset.unitid);el.setAttribute('aria-label',`${p.label} · ${p.name} · HP ${p.hp}/${p.maxHp} · ${p.evacuated?'home':p.alive?'select crew':'down'}`);el.replaceChildren(face(p),text('span',p.name.split(' ')[0],'roster-name'),text('small',p.evacuated?'HOME':!p.alive?'DOWN':`${p.hp}/${p.maxHp}`));el.classList.toggle('home',!!p.evacuated);}
   for(const el of document.querySelectorAll('#actions [data-action]')){const type=el.dataset.action;el.hidden=type==='reload'&&!u.maxAmmo||type==='item'&&!u.itemIds?.length;if(!el.querySelector('svg')){el.prepend(icon(type==='attack'?u.equipment:type==='item'?'medical':type));el.append(text('small','','command-cost'));}const spent=type==='move'?b.moved.includes(u.id):b.acted.includes(u.id);el.querySelector('.command-cost').textContent=spent?'USED':state.outing?(type==='attack'?weapon(u).name:''):type==='move'?'1 MOVE':'1 ACTION';}
   // Always there, and it lights up once they would take it (FIGHT_BRIEF.md §5).
   if(state.outing&&!$('way-out'))$('end').parentElement===$('actions')?$('end').before(wayOutButton()):$('actions').append(wayOutButton());
   if($('way-out')){const el=$('way-out'),law=b.mission?.police;el.disabled=document.body.classList.contains('resolving')||b.status!=='active'||!u.alive||b.acted.includes(u.id)||!!law?.arrived;el.classList.toggle('ready',!el.disabled&&wayOut(b).takes);el.setAttribute('aria-label',el.classList.contains('ready')?'Offer them a way out: they would take it':'Offer them a way out');}
   $('actions').querySelector('[data-action=attack] svg')?.replaceWith(icon(u.equipment));$('actions').style.setProperty('--command-count',document.querySelectorAll('#actions [data-action]:not([hidden]),#way-out').length);
-  $('phase').textContent=b.status!=='active'?'COMPLETE':document.body.classList.contains('resolving')?'RESOLVING':'YOUR TURN';
+  $('phase').textContent=document.body.classList.contains('resolving')?'RESOLVING':b.status!=='active'?'COMPLETE':'YOUR TURN';
  }
  try{state=loadRun(localStorage.getItem(saveKey()),content);}catch(e){if(saveKey()===OUTING_SAVE_KEY)gone=e.message;else loadError='The saved outing could not be resumed. A fresh preview is open; the old save is retained until you start an outing.';state=newRun();}
  const save=()=>{if(loadError||gone)return false;try{localStorage.setItem(saveKey(),JSON.stringify(state));storageOK=true;return true;}catch{storageOK=false;return false;}};
@@ -57,7 +58,9 @@ export function mountCrew({content,button,replaceSession,getSession,refresh,run,
  function preview(){let s;try{s=state.active?restoreMission(content,state.active.config,state.active.checkpoint):makeMission(content,launchConfig(state,locationId()));}catch{const fresh=newRun();s=makeMission(content,launchConfig(fresh,locationId()));}return s;}
  function act(fn){const focus=document.activeElement?.dataset.crew,scroll=$('crew-screen').scrollTop;fn();save();refresh();if(focus)document.querySelector(`[data-crew="${focus}"]`)?.focus({preventScroll:true});$('crew-screen').scrollTop=scroll;}
  function deploy(){try{const config=launch(state,locationId()),s=makeMission(content,config);state.active.checkpoint=missionCheckpoint(s);loadError='';save();replaceSession(s);refresh();}catch(e){$('crew-message').textContent=e.message;}}
- function render(busy){
+ /** `held`: a turn is being played out, and the goal, the police and the round still say what they said before
+  *  it. `acting`: whose blow is being looked at, on whom, and the odds it had. */
+ function render(busy,held=false,acting=null){
   const b=getSession().battle,menu=state.phase!=='battle'&&!busy;document.body.classList.toggle('crew-menu',menu);document.body.classList.toggle('outing',!!state.outing);document.body.classList.toggle('crew-brief',menu&&(!!state.outing||!!gone));if(menu)document.body.classList.remove('police-asking');$('crew-screen').hidden=!menu;$('mission-bar').hidden=menu;
   for(const id of ['fixtures','secondary','result'])$(id).hidden=true;
   if(menu){
@@ -72,8 +75,8 @@ export function mountCrew({content,button,replaceSession,getSession,refresh,run,
     const last=state.last,where=state.outing.place||LOCATIONS[locationId()],how={arrested:['gone','Taken by the police'],missing:['gone','Left behind'],carried:['hurt','Went down. Carried out, hurt'],damage:['hurt','Hurt']},still=c=>c.hp>0&&c.campaignEffect==='damage'?`. ${c.hp} of ${c.maxHp} health left`:'';
     left.append(text('p',where,'eyebrow'),text('h2',last.title+'.'));
     // Everybody who went, and how each of them came out of it.
-    const people=document.createElement('ul');people.className='after-people';
-    for(const c of last.changes){const [kind,say]=how[c.campaignEffect]??['fine','Not a scratch'],li=document.createElement('li'),words=document.createElement('div');li.dataset.how=kind;words.append(text('b',c.name),text('span',say+still(c)));li.append(face(state.crew.find(p=>p.id===c.id)),words);people.append(li);}
+    const hurtOnce=id=>getSession().history.some(r=>{const u=r.after.units.find(u=>u.id===id);return u&&u.hp<u.maxHp;}),people=document.createElement('ul');people.className='after-people';
+    for(const c of last.changes){const [kind,say]=how[c.campaignEffect]??['fine',hurtOnce(c.id)?'Took a beating, patched up':'Not a scratch'],li=document.createElement('li'),words=document.createElement('div');li.dataset.how=kind;words.append(text('b',c.name),text('span',say+still(c)));li.append(face(state.crew.find(p=>p.id===c.id)),words);people.append(li);}
     left.append(people);
     if(!last.campaignApplied)left.append(text('p','This browser could not write the result into the campaign: Kallio will not see it.','lead'));
     ledger.append(button('Back to Kallio',home,{class:'primary',id:'crew-home'}));
@@ -107,10 +110,10 @@ export function mountCrew({content,button,replaceSession,getSession,refresh,run,
    }
    screen.append(left,ledger);$('crew-screen').scrollTop=scroll;return;
   }
-  paintBattle(b,b.players.find(p=>p.id===b.selectedId));
+  paintBattle(b,b.players.find(p=>p.id===b.selectedId),busy&&acting);
 
   const m=b.mission,u=b.players.find(p=>p.id===b.selectedId),target=b.players.find(p=>p.id===m.targetId),carrier=b.players.find(p=>p.id===m.carrierId),goal=m.police?.resolved?'The police are here':missionCue(b,coordinate).goal;
-  $('mission-goal').textContent=goal;const pol=m.police;$('mission-pressure').textContent=pol?(pol.arrived?'Police here':pol.afterRound!==null?`Police after round ${pol.afterRound}`:`PRESSURE ${m.heat}/${pol.at} · POLICE AT ${pol.at}`):m.arrived?'RIVALS ENTERED':m.arrival?`ARRIVALS: AFTER TURN ${m.arrival.afterRound} · A8 / F8`:`PRESSURE ${m.heat}/5`; if(pol&&!pol.arrived&&pol.afterRound===null){const lamps=document.createElement('i');lamps.className='pressure-lamps';lamps.setAttribute('aria-hidden','true');for(let i=0;i<pol.at;i++)lamps.append(text('i','',i<m.heat?'lit':''));$('mission-pressure').append(lamps);}$('mission-pressure').dataset.hot=String(!!(m.arrival||pol?.afterRound!==null&&pol));
+  const pol=m.police;if(!held){$('mission-goal').textContent=goal;$('mission-pressure').textContent=pol?(pol.arrived?'Police here':pol.afterRound!==null?`Police after round ${pol.afterRound}`:`PRESSURE ${m.heat}/${pol.at} · POLICE AT ${pol.at}`):m.arrived?'RIVALS ENTERED':m.arrival?`ARRIVALS: AFTER TURN ${m.arrival.afterRound} · A8 / F8`:`PRESSURE ${m.heat}/5`; if(pol&&!pol.arrived&&pol.afterRound===null){const lamps=document.createElement('i');lamps.className='pressure-lamps';lamps.setAttribute('aria-hidden','true');for(let i=0;i<pol.at;i++)lamps.append(text('i','',i<m.heat?'lit':''));$('mission-pressure').append(lamps);}$('mission-pressure').dataset.hot=String(!!(m.arrival||pol?.afterRound!==null&&pol));}
   $('mission-count').hidden=!!state.outing&&m.goal==='fight'&&storageOK;$('mission-count').textContent=`${m.goal==='fight'?`${b.enemies.filter(e=>e.alive).length} OF THEM STANDING`:`${b.players.filter(p=>p.evacuated).length}/${b.players.length} ${m.goal?'OUT':'HOME'}${(c=>c?` · ${c.name.split(' ')[0].toUpperCase()} CARRIES IT`:'')(b.players.find(p=>p.carrying&&p.alive&&!p.evacuated))}`}${storageOK?'':' · SAVING UNAVAILABLE'}`;
   for(let x=0;x<6;x++)if(!shut(getSession().battle,`${x},0`))tile(`${x},0`,0x38b8c8,.08,true);if(target&&!target.evacuated)tile(target.cell,0xffdb80,.5);if(!target&&!m.recovered&&m.targetCell)tile(m.targetCell,0xffdb80,.5);if(m.arrival&&!m.arrived)for(const c of m.arrival.cells)tile(c,0xee8f74,.48);if(pol&&pol.afterRound!==null)for(const c of pol.cells)tile(c,0x4f7fa0,.55);
   const commands=$('mission-actions');commands.replaceChildren();const asked=pol?.arrived&&!pol.resolved,can=!busy&&b.status==='active'&&!asked&&u?.alive&&!b.acted.includes(u.id);document.body.classList.toggle('police-asking',!!asked);

@@ -18,6 +18,7 @@ async function play(browser, [name, door, anchor, choice, odds, W, H]) {
   await p.waitForTimeout(1500); await rested();
   const over = () => p.evaluate(() => !document.getElementById('crew-screen').hidden), on = () => p.evaluate(() => document.body.classList.contains('auto-on')), start = async () => { const held = await p.locator('#auto-fight').textContent() === 'Carry on'; await p.locator('#auto-fight').click(); if (name === 'fight' && !held) { assert.equal(await p.locator('#tactical-preview .order').count(), 2, 'two ways to fight'); await p.locator('#commit-preview').click(); } };
   assert.match(await p.locator('#coming').textContent(), /coming at|Nobody can|on the rails/, 'the fight says what is coming');
+  await p.evaluate(() => { const box = document.getElementById('mission-goal'), was = () => document.body.classList.contains('resolving'); let before = '', playing = false; window.__early = []; window.__acting = 0; new MutationObserver(() => { const now = was(); if (now && playing && box.textContent !== before) window.__early.push(`${before} -> ${box.textContent}`); before = box.textContent; playing = now; if (document.querySelector('#selected-unit.acting h2')?.textContent.includes('→')) window.__acting += 1; }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); });
   await start(); assert.equal(await on(), true); assert.equal(await p.locator('#auto-fight').textContent(), 'Stop'); assert.equal(await p.locator('#auto-note').isVisible(), true);
   await p.locator('#auto-fight').click(); await rested(); assert.equal(await on(), false, 'it stops when told to'); assert.equal(await p.locator('#auto-fight').textContent(), 'Auto', 'and forgets how'); const handed = [];
   for (let i = 0; i < 12 && !await over(); i += 1) {
@@ -27,6 +28,8 @@ async function play(browser, [name, door, anchor, choice, odds, W, H]) {
     if (why === 'police') { await p.locator('[data-police]').first().click(); await rested(); }
   }
   assert.equal(await over(), true, 'auto finished it');
+  // Nobody had won before the last of them was seen to go down (v4.154).
+  assert.deepEqual(await p.evaluate(() => window.__early ?? []), [], 'the goal box waits for the blow'); if (name !== 'getaway') assert.ok(await p.evaluate(() => window.__acting) > 0, 'a blow says whose it is and on whom');
   // The result lies under a picture of how it went, and the dark between the two has gone (v4.153).
   await p.waitForFunction(() => document.body.classList.contains('scene') && !document.getElementById('arena').classList.contains('dip') && document.querySelectorAll('.after-people li').length > 0, null, { timeout: 60000 }); await p.waitForFunction(() => !document.getElementById('crew-home').disabled); await p.locator('#crew-home').click(); await p.waitForFunction(() => window.__ptv3?.state && !/crew-run/.test(location.pathname)); await p.waitForTimeout(700);
   const after = await p.evaluate(() => ({ taken: Object.keys(window.__ptv3.state.doors.taken).length, mode: window.__ptv3.state.mode })); assert.equal(after.taken, 1, 'settled once'); assert.deepEqual(errors, []); await context.close();

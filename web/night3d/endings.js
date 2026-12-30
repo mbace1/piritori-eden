@@ -13,5 +13,5 @@ export function endingOf(last,mine,them){
 export function standsHow(crew,how){
   const worse=crew.filter(u=>how.get(u.id)==='carried'),well=crew.filter(u=>!worse.includes(u)).sort((a,b)=>(how.get(a.id)==='damage')-(how.get(b.id)==='damage')),line=[];
   for(const u of worse){const by=well.shift();if(by)line.push([by,'bear'],[u,'lean']);else line.push([u,'hurt']);}
-  well.forEach((u,i)=>line.push([u,how.get(u.id)==='damage'?(i%2?'spent':'hurt'):null]));return line;
+  let hurt=0;for(const u of well)line.push([u,how.get(u.id)==='damage'?(hurt++%2?'spent':'hurt'):null]);return line;
 }

@@ -2,7 +2,7 @@
 // thrown once. The rules say which are left (`battle.loose`); this draws them,
 // lights the ones that can be used now, and shows one fly and come apart.
 import * as T from 'three';
-import {createThings} from '../crew-run/things.js?v=4';
+import {createThings} from '../crew-run/things.js?v=5';
 import {dress,looseThings} from '../crew-run/layouts.js?v=12';
 
 // Where the top of each piece of full cover is: x, y, z and a turn.

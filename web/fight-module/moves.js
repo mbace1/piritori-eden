@@ -3,7 +3,7 @@
 // by web/tools/build-fight-moves.mjs. No drawing library here, so Godot can
 // read the same file the same way.
 import {mix} from './body-poses.js?v=8';
-import {wayOf,takeOf,FALL} from './ways.js?v=1';
+import {wayOf,takeOf,FALL} from './ways.js?v=2';
 let table=null;
 export const moves=()=>table;
 export function useMoves(file){

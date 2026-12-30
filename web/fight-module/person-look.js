@@ -53,10 +53,10 @@ export function personMaterial(map,side,dim){
   outgoingLight+=pRimColor*smoothstep(mix(.52,.62,pBrush),mix(.88,.70,pBrush),edge)*side*dry*.62*pRim;
   // Shoes: dark, worn leather, and the sole darker still. A tan or white one in lamplight reads as a bare foot.
   outgoingLight*=mix(1.,.17,1.-smoothstep(.088,.108,pAt.y))*mix(.45,1.,smoothstep(.026,.034,pAt.y));
-  outgoingLight=mix(outgoingLight,outgoingLight*.12+vec3(.004,.008,.012),pDim);
+  outgoingLight=mix(outgoingLight,outgoingLight*.42+vec3(.004,.008,.012),pDim);
 #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey=()=>'piritori-person-4';return m;
+  m.customProgramCacheKey=()=>'piritori-person-5';return m;
 }
 
 // The ink line: the same body drawn once more, turned inside out and pushed out

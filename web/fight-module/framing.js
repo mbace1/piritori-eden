@@ -47,16 +47,29 @@ export const intersects=(a,b,gap=0)=>a.x<b.x+b.width+gap&&a.x+a.width+gap>b.x&&a
 // How much of a tag lies over something. A tag on another man's face names the wrong man: it goes beside him instead, and never over a face at all.
 const shared=(a,b)=>Math.max(0,Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y))/Math.min(a.width*a.height,b.width*b.height);
 export function placeLabels(items,width,height,obstacles=[]) {
-  const placed=[],bodies=items.map(i=>i.body).filter(Boolean),people=items.map(i=>i.person).filter(Boolean),gap=5;
-  for(const item of [...items].sort((a,b)=>a.anchor.y-b.anchor.y||a.id.localeCompare(b.id))) {
-    const candidates=[];
-    for(const row of [0,-1,1,-2,2,3,4,5,6,7,8])for(const col of [0,-1,1,-2,2,-3,3,-4,4,-5,5]) {
-      const x=Math.max(4,Math.min(width-item.width-4,item.anchor.x-item.width/2+col*(item.width+gap)/2));
-      const y=Math.max(4,Math.min(height-item.height-4,item.anchor.y-item.height-7-row*(item.height+gap)/2));
-      const rect={x,y,width:item.width,height:item.height};
+  const back=(a,b)=>a.anchor.y-b.anchor.y||a.id.localeCompare(b.id),near=(a,b)=>b.anchor.y-a.anchor.y||a.id.localeCompare(b.id);
+  const first=placeInOrder([...items].sort(back),width,height,obstacles);
+  // Four in a knot: whoever is named last gets what is left, so ask from both ends.
+  if(items.filter(i=>i.person).length<3)return first.placed;
+  const other=placeInOrder([...items].sort(near),width,height,obstacles);
+  return other.cost<first.cost-1?other.placed:first.placed;
+}
+function placeInOrder(order,width,height,obstacles) {
+  const placed=[],bodies=order.map(i=>i.body).filter(Boolean),people=order.map(i=>i.person&&{...i.person,id:i.id}).filter(Boolean),gap=5;let cost=0;
+  for(const item of order) {
+    const candidates=[],own=people.find(q=>q.id===item.id);
+    // A name that hangs nearer to somebody else's head is that person's name (v4.154).
+    const to=(rect,head)=>Math.hypot(rect.x+rect.width/2-(head.x+head.width/2),Math.max(0,head.y-rect.y-rect.height,rect.y-head.y-head.height));
+    const mistaken=rect=>{if(!own)return 0;const mine=Math.min(to(rect,own.head),own.feet?to(rect,own.feet)+8:Infinity);return people.reduce((n,q)=>n+(q!==own&&to(rect,q.head)<mine+6?55:0),0)+Math.max(0,mine-item.height*1.5)*.6;};
+    const offer=(x,y,score)=>{
+      const rect={x:Math.max(4,Math.min(width-item.width-4,x)),y:Math.max(4,Math.min(height-item.height-4,y)),width:item.width,height:item.height};
       const blocked=placed.some(p=>intersects(rect,p,gap))||obstacles.some(o=>intersects(rect,o,3))||bodies.some(b=>intersects(rect,b,3))||people.some(q=>intersects(rect,q.head));
-      if(!blocked)candidates.push({...rect,id:item.id,anchor:item.anchor,score:Math.abs(col)*9+Math.abs(row)*12+Math.abs(x+item.width/2-item.anchor.x)*.1+people.reduce((sum,q)=>sum+shared(rect,q.head)*70+shared(rect,q.body)*26,0)});
-    }
+      if(!blocked)candidates.push({...rect,id:item.id,anchor:item.anchor,score:score+Math.abs(rect.x+item.width/2-item.anchor.x)*.1+mistaken(rect)+people.reduce((sum,q)=>sum+shared(rect,q.head)*70+shared(rect,q.body)*(q===own?14:26),0)});
+    };
+    for(const row of [0,-1,1,-2,2,3,4,5,6,7,8])for(const col of [0,-1,1,-2,2,-3,3,-4,4,-5,5])
+      offer(item.anchor.x-item.width/2+col*(item.width+gap)/2,item.anchor.y-item.height-7-row*(item.height+gap)/2,Math.abs(col)*9+Math.abs(row)*12);
+    // Under their own feet, when there is no room over their head.
+    if(own?.feet)for(const col of [0,-1,1])offer(own.feet.x+own.feet.width/2-item.width/2+col*item.width*.4,own.feet.y+own.feet.height+3,34+Math.abs(col)*9);
     // Extreme manual zoom can put an actor off-screen. Keep its tag reachable
     // with an edge placement rather than hiding information or clipping text.
     if(!candidates.length)for(let y=4;y+item.height<height;y+=item.height+gap)for(let x=4;x+item.width<width;x+=item.width+gap){
@@ -65,7 +78,7 @@ export function placeLabels(items,width,height,obstacles=[]) {
     }
     candidates.sort((a,b)=>a.score-b.score||a.x-b.x||a.y-b.y);
     const choice=candidates[0];
-    if(choice)placed.push(choice);
+    if(choice){placed.push(choice);cost+=choice.score;}else cost+=2000;
   }
-  return placed;
+  return {placed,cost};
 }

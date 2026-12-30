@@ -80,7 +80,7 @@ server.listen(0, '127.0.0.1', async () => {
   try {
     const scenarios = [
       ['phone', { width: 412, height: 915 }, true, 'win'],
-      ['desktop', { width: 1280, height: 800 }, false, 'win'],
+      ['desktop', { width: 1100, height: 700 }, false, 'win'],
       ['phone', { width: 412, height: 915 }, true, 'police'],
       ['phone', { width: 412, height: 915 }, true, 'walk'],
     ];

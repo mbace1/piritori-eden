@@ -1,9 +1,9 @@
 import {fighterLabel} from './readability.js?v=8';
 import {gunView,blendGunView} from './aim-camera.js?v=2';
-import {createLoose} from './loose.js?v=3';
+import {createLoose} from './loose.js?v=4';
 import {looseThings,LOOSE_NAME} from '../crew-run/layouts.js?v=12';
-import {loadLocationAssets,buildLocation,locationId} from '../crew-run/locations.js?v=21';
-import {mountCrew} from '../crew-run/ui.js?v=60';
+import {loadLocationAssets,buildLocation,locationId} from '../crew-run/locations.js?v=22';
+import {mountCrew} from '../crew-run/ui.js?v=61';
 import {portraitStudio} from '../crew-run/portraits.js?v=3';
 import {EDGES,coverEdges} from './cover-edges.js?v=3';
 import * as T from 'three';
@@ -14,11 +14,11 @@ import {LANES,totalRows,parseSlotKey} from '../js/v3/grid.js?v=2';
 import {renderProfile,pixelRatioFor,limitTextures} from './render-profile.js?v=5';
 import {createEdgeSmoothing} from './edge-smoothing.js?v=2';
 import {buildNightCourtyard} from './environment.js?v=2';
-import {buildKarhupuisto} from '../bear-path/park.js?v=21';
-import {loadParkAssets} from '../bear-path/assets.js?v=5';
+import {buildKarhupuisto} from '../bear-path/park.js?v=22';
+import {loadParkAssets} from '../bear-path/assets.js?v=6';
 import {createEncounter} from '../bear-path/encounter.js?v=2';
-import {mountBearPath} from '../bear-path/presentation.js?v=8';
-import {fitBattleCamera,fitPeople,placeLabels} from './framing.js?v=6';
+import {mountBearPath} from '../bear-path/presentation.js?v=9';
+import {fitBattleCamera,fitPeople,placeLabels} from './framing.js?v=7';
 import {tacticalUI} from './tactical-ui.js?v=27';
 import {routes,threats,forecast,looseBy,WEAPONS} from './tactics.js?v=19';
 import {lookOf} from '../night3d/looks.js?v=1';
@@ -30,8 +30,8 @@ import {newPeople,castFight,nameRivals,called,calledIn,heldKind} from './people.
 import {createQuality} from './quality.js?v=2';
 import {createFightSound} from './fight-sound.js?v=9';
 import {SOUNDS} from './fight-sounds.js?v=4';
-import {wayOf,takeOf} from './ways.js?v=1';
-import {blowView,soloView,clearTurn,lumps} from './blow-camera.js?v=4';
+import {wayOf,takeOf} from './ways.js?v=2';
+import {blowView,soloView,clearTurn,lumps} from './blow-camera.js?v=5';import {clearing} from '../crew-run/things-material.js?v=3';
 
 const isCrew=document.body.dataset.scenario==='crew-run';
 // v4.96: an Act I outing wears the UI diet (crew-run/ui.js sets body.outing).
@@ -152,10 +152,19 @@ function updateStage(){
   const close=['gun','blow','solo'].includes(actionFocus?.kind)&&actionFocus.strength>.3;
   stage?.update(camera,close?[actors.get(actionFocus.id),actors.get(actionFocus.target)].filter(Boolean):[],actionFocus?.kind==='gun'?actionFocus:null);
   stage?.clearView?.(camera,close?actionFocus.from:null);
+  // Whatever stands nearer than the two of them steps aside.
+  const alone=actionFocus?.alone;clearing.gone.value=alone?1:close?Math.min(1,(actionFocus.strength-.3)/.6):0;
+  if((close||alone)&&clearing.view.value){const look=camera.getWorldDirection(new T.Vector3()),near=[actionFocus.from,actionFocus.to].filter(Boolean).map(p=>p.x*look.x+p.z*look.z);clearing.view.value.set(look.x,0,look.z,Math.min(...near)-.45);}
 }
 // Who the camera keeps in view: everybody still in it, the crew on the ground,
 // and while a move is being chosen, every tile it could end on.
-const closeView=(f,turn=f.turn,lift=f.lift)=>(f.kind==='blow'?blowView:soloView)(camera,{...f,turn,lift,on:f.from,width:Math.max(1,area.clientWidth),height:Math.max(1,area.clientHeight),angle});
+// On a phone held sideways the goal's box and the controls take a third of the height: the pair stand between them.
+const closeView=(f,turn=f.turn,lift=f.lift)=>{
+  const width=Math.max(1,area.clientWidth),height=Math.max(1,area.clientHeight),low=night&&width>height&&height<520,top=low?46:0,bottom=low?Math.min(height*.24,84):0,free=height-top-bottom;
+  const shot=(f.kind==='blow'?blowView:soloView)(camera,{...f,turn,lift,on:f.from,width,height:free,angle,...(low?{tall:.90}:{})});
+  if(shot&&low){const unit=(shot.top-shot.bottom)/free;shot.top+=unit*top;shot.bottom-=unit*bottom;shot.span=shot.top-shot.bottom;}
+  return shot;
+};
 // Which way round the close view is taken, once, before it opens: past the
 // scenery that is standing under that view, and past everybody else.
 const spot=new T.Vector3();let solid=null;
@@ -219,10 +228,10 @@ function layoutTags(){
     if(!old){old={};tagPositions.set(a.id,old);}Object.assign(old,{x:p.x,y:p.y,z:p.z,down:a.down});
   }
   const rect=area.getBoundingClientRect(),w=rect.width,h=rect.height;
-  const obstacles=['roundbar','camera-tools','perf',...(isBear?['art-toggle']:[]),...(night?['mission-goal','mission-pressure']:[])].map(id=>{let b=$(id).getBoundingClientRect();/* The words of the goal, not the empty line after them. */if(id==='mission-goal'){const words=document.createRange();words.selectNodeContents($(id));b=words.getBoundingClientRect();}return {x:b.x-rect.x,y:b.y-rect.y,width:b.width,height:b.height};}).filter(b=>b.y+b.height>0&&b.y<h&&b.x+b.width>0&&b.x<w);
+  const obstacles=['roundbar','camera-tools','perf',...(isBear?['art-toggle']:[]),...(night?['mission-bar']:[])].map(id=>{const b=$(id).getBoundingClientRect();return {x:b.x-rect.x,y:b.y-rect.y,width:b.width,height:b.height};}).filter(b=>b.y+b.height>0&&b.y<h&&b.x+b.width>0&&b.x<w);
   const focusIds=!['gun','blow','solo','scene'].includes(actionFocus?.kind)||actionFocus.strength<=(night?.12:.9)?null:actionFocus.kind==='scene'?[]:actionFocus.kind==='solo'?[actionFocus.subject]:[actionFocus.id,actionFocus.target];
   for(const u of all()){const visible=!focusIds||focusIds.includes(u.id);labels.get(u.id).style.visibility=visible?'':'hidden';leaders.get(u.id).style.visibility=visible?'':'hidden';}
-  const items=all().filter(u=>!away(u)&&(!focusIds||focusIds.includes(u.id))).map(u=>{const a=actors.get(u.id),el=labels.get(u.id),head=project(a.real?a.crown().add(new T.Vector3(0,night?.06:.24,0)):a.group.position.clone().add(new T.Vector3(0,a.down?.45:2.15,0))),feet=project(a.group.position),radius=Math.max(8,h/frameInfo.span*.32);const tall=Math.max(1,feet.y-head.y),person=night&&!a.down?{head:{x:head.x-tall*.10,y:head.y+tall*.10,width:tall*.20,height:tall*.19},body:{x:head.x-tall*.15,y:head.y+tall*.29,width:tall*.30,height:tall*.5}}:null;return {id:u.id,person,anchor:head,width:el.offsetWidth,height:el.offsetHeight,body:night||isLab&&labCount>6?null:{x:feet.x-radius,y:head.y+4,width:radius*2,height:Math.max(0,feet.y-head.y-4)}};});
+  const items=all().filter(u=>!away(u)&&(!focusIds||focusIds.includes(u.id))).map(u=>{const a=actors.get(u.id),el=labels.get(u.id),head=project(a.real?a.crown().add(new T.Vector3(0,night?.06:.24,0)):a.group.position.clone().add(new T.Vector3(0,a.down?.45:2.15,0))),feet=project(a.group.position),radius=Math.max(8,h/frameInfo.span*.32);const tall=Math.max(1,feet.y-head.y),person=night&&!a.down?{head:{x:head.x-tall*.10,y:head.y+tall*.10,width:tall*.20,height:tall*.19},body:{x:head.x-tall*.15,y:head.y+tall*.29,width:tall*.30,height:tall*.5},feet:{x:feet.x-tall*.12,y:feet.y-tall*.02,width:tall*.24,height:tall*.06}}:null;return {id:u.id,person,anchor:head,width:el.offsetWidth,height:el.offsetHeight,body:night||isLab&&labCount>6?null:{x:feet.x-radius,y:head.y+4,width:radius*2,height:Math.max(0,feet.y-head.y-4)}};});
   if(isCrew){const el=labels.get('@exit'),line=leaders.get('@exit');const anchor=project(position('2,0').lerp(position('3,0'),.5).setY(.12)),covered=night&&anchor.y>$('panel').getBoundingClientRect().top-area.getBoundingClientRect().top+16,away=!!focusIds||covered;el.hidden=away;line.style.display=away?'none':'';if(!away){items.push({id:'@exit',anchor,width:el.offsetWidth,height:el.offsetHeight,body:null});}const tram=labels.get('@tram');if(tram&&!tram.hidden){const b=session.battle,row=b.place.rails[0],taken=new Set([...all().filter(u=>u.alive&&!u.evacuated||u.waiting).map(u=>u.cell),...b.cover.keys()]),
     // Where nobody stands in front of it: a body covers what is behind it.
     clear=x=>[0,1].reduce((n,dx)=>n+[row-2,row-1,row].filter(y=>taken.has(`${x+dx},${y}`)).length,0),lane=[3,1,2,0,4].reduce((a,x)=>clear(x)<clear(a)?x:a),at=project(position(`${lane},${row}`).add(new T.Vector3(CELL*.5,.05,CELL*.32)));tram.style.visibility=focusIds?'hidden':'';if(!focusIds)items.push({id:'@tram',anchor:at,width:tram.offsetWidth,height:tram.offsetHeight,body:null});}}
@@ -284,7 +293,7 @@ function intentLine(from,to,color=0xc87563){
 function refresh(){showLoose();
   tagsDirty=true;sceneDirty=true;document.body.classList.toggle('resolving',busy);
   if(!session||!ready)return;if(isCrew)$('crew-picker').disabled=busy||graphicsLost||layoutPaused;if(graphicsLost||graphicsPreparing||layoutPaused){lockInput();return;}for(const el of document.querySelectorAll('#camera-tools button,#again'))el.disabled=false;if(isBear)$('art-toggle').disabled=busy;if(story){story.render();if(!story.isBattle())return;}const b=session.battle,u=selected(),ended=b.status!=='active',canAct=!busy&&!ended&&u?.alive&&!b.acted.includes(u.id);
-  $('round').textContent='ROUND '+String(b.round).padStart(2,'0');$('phase').textContent=busy?'RESOLVING':ended?'COMPLETE':'JADE · YOUR TURN';
+  if(!(night&&busy&&seen))$('round').textContent='ROUND '+String(b.round).padStart(2,'0');$('phase').textContent=busy?'RESOLVING':ended?'COMPLETE':'JADE · YOUR TURN';
   const focused=document.activeElement?.dataset.unitid;$('roster').replaceChildren();
   for(const p of b.players){const el=button('',()=>select(p.id),{'data-unitid':p.id,'aria-pressed':String(p.id===u?.id)});el.innerHTML=`<span class="identity">${unitTag(p)} · ${p.name}<small>${WEAPONS[p.equipment]?.name||''} · ${b.acted.includes(p.id)?'ACTION USED':p.alive?'READY':'DOWN'}</small>${skillNames(p).length?`<small class="knows">Knows: ${skillNames(p).join(', ')}</small>`:''}</span><span class="stats">HP ${p.hp}/${p.maxHp}<br>Guard ${p.guard}</span>`;el.disabled=busy||ended||!p.alive||b.acted.includes(p.id);$('roster').append(el);}
   if(focused)$('roster').querySelector(`[data-unitid="${focused}"]`)?.focus({preventScroll:true});
@@ -318,7 +327,7 @@ function refresh(){showLoose();
   $('log').replaceChildren(...b.log.slice(0,12).map(s=>{const li=document.createElement('li');li.textContent=calledIn(s,b.enemies);return li;}));
   refreshPolice();
   {const law=b.mission?.police;stage?.police?.(!law||law.resolved&&!night?0:law.arrived?1:law.afterRound!==null?.3:0,law?.y===0?1:-1);}
-  if(crew){crew.render(busy);if(!crew.inBattle())lockInput();}
+  if(crew){crew.render(busy,busy&&!!seen,acting);if(!crew.inBattle())lockInput();}
   if(ended&&!busy&&!story&&!crew){$('result').hidden=false;$('result-title').textContent=({win:'JADE HOLDS THE YARD',loss:'RUST HOLDS THE YARD',withdraw:'CREW WITHDREW',partial:'TRUCE REACHED'})[b.result];$('result-text').textContent=`${b.round} rounds. ${all().filter(v=>!v.alive).length} downed. Training only: no campaign changes.`;}
 }
 
@@ -326,7 +335,7 @@ function refresh(){showLoose();
 // while a target is being chosen, the odds against everybody who has any.
 // While a turn plays, a head shows what has been SEEN to happen to it, not what
 // the rules already know: the bar drops when the bat lands.
-let seen=null;
+let seen=null,acting=null;
 function nightMarks(el,p,view){
   if(busy&&seen?.has(p.id))p={...p,...seen.get(p.id)};
   if(p.alive){const marks=document.createElement('span');marks.className='marks';marks.setAttribute('aria-hidden','true');for(const [name,value,most]of [['hp',p.hp,p.maxHp],['guard',p.guard,p.guard]]){if(!most)continue;const bar=document.createElement('i');bar.className=name;bar.style.setProperty('--n',most);bar.style.setProperty('--v',value);marks.append(bar);}el.append(marks);}
@@ -445,6 +454,8 @@ function edgeMark(cell,edge,color,opacity){
   const [dx,dy]=EDGES[edge],p=position(cell),m=new T.Mesh(new T.PlaneGeometry(dx?.09:CELL,dx?CELL:.09),new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:T.DoubleSide}));
   m.rotation.x=-Math.PI/2;m.position.copy(p).add(new T.Vector3(dx*CELL*.5,.04,-dy*CELL*.5));highlight.add(m);
 }
+// The lower edge of the goal's box, if this is beneath it: nothing is said behind it.
+const under=x=>{const box=night&&$('mission-bar').getBoundingClientRect();return box&&box.height&&x>box.left-60&&x<box.right+60?box.bottom:-Infinity;};
 async function impactEffect(at,kind,target,e){
   if(night&&seen?.has(target.id)){const was=seen.get(target.id);if(kind==='body'||kind==='guard'){was.hp=Math.max(0,was.hp-(kind==='body'?e.forecast.hpDamage:0));was.guard=Math.max(0,was.guard-e.forecast.guardDamage);was.alive=!e.down;}refresh();}
   const arm=armOf(actors.get(e.id));if(!e.quiet&&kind!=='shove')hear(kind==='body'?arm==='gun'?'hit-gun':takeOf(actors.get(e.id)).hit:kind==='guard'?'guard':kind==='cover'?'wall':arm==='gun'?'miss-gun':'miss',at,e.down&&kind==='body'?1.12:1);
@@ -455,7 +466,7 @@ async function impactEffect(at,kind,target,e){
   try{await tween(e.known?1.3:reduced?.45:.6,t=>{
     const opacity=1-t*t;material.opacity=opacity;if(ring){ring.material.opacity=opacity;ring.scale.setScalar(reduced?1:1+t*(kind==='body'?3:2));}
     for(let i=0;i<chips.count;i++){const angle=i*2.399;dummy.position.copy(at).add(new T.Vector3(Math.cos(angle)*t*.48,Math.sin(angle)*t*.32+t*.22-t*t*.3,Math.sin(angle*1.7)*t*.32));dummy.rotation.set(t*i,t*3,0);dummy.scale.setScalar(1-t*.7);dummy.updateMatrix();chips.setMatrixAt(i,dummy.matrix);}chips.instanceMatrix.needsUpdate=true;
-    const tag=labels.get(target.id).getBoundingClientRect(),rect=area.getBoundingClientRect();label.style.left=Math.max(65,Math.min(rect.width-65,tag.x-rect.x+tag.width/2))+'px';label.style.top=Math.max(38,tag.y-rect.y-5-(e.row||0)*30)+'px';label.style.opacity=String(t<.6?1:(1-t)/.4);
+    const tag=labels.get(target.id).getBoundingClientRect(),rect=area.getBoundingClientRect();label.style.left=Math.max(65,Math.min(rect.width-65,tag.x-rect.x+tag.width/2))+'px';label.style.top=Math.max(38,under(tag.x+tag.width/2)+30-rect.y,tag.y-rect.y-5-(e.row||0)*30)+'px';label.style.opacity=String(t<.6?1:(1-t)/.4);
   });}finally{geometry.dispose();material.dispose();chips.removeFromParent();if(ring){ring.geometry.dispose();ring.material.dispose();ring.removeFromParent();}label.remove();}
 }
 async function shotEffect(a,to){
@@ -506,14 +517,14 @@ async function presentTactical(record){
   for(const e of record.events)if(e.type==='tram'){if(people)await people.staging.tram(e);else for(const j of e.jumps)await moveVisual(j.id,position(j.to));}
   // At night a side that breaks runs for it together, once the blow is over.
   const said=[],gone=night?record.events.filter(e=>e.type==='extract').map(e=>e.id):[];
-  for(const e of record.events){if(e.type==='tram'||e.type==='extract'&&gone.includes(e.id))continue;if(e.type==='help'){await gesture(e.id,'item',.5);await gesture(e.target,'rise',.7);}else if(e.type==='extract'){if(actors.get(e.id).down)await gesture(e.id,'rise',.7);await moveVisual(e.id,actors.get(e.id).group.position.clone().add(new T.Vector3(0,0,1.7)));actors.get(e.id).group.visible=false;}else if(e.type==='arrive'){const a=actors.get(e.id);a.group.visible=true;if(seen?.has(e.id))seen.get(e.id).out=false;a.group.position.copy(position(a.unit.cell)).add(new T.Vector3(0,0,-1.5));await moveVisual(e.id,position(a.unit.cell));}else if(e.type==='offer'){if(!night)await gesture(e.id,'talk',.9);}else if(e.type==='move')await routeVisual(e.id,e.path);else if(e.type==='attack'){await tacticalAttack(e);people?.staging.regrip();}else if(e.type==='shove')await shoveVisual(e);else if(e.type==='throw')await throwVisual(e);else if(e.type==='grab')await holdVisual(e);else if(e.type==='go'){await goVisual(e);if(people&&night){await people.scenes.leave([e.target],2.2);if(seen?.has(e.target))seen.get(e.target).out=true;}else await moveVisual(e.target,actors.get(e.target).group.position.clone().add(new T.Vector3(0,0,-1.7)));actors.get(e.target).group.visible=false;}else if(e.type==='hold'){hint(`${called(actors.get(e.id).unit)}: ${night?e.reason.replace(/^Route blocked; /,''):e.reason}.`);await tween(.25,()=>{});}else await gesture(e.id,e.type,.65);said.push(...saysKnown(e));}
+  for(const e of record.events){if(e.type==='tram'||e.type==='extract'&&gone.includes(e.id))continue;if(night&&e.target&&e.id&&e.id!==e.target){acting={by:e.id,at:e.target,chance:e.type==='attack'?e.forecast?.chance:null};refresh();}if(e.type==='help'){await gesture(e.id,'item',.5);await gesture(e.target,'rise',.7);}else if(e.type==='extract'){if(actors.get(e.id).down)await gesture(e.id,'rise',.7);await moveVisual(e.id,actors.get(e.id).group.position.clone().add(new T.Vector3(0,0,1.7)));actors.get(e.id).group.visible=false;}else if(e.type==='arrive'){const a=actors.get(e.id);a.group.visible=true;if(seen?.has(e.id))seen.get(e.id).out=false;a.group.position.copy(position(a.unit.cell)).add(new T.Vector3(0,0,-1.5));await moveVisual(e.id,position(a.unit.cell));}else if(e.type==='offer'){if(!night)await gesture(e.id,'talk',.9);}else if(e.type==='move')await routeVisual(e.id,e.path);else if(e.type==='attack'){await tacticalAttack(e);people?.staging.regrip();}else if(e.type==='shove')await shoveVisual(e);else if(e.type==='throw')await throwVisual(e);else if(e.type==='grab')await holdVisual(e);else if(e.type==='go'){await goVisual(e);if(people&&night){await people.scenes.leave([e.target],2.2);if(seen?.has(e.target))seen.get(e.target).out=true;}else await moveVisual(e.target,actors.get(e.target).group.position.clone().add(new T.Vector3(0,0,-1.7)));actors.get(e.target).group.visible=false;}else if(e.type==='hold'){hint(`${called(actors.get(e.id).unit)}: ${night?e.reason.replace(/^Route blocked; /,''):e.reason}.`);await tween(.25,()=>{});}else await gesture(e.id,e.type,.65);said.push(...saysKnown(e));}
   if(night&&record.type==='police')gone.push(...session.battle.enemies.filter(u=>u.alive&&!u.evacuated&&!u.waiting).map(u=>u.id));
   // Aatami is never left lying: whoever still stands takes him along.
   if(night&&gone.length&&record.type==='withdraw'){const lead=content.protagonist?.id;if(actors.get(lead)?.down&&!gone.includes(lead))gone.push(lead);}
   const spoke=record.events.find(e=>e.type==='offer');
   if(gone.length){if(spoke){/* Whoever's turn it was, Aatami says it if he can stand. */const lead=content.protagonist?.id,says=actors.get(lead)?.down===false?lead:spoke.id;await facesSay('yes');await people.scenes.offer(says,gone);}else await people.scenes.leave(gone);for(const id of gone)if(seen?.has(id))seen.get(id).out=true;}
   if(!isCrew&&record.type==='withdraw')await Promise.all(session.battle.players.filter(u=>u.alive).map(u=>moveVisual(u.id,actors.get(u.id).group.position.clone().add(new T.Vector3(0,0,2.2)))));
-  await Promise.all(said);if(people)await people.staging.release(heldNow());
+  acting=null;await Promise.all(said);if(people)await people.staging.release(heldNow());
   for(const u of all()){const a=actors.get(u.id);if(u.alive&&record.type!=='withdraw')a.group.position.copy(position(u.cell));coverStance(a,u.cell);}
   standHolds();
 }
@@ -531,7 +542,7 @@ async function present(record){
   for(const next of after.units){const old=before.units.find(v=>v.id===next.id);if(old.alive&&!next.alive)await gesture(next.id,'down',.7);}
   for(const u of all()){if(!u.alive)continue;const a=actors.get(u.id);if(type!=='withdraw')a.group.position.copy(position(u.cell));a.group.visible=!away(u);a.group.rotation.y=u.side==='player'?Math.PI:0;if(isLab)coverStance(a,u.cell);}
 }
-async function run(type,value){if(crew&&!crew.inBattle())return;if(story&&!story.isBattle())return;if(busy||graphicsLost||layoutPaused||!ready)return;if(type==='police'){auto=false;onHold??=orders;orders=null;}const up=people&&all().filter(u=>u.alive).map(u=>u.id),law=session.battle.mission?.police,called=law?.afterRound??null,here=!!law?.arrived,was=night?new Map(all().map(u=>[u.id,{hp:u.hp,guard:u.guard,alive:u.alive,out:!!(u.waiting||u.evacuated)}])):null,result=session.command(type,value);if(!result.ok){hint(result.message||'That action is not available yet.');return;}const ticket=sequence;if(up)standing=new Set(up);seen=was;hurry=false;crew?.commit(session);saveStory();busy=true;action='';if(night)hint('');labUI?.cancel(type==='attack');refresh();try{await present(result.record);}catch(e){if(!(e instanceof Interrupted))throw e;}if(ticket!==sequence||graphicsLost)return;busy=hurry=false;people?.dress();{const law=session.battle.mission?.police;if(law&&(law.arrived&&!here||(law.afterRound??null)!==null&&called===null))hear('sirens',null,law.arrived?1.7:1);}if(story&&session.battle.status!=='active')story.complete(session.result());saveStory();hint(session.battle.log[0],true);if(isOuting&&night&&people&&session.battle.status!=='active'){busy=true;/* until there is a result to look at */await dip(true);if(ticket!==sequence||graphicsLost)return;busy=false;refresh();setScene();dip(false);return;}refresh();await handOver();if(auto&&!orders&&session.battle.status==='active')autoTimer=setTimeout(()=>{if(auto&&!busy&&ticket===sequence)run('auto');},600);}
+async function run(type,value){if(crew&&!crew.inBattle())return;if(story&&!story.isBattle())return;if(busy||graphicsLost||layoutPaused||!ready)return;if(type==='police'){auto=false;onHold??=orders;orders=null;}const up=people&&all().filter(u=>u.alive).map(u=>u.id),law=session.battle.mission?.police,called=law?.afterRound??null,here=!!law?.arrived,was=night?new Map(all().map(u=>[u.id,{hp:u.hp,guard:u.guard,alive:u.alive,out:!!(u.waiting||u.evacuated)}])):null,result=session.command(type,value);if(!result.ok){hint(result.message||'That action is not available yet.');return;}const ticket=sequence;if(up)standing=new Set(up);seen=was;acting=null;hurry=false;crew?.commit(session);saveStory();busy=true;action='';if(night)hint('');labUI?.cancel(type==='attack');refresh();try{await present(result.record);}catch(e){if(!(e instanceof Interrupted))throw e;}if(ticket!==sequence||graphicsLost)return;busy=hurry=false;people?.dress();{const law=session.battle.mission?.police;if(law&&(law.arrived&&!here||(law.afterRound??null)!==null&&called===null))hear('sirens',null,law.arrived?1.7:1);}if(story&&session.battle.status!=='active')story.complete(session.result());saveStory();hint(session.battle.log[0],true);if(isOuting&&night&&people&&session.battle.status!=='active'){busy=true;/* until there is a result to look at */await dip(true);if(ticket!==sequence||graphicsLost)return;busy=false;refresh();setScene();dip(false);return;}refresh();await handOver();if(auto&&!orders&&session.battle.status==='active')autoTimer=setTimeout(()=>{if(auto&&!busy&&ticket===sequence)run('auto');},600);}
 async function showcase(){if(busy||graphicsLost||layoutPaused||!ready)return;const ticket=sequence;auto=false;busy=true;action='';refresh();const starts=new Map([...actors].map(([id,a])=>[id,a.group.position.clone()])),baked=[...actors.values()].every(a=>a.bakedMotion);try{for(const mode of ['idle','walk','strike','shoot','brace','item','talk','hit','grip','down']){hint(`ACTION REHEARSAL · ${mode.toUpperCase()} · ${'stand-in motion'}`);if(mode==='walk'&&(baked||isLab)){const headings=new Map([...actors].map(([id,a])=>[id,a.group.rotation.y]));await Promise.all([...actors].map(([id,a])=>moveVisual(id,starts.get(id).clone().add(new T.Vector3(0,0,1).applyQuaternion(a.group.quaternion).multiplyScalar(.9)))));await Promise.all([...actors].map(([id])=>moveVisual(id,starts.get(id))));for(const [id,a] of actors)a.group.rotation.y=headings.get(id);continue;}for(const a of actors.values()){a.down=false;a.play(mode,1.15);}await tween(1.15,t=>{if(mode==='walk')for(const [id,a] of actors)a.group.position.copy(starts.get(id)).add(new T.Vector3(.45*Math.sin(t*Math.PI),0,0));});}}catch(e){if(!(e instanceof Interrupted))throw e;}if(ticket!==sequence||graphicsLost)return;reset();hint('Rehearsal complete. Fresh battle ready.');}
 
 for(const el of document.querySelectorAll('[data-action]'))activate(el,()=>choose(el.dataset.action));
@@ -555,13 +566,13 @@ function tapped(x,y,square){
   const r=area.getBoundingClientRect(),px=x-r.left,py=y-r.top;let best=null,least=30;const who=selected(),canHit=who?.alive&&!session.battle.acted.includes(who.id),wide=Math.max(10,r.height/frameInfo.span*.32);
   for(const u of all()){if(u.waiting||u.evacuated||!u.alive)continue;const a=actors.get(u.id),head=project(a.crown?a.crown():a.group.position.clone().setY(1.8)),feet=project(a.group.position),tag=labels.get(u.id).getBoundingClientRect();
     const dx=feet.x-head.x,dy=feet.y-head.y,t=T.MathUtils.clamp(((px-head.x)*dx+(py-head.y)*dy)/(dx*dx+dy*dy||1),0,1),line=Math.hypot(px-head.x-dx*t,py-head.y-dy*t);if(square&&line>wide&&!(canHit&&u.side==='enemy'&&labUI.reaches(who,u)))continue;
-    const on=tag.width&&x>=tag.left-6&&x<=tag.right+6&&y>=tag.top-8&&y<=tag.bottom+6,d=(on?Math.min(14,line):line)-(u.side==='enemy'&&canHit?5:0);if(d<least){best=u;least=d;}}
+    const on=!square&&tag.width&&x>=tag.left-6&&x<=tag.right+6&&y>=tag.top-8&&y<=tag.bottom+6,d=(on?Math.min(14,line):line)-(u.side==='enemy'&&canHit?5:0);if(d<least){best=u;least=d;}}
   return best;
 }
-function boardTap(x,y){if(crew&&!crew.inBattle())return;if(people&&busy){hurry=true;return;}if(busy||graphicsLost||layoutPaused||!ready)return;const rect=canvas.getBoundingClientRect(),p=new T.Vector2((x-rect.left)/rect.width*2-1,-(y-rect.top)/rect.height*2+1);if(night)night.lens.from(camera,closeness());ray.setFromCamera(p,eye());if(night&&action!=='move'){const u=tapped(x,y,!action&&walkable());if(u){if(u.side==='player')select(u.id);else if(action==='attack'&&labUI.targetId()===u.id)labUI.confirm();else strikeTap(u);return;}const thing=looseTap(x,y);if(thing){aboutLoose(thing);return;}}if(action==='move'){const at=new T.Vector3();if(ray.ray.intersectPlane(ground,at)){const cell=`${Math.round(at.x/CELL+(LANES-1)/2)},${Math.round(3.5-at.z/CELL)}`;if(isCrew)stepTap(cell);else if(isLab){if(routes(session.battle,selected()).has(cell))labUI.pick('move',cell);}else run('move',cell);}return;}const hit=night?null:ray.intersectObjects([...actors.values()].map(a=>a.body),true)[0];if(!hit){const at=new T.Vector3();if(isCrew&&!action&&ray.ray.intersectPlane(ground,at))stepTap(`${Math.round(at.x/CELL+(LANES-1)/2)},${Math.round(3.5-at.z/CELL)}`);return;}let node=hit.object;while(node&&!node.userData.unitId)node=node.parent;if(!node)return;const u=all().find(v=>v.id===node.userData.unitId);if(story&&!story.isBattle()){story.tapActor(u.id);return;}if(u.side==='player')select(u.id);else if(action==='attack'){if(isLab&&isCrew&&labUI.targetId()===u.id)labUI.confirm();else if(isLab)labUI.pick('attack',u.id);else run('attack',u.id);}else if(isCrew)strikeTap(u);else hint('Choose Attack first, then a highlighted opponent.');}
+function boardTap(x,y){if(crew&&!crew.inBattle())return;if(people&&busy){hurry=true;return;}if(busy||graphicsLost||layoutPaused||!ready)return;const rect=canvas.getBoundingClientRect(),p=new T.Vector2((x-rect.left)/rect.width*2-1,-(y-rect.top)/rect.height*2+1);if(night)night.lens.from(camera,closeness());ray.setFromCamera(p,eye());if(night&&action!=='move'){const u=tapped(x,y,!action&&walkable());if(u){if(u.side==='player')select(u.id);else if(action==='attack'&&labUI.targetId()===u.id)labUI.confirm();else strikeTap(u);return;}const thing=!(!action&&walkable())&&looseTap(x,y);if(thing){aboutLoose(thing);return;}}if(action==='move'){const at=new T.Vector3();if(ray.ray.intersectPlane(ground,at)){const cell=`${Math.round(at.x/CELL+(LANES-1)/2)},${Math.round(3.5-at.z/CELL)}`;if(isCrew)stepTap(cell);else if(isLab){if(routes(session.battle,selected()).has(cell))labUI.pick('move',cell);}else run('move',cell);}return;}const hit=night?null:ray.intersectObjects([...actors.values()].map(a=>a.body),true)[0];if(!hit){const at=new T.Vector3();if(isCrew&&!action&&ray.ray.intersectPlane(ground,at))stepTap(`${Math.round(at.x/CELL+(LANES-1)/2)},${Math.round(3.5-at.z/CELL)}`);return;}let node=hit.object;while(node&&!node.userData.unitId)node=node.parent;if(!node)return;const u=all().find(v=>v.id===node.userData.unitId);if(story&&!story.isBattle()){story.tapActor(u.id);return;}if(u.side==='player')select(u.id);else if(action==='attack'){if(isLab&&isCrew&&labUI.targetId()===u.id)labUI.confirm();else if(isLab)labUI.pick('attack',u.id);else run('attack',u.id);}else if(isCrew)strikeTap(u);else hint('Choose Attack first, then a highlighted opponent.');}
 // Night Shift: tap a rival to see the odds, or a square to see the way there;
 // tap it again to do it.
-function aboutLoose(cell){const name=looseName(cell);hint(`${name[0].toUpperCase()+name.slice(1)}. Stand beside it and it can be thrown once, at somebody up to three squares away.`);}
+function aboutLoose(cell){const name=looseName(cell);hint(`${name[0].toUpperCase()+name.slice(1)}. Throw it from beside it, up to three squares.`);}
 function looseTap(x,y){const r=area.getBoundingClientRect(),near=(session.battle.loose??[]).map(cell=>{const o=loose?.at(cell),p=o&&project(o.position.clone().setY(o.position.y+.18));return {cell,d:p?Math.hypot(x-r.left-p.x,y-r.top-p.y):Infinity};}).sort((a,b)=>a.d-b.d)[0];return near?.d<24?near.cell:null;}
 function stepTap(cell){const b=session.battle,u=selected();if(b.loose?.includes(cell)){aboutLoose(cell);return;}if(!u?.alive||b.status!=='active'||b.moved.includes(u.id)||!routes(b,u).get(cell)?.length)return;const kept=labUI.previewed();if(kept?.type==='move'&&kept.value===cell){labUI.confirm();return;}action='move';hint('');labUI.pick('move',cell);}
 // ── Auto (v4.132) ──
@@ -690,7 +701,7 @@ function tick(now){
 // played by the stand-ins: a missing picture never costs anybody a turn.
 async function loadPeople(){
   try{
-    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight,blendNight},{createGrade},{createScenes,blendShots},place]=await Promise.all([import('./body.js?v=18'),import('./blow.js?v=17'),import('./person-look.js?v=7'),import('../night3d/lens.js?v=4'),import('../night3d/grade.js?v=8'),import('../night3d/scenes.js?v=10'),import('../night3d/night.js?v=7')]);
+    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight,blendNight},{createGrade},{createScenes,blendShots},place]=await Promise.all([import('./body.js?v=19'),import('./blow.js?v=18'),import('./person-look.js?v=8'),import('../night3d/lens.js?v=4'),import('../night3d/grade.js?v=8'),import('../night3d/scenes.js?v=11'),import('../night3d/night.js?v=7')]);
     const cast=()=>{const roster=crew.state().crew||[],known=new Set(roster.map(p=>p.id));const parts=castFight({crew:[...roster,...session.battle.players.filter(p=>!known.has(p.id))],rivals:session.battle.enemies,lead:content.protagonist?.id});
       // In a fight from the story a stranger is called by what you see of them. The rules never read a label.
       if(isCrew)nameRivals(session.battle.enemies,parts);

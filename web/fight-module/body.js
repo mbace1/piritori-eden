@@ -2,9 +2,9 @@ import * as T from 'three';
 import {GLTFLoader} from '../vendor/jsm/loaders/GLTFLoader.js?v=1';
 import {fetchPacked} from './packed.js?v=1';
 import {sample,mix} from './body-poses.js?v=8';
-import {loadMoves,recorded} from './moves.js?v=7';
-import {wayName} from './ways.js?v=1';
-import {personMaterial,inkMaterial,hiddenMaterial} from './person-look.js?v=7';
+import {loadMoves,recorded} from './moves.js?v=8';
+import {wayName} from './ways.js?v=2';
+import {personMaterial,inkMaterial,hiddenMaterial} from './person-look.js?v=8';
 import {heightOf,heldKind} from './people.js?v=8';
 
 // Real bodies for a fight. All of them share one 24-joint skeleton, so one set
@@ -76,6 +76,10 @@ export function makeBody(template,unit,world){
   const kind=heldKind(unit.equipment),prop=weaponMesh(kind,unit.equipment),muzzle=new T.Object3D();muzzle.position.set(0,.062,.15);prop.add(muzzle);group.add(prop);
   const arm=[at('RightArm').distanceTo(at('RightForeArm')),at('RightForeArm').distanceTo(at('RightHand'))],leg=[at('RightUpLeg').distanceTo(at('RightLeg')),at('RightLeg').distanceTo(at('RightFoot'))];
   // Poses are written for a 1.80 m person: hips .95, shoulders 1.46, arm .53.
+  // An arm that hangs, hangs from its own shoulder (v4.154): on a broad back the hands
+  // of a narrower one pulled the elbows out and the shoulders up.
+  const low=([,y,z])=>Math.max(0,Math.min(1,(1.05-y)/.12))*Math.max(0,Math.min(1,(.20-Math.abs(z))/.08));
+  const hangs=([x,y,z],from)=>{const out=Math.abs(from)/armK+.05,k=low([x,y,z]);return x*from>0&&Math.abs(x)<out?x+(Math.sign(from)*out-x)*k:x;};
   const ankle=at('RightFoot').y,legK=at('Hips').y/.95,armK=(arm[0]+arm[1])/.53,lift=at('RightArm').y-1.46*legK;
   // How each hand rests in the file: which way the fingers and the palm lie.
   // Most bodies hold their arms straight out; one holds them lower.
@@ -102,10 +106,11 @@ export function makeBody(template,unit,world){
     hips.position.set(p.h[0],p.h[1]*legK,p.h[2]);set('Hips',hipsQ);
     set('Spine02',hipsQ.clone().slerp(chestQ,.34));set('Spine01',hipsQ.clone().slerp(chestQ,.68));set('Spine',chestQ);
     set('neck',chestQ.clone().slerp(headQ,.5));for(const n of ['Head','head_end','headfront'])set(n,headQ);
-    set('LeftShoulder',chestQ);set('RightShoulder',chestQ);hips.updateMatrixWorld(true);
+    // With the arm down the collarbone comes down too, or the shoulder is a coat hanger's.
+    for(const [side,to] of [['Left',p.l],['Right',p.r]])set(side+'Shoulder',chestQ.clone().multiply(Q().setFromAxisAngle(V(0,0,-Math.sign(at(side+'Arm').x)),.3*low(to))));hips.updateMatrixWorld(true);
     const held=V(...p.w).normalize();
     for(const [side,to,pole] of [['Left',p.l,p.le],['Right',p.r,p.re]]){
-      const way=limb(side+'Arm',side+'ForeArm',side+'Hand',arm,V(to[0]*armK,to[1]*legK+lift,to[2]*armK),V(...pole),V(0,0,-1));
+      const way=limb(side+'Arm',side+'ForeArm',side+'Hand',arm,V(hangs(to,at(side+'Arm').x)*armK,to[1]*legK+lift,to[2]*armK),V(...pole),V(0,0,-1));
       // A held thing runs along the thumb; an empty hand follows the forearm.
       if(prop.visible&&kind!=='fists'&&(side==='Right'||p.two>.5)){const fingers=way.clone().addScaledVector(held,-way.dot(held));if(fingers.lengthSq()<.02)fingers.set(0,0,1).addScaledVector(held,-held.z);set(side+'Hand',basis(fingers,held).multiply(hands[side].turn));}
       else set(side+'Hand',turned.get(side+'ForeArm').clone().multiply(rest.get(side+'ForeArm').q.clone().invert()));

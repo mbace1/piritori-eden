@@ -334,8 +334,10 @@ func _apply(p: PackedFloat64Array) -> void:
 	_face("Head", head)
 	_face("head_end", head)
 	_face("headfront", head)
-	_face("LeftShoulder", chest)
-	_face("RightShoulder", chest)
+	# With the arm down the collarbone comes down too, or the shoulder is a coat hanger's.
+	for one: Array in [["Left", NightPoses.LEFT_HAND], ["Right", NightPoses.RIGHT_HAND]]:
+		var out := signf(_figure.at[_figure.joint(one[0] + "Arm")].x)
+		_face(one[0] + "Shoulder", chest * Quaternion(Vector3(0, 0, -out), 0.3 * _low(p[one[1] + 1], p[one[1] + 2])))
 	var aim := _vec(p, NightPoses.WEAPON).normalized()
 	_put_hand("Left", p, NightPoses.LEFT_HAND, NightPoses.LEFT_ELBOW, aim)
 	_put_hand("Right", p, NightPoses.RIGHT_HAND, NightPoses.RIGHT_ELBOW, aim)
@@ -343,10 +345,24 @@ func _apply(p: PackedFloat64Array) -> void:
 	_put_foot("Right", p, NightPoses.RIGHT_FOOT, -0.12, hips)
 
 
+## An arm that hangs, hangs from its own shoulder (v4.154): on a broad back the
+## hands of a narrower one pulled the elbows out and the shoulders up.
+func _hangs(x: float, y: float, z: float, from: float) -> float:
+	var out := absf(from) / _arm_k + 0.05
+	if x * from <= 0.0 or absf(x) >= out:
+		return x
+	return x + (signf(from) * out - x) * _low(y, z)
+
+
+## How much of an arm hangs: 1 beside the thigh, 0 from the belt up or out in front.
+func _low(y: float, z: float) -> float:
+	return clampf((1.05 - y) / 0.12, 0.0, 1.0) * clampf((0.20 - absf(z)) / 0.08, 0.0, 1.0)
+
+
 func _put_hand(side: String, p: PackedFloat64Array, to: int, elbow: int, aim: Vector3) -> void:
 	var f := _figure
 	var way := _bend_to(side + "Arm", side + "ForeArm", side + "Hand", f.arm,
-		Vector3(p[to] * _arm_k, p[to + 1] * _leg_k + _lift, p[to + 2] * _arm_k), _vec(p, elbow), Vector3(0, 0, -1))
+		Vector3(_hangs(p[to], p[to + 1], p[to + 2], f.at[f.joint(side + "Arm")].x) * _arm_k, p[to + 1] * _leg_k + _lift, p[to + 2] * _arm_k), _vec(p, elbow), Vector3(0, 0, -1))
 	# A held thing runs along the thumb; an empty hand follows the forearm.
 	if _prop.visible and kind != "fists" and (side == "Right" or p[NightPoses.BOTH_HANDS] > 0.5):
 		var fingers := way - aim * way.dot(aim)

@@ -200,3 +200,6 @@ body.night{--body:Barlow,"Segoe UI",sans-serif;--sheet:#131c2b;--sheet-2:#1c2839
 @keyframes after-up{from{transform:translateY(28px);opacity:0}}
 @media(orientation:landscape){@keyframes after-up{from{opacity:0}}}
 @media(prefers-reduced-motion:reduce){.night #arena::after{transition:none!important}.night.outing.crew-menu #crew-screen:has(.after-people){animation:none}}
+/* Whose blow it is, on whom (v4.154): the whole of both names. */
+.night #selected-unit.acting,.night #selected-unit.acting .selected-info{overflow:visible}.night #selected-unit.acting h2{overflow:visible;text-overflow:clip}
+@media(orientation:landscape) and (max-height:560px){.night.auto-on #auto-note{margin-left:28px}}

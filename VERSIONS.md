@@ -1,3 +1,26 @@
+## v4.154 — 2026-12-30
+
+**The last pass.** The tenth of ten versions about the fights. Whole fights, frame by frame, in all five places on phone, sideways and iPad, looked at by somebody who had not seen them. On trial.
+
+- **The goal box no longer gives the end away.** "Nobody is left to stop you" and the police lamps came up before the last punch. They wait for it now.
+- **Whose blow it is, on whom.** While somebody swings, the panel says "Leather → Aatami". It used to name whoever's turn it had been.
+- **Nothing is said behind the goal box.** Names and damage keep clear of it, and on a phone held sideways the pair stand between the box and the buttons.
+- **A name belongs to whoever it hangs by.** With four in a knot, Aatami's name could end up over a crate and Reijo's over Aatami. Now it goes by its own head, or under its own feet if there is no room.
+- **What stands in front of the two who are fighting steps aside:** the flowerpot, the warning lamp, the end of a bench. It is back when the view opens out.
+- **The others are still themselves in a close view.** They went black, like strangers in masks. They are only dimmer now.
+- **Broad people have their arms back.** Standing still, their shoulders blew up and their elbows stuck out. An arm hangs from its own shoulder now, and the shoulder comes down with it: nobody stands like a coat on a hanger.
+- **"Not a scratch" is true.** Somebody who was hurt and bandaged it reads "Took a beating, patched up".
+- **A free square is a free square.** Tapping one beside a beer crate, or under a rival's name, told you about the crate or picked the rival. Now it shows the way there.
+- **A punch at the face gets to the face.**
+- **The last man running is bigger:** the picture holds his first five metres, not the whole way to the corner.
+- **The park loads 3 MB less.** Its ground was one unpacked picture.
+
+**Still weak:** no police to see when they come, and three people abreast on a phone stand close. The rivals know no skills. Win rates are the same as in v4.152: no rule has changed. Speed is measured in software here, not on a phone, and sound has not been heard.
+
+### Port
+
+Godot has the arms (`_hangs` and `_low` in `night_person.gd`, proven by the pose vectors). New on the web only: `clearing` in `things-material.js` with a `home` for each thing, `held` and `acting` in the crew's `render`, `tall` in the close views, `.42` instead of `.12` for whoever is not in the blow.
+
 ## v4.153 — 2026-12-30
 
 **In and out.** The ninth of ten versions about the fights. On trial.

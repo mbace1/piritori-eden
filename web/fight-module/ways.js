@@ -21,7 +21,7 @@ export const WAYS={
   chain:{swing:1.02,reach:1.62,held:.08,shoved:.12,jolt:.5,mark:'lash',size:.27,air:'swing-chain',hit:'hit-chain',takes:[['bat-side',SIDE,'side'],['bat-over',OVER,'head']]},
   // Short and close. Hardly a pause, hardly a push: a line, and he folds.
   knife:{swing:.70,reach:.96,held:.06,shoved:.05,jolt:.3,mark:'cut',size:.30,air:'swing-knife',hit:'hit-knife',takes:[['stab',STAB,'gut'],['stab-lunge',LUNGE,'gut']]},
-  fists:{swing:.78,reach:1.00,held:.09,shoved:.14,jolt:.45,mark:'thump',size:.22,air:'swing-fists',hit:'hit-fists',takes:[['punch',PUNCH,'face'],['kick',KICK,'gut','hit-kick',1.10],['punch-low',LOW,'gut',null,1.16]]},
+  fists:{swing:.78,reach:1.00,held:.09,shoved:.14,jolt:.45,mark:'thump',size:.22,air:'swing-fists',hit:'hit-fists',takes:[['punch',PUNCH,'face',null,.86],['kick',KICK,'gut','hit-kick',1.10],['punch-low',LOW,'gut',null,1.16]]},
 };
 const OF={'baseball-bat':'bat',pipe:'steel','tire-iron':'steel',baton:'baton',chain:'chain','folding-knife':'knife'};
 export const wayName=(equipment,kind)=>OF[equipment]??(kind==='bat'||kind==='knife'?kind:'fists');

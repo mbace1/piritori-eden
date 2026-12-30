@@ -46,16 +46,16 @@ const fallen=(p,way)=>[-.4,.4].flatMap(x=>[0,.5].map(y=>p.clone().addScaledVecto
 
 /** A swing: both people whole, side-on to the line between them, and room for
  *  whoever is about to go down (`fall` is the way they fall). */
-export function blowView(camera,{from,to,fall,width,height,angle,turn=0,lift=0}){
+export function blowView(camera,{from,to,fall,width,height,angle,turn=0,lift=0,tall=.72}){
   const direction=to.clone().sub(from).setY(0);if(direction.lengthSq()<.01)return null;direction.normalize();
   const eye=sideOf(direction,angle).multiplyScalar(11).addScaledVector(direction,-2.2);eye.y=(width<height?4.4:3.6)+lift;eye.applyAxisAngle(UP,turn);
-  return shotFrom(camera,from.clone().lerp(to,.5).setY(.86),eye,[...box(from,.62,-.05,2.05),...box(to,.62,-.05,2.05),...(fall?fallen(to,fall):[])],{width,height,tall:.72,wide:.9});
+  return shotFrom(camera,from.clone().lerp(to,.5).setY(.86),eye,[...box(from,.62,-.05,2.05),...box(to,.62,-.05,2.05),...(fall?fallen(to,fall):[])],{width,height,tall,wide:.9});
 }
 /** One end of a shot: the person at `on`, seen three-quarters from the front.
  *  `way` is where they face, so shooter and target look at each other across
  *  the cut. */
-export function soloView(camera,{on,way,line,fall,width,height,angle,turn=0,lift=0}){
+export function soloView(camera,{on,way,line,fall,width,height,angle,turn=0,lift=0,tall=.66}){
   const eye=sideOf(line,angle).multiplyScalar(9).addScaledVector(way,6.2);eye.y=(width<height?3.8:3.1)+lift;eye.applyAxisAngle(UP,turn);
   const reach=on.clone().addScaledVector(way,.72).setY(1.4);
-  return shotFrom(camera,on.clone().setY(.95),eye,[...box(on,.46,-.05,2.0),reach,...(fall?fallen(on,fall):[])],{width,height,tall:.66,wide:.82});
+  return shotFrom(camera,on.clone().setY(.95),eye,[...box(on,.46,-.05,2.0),reach,...(fall?fallen(on,fall):[])],{width,height,tall,wide:.82});
 }
