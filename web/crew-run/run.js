@@ -1,9 +1,9 @@
 import {hireling,nameFrom} from '../../people/roster.mjs?v=1';
-import {createSession} from '../fight-module/session.js?v=42';
-import {createTacticalSession,weapon,knows,PERK_MOST,WEAPONS} from '../fight-module/tactics.js?v=18';
+import {createSession} from '../fight-module/session.js?v=43';
+import {createTacticalSession,weapon,knows,PERK_MOST,WEAPONS} from '../fight-module/tactics.js?v=19';
 import {groundOf,groundCover,eastOf,shut} from '../fight-module/ground.js?v=2';
-import {readCampaignSave,campaignRun,campaignOuting,outingRun,applyCampaignReceipt,CAMPAIGN_SAVE_KEY} from './campaign-adapter.js?v=34';
-import {outingPhase,pulloutCost} from '../js/v3/outing.js?v=18';
+import {readCampaignSave,campaignRun,campaignOuting,outingRun,applyCampaignReceipt,CAMPAIGN_SAVE_KEY} from './campaign-adapter.js?v=35';
+import {outingPhase,pulloutCost} from '../js/v3/outing.js?v=19';
 
 // Connected C pilot. C.17 can opt into the authored campaign through the
 // narrow receipt adapter; the ordinary Night Shift save remains independent.

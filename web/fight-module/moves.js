@@ -2,7 +2,7 @@
 // small file moves every body: art/v3/fight3d/moves.json, built from CC0 clips
 // by web/tools/build-fight-moves.mjs. No drawing library here, so Godot can
 // read the same file the same way.
-import {mix} from './body-poses.js?v=7';
+import {mix} from './body-poses.js?v=8';
 import {wayOf,takeOf,FALL} from './ways.js?v=1';
 let table=null;
 export const moves=()=>table;
@@ -28,6 +28,7 @@ const add=(a,b,k)=>a.map((v,i)=>v+b[i]*k);
  *  a written one (body-poses.js) or the recordings never arrived. */
 export function recorded(a){
   if(!table)return null;const t=Math.min(1,a.elapsed/a.duration),take=a.take??0;
+  if(a.rest&&(a.mode==='walk'||a.mode==='idle'))return null;
   if(a.mode==='walk'){const runs=a.walkSpeed>1.75;return moveAt(runs?'run':'walk',a.elapsed*a.walkSpeed/(runs?RUNS:WALKS),true);}
   if(a.mode==='down'){const name=FALL[a.hurt]??FALLS[take%FALLS.length];return moveAt(name,t*table[name].seconds);}
   if(a.mode==='stand')return moveAt('stand',t*table.stand.seconds);

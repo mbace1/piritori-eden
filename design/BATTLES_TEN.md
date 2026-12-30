@@ -18,7 +18,7 @@ and "readability and easy to understand interaction" (29 December).
 | **4.150 The places** | Each of the five has its own light, weather and depth, by day and by night | Done: `night3d/looks.js`, five grounds, and a layout each (`LAY` in `ground.js`), chosen by measuring. Test fighter wins as before; drawing cost the same |
 | **4.151 Hold him, tell him to go** | Two more things to do to a rival, on the same card as hit and shove | Done: `holdView`, `goView`. The card is one button per thing now. Held 3 in 100 actions, sent home 2, and the test fighter wins as before |
 | **4.152 What you carry, what you know** | What you buy and learn changes the fight. (`feat/what-you-carry`, parked since the autumn) | Done: weapons already counted (v4.116); now 24 skills and all five kinds of point are rules, each with its own test. The win rate by itself is too rough to price them |
-| **4.153 In and out** | How a fight starts, turns and ends: walking in, the last man running, who is hurt, the way home | Play every ending |
+| **4.153 In and out** | How a fight starts, turns and ends: walking in, the last man running, who is hurt, the way home | Done: the opening was sound, the endings just stopped. Each of the six now has its own picture at their height, hurt people stand hurt, and the fallen are walked out by a friend. |
 | **4.154 The last pass** | Speed on a phone, balance, and everything a stranger finds wrong | Fresh eyes on real play, all fights, all sizes |
 
 **Two calls made here so the work does not wait** (the owner can turn either round):

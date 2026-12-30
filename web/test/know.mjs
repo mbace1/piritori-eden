@@ -8,9 +8,9 @@ const store = new Map();
 globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
 globalThis.location = { search: '' };
 const content = JSON.parse(fs.readFileSync(new URL('../../content/era1-slice-v1.json', import.meta.url)));
-const R = await import('../crew-run/run.js?v=45');
-const T = await import('../fight-module/tactics.js?v=18');
-const G = await import('../js/v3/state.js?v=29');
+const R = await import('../crew-run/run.js?v=46');
+const T = await import('../fight-module/tactics.js?v=19');
+const G = await import('../js/v3/state.js?v=30');
 
 const hero = content.protagonist.id, bat = 'baseball-bat', gun = 'first-handgun', knife = 'folding-knife';
 const P = (id, equipment = bat, kit = 'light') => ({ id, name: id, role: 'runner', equipment, kit, color: 1, perks: {}, skills: [], appearanceSeed: 7 });

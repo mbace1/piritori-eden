@@ -1,8 +1,8 @@
 import {coverEdges,coverDescription} from './cover-edges.js?v=3';
 import {called} from './people.js?v=8';
-import {routes,forecast,shoveView,throwView,looseBy,holdView,goView,knows,threats,coordinate,coverName,weapon} from './tactics.js?v=18';
+import {routes,forecast,shoveView,throwView,looseBy,holdView,goView,knows,threats,coordinate,coverName,weapon} from './tactics.js?v=19';
 import {onRails,tramNow} from './ground.js?v=2';
-import {ORDERS,ordersFor,stepUp} from './brain.js?v=5';
+import {ORDERS,ordersFor,stepUp} from './brain.js?v=6';
 
 export function tacticalUI({getSession,button,tile,edgeMark,intentLine,run,hint,refresh,aim,isAiming,cancelAim,brief=()=>false,offer=()=>null,auto=()=>{},looseName=()=>'crate'}){
   let preview=null;

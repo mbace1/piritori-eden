@@ -113,7 +113,16 @@ const AIM=P({...stance,h:[-.02,.88,.02],hr:[-34,4,0],c:[-30,6,0],n:[-2,4,0],r:[-
 ACT.grip=[[0,AIM],[1,AIM]];
 ACT.shoot=[[0,AIM],[.34,AIM],[.39,P({...AIM,c:[-33,1,0],n:[-4,0,0],r:[-.06,1.49,.47],l:[.03,1.44,.40],w:[0,.90,-.46]}),'in'],[.62,AIM,'out'],[1,AIM]];
 ACT.reload=[[0,AIM],[.25,P({...AIM,r:[-.14,1.16,.28],l:[.06,1.00,.20],n:[-4,24,0],w:[.2,.9,.3]}),'s'],[.6,P({...AIM,r:[-.14,1.16,.28],l:[-.08,1.10,.28],n:[-4,24,0],w:[.2,.9,.3]}),'s'],[1,GUARD.gun,'s']];
-export const POSES={GUARD,ACT};
+// How somebody stands when it is over (v4.153): `a.rest` says which. A hand on
+// the ribs; hands on the knees, getting the breath back; and two together, the
+// one who cannot walk alone (`lean`) on the left of the one who has him (`bear`).
+const REST={
+  hurt:P({h:[.04,.90,-.02],hr:[-4,4,-4],c:[-2,15,6],n:[4,16,0],r:[.12,1.07,.19],l:[.27,.93,.05],re:[-.8,-.5,.3],lf:[.14,0,.03,12,0],rf:[-.13,0,.08,-14,0]}),
+  spent:P({h:[0,.82,-.20],hr:[0,30,0],c:[0,52,0],n:[0,24,0],r:[-.18,.60,.17],l:[.18,.60,.17],re:[-.9,.1,-.2],le:[.9,.1,-.2],lf:[.17,0,.05,14,0],rf:[-.17,0,.00,-14,0]}),
+  lean:P({h:[-.05,.87,-.01],hr:[4,6,-5],c:[4,18,-10],n:[8,32,-12],r:[-.58,1.50,-.02],l:[.20,.94,.12],re:[-.1,.5,-1],le:[.6,-.3,-.7],lf:[.10,.03,-.06,14,18],rf:[-.13,0,.06,-6,0]}),
+  bear:P({h:[.02,.91,0],hr:[0,4,2],c:[-4,8,4],n:[10,4,0],r:[-.17,1.40,.14],l:[.42,1.00,-.13],re:[-.7,-.9,0],le:[.4,-.5,-1],lf:[.13,0,.10,8,0],rf:[-.16,0,-.08,-14,0]}),
+};
+export const POSES={GUARD,ACT,REST};
 
 const ease={in:t=>t*t,out:t=>1-(1-t)*(1-t),s:t=>t*t*(3-2*t)};
 function walk(a){
@@ -128,12 +137,13 @@ function walk(a){
   o.l=[.23,run?1.12:.98,.10-sw];o.le=[.5,-.4,-1];o.re=[-.5,-.4,-1];
   o.r=a.kind==='bat'?[-.25,run?1.06:.98,.08+sw*.6]:[-.23,run?1.12:.98,.10+sw];
   if(a.kind==='bat')o.w=[-.05,.55,.80];
+  if(a.rest){const q=REST[a.rest];for(const k of ['c','n','l','r','le','re'])o[k]=q[k];o.h=[o.h[0]+q.h[0]*.5,o.h[1]-(a.rest==='bear'?0:.03),0];}
   return o;
 }
 export function sample(a){
   const guard=GUARD[a.grip??a.kind],breath=Math.sin(a.time*1.9),sway=Math.sin(a.time*.83);
-  const calm=a.calm;
-  let idle=calm?P({h:[sway*.012,.925,0],hr:[-6,0,0],c:[-4+sway*2,2+breath*.6,0],n:[sway*8,2,0],lf:[.13,0,.05,14,0],rf:[-.13,0,-.03,-18,0],w:[-.1,-.95,.28]}):
+  const calm=a.calm,rest=REST[a.rest];
+  let idle=rest?P({...rest,h:[rest.h[0]+sway*.008,rest.h[1]+breath*(a.rest==='spent'?.012:.004),rest.h[2]],c:[rest.c[0],rest.c[1]+breath*(a.rest==='spent'?2.6:1.2),rest.c[2]],n:[rest.n[0]+sway*3,rest.n[1],rest.n[2]]}):calm?P({h:[sway*.012,.925,0],hr:[-6,0,0],c:[-4+sway*2,2+breath*.6,0],n:[sway*8,2,0],lf:[.13,0,.05,14,0],rf:[-.13,0,-.03,-18,0],w:[-.1,-.95,.28]}):
     P({...guard,h:[guard.h[0]+sway*.016,guard.h[1]+breath*.008,guard.h[2]],c:[guard.c[0]+sway*2.5,guard.c[1]+breath*1.2,0],r:[guard.r[0],guard.r[1]+breath*.012,guard.r[2]],l:[guard.l[0],guard.l[1]+breath*.012,guard.l[2]]});
   if(a.coverBlend>.001){const k=a.coverBlend*(1-a.peek),low=P({...idle,h:[-.02,.60,-.06],hr:[-24,18,0],c:[-20,30,0],n:[0,-2,0],r:[-.20,.92,.26],l:[.14,.98,.30],lf:[.16,0,.20,10,0],rf:[-.17,.03,-.28,-20,38]});idle=mix(idle,low,k);}
   if(a.mode==='idle')return idle;

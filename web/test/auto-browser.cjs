@@ -26,7 +26,9 @@ async function play(browser, [name, door, anchor, choice, odds, W, H]) {
     assert.equal(await p.locator('#auto-fight').textContent(), 'Carry on', 'one press and they go on the same way');
     if (why === 'police') { await p.locator('[data-police]').first().click(); await rested(); }
   }
-  assert.equal(await over(), true, 'auto finished it'); await p.waitForFunction(() => !document.getElementById('crew-home').disabled); await p.locator('#crew-home').click(); await p.waitForFunction(() => window.__ptv3?.state && !/crew-run/.test(location.pathname)); await p.waitForTimeout(700);
+  assert.equal(await over(), true, 'auto finished it');
+  // The result lies under a picture of how it went, and the dark between the two has gone (v4.153).
+  await p.waitForFunction(() => document.body.classList.contains('scene') && !document.getElementById('arena').classList.contains('dip') && document.querySelectorAll('.after-people li').length > 0, null, { timeout: 60000 }); await p.waitForFunction(() => !document.getElementById('crew-home').disabled); await p.locator('#crew-home').click(); await p.waitForFunction(() => window.__ptv3?.state && !/crew-run/.test(location.pathname)); await p.waitForTimeout(700);
   const after = await p.evaluate(() => ({ taken: Object.keys(window.__ptv3.state.doors.taken).length, mode: window.__ptv3.state.mode })); assert.equal(after.taken, 1, 'settled once'); assert.deepEqual(errors, []); await context.close();
   return `${name}: handed back ${handed.length} (${handed.join(' | ')}), then ${after.mode}`;
 }

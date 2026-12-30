@@ -6,7 +6,7 @@
 // done, whose plan is broken, and what the plans that still stand would do to the crew. An ORDER says how much a bruise
 // matters and where everybody is going.
 import { onRails, tramNow, lying } from './ground.js?v=2';
-import { routes, forecast, knows, shoveView, throwView, holdView, goView, threats } from './tactics.js?v=18';
+import { routes, forecast, knows, shoveView, throwView, holdView, goView, threats } from './tactics.js?v=19';
 
 // The two are measured apart (tools/fight-balance.mjs, 36 fights × 30 seeds): `win` wins 68% and costs two and a half health;
 // `safe` loses next to nothing and puts nobody on the ground, but it throws whatever is loose, which is heard, and

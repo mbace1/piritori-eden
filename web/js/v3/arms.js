@@ -12,8 +12,8 @@
 // Nothing here is stored but the choices: who holds what is worked out from the
 // stash each time, so a sale or a loss can never leave it wrong. No DOM.
 
-import { WEAPONS } from '../../fight-module/tactics.js?v=18';
-import { crewRecord, fighters, removeOne } from './state.js?v=29';
+import { WEAPONS } from '../../fight-module/tactics.js?v=19';
+import { crewRecord, fighters, removeOne } from './state.js?v=30';
 
 export const BARE = 'hands';
 /** The order spare weapons are handed out in. A gun is never on it. */

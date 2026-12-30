@@ -1,4 +1,4 @@
-import {chooseEncounter} from './state.js?v=29';
+import {chooseEncounter} from './state.js?v=30';
 
 export function availableVisits(state,data) {
  if(state.chapterCleared||state.endingId||state.battle?.status==='active')return [];

@@ -1,3 +1,21 @@
+## v4.153 — 2026-12-30
+
+**In and out.** The ninth of ten versions about the fights. On trial.
+
+- **A fight ends with a picture of how it went.** It opened on the people you had been talking to, at their height, and it ended on a card over an old view from above. Now it ends as it began. You won: your people stand there, the ones you put down behind them. You pulled out or lost: the ones who have the place now, and whoever you left lying. The police: nobody.
+- **You see who is hurt.** A hand on the ribs, hands on the knees, or an arm over a friend's shoulder. The card says how much health they have left.
+- **Nobody runs off after lying unconscious.** Whoever still stands goes back, gets them up, and the two of them walk out together. Aatami is carried out the same way when he is the one who went down.
+- **The last one of theirs puts his hands up and backs off before he runs.**
+- **The picture beside the card had the wrong proportions,** before a fight too, since v4.132: people were stout on an upright phone and thin on a sideways one. It is measured for the part that is free now.
+- **"Could fall" is gone from over people's heads once the police are there.** The fight is over by then.
+- The picture steps aside for whatever stands in the way, dips to dark for a moment between the last blow and the result, and is the same if the page is opened again.
+
+**Still weak:** a runner is small on an upright phone, because the picture holds him and whoever stays. The place is empty when the police come: there are no police to see. Two people are seen at most of those lying there. Nobody says anything about how it went.
+
+### Port
+
+New: `web/night3d/endings.js` (`endingOf`, `standsHow`), read from the receipt alone, and `REST` in `body-poses.js` with `a.rest`. Rules and saves are unchanged. Godot still ends on its result page: it has the receipt it needs, and neither the picture nor the four ways of standing.
+
 ## v4.152 — 2026-12-30
 
 **What they know.** The eighth of ten versions about the fights. On trial.

@@ -1,11 +1,11 @@
 import {missionCue} from '../fight-module/readability.js?v=8';
 import {shut} from '../fight-module/ground.js?v=2';
 import {LOCATIONS,locationId} from './locations.js?v=21';
-import {wayOut,saveKey,OUTING_SAVE_KEY,policeOutcome,POLICE_AT,RULES,startHeat,carrierOf,newRun,available,rescueTarget,configure,toggleCrew,launch,launchConfig,waitNight,callReserve,makeMission,restoreMission,missionCheckpoint,settle,continueRun,loadRun} from './run.js?v=45';
+import {wayOut,saveKey,OUTING_SAVE_KEY,policeOutcome,POLICE_AT,RULES,startHeat,carrierOf,newRun,available,rescueTarget,configure,toggleCrew,launch,launchConfig,waitNight,callReserve,makeMission,restoreMission,missionCheckpoint,settle,continueRun,loadRun} from './run.js?v=46';
 import {icon} from './icons.js?v=4';
-import {coordinate,weapon} from '../fight-module/tactics.js?v=18';
-import {ORDERS,ordersFor} from '../fight-module/brain.js?v=5';
-import {pulloutCost} from '../js/v3/outing.js?v=18';
+import {coordinate,weapon} from '../fight-module/tactics.js?v=19';
+import {ORDERS,ordersFor} from '../fight-module/brain.js?v=6';
+import {pulloutCost} from '../js/v3/outing.js?v=19';
 const $=id=>document.getElementById(id),text=(tag,value,className)=>{const e=document.createElement(tag);e.textContent=value;if(className)e.className=className;return e;};
 const dist=(a,b)=>{const[x,y]=a.split(',').map(Number),[u,v]=b.split(',').map(Number);return Math.abs(x-u)+Math.abs(y-v);};
 export function mountCrew({content,button,replaceSession,getSession,refresh,run,tile,pick,getAuto=()=>null,onHold=()=>null,setAuto=()=>{}}){
@@ -69,11 +69,11 @@ export function mountCrew({content,button,replaceSession,getSession,refresh,run,
    if(state.phase==='aftermath'&&state.outing){
     // Act I v4.75: the result is one card over the scene, then the map. What it
     // cost lands on the map as a strip (UX_SPEC §4), not on another page.
-    const last=state.last,where=state.outing.place||LOCATIONS[locationId()],how={arrested:['gone','Taken by the police'],missing:['gone','Left behind'],carried:['hurt','Went down. Carried out, hurt'],damage:['hurt','Hurt']};
+    const last=state.last,where=state.outing.place||LOCATIONS[locationId()],how={arrested:['gone','Taken by the police'],missing:['gone','Left behind'],carried:['hurt','Went down. Carried out, hurt'],damage:['hurt','Hurt']},still=c=>c.hp>0&&c.campaignEffect==='damage'?`. ${c.hp} of ${c.maxHp} health left`:'';
     left.append(text('p',where,'eyebrow'),text('h2',last.title+'.'));
     // Everybody who went, and how each of them came out of it.
     const people=document.createElement('ul');people.className='after-people';
-    for(const c of last.changes){const [kind,say]=how[c.campaignEffect]??['fine','Not a scratch'],li=document.createElement('li'),words=document.createElement('div');li.dataset.how=kind;words.append(text('b',c.name),text('span',say));li.append(face(state.crew.find(p=>p.id===c.id)),words);people.append(li);}
+    for(const c of last.changes){const [kind,say]=how[c.campaignEffect]??['fine','Not a scratch'],li=document.createElement('li'),words=document.createElement('div');li.dataset.how=kind;words.append(text('b',c.name),text('span',say+still(c)));li.append(face(state.crew.find(p=>p.id===c.id)),words);people.append(li);}
     left.append(people);
     if(!last.campaignApplied)left.append(text('p','This browser could not write the result into the campaign: Kallio will not see it.','lead'));
     ledger.append(button('Back to Kallio',home,{class:'primary',id:'crew-home'}));
