@@ -358,6 +358,7 @@ jobs:
           node web/test/fight-people.mjs
           node web/tools/build-fight-moves.mjs --check
           node web/test/fight-blow.mjs
+          node web/test/ways.mjs
           node web/test/fight-sound.mjs
           node web/test/bear-path.mjs
           node web/test/bear-path-police.mjs

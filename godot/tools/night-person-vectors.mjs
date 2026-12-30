@@ -60,7 +60,7 @@ writeFileSync(join(dir, 'loader.mjs'), LOADER);
 const PUT_AWAY = [["prop.visible=!a.bare&&!['item','talk','rise','stand','give']", "prop.visible=!a.bare&&!['item','talk','down','rise','stand','give']"], ["dropped=mode==='down'?", 'dropped=false?']];
 // The packed files are the browser's; the same models lie beside them, plain.
 writeFileSync(join(dir, 'web/fight-module/packed.mjs'), `import { readFileSync } from 'node:fs';\nexport const fetchPacked = async url => readFileSync(new URL(url.pathname, 'file://'));\n`);
-for (const name of ['body', 'body-poses', 'moves', 'person-look', 'people']) {
+for (const name of ['body', 'body-poses', 'moves', 'ways', 'person-look', 'people']) {
   writeFileSync(join(dir, 'web/fight-module', `${name}.mjs`), readFileSync(join(web, `${name}.js`), 'utf8')
     .replace("from 'three'", `from '${three}'`)
     .replace(/from '[^']*GLTFLoader\.js[^']*'/, "from '../../loader.mjs'")

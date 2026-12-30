@@ -1,3 +1,20 @@
+## v4.147 — 2026-12-30
+
+**Blows.** The third of ten versions about the fights. On trial.
+
+- **What is in your hand is how you hit.** A bat takes two hands, comes slowly and moves whoever it hits. A pipe or a baton is one hand and quick. A knife is short and close. A chain goes long. Bare hands punch high, punch low and kick.
+- **Being hit looks like where it landed.** Across the head, in the face, in the ribs or in the stomach: four ways to take it, and a fall to go with each.
+- **Each has its own mark:** a big star for the bat, a thin line for the knife, a round one for a fist, three small ones for the chain.
+- **Each has its own sound.** Steel rings, rubber does not, a chain is never one sound, a boot is all weight. A shove is two hands on a coat now, not a punch.
+- **A chain is a chain.** It hangs from the hand, lags behind it and runs out straight when it hits. It used to stand up like a stick.
+- **A fist stops at the other man.** It used to go into him, and sometimes out of his back.
+
+**Still weak:** a low punch lands nearer the chest than the stomach. On a guard, every weapon still leaves the same blue star.
+
+### Port
+
+New: `web/fight-module/ways.js`, one table and no drawing library, so Godot can read the same one. `ACT.hurt` and the `steel` and `chain` stances in `body-poses.js`, `hang()` in `body.js`, six new sounds in `fight-sounds.js`. The Godot fight still swings everything one way: its reference file matches as it is. No rule, no vector and no save changed.
+
 ## v4.146 — 2026-12-30
 
 **The people.** The second of ten versions about the fights. On trial.
