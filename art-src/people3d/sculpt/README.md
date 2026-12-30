@@ -17,4 +17,4 @@ The owner did not accept the first head and mask. `head.py` replaces them: sizes
 `toko-slomo-notext-v01.png`, the marks built from exact shapes after the brand guide (eyes as wide
 as the smile, two nested arcs, one stroke), felt colour and stitching after the owner's mask photo.
 `join.py <folder with head.py> <repo> <toko.blend from bake.py>` puts it on the body and writes `toko.glb`.
-33,830 triangles: too many for the phone, to be thinned once the look is accepted. On trial, not in the game.
+34,000 triangles: too many for the phone, to be thinned once the look is accepted. On trial, not in the game.

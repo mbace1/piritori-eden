@@ -7,7 +7,7 @@ rng=np.random.default_rng(5)
 def cr(xs,ys,x):  # smooth through the points
     xs=np.array(xs,float);ys=np.array(ys,float);m=np.gradient(ys,xs);i=int(np.clip(np.searchsorted(xs,x)-1,0,len(xs)-2));h=xs[i+1]-xs[i];t=min(1,max(0,(x-xs[i])/h))
     return (2*t**3-3*t*t+1)*ys[i]+(t**3-2*t*t+t)*h*m[i]+(-2*t**3+3*t*t)*ys[i+1]+(t**3-t*t)*h*m[i+1]
-PY=[228,240,265,300,350,400,470,540,600,660,715,745,770,785,797,812]; PW=[36,84,132,170,206,228,240,236,224,207,180,160,142,135,137,124]
+PY=[228,240,265,300,350,400,470,540,600,660,705,740,768,788,802,811,815]; PW=[36,84,132,170,206,228,240,237,226,207,187,165,140,114,84,50,18]
 W=lambda py:cr(PY,PW,py)
 HC=np.array([0,.020,ZC+.012]);HR=np.array([.0935,.108,.143])
 def broad(z): return 1-.12*max(0,-z)**1.5+.50*max(0,z)**1.2*(1-max(0,z)**4)  # a brow and temples, not an egg
@@ -15,7 +15,7 @@ def skull(d,k=1): d=np.asarray(d,float);d=d/np.linalg.norm(d);w=broad(d[2]);retu
 def onskull(x,z,k=1.06):  # the front of the head at this height and side
     t=min(.98,(z-HC[2])/(HR[2]*k));w=broad(t);q=(1-t*t)-((x-HC[0])/(HR[0]*k*w))**2;return HC[1]-HR[1]*k*(1+(w-1)*.25)*math.sqrt(max(.0,q))
 def depth(x,py):  # how far forward the felt stands at this spot (y, forward is minus)
-    t=(517-py)/292; w=W(py)*K; f=-.1005+(.047*max(0,t)**2.4+.012*max(0,-t)**2); D=.074*(w/(240*K))**1.1; u=min(1,abs(x)/w)
+    t=(517-py)/292; w=W(py)*K; f=-.1005+(.047*max(0,t)**2.4+.012*max(0,-t)**2+.010*max(0,(py-700)/115)**2); D=.074*(w/(240*K))**1.1; u=min(1,abs(x)/w)
     y=f+D*(1-(1-u**2.25)**(1/2.25));o=onskull(x,Z(py),1.0)-.0045;h=max(0,1-abs(y-o)/.008);return min(y,o)-h*h*.002  # it lies on the brow, never inside it
 class B:
     def __init__(s): s.v=[];s.f=[];s.uv=[];s.m=[]
@@ -34,7 +34,7 @@ def patch(n,a=.5,b=.5): x,y=PAL[n]; return uvp(x+8+64*a,y+8+64*b)
 def felt(px,py): return uvp(12+(px-128)/500*616,10+(py-215)/605*760)
 parts={}
 # 1 the mask
-b=B();rows=list(np.linspace(228,280,6))+list(np.linspace(300,760,19))+[772,785,797,806,812]; cols=np.linspace(-1,1,29);P=[];U=[]
+b=B();rows=list(np.linspace(228,280,6))+list(np.linspace(300,760,19))+[768,780,790,798,805,811,815]; cols=np.linspace(-1,1,29);P=[];U=[]
 for py in rows:
     r=[];u=[]
     for c in cols:
@@ -156,10 +156,10 @@ def atlas(repo,out):
     y=np.array([246,176,26.]);px=128+(xx-12)/616*500;py=215+(yy-10)/760*605
     ph=np.asarray(Image.open(repo+'/art-library/references/cutouts/toko-mask-v01.jpg').convert('L').crop((480,232,640,332)),float);ph=ph-np.asarray(Image.fromarray(ph.astype(np.uint8)).filter(ImageFilter.GaussianBlur(9)),float) # the real felt's own fibres
     t=np.vstack([np.hstack([ph,ph[:,::-1]]),np.hstack([ph,ph[:,::-1]])[::-1]]);t=np.tile(t,(A//t.shape[0]+1,A//t.shape[1]+1))[:A,:A]
-    w=np.vectorize(lambda v:W(min(812,max(228,v))))(np.linspace(215,820,200));wv=np.interp(py[:,0],np.linspace(215,820,200),w)[:,None]
+    w=np.vectorize(lambda v:W(min(815,max(228,v))))(np.linspace(215,820,200));wv=np.interp(py[:,0],np.linspace(215,820,200),w)[:,None]
     e=np.abs(px-378)/wv;sh=1-.20*np.clip((e-.72)/.28,0,1)**1.6-.10*np.clip((py-600)/200,0,1)-.05*(n(1,90))*2-.05*n(2,22)
     c=y*sh[...,None]+t[...,None]*1.1; warm=np.clip((e-.7)/.3,0,1)[...,None]*np.array([4,-10,-6]);c+=warm
-    seam=np.exp(-((px-378-1.5*n(3,60)*4)/1.5)**2)*.42*(.6+.8*(n(4,30)+.5));side=np.exp(-((e-.955)/.010)**2)*.45;band=np.exp(-((py-783)/2.2)**2)*.5
+    seam=np.exp(-((px-378-1.5*n(3,60)*4)/1.5)**2)*.42*(.6+.8*(n(4,30)+.5));side=np.exp(-((e-.955)/.010)**2)*.45;band=0*py
     st=(np.exp(-((e-.915)/.007)**2)*(np.sin(py*.55)>.1)*.28);c*=(1-np.clip(seam+side+band+st,0,.75))[...,None]*1+0
     im[:]=c
     # shade the felt under each piece, as the drawing does
