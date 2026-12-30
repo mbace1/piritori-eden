@@ -1,4 +1,4 @@
-import {SOUNDS} from './fight-sounds.js?v=1';
+import {SOUNDS} from './fight-sounds.js?v=2';
 import {render,RATE} from './synth.js?v=1';
 import {output,wake,soundOn,setSound} from '../js/v3/sound.js?v=8';
 

@@ -2,7 +2,8 @@
 // small file moves every body: art/v3/fight3d/moves.json, built from CC0 clips
 // by web/tools/build-fight-moves.mjs. No drawing library here, so Godot can
 // read the same file the same way.
-import {mix} from './body-poses.js?v=4';
+import {mix} from './body-poses.js?v=5';
+import {wayOf,takeOf,FALL} from './ways.js?v=1';
 let table=null;
 export const moves=()=>table;
 export function useMoves(file){
@@ -19,14 +20,7 @@ export function moveAt(name,seconds,loop=false){
 }
 
 // ── What each action in a fight is played with ──────────────────────────────
-// Pairs of [how far into the action, seconds into the recording]. The third
-// from the left is the frame it lands on (blow.js LANDS), so whichever swing is
-// played, it touches at the same moment.
-const STRIKES={
-  bat:[['bat-over',[[0,.02],[.17,.25],[.31,.31],[.44,.46],[.62,.62],[1,1.02]]],['bat-side',[[0,0],[.18,.17],[.31,.23],[.44,.35],[.62,.52],[1,1]]]],
-  knife:[['stab',[[0,0],[.18,.15],[.31,.21],[.44,.32],[.62,.43],[1,.76]]],['stab-lunge',[[0,0],[.18,.36],[.31,.56],[.44,.74],[.62,.92],[1,1.25]]]],
-  fists:[['punch',[[0,.04],[.18,.24],[.31,.36],[.44,.50],[.62,.62],[1,.82]]],['kick',[[0,0],[.18,.18],[.31,.30],[.44,.46],[.62,.60],[1,.91]]],['punch-low',[[0,0],[.18,.17],[.31,.28],[.44,.46],[.62,.60],[1,.92]]]],
-};
+// Which swing belongs to which weapon, and where it lands, is in ways.js.
 const FALLS=['fall','fall-hard','fall-slow'],RUNS=2.62,WALKS=1.14;
 const along=(line,t)=>{let i=0;while(i<line.length-2&&t>=line[i+1][0])i++;const [a,x]=line[i],[b,y]=line[i+1];return x+(y-x)*Math.max(0,Math.min(1,(t-a)/(b-a)));};
 const add=(a,b,k)=>a.map((v,i)=>v+b[i]*k);
@@ -35,12 +29,12 @@ const add=(a,b,k)=>a.map((v,i)=>v+b[i]*k);
 export function recorded(a){
   if(!table)return null;const t=Math.min(1,a.elapsed/a.duration),take=a.take??0;
   if(a.mode==='walk'){const runs=a.walkSpeed>1.75;return moveAt(runs?'run':'walk',a.elapsed*a.walkSpeed/(runs?RUNS:WALKS),true);}
-  if(a.mode==='down'){const name=FALLS[take%FALLS.length];return moveAt(name,t*table[name].seconds);}
+  if(a.mode==='down'){const name=FALL[a.hurt]??FALLS[take%FALLS.length];return moveAt(name,t*table[name].seconds);}
   if(a.mode==='stand')return moveAt('stand',t*table.stand.seconds);
   if(a.mode==='rise')return moveAt('rise',t*table.rise.seconds);
   if(a.mode==='idle'&&a.calm&&a.calm!=='easy'&&!(a.coverBlend>.001))return moveAt('idle',a.time,true);
   if(a.mode==='strike'){
-    const list=STRIKES[a.kind]??STRIKES.fists,[name,line]=list[take%list.length],p=moveAt(name,along(line,t));if(a.kind!=='bat')return p;
+    const {clip,line}=takeOf(a),p=moveAt(clip,along(line,t));if(!wayOf(a).two)return p;
     // The recordings swing with one hand. The other one goes on the bat too.
     return {...p,l:add(p.r,p.w,-.12),le:[.55,-.8,.1],two:1};
   }

@@ -24,8 +24,9 @@ import {next as nextTurn,coming as comingIn,ORDERS,ordersFor} from './brain.js?v
 import {fightPad,feel} from './fight-pad.js?v=3';
 import {newPeople,castFight,nameRivals,called,calledIn,heldKind} from './people.js?v=8';
 import {createQuality} from './quality.js?v=2';
-import {createFightSound} from './fight-sound.js?v=6';
-import {SOUNDS} from './fight-sounds.js?v=1';
+import {createFightSound} from './fight-sound.js?v=7';
+import {SOUNDS} from './fight-sounds.js?v=2';
+import {wayOf,takeOf} from './ways.js?v=1';
 import {blowView,soloView,clearTurn,lumps} from './blow-camera.js?v=4';
 
 const isCrew=document.body.dataset.scenario==='crew-run';
@@ -335,7 +336,7 @@ function hear(name,at,level=1){if(isCrew&&!hidden&&name&&pace()<=2.5)feel(name);
 const armOf=a=>heldKind(a?.unit.equipment);
 /** The air a swing moves: called with how far through `seconds` of wind-up it
  *  is, and heard just early enough to be loudest as the swing arrives. */
-function airOf(a,seconds){const name='swing-'+armOf(a),lead=SOUNDS[name]?.lead||0;let gone=false;return t=>{if(!gone&&seconds*(1-t)/pace()<=lead){gone=true;hear(name,a.group.position);}};}
+function airOf(a,seconds){const name=wayOf(a).air,lead=SOUNDS[name]?.lead||0;let gone=false;return t=>{if(!gone&&seconds*(1-t)/pace()<=lead){gone=true;hear(name,a.group.position);}};}
 /** A foot down every stride of a walk; called with the metres covered. */
 function footfalls(a){const stride=a.real?.775:.68;let last=-1;return metres=>{const n=Math.floor(metres/stride+.01);if(n>last){last=n;hear('step',a.group.position,a.unit.side==='player'?1:.8);}};}
 function later(seconds,fn){tween(seconds,()=>{}).then(fn,()=>{});}
@@ -408,7 +409,7 @@ function edgeMark(cell,edge,color,opacity){
 }
 async function impactEffect(at,kind,target,e){
   if(night&&seen?.has(target.id)){const was=seen.get(target.id);if(kind==='body'||kind==='guard'){was.hp=Math.max(0,was.hp-(kind==='body'?e.forecast.hpDamage:0));was.guard=Math.max(0,was.guard-e.forecast.guardDamage);was.alive=!e.down;}refresh();}
-  const arm=armOf(actors.get(e.id));if(!e.quiet&&kind!=='shove')hear(kind==='body'?'hit-'+arm:kind==='guard'?'guard':kind==='cover'?'wall':arm==='gun'?'miss-gun':'miss',at,e.down&&kind==='body'?1.12:1);
+  const arm=armOf(actors.get(e.id));if(!e.quiet&&kind!=='shove')hear(kind==='body'?arm==='gun'?'hit-gun':takeOf(actors.get(e.id)).hit:kind==='guard'?'guard':kind==='cover'?'wall':arm==='gun'?'miss-gun':'miss',at,e.down&&kind==='body'?1.12:1);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,colors={body:0xe8b291,guard:0x99d9df,cover:0xc6b392,miss:0x8ea2ab,shove:0xd8c9a4},color=colors[kind];
   const geometry=new T.BoxGeometry(.045,.045,.045),material=new T.MeshBasicMaterial({color,transparent:true,depthWrite:false}),chips=new T.InstancedMesh(geometry,material,reduced?0:10),dummy=new T.Object3D();chips.frustumCulled=false;world.add(chips);
   const ring=target.real?null:new T.Mesh(new T.RingGeometry(.09,.12,24),new T.MeshBasicMaterial({color,transparent:true,depthWrite:false,side:T.DoubleSide}));if(ring){ring.position.copy(at);ring.quaternion.copy(camera.quaternion);world.add(ring);}

@@ -25,6 +25,10 @@ const stance={h:[-.02,.86,-.02],hr:[-28,4,0],c:[-34,12,0],n:[-6,6,0],lf:[.13,0,.
 const GUARD={
   bat:P({...stance,r:[-.27,1.13,.06],l:[-.12,1.22,.17],re:[-.8,-.6,-.4],le:[.5,-.9,.1],w:[-.10,.92,-.34],two:1}),
   knife:P({...stance,c:[-20,16,0],r:[-.20,1.10,.24],l:[.20,1.24,.30],re:[-.7,-.7,-.4],le:[.7,-.8,-.1],w:[.12,.35,.92]}),
+  // One hand on it, up by the shoulder; the other one out in front.
+  steel:P({...stance,r:[-.30,1.30,.02],l:[.14,1.24,.32],re:[-.8,-.6,-.4],le:[.6,-.9,.1],w:[-.12,.86,-.50]}),
+  // A chain hangs: the hand is low and out, clear of the leg.
+  chain:P({...stance,r:[-.40,1.10,.20],l:[.14,1.26,.32],re:[-.7,-.6,-.5],le:[.6,-.9,.1],w:[-.2,-.95,.2]}),
   fists:P({...stance,r:[-.13,1.34,.20],l:[.11,1.38,.36],re:[-.5,-1,-.1],le:[.5,-1,.1]}),
   gun:P({...stance,h:[-.02,.89,-.02],c:[-18,8,0],r:[-.17,1.02,.24],l:[.02,1.02,.26],re:[-.7,-.7,-.3],le:[.7,-.8,-.1],w:[.10,.75,.62]}),
 };
@@ -60,6 +64,14 @@ const ACT={
     [.68,P({h:[.02,.15,-.32],hr:[8,-72,4],c:[14,-74,6],n:[14,-58,8],r:[-.56,.12,-.62],l:[.50,.18,-.52],re:[-.6,.3,-.2],le:[.6,.3,-.2],lf:[.20,.02,.44,24,-30],rf:[-.22,0,.18,-22,-6]}),'in'],
     [1,P({h:[.02,.12,-.30],hr:[10,-86,4],c:[14,-88,6],n:[34,-84,8],r:[-.58,.06,-.56],l:[.30,.22,-.40],re:[-.6,.3,-.2],le:[.8,.1,-.2],lf:[.20,.02,.52,30,-58],rf:[-.20,0,.20,-20,-10]}),'out']],
 };
+// Struck somewhere else than across the head: `hurt` says where (ways.js).
+ACT.hurt={head:ACT.hit,
+  // A fist: only the head goes, and it comes back angry.
+  face:[[0,null],[.14,P({h:[.02,.86,-.08],hr:[-18,-2,2],c:[-4,-12,6],n:[26,-30,12],r:[-.26,1.18,.18],l:[.24,1.28,.24],lf:[.13,0,.20,6,0],rf:[-.17,0,-.24,-44,0],w:[-.2,.9,.2]}),'in'],[.42,P({h:[.02,.85,-.14],hr:[-14,2,2],c:[4,2,6],n:[20,-6,10],r:[-.24,1.16,.20],l:[.18,1.40,.22],lf:[.13,0,.12,8,0],rf:[-.17,0,-.36,-40,0],w:[-.2,.9,.2]}),'out'],[1,null,'s']],
+  // In the ribs: folds round it sideways, the near elbow clamped down on the place.
+  side:[[0,null],[.12,P({h:[-.10,.84,-.04],hr:[-2,4,-8],c:[10,10,-26],n:[8,6,-20],r:[-.50,1.10,.18],l:[.20,1.06,.14],le:[.9,-.3,-.2],lf:[.15,0,.18,6,0],rf:[-.20,0,-.20,-40,0],w:[-.6,.6,.3]}),'in'],[.42,P({h:[-.12,.78,-.10],hr:[2,10,-6],c:[18,24,-18],n:[10,14,-10],r:[-.44,1.02,.24],l:[.12,.98,.16],le:[.9,-.3,-.2],lf:[.14,0,.10,8,0],rf:[-.26,0,-.32,-36,0],w:[-.5,.6,.4]}),'out'],[1,null,'s']],
+  // In the stomach: the middle goes back, everything else goes forward over it.
+  gut:[[0,null],[.12,P({h:[0,.80,-.20],hr:[-6,18,0],c:[-4,44,0],n:[-2,30,0],r:[-.18,.98,.34],l:[.18,1.00,.36],re:[-.8,-.3,-.2],le:[.8,-.3,-.2],lf:[.13,0,.22,6,0],rf:[-.17,.02,-.22,-34,14],w:[-.3,.4,.8]}),'in'],[.44,P({h:[.02,.76,-.26],hr:[-4,20,0],c:[4,46,2],n:[0,22,4],r:[-.08,.92,.22],l:[.08,.96,.22],re:[-.9,-.2,-.1],le:[.9,-.2,-.1],lf:[.14,0,.12,8,0],rf:[-.18,0,-.36,-36,0],w:[-.3,.4,.8]}),'out'],[1,null,'s']]};
 // Out of the way: the weight drops back and the head leaves the line.
 ACT.dodge=[[0,null],[.22,P({h:[.14,.80,-.20],hr:[-6,-8,-8],c:[18,-20,-20],n:[-6,-2,-14],r:[-.26,1.22,.16],l:[.22,1.26,.16],re:[-.7,-.8,0],le:[.7,-.8,0],lf:[.16,0,.10,12,0],rf:[-.10,0,-.40,-30,8]}),'out'],[.55,P({h:[.14,.80,-.20],hr:[-6,-8,-8],c:[14,-16,-18],n:[-4,0,-12],r:[-.24,1.24,.18],l:[.20,1.28,.18],re:[-.7,-.8,0],le:[.7,-.8,0],lf:[.16,0,.10,12,0],rf:[-.10,0,-.40,-30,8]}),'s'],[1,null,'s']];
 ACT.rise=[[0,ACT.down.at(-1)[1]],[.34,ACT.down[2][1],'s'],[.62,P({h:[.02,.62,-.10],hr:[10,34,0],c:[10,44,0],n:[6,20,0],l:[.24,.70,.24],r:[-.24,.62,.22],lf:[.14,0,.20,8,0],rf:[-.17,0,-.24,-24,20]}),'s'],[1,null,'s']];
@@ -100,14 +112,14 @@ function walk(a){
   return o;
 }
 export function sample(a){
-  const guard=GUARD[a.kind],breath=Math.sin(a.time*1.9),sway=Math.sin(a.time*.83);
+  const guard=GUARD[a.grip??a.kind],breath=Math.sin(a.time*1.9),sway=Math.sin(a.time*.83);
   const calm=a.calm;
   let idle=calm?P({h:[sway*.012,.925,0],hr:[-6,0,0],c:[-4+sway*2,2+breath*.6,0],n:[sway*8,2,0],lf:[.13,0,.05,14,0],rf:[-.13,0,-.03,-18,0],w:[-.1,-.95,.28]}):
     P({...guard,h:[guard.h[0]+sway*.016,guard.h[1]+breath*.008,guard.h[2]],c:[guard.c[0]+sway*2.5,guard.c[1]+breath*1.2,0],r:[guard.r[0],guard.r[1]+breath*.012,guard.r[2]],l:[guard.l[0],guard.l[1]+breath*.012,guard.l[2]]});
   if(a.coverBlend>.001){const k=a.coverBlend*(1-a.peek),low=P({...idle,h:[-.02,.60,-.06],hr:[-24,18,0],c:[-20,30,0],n:[0,-2,0],r:[-.20,.92,.26],l:[.14,.98,.30],lf:[.16,0,.20,10,0],rf:[-.17,.03,-.28,-20,38]});idle=mix(idle,low,k);}
   if(a.mode==='idle')return idle;
   if(a.mode==='walk')return walk(a);
-  let keys=ACT[a.mode];if(!keys)return idle;if(!Array.isArray(keys))keys=keys[a.kind]||keys.fists;
+  let keys=a.mode==='hit'?ACT.hurt[a.hurt]??ACT.hit:ACT[a.mode];if(!keys)return idle;if(!Array.isArray(keys))keys=keys[a.kind]||keys.fists;
   const t=Math.min(1,a.elapsed/a.duration);let i=0;while(i<keys.length-2&&t>=keys[i+1][0])i++;
   const [t0,p0]=keys[i],[t1,p1,e='s']=keys[i+1],k=Math.max(0,Math.min(1,(t-t0)/(t1-t0)));
   return mix(p0||idle,p1||idle,ease[e](k));

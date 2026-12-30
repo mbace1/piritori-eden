@@ -13,11 +13,29 @@ export const SOUNDS={
   'swing-bat':{lead:.15,level:.42,layers:[{noise:[180,900],to:[520,2400],rise:.15,for:.13,level:1.2},{noise:[90,320],rise:.13,for:.12,level:.9}]},
   'swing-knife':{lead:.08,level:.26,layers:[{noise:[1700,5200],to:[2600,8200],rise:.08,for:.07,level:1.2},{noise:[300,1100],rise:.06,for:.10,level:.6}]},
   'swing-fists':{lead:.10,level:.28,layers:[{noise:[260,1300],to:[420,1900],rise:.10,for:.08,level:1.1},{noise:[90,260],rise:.08,for:.08,level:.6}]},
+  'swing-stick':{lead:.10,level:.32,layers:[{noise:[420,2100],to:[900,3800],rise:.10,for:.09,level:1.2},{noise:[140,520],rise:.09,for:.09,level:.6}]},
+  // Links running out one after another, and the air behind them.
+  'swing-chain':{lead:.17,level:.36,layers:[{noise:[300,1500],to:[700,3000],rise:.17,for:.10,level:1.1},...[.03,.07,.105,.135,.16].map((at,i)=>({noise:[3000+i*350,8200],at,for:.016,level:.20+i*.06}))]},
 
   // ── It lands on a body: a crack you hear, a weight you feel, cloth after it.
   'hit-bat':{takes:2,drive:1.8,level:.90,layers:[
     {noise:[1400,6200],for:.026,level:.80},{tone:[430,300],wave:'triangle',for:.10,level:.62},{tone:[1130,980],for:.030,level:.18},
     {tone:[190,52],glide:.09,for:.24,level:.85},{noise:[260,1500],for:.12,level:1.25},{noise:[220,1500],at:.03,rise:.02,for:.18,level:.24}]},
+  // Steel: a ring over the weight.
+  'hit-steel':{takes:2,drive:1.5,level:.84,layers:[
+    {noise:[1800,7000],for:.022,level:.80},{tone:[1480,1440],for:.26,level:.20},{tone:[2370,2330],for:.16,level:.10},{tone:[350,170],glide:.06,for:.09,level:.50},{tone:[175,58],glide:.07,for:.17,level:.72},{noise:[260,1500],for:.10,level:1.05},{noise:[240,1500],at:.03,rise:.02,for:.15,level:.22}]},
+  // Hard rubber: short and dead.
+  'hit-baton':{takes:2,drive:1.7,level:.82,layers:[
+    {noise:[900,4200],for:.020,level:.90},{tone:[520,300],wave:'triangle',glide:.03,for:.06,level:.70},{tone:[180,64],glide:.06,for:.14,level:.70},{noise:[260,1300],for:.08,level:1.05}]},
+  // Not one blow but a handful, close together.
+  'hit-chain':{takes:2,drive:1.4,level:.80,layers:[
+    ...[0,.026,.049,.082].flatMap((at,i)=>[{noise:[1500+i*300,7600],at,for:.020,level:.78-i*.15},{tone:[2050+i*310,1980+i*300],at,for:.06,level:.09}]),{tone:[190,70],glide:.06,for:.14,level:.62},{noise:[260,1600],for:.12,level:.95},{noise:[2600,8200],at:.12,rise:.02,for:.20,level:.12}]},
+  // A boot: no crack in it at all.
+  'hit-kick':{takes:2,drive:1.7,level:.86,layers:[
+    {noise:[420,2100],for:.040,level:.95},{tone:[250,105],glide:.07,for:.11,level:.60},{tone:[130,42],glide:.09,for:.23,level:.95},{noise:[200,1000],for:.13,level:1.15},{noise:[260,1500],at:.03,rise:.03,for:.18,level:.26}]},
+  // Two flat hands and a coat.
+  shove:{takes:2,drive:1.2,level:.56,layers:[
+    {noise:[320,1700],for:.060,level:1.10},{noise:[320,1700],at:.022,for:.060,level:.70},{tone:[150,70],glide:.07,for:.13,level:.60},{noise:[300,2400],at:.03,rise:.05,for:.22,level:.42}]},
   'hit-fists':{takes:2,drive:1.6,level:.80,layers:[
     {noise:[700,3600],for:.034,level:.85},{tone:[330,150],glide:.06,for:.09,level:.42},{tone:[165,60],glide:.07,for:.17,level:.70},{noise:[240,1300],for:.10,level:1.05},{noise:[260,1500],at:.02,rise:.02,for:.14,level:.20}]},
   'hit-knife':{takes:2,drive:1.4,level:.72,layers:[
