@@ -10,3 +10,11 @@ Needs `bpy` (Blender as a Python module) and numpy. About two minutes on four co
 
 The loops come first here and the sculpt is made on them, so there is no separate retopology step.
 Left: the neckline is not as open as the drawing, the loafers lack their detail, the drawing's ink lines are only in part there.
+
+## The head, second try (30 Dec)
+
+The owner did not accept the first head and mask. `head.py` replaces them: sizes read off
+`toko-slomo-notext-v01.png`, the marks built from exact shapes after the brand guide (eyes as wide
+as the smile, two nested arcs, one stroke), felt colour and stitching after the owner's mask photo.
+`join.py <folder with head.py> <repo> <toko.blend from bake.py>` puts it on the body and writes `toko.glb`.
+33,830 triangles: too many for the phone, to be thinned once the look is accepted. On trial, not in the game.
