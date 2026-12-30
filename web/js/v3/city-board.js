@@ -88,6 +88,9 @@ function rest() {
 }
 const px = (lat, lon) => { const { w, h } = box(), d = dpr(); return [w / 2 + (lon * KX - cam.cx) * cam.sc / d, h / 2 - (lat - cam.cy) * cam.sc / d]; };
 
+/** On a phone, with a place open, the map is a strip: only him, that place and the stops between speak. The rest step back. */
+const aside = p => { const seen = model.places.find(q => q.selected); if (wide || own || !seen || seen.here || p.here || p.selected || model.plan?.includes(p.id)) return false; const c = over(); return box().h - c.top - c.bottom < 300; };
+
 // ── the places ─────────────────────────────────────────────────────────────
 const path = pts => pts.map((p, i) => { const [x, y] = px(p[0], p[1]); return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`; }).join('');
 /** A name is a small card at the pin: under it if there is room, or beside it.
@@ -95,7 +98,7 @@ const path = pts => pts.map((p, i) => { const [x, y] = px(p[0], p[1]); return `$
  *  before it covers another. */
 function names() {
   const { w, h } = box(), c = over(), size = p => (p.here ? 23 : p.open ? 17 : 11);
-  const taken = model.places.map(p => { const [x, y] = px(at(p.id).lat, at(p.id).lon), r = size(p); return { x: x - r, y: y - r, w: r * 2, h: r * 2, id: p.id }; });
+  const taken = model.places.map(p => { const [x, y] = px(at(p.id).lat, at(p.id).lon), r = size(p) * (aside(p) ? .5 : 1); return { x: x - r, y: y - r, w: r * 2, h: r * 2, id: p.id }; });
   const frame = stage.getBoundingClientRect();
   for (const el of [stage.querySelector('.map-wide'), ...(model.floats?.() ?? [])]) { const r = el?.getBoundingClientRect(); if (r?.width) taken.push({ x: r.left - frame.left - 4, y: r.top - frame.top - 4, w: r.width + 8, h: r.height + 8 }); }
   const credit = stage.querySelector('.map-credit')?.getBoundingClientRect(); if (credit?.width) taken.push({ x: credit.left - frame.left, y: credit.top - frame.top, w: credit.width, h: credit.height });
@@ -103,6 +106,7 @@ function names() {
   const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
   const has = (p, cls) => p.el.classList.contains(cls), rank = p => (p.here ? 0 : p.selected ? 1 : p.lead ? 2 : p.door ? 3 : has(p, 'buyer') ? 4 : has(p, 'priced') && !has(p, 'dark') ? 5 : p.open ? 6 : 7);
   for (const p of [...model.places].sort((a, b) => rank(a) - rank(b))) {
+    if (aside(p)) { p.el.classList.add('unnamed'); continue; }
     const el = p.el.querySelector('.map-node-label'), card = p.el.querySelector('.map-node-card'), priced = p.el.querySelector('.map-node-price'), price = priced && getComputedStyle(priced).display !== 'none' ? priced : null, [x, y] = px(at(p.id).lat, at(p.id).lon), tw = (p.width ??= Math.max(el.getComputedTextLength(), price?.getComputedTextLength() ?? 0)) + 14, th = price ? 35 : 19, r = size(p) + 2;
     const spots = [[-tw / 2, r], [r, -th / 2], [-r - tw, -th / 2], [-tw / 2, -r - th], [r * .6, r * .55], [-r * .6 - tw, r * .55], [r * .6, -r * .55 - th], [-r * .6 - tw, -r * .55 - th]].map(([dx, dy]) => ({ x: x + dx, y: y + dy, w: tw, h: th }));
     const inside = b => b.x > 4 && b.x + b.w < w - c.right - 4 && b.y > c.top + 2 && b.y + b.h < h - c.bottom - 4, free = spots.find(b => inside(b) && !taken.some(o => o.id !== p.id && hit(b, o)));
@@ -128,7 +132,7 @@ function numbers() {
 }
 function place(settled) {
   const { w, h } = box(); svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  for (const p of model.places) { const [x, y] = px(at(p.id).lat, at(p.id).lon); p.el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`); }
+  for (const p of model.places) { const [x, y] = px(at(p.id).lat, at(p.id).lon); const back = aside(p); p.el.classList.toggle('aside', back); p.el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})${back ? ' scale(.5)' : ''}`); }
   for (const n of model.numbers) { const [x, y] = px(n.lat, n.lon); n.el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`); }
   svg.classList.toggle('moving', !settled); if (settled || !model.laid) {
     // While the camera moves the names already lie where they will fit when it stops, so they never pile up on the way.

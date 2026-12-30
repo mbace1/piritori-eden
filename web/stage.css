@@ -190,6 +190,8 @@
 /* A place, tapped: large. */
 #game .place-card { max-height: min(74%, 680px); overflow: hidden; }
 #game .place-head { position: relative; flex: none; height: clamp(150px, 27vh, 260px); margin: -16px -14px 3px; overflow: hidden; border-radius: 18px 18px 0 0; }
+@media (max-width: 760px) and (max-aspect-ratio: 1/1) { #game .place-head { height: clamp(140px, 20vh, 200px); } }
+.city-map .aside { opacity: .5; }
 #game .place-head .sign { left: 12px; top: auto; bottom: 10px; z-index: 2; }
 #game .place-head .close { position: absolute; z-index: 3; right: 10px; top: 10px; }
 #game .place-head.bare { height: 74px; margin-bottom: 0; background: #0f1826; } #game .place-head.bare .sign { box-shadow: none; }
