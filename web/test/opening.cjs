@@ -189,7 +189,7 @@ server.listen(0, '127.0.0.1', async () => {
       const seen = await watch(page);
       ok('reduced motion: the same lines, in stills', seen.said.length === 4 && seen.told.join() === 'stills' && seen.shots.length === 6 && seen.shots.every(f => f.shown >= 700 && !f.moves), JSON.stringify(seen)); await ctx.close();
     }, missing: async () => {
-      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }); ctx.setDefaultNavigationTimeout(120000); const page = await ctx.newPage(); await page.route('**/*.mp4', r => r.abort());
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }); ctx.setDefaultNavigationTimeout(120000); const page = await ctx.newPage(); await page.route('**/*.mp4*', r => r.abort());
       await page.goto(`${base}/web/`); await ready(page); await page.locator('#beginButton').click(); const seen = await watch(page);
       ok('no film: the same lines, in moving stills, fetched two ahead', seen.said.length === 4 && seen.told.at(-1) === 'stills' && !seen.told.includes('film') && seen.shots.length === 6 && seen.shots.every(f => f.shown >= 700 && f.moves) && seen.shots[0].asked === 3 && !seen.dark, JSON.stringify(seen)); await ctx.close();
     }, stops: async () => {
