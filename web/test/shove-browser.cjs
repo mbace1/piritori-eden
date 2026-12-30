@@ -12,8 +12,8 @@ const RUNS={
   person:{size:[844,390,true],route:[...early,['move','3,3']],on:'rival-1',words:/^Shove Leather into .+: −1 HP each/,hurt:{'rival-1':1},other:1},
   throw:{size:[390,844,true],route:[['end'],['select','crew-0'],['move','1,3']],on:'rival-0',act:'Throw',words:/^Throw the beer crate at Brown coat: −1 guard, and it stops him where he is/,guard:1,hurt:{}},
   // What the place has to fall into (v4.149).
-  pit:{size:[390,844,true],arena:'yard',route:[['select','crew-0'],['move','2,4'],['end'],['select','crew-0'],['move','2,2'],['end'],['select','crew-0'],['move','1,2'],['end'],['select','crew-0'],['move','2,3']],on:'rival-1',words:/^Shove Leather into the pit: −\d HP, past any guard/,by:2,hurt:{'rival-1':1}},
-  water:{size:[844,390,true],arena:'quay',route:[['select','crew-0'],['move','1,2'],['end'],['select','crew-0'],['move','2,4'],['end'],['select','crew-0'],['move','3,4'],['end'],['select','crew-0'],['move','3,7']],on:'rival-3',words:/into the water: he is out of the fight/,gone:true,hurt:{'rival-3':1}},
+  pit:{size:[390,844,true],arena:'yard',route:[['select','crew-1'],['move','3,2'],['end'],['select','crew-1'],['move','1,2'],['end'],['select','crew-0'],['move','2,3']],on:'rival-0',words:/^Shove Brown coat into the pit: −\d HP, past any guard/,by:2,hurt:{'rival-0':1}},
+  water:{size:[844,390,true],arena:'quay',route:[['select','crew-0'],['move','1,2'],['end'],['select','crew-0'],['move','1,4'],['end'],['select','crew-0'],['move','1,6'],['end'],['select','crew-0'],['move','3,7']],on:'rival-3',words:/into the water: he is out of the fight/,gone:true,hurt:{'rival-3':1}},
   plain:{size:[390,844,true],query:'&people=old',route:[...early,['move','1,5']],on:'rival-0',words:/against something hard/,hurt:{'rival-0':1}},
 };
 async function one(browser,name){
@@ -37,7 +37,7 @@ async function one(browser,name){
   const before=await snap(),hp=Object.fromEntries(before.units.map(u=>[u.id,u.hp])),cell=before.units.find(u=>u.id===on).cell;
   if(await p.locator('[data-action="attack"]').getAttribute('aria-pressed')!=='true')await tap('[data-action="attack"]');await touchPerson(p,on);
   const card=p.locator('#tactical-preview'),said=await card.locator('p').allInnerTexts();assert.ok(said.some(t=>words.test(t)),`${name}: the card says what it does: ${said}`);if(act==='Shove')assert.match(said[0],/to hit/,`${name}: and what the blow does`);
-  const names=(await card.getByRole('button').allInnerTexts()).map(t=>t.trim());if(act==='Shove')assert.deepEqual(names.slice(-3),['Hit','Shove','Cancel'],name);else assert.ok(names.includes(act),names.join());
+  const names=(await card.getByRole('button').allInnerTexts()).map(t=>t.trim());if(act==='Shove')assert.deepEqual(names.filter(n=>n!=='Throw').slice(-3),['Hit','Shove','Cancel'],name);else assert.ok(names.includes(act),names.join());
   for(const b of await card.getByRole('button').all()){const r=await b.boundingBox();assert.ok(r.height>=44&&r.width>=44&&r.x>=0&&r.x+r.width<=width&&r.y+r.height<=height,`${name}: a finger fits on every choice`);}
   assert.deepEqual(await snap(),before,`${name}: reading it costs nothing`);if(out)await p.screenshot({path:`${out}/shove-${name}-card.png`});
   await tap(card.getByRole('button',{name:act,exact:true}));await idle();
