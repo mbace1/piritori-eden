@@ -2,7 +2,7 @@ import { hiringPool } from '../../../people/hiring.mjs?v=1';
 import { crewLooks } from '../../../people/looks.mjs?v=1';
 import { rand01 } from '../../../market/model.mjs?v=2';
 import { machine, step } from './machine.js?v=1';
-import { recordResult } from './chapter.js?v=4';
+import { recordResult } from './chapter.js?v=5';
 
 export const SAVE_KEY = 'piritori-to-eden:v3';
 export const STATE_VERSION = 3;
@@ -89,6 +89,7 @@ export function createState(content) {
     // no ceiling (§7.1).
     crewFights: {},
     retiredCrew: [],
+    leftCrew: [],   // let go by him (v4.140); not for hire again in this chapter
     // Everyone the police took (COMBAT.md §9.5.3) — deliberately not the
     // same list as `retiredCrew`: a veteran who got out is a different
     // fact about a different night than somebody carried off a yard.
@@ -343,6 +344,22 @@ function retireCrew(state, data, id) {
 /** Hired for one job (`recruit-temporary:`), and on the roster for it. */
 export function forOneJob(state, id) {
   return Boolean(state.temporaryCrew?.includes(id) && state.recruited?.includes(id));
+}
+
+/** What the crew costs at the end of a night. Somebody hired for one job was paid once, when they said yes. */
+export function nightWages(state, content) {
+  return state.recruited.reduce((sum, id) => forOneJob(state, id) ? sum : sum + ((content.crew.find(item => item.id === id) ?? state.hiredCrew[id])?.wage_eur ?? 0), 0);
+}
+/** Somebody paid by the night, on their feet and here, can be let go. Hurt badly, left behind or taken, they are still his to bring home. */
+export const canLetGo = (state, id) => state.recruited.includes(id) && !forOneJob(state, id) && ['available', 'wounded'].includes(crewState(state, id));
+/** Off the roster and off the payroll. They do not stand on the street to be hired again: letting go is a choice, not a way to skip a night's pay. */
+export function letCrewGo(state, data, id) {
+  if (!canLetGo(state, id)) return false;
+  state.recruited = state.recruited.filter(x => x !== id);
+  state.deployed = state.deployed.filter(x => x !== id);
+  addUnique(state.leftCrew ??= [], id);
+  addLog(state, `${crewRecord(state, data, id)?.name ?? id} is let go. No more pay, no more help.`);
+  return true;
 }
 
 /** The one job is a fight: whoever was hired for it leaves when it is over.
@@ -752,7 +769,7 @@ export function chapterProgress(state) {
   // made by selling, a second number beside the one on the screen, and he could
   // have made enough and still not have the stake. Now there is one number:
   // what he spends on a bat or a pair of hands is that much further to go.
-  return Math.max(0, Math.round(state.cash));
+  return Math.max(0, Math.floor(state.cash + 1e-6));   // whole euros he has, as the screen counts them
 }
 
 /** The threshold buys ENTRY to the climax; it is not the climax itself
@@ -1070,7 +1087,7 @@ export const looksOf = (state, data) => crewLooks(state.recruited.filter(id => !
  *  reappearing as an offer next to the person they already are. */
 export function hiringPoolFor(state, data) {
   const day = currentSchedule(state, data.content)?.day ?? 1;
-  return hiringPool(state.seed, day, 3, looksOf(state, data)).filter(candidate => !state.recruited.includes(candidate.id));
+  return hiringPool(state.seed, day, 3, looksOf(state, data)).filter(candidate => !state.recruited.includes(candidate.id) && !state.leftCrew?.includes(candidate.id));
 }
 
 /** Hire a candidate off today's pool. `GameState.gd`'s `hire()`: the
@@ -1413,11 +1430,7 @@ export function chooseEncounter(state, encounter, choice, data) {
 function settleNight(state, content, day) {
   const settlement = content.campaign.settlement;
   state.debt += settlement.nightly_interest_eur;
-  const wages = state.recruited.reduce((sum, id) => {
-    if (forOneJob(state, id)) return sum;   // paid once, when they said yes
-    const member = content.crew.find(item => item.id === id) ?? state.hiredCrew[id];
-    return sum + (member?.wage_eur ?? 0);
-  }, 0);
+  const wages = nightWages(state, content);
   const paid = Math.min(state.cash, wages);
   state.nightBill = { block: state.scheduleIndex + 1, wages, paid, interest: settlement.nightly_interest_eur };
   state.cash -= paid;

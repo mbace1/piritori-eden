@@ -1,7 +1,7 @@
 import {hireling,nameFrom} from '../../people/roster.mjs?v=1';
-import {createSession} from '../fight-module/session.js?v=38';
+import {createSession} from '../fight-module/session.js?v=39';
 import {createTacticalSession,weapon,WEAPONS} from '../fight-module/tactics.js?v=15';
-import {readCampaignSave,campaignRun,campaignOuting,outingRun,applyCampaignReceipt,CAMPAIGN_SAVE_KEY} from './campaign-adapter.js?v=30';
+import {readCampaignSave,campaignRun,campaignOuting,outingRun,applyCampaignReceipt,CAMPAIGN_SAVE_KEY} from './campaign-adapter.js?v=31';
 import {outingPhase,pulloutCost} from '../js/v3/outing.js?v=15';
 
 // Connected C pilot. C.17 can opt into the authored campaign through the

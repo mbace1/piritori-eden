@@ -32,15 +32,15 @@ import { readFile } from 'node:fs/promises';
 
 const root = new URL('../../', import.meta.url);
 const json = async p => JSON.parse(await readFile(new URL(p, root), 'utf8'));
-const S = await import('../js/v3/state.js?v=27');
-const J = await import('../js/v3/journey.js?v=21');
-const B = await import('../js/v3/board.js?v=13');
-const T = await import('../js/v3/trade.js?v=9');
+const S = await import('../js/v3/state.js?v=28');
+const J = await import('../js/v3/journey.js?v=22');
+const B = await import('../js/v3/board.js?v=14');
+const T = await import('../js/v3/trade.js?v=10');
 const { nodeProfile } = await import('../../market/model.mjs?v=2');
-const D = await import('../js/v3/doors.js?v=21');
-const R = await import('../js/v3/road.js?v=23');
+const D = await import('../js/v3/doors.js?v=22');
+const R = await import('../js/v3/road.js?v=24');
 const { shortestPath } = await import('../js/v3/content.js?v=11');
-const { settleCut } = await import('../js/v3/story.js?v=21');
+const { settleCut } = await import('../js/v3/story.js?v=22');
 const { settleStanding } = await import('../js/v3/standing.js?v=2');
 
 const content = await json('content/era1-slice-v1.json');

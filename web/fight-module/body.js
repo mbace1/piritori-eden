@@ -69,6 +69,8 @@ export function makeBody(template,unit,world){
   const touch=new T.Mesh(new T.CylinderGeometry(.40,.40,height+.1,8),new T.MeshBasicMaterial());touch.visible=false;touch.position.y=height/2;body.add(touch);
   const flat=(geometry,color,opacity,y)=>{const o=new T.Mesh(geometry,new T.MeshBasicMaterial({color,side:T.DoubleSide,depthWrite:false,transparent:true,opacity}));o.rotation.x=-Math.PI/2;o.position.y=y;o.raycast=()=>{};group.add(o);return o;};
   const ring=flat(new T.RingGeometry(.34,.375,40),RING[unit.side==='player'?'player':'enemy'],.85,.022),shadow=flat(new T.CircleGeometry(.42,24),0x03070b,.5,.013);
+  // Whose turn it is: an amber plate on the ground, the colour of the one lit button.
+  const plate=flat(new T.CircleGeometry(.47,40),0xffb64d,.38,.016),rim=flat(new T.RingGeometry(.43,.50,48),0xffc766,1,.024);plate.visible=rim.visible=false;group.userData.turn=on=>{plate.visible=rim.visible=on;ring.visible=!on;};
   const kind=heldKind(unit.equipment),prop=weaponMesh(kind,unit.equipment),muzzle=new T.Object3D();muzzle.position.set(0,.062,.15);prop.add(muzzle);group.add(prop);
   const arm=[at('RightArm').distanceTo(at('RightForeArm')),at('RightForeArm').distanceTo(at('RightHand'))],leg=[at('RightUpLeg').distanceTo(at('RightLeg')),at('RightLeg').distanceTo(at('RightFoot'))];
   // Poses are written for a 1.80 m person: hips .95, shoulders 1.46, arm .53.
@@ -142,7 +144,7 @@ export function makeBody(template,unit,world){
     prop.position.set(d.at.x+d.side*.42*k,Math.max(floor,y),d.at.z+.18*k);
     prop.quaternion.copy(d.turn).slerp(Q().setFromEuler(new T.Euler(Math.PI/2,0,d.side*.9)),k*k);
   }
-  a.dispose=()=>{for(const o of [mesh,ink,hidden])o.material.dispose();skeleton.dispose();for(const o of [ring,shadow,touch]){o.geometry.dispose();o.material.dispose();}prop.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});group.removeFromParent();};
+  a.dispose=()=>{for(const o of [mesh,ink,hidden])o.material.dispose();skeleton.dispose();for(const o of [ring,shadow,touch,plate,rim]){o.geometry.dispose();o.material.dispose();}prop.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});group.removeFromParent();};
   /** Exactly this pose, for a test or a sheet. */
   a.show=p=>{apply(p);group.updateMatrixWorld(true);};
   a.update(0);return a;

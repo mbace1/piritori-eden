@@ -132,6 +132,7 @@ export function turnChapter(state, content) {
   state.recruited = state.recruited.filter(id => !lent.has(id));
   state.deployed = state.deployed.filter(id => !lent.has(id));
   state.temporaryCrew = [];
+  state.leftCrew = [];   // whoever was let go may be asked again in the next one
 
   const from = state.chapter;
   state.chapter += 1;

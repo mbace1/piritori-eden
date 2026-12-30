@@ -5,9 +5,9 @@
 //   node web/test/true-texts.mjs
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createState, restoreState, chooseEncounter, advanceSchedule, fighters, ageCrew, moveCrew, forOneJob,
-  applyEffects, requirementStatus, sellLoot, resaleAt, settleMission, attemptChapterEnding } from '../js/v3/state.js?v=27';
-import { buyPack } from '../js/v3/trade.js?v=9';
+import { createState, restoreState, chooseEncounter, advanceSchedule, fighters, ageCrew, moveCrew, letCrewGo, canLetGo, nightWages, hiringPoolFor, hireFromPool, chapterProgress, forOneJob,
+  applyEffects, requirementStatus, sellLoot, resaleAt, settleMission, attemptChapterEnding } from '../js/v3/state.js?v=28';
+import { buyPack } from '../js/v3/trade.js?v=10';
 
 const read = p => readFile(new URL(p, import.meta.url), 'utf8');
 const json = async p => JSON.parse(await read(p));
@@ -71,6 +71,14 @@ ok(content.schedule.at(-1).anchor_id === 'sornainen_harbour' && /last night/.tes
   ok(fair.cash === had - data.crew.get(id).wage_eur && data.crew.get(id).wage_eur === 18, 'the fair hire is paid €18 a night');
   ageCrew(fair, data, ['aatami', id]);
   ok(fair.recruited.includes(id), 'and stays after a fight');
+  // v4.140: he can stop paying somebody, and what a night costs is said before it falls due.
+  ok(nightWages(fair, content) === 18, 'the screen counts the same €18 the night takes');
+  fair.cash = 25.9; ok(chapterProgress(fair) === 25, 'the goal counts the whole euros the screen shows');
+  moveCrew(fair, data, id, 'maim'); ok(!canLetGo(fair, id) && !letCrewGo(fair, data, id) && fair.recruited.includes(id), 'nobody is dropped while badly hurt');
+  moveCrew(fair, data, id, 'treat'); ok(letCrewGo(fair, data, id) && !fair.recruited.includes(id) && !fair.deployed.includes(id) && nightWages(fair, content) === 0, 'let go, they are off the roster and off the payroll');
+  const kept = fair.cash; advanceSchedule(fair, data); ok(fair.cash === kept || fair.cash > kept - 18, 'and the next night does not pay them');
+  const street = start(); street.cash = 500; const [first] = hiringPoolFor(street, data);
+  ok(hireFromPool(street, data, first.id) && letCrewGo(street, data, first.id) && !hiringPoolFor(street, data).some(c => c.id === first.id), 'somebody let go is not on the street to be hired back');
 }
 
 // ── a choice that names a price charges it ─────────────────────────────────

@@ -2,10 +2,10 @@
 // Bare node: the draw, the prices it moves, the tips, the bad packs, the buyer who sees them.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as S from '../js/v3/state.js?v=27';
-import * as T from '../js/v3/trade.js?v=9';
-import { board, known, INFO } from '../js/v3/board.js?v=13';
-import { forceRoad, pendingRoad, resolveRoad, choiceOpen } from '../js/v3/road.js?v=23';
+import * as S from '../js/v3/state.js?v=28';
+import * as T from '../js/v3/trade.js?v=10';
+import { board, known, INFO } from '../js/v3/board.js?v=14';
+import { forceRoad, pendingRoad, resolveRoad, choiceOpen } from '../js/v3/road.js?v=24';
 
 const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const content = read('../../content/era1-slice-v1.json'), map = read('../../map/kallio-era1-2003-v1.json'), street = read('../../content/street-events-v1.json'), roads = read('../../content/road-events-v1.json');

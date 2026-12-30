@@ -1,13 +1,13 @@
 import {fighterLabel} from './readability.js?v=6';
 import {gunView,blendGunView} from './aim-camera.js?v=2';
 import {loadLocationAssets,buildLocation,locationId} from '../crew-run/locations.js?v=17';
-import {mountCrew} from '../crew-run/ui.js?v=54';
+import {mountCrew} from '../crew-run/ui.js?v=55';
 import {portraitStudio} from '../crew-run/portraits.js?v=3';
 import {EDGES,coverEdges} from './cover-edges.js?v=3';
 import * as T from 'three';
-import {createSession,checkpoint,restoreSession} from './session.js?v=38';
+import {createSession,checkpoint,restoreSession} from './session.js?v=39';
 import {makeActor,updateActor,disposeActor} from './actors.js?v=11';
-import {attackTargets,validMoveCells,coverStandingLine,policeAwaitingPosture} from './resolver.js?v=24';
+import {attackTargets,validMoveCells,coverStandingLine,policeAwaitingPosture} from './resolver.js?v=25';
 import {LANES,totalRows,parseSlotKey} from '../js/v3/grid.js?v=2';
 import {renderProfile,pixelRatioFor,limitTextures} from './render-profile.js?v=5';
 import {createEdgeSmoothing} from './edge-smoothing.js?v=2';
@@ -214,7 +214,7 @@ function layoutTags(){
 }
 // Faces over the ground (crew-run/face-talk.js): one of theirs and Aatami, before the first turn and when they take the way out.
 let faceTalk=null;
-function loadFaceTalk(){if(!isCrew||!people||!crew.state().outing)return;faceTalk=import('../crew-run/face-talk.js?v=5').then(m=>m.createFaceTalk({area,load:()=>Promise.all([import('../js/v3/content.js?v=11').then(c=>c.loadFaces()),fetch('../../content/talks-v1.json').then(r=>{if(!r.ok)throw Error('No words');return r.json();})]),murmur:(hz,vowel)=>{if(voice?.on)import('../js/v3/sound.js?v=8').then(s=>s.murmur(hz,vowel));},where:id=>{const a=actors.get(id);return a?.group.visible?project(a.group.position.clone().setY(a.height+.32)):null;},tone:byDay()?[1,1,1]:[.90,.86,.90],blow:()=>{if(voice?.on)import('../js/v3/sound.js?v=8').then(s=>s.thud());},act:id=>{const a=actors.get(id);if(!a||a.down)return;a.play('talk',1.3);later(1300,()=>{if(!a.down)a.play('idle');});}})).then(talk=>{const said=facesFor('lines',talk);if(said)talk.warm(said.them.face);return talk;}).catch(()=>null);}
+function loadFaceTalk(){if(!isCrew||!people||!crew.state().outing)return;faceTalk=import('../crew-run/face-talk.js?v=6').then(m=>m.createFaceTalk({area,load:()=>Promise.all([import('../js/v3/content.js?v=11').then(c=>c.loadFaces()),fetch('../../content/talks-v1.json').then(r=>{if(!r.ok)throw Error('No words');return r.json();})]),murmur:(hz,vowel)=>{if(voice?.on)import('../js/v3/sound.js?v=8').then(s=>s.murmur(hz,vowel));},where:id=>{const a=actors.get(id);return a?.group.visible?project(a.group.position.clone().setY(a.height+.32)):null;},tone:byDay()?[1,1,1]:[.90,.86,.90],blow:()=>{if(voice?.on)import('../js/v3/sound.js?v=8').then(s=>s.thud());},act:id=>{const a=actors.get(id);if(!a||a.down)return;a.play('talk',1.3);later(1300,()=>{if(!a.down)a.play('idle');});}})).then(talk=>{const said=facesFor('lines',talk);if(said)talk.warm(said.them.face);return talk;}).catch(()=>null);}
 // Who says it: somebody of theirs who is standing there. `null` when nobody can, and then the fight simply goes on.
 function facesFor(which,talk){const lead=content.protagonist?.id,outing=crew?.state().outing,words=outing&&talk?.words(outing);if(!words?.[which])return null;const roster=crew.state().crew||[],known=new Set(roster.map(p=>p.id)),up=u=>{const a=actors.get(u.id);return !!a&&!a.down&&a.group.visible;},them=talk.who({crew:[...roster,...session.battle.players.filter(p=>!known.has(p.id))],rivals:session.battle.enemies.map(u=>({...u,alive:up(u)})),lead,want:words.want});return them&&{lead,lines:words[which],them:{...them,called:them.face===words.want?words.called:null}};}
 async function facesSay(which){const lead=content.protagonist?.id;if(actors.get(lead)?.down!==false)return;const talk=await Promise.race([Promise.resolve(faceTalk),new Promise(r=>setTimeout(r,1500,null))]),said=talk&&facesFor(which,talk);if(said)await talk.speak(said.lines,said.them,{lead});}
@@ -280,6 +280,7 @@ function refresh(){
     // Theirs let their hands down once they would take the way out.
     if(people&&!a.staged)a.calm=!crew.inBattle()||p.side==='enemy'&&crew.willing();
     a.inFront?.(!!(p.alive&&(view.selected||view.targeted)));
+    a.group.userData.turn?.(!!(p.alive&&!p.evacuated&&p.side==='player'&&view.selected&&!ended));
     if(isLab){a.ring.scale.setScalar(view.selected||view.targeted?1.18:1);a.ring.material.color.setHex(view.targeted?0xffd28a:view.selected?0xe7f3d0:p.side==='enemy'?0xe3a18a:0x8fc5ae);}
   }
   $('log').replaceChildren(...b.log.slice(0,12).map(s=>{const li=document.createElement('li');li.textContent=s;return li;}));
@@ -631,7 +632,7 @@ function tick(now){
 // played by the stand-ins: a missing picture never costs anybody a turn.
 async function loadPeople(){
   try{
-    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight,blendNight},{createGrade},{createScenes,blendShots},place]=await Promise.all([import('./body.js?v=11'),import('./blow.js?v=11'),import('./person-look.js?v=6'),import('../night3d/lens.js?v=4'),import('../night3d/grade.js?v=5'),import('../night3d/scenes.js?v=7'),import('../night3d/night.js?v=4')]);
+    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight,blendNight},{createGrade},{createScenes,blendShots},place]=await Promise.all([import('./body.js?v=12'),import('./blow.js?v=11'),import('./person-look.js?v=6'),import('../night3d/lens.js?v=4'),import('../night3d/grade.js?v=5'),import('../night3d/scenes.js?v=7'),import('../night3d/night.js?v=4')]);
     const cast=()=>{const roster=crew.state().crew||[],known=new Set(roster.map(p=>p.id));return castFight({crew:[...roster,...session.battle.players.filter(p=>!known.has(p.id))],rivals:session.battle.enemies,lead:content.protagonist?.id});};
     let roles=cast(),late=false;const bodies=await loadBodies(roles.values()),template=id=>bodies.get(roles.get(id))||bodies.values().next().value;
     const lent={world:()=>world,actor:id=>actors.get(id),units:all,tween,callout:impactEffect,tracer:shotEffect,stance:coverStance,place:position,air:airOf,hear,later,

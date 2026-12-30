@@ -1,4 +1,4 @@
-import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from './visits.js?v=22';
+import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from './visits.js?v=23';
 import { settleScreen, enterScreen } from './screens.js?v=9';
 import { mountSceneSpeaker, disposeSceneSpeaker } from './scene-speaker.js?v=2';
 import { renderChapterPeople } from './chapter-narrative.js?v=4';
@@ -12,7 +12,7 @@ import {
   SAVE_KEY, createState, throwDice, loadState, saveState, currentSchedule, currentEncounter,
   formatBlock, requirementStatus, choiceStatus, chooseEncounter, advanceSchedule, deployedCrew,
   applyEffects, commitRoute, costOf,
-  crewRecord, hiringPoolFor, hireFromPool, looksOf,
+  crewRecord, hiringPoolFor, hireFromPool, looksOf, nightWages, canLetGo, letCrewGo,
   shipmentCrew, shipmentRoutes, shipmentOdds, defaultShipmentPlan, crewState,
   isNamed, careerLeft, careerIsVisible, ageCrew,
   levelOf, unspentPerkPoints, perkValue, skillsOf, skillOffer, spendPerk,
@@ -21,8 +21,8 @@ import {
   canShopHere, buyOf, buyEquipment, streetStock,
   battleCrew, chapterProgress, chapterGoalMet, chapterEndingAvailable, attemptChapterEnding, settleMission,
   forecastEnding, recordFight, fightsToday, fighters, stepBackIfReady, forOneJob,
-} from './state.js?v=27';
-import { wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } from './shelf.js?v=8';
+} from './state.js?v=28';
+import { wouldLose, makeRoom, setAside, onShelf, bringBack, started, dayOf } from './shelf.js?v=9';
 import { createPauseMenu } from './pause.js?v=9';
 import { createPlaylog, summarise, report as playReport } from './playlog.js?v=4';
 import { TESTS } from './testlist.js?v=5';
@@ -35,28 +35,28 @@ import { slotLook } from '../../../people/looks.mjs?v=1';
 import { storyPad } from './pad-story.js?v=3';
 import { rumbleOn, setRumble } from '../pad.js?v=1';
 import { warmFight } from './warm.js?v=2';
-import { createStage } from './stage.js?v=12';
+import { createStage } from './stage.js?v=13';
 import { whyLocked } from './locks.js?v=3';
-import { board, bestTrade, known, markSeen, INFO } from './board.js?v=13';
-import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=9';
-import { previewJourney, commitJourney } from './journey.js?v=21';
-import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=22';
+import { board, bestTrade, known, markSeen, INFO } from './board.js?v=14';
+import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=10';
+import { previewJourney, commitJourney } from './journey.js?v=22';
+import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=23';
 import { loadCutin, CUTINS, W as CUTIN_W, H as CUTIN_H } from './cutin-stage.js?v=5';
-import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=21';
-import { turnPlan, nextChapter, chapterResult, chapterTiers, replayChapter, keepBest } from './chapter.js?v=4';
-import { loadDoors, loadDoorPictures, loadPlaceFilms, offerDoors, takeDoor, doorBlocker, templateOf, registerTaken, doorFightEffects, canFight, isDoorBlock, standAtScene, homeOf, escalation } from './doors.js?v=21';
+import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=22';
+import { turnPlan, nextChapter, chapterResult, chapterTiers, replayChapter, keepBest } from './chapter.js?v=5';
+import { loadDoors, loadDoorPictures, loadPlaceFilms, offerDoors, takeDoor, doorBlocker, templateOf, registerTaken, doorFightEffects, canFight, isDoorBlock, standAtScene, homeOf, escalation } from './doors.js?v=22';
 import { loadFamilies, standings, settleStanding } from './standing.js?v=2';
 import { loadPlaces, stageFight, doorFightStage, roadFightStage, placeAt } from './places.js?v=2';
-import { whoCarries, giveTo, usable, weaponName, weaponDoes, whoHasIt, pieceHolders, firstName, BARE } from './arms.js?v=5';
+import { whoCarries, giveTo, usable, weaponName, weaponDoes, whoHasIt, pieceHolders, firstName, BARE } from './arms.js?v=6';
 import { doorOuting, roadOuting, missionOuting, missionStakes, outingUrl, openingLine, openOuting, settledOuting, outingLines, outingSpoils, settledFlag, moveOuting } from './outing.js?v=15';
-import { loadRoadEvents, rollRoad, resolveRoad, pendingRoad, choiceOpen, forceRoad, settleRoad } from './road.js?v=23';
+import { loadRoadEvents, rollRoad, resolveRoad, pendingRoad, choiceOpen, forceRoad, settleRoad } from './road.js?v=24';
 import {
   createBattleState, attachGrowth, selectedUnit, selectUnit, selectAction, playerAttack, brace, useItem,
   validMoveCells, moveUnit, endPlayerPhase, autoCommand, withdrawBattle,
   negotiateBattle, resultEffects, injuredPlayers, selectStance,
   policeAwaitingPosture, choosePolicePosture, takenByPolice, savedFromPolice, POLICE_POSTURE,
   attackTargets, syncAlliesFor, coverStandingLine, coverAttackLine,
-} from './battle.js?v=30';
+} from './battle.js?v=31';
 import { LANES, ROWS, totalRows, depthOf, parseSlotKey, slotKey, describeSlot } from './grid.js?v=2';
 import { boot as bootChrome } from './chrome.js?v=2';
 import { STANCE, STANCES } from './stance.js?v=2';
@@ -149,7 +149,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.139';
+const APP_VERSION = 'v4.140';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Waist-up cut-ins (cutin-stage.js; owner, 2026-10-23: NPCs "zoomed from waist up layered over with a text bubble and
@@ -737,6 +737,11 @@ function nightLine() {
   const n = state.nightBill; if (!n || n.block !== state.scheduleIndex) return '';
   return `<p class="night-bill talk">${icon('coin')}<span>Last night: ${n.wages ? `the crew was paid <b>${money(n.paid)}</b>${n.paid < n.wages ? `, and ${money(n.wages - n.paid)} you did not have went on the debt` : ''}. The` : 'the'} debt grew by <b>${money(n.interest)}</b>.</span></p>`;
 }
+/** Tonight's pay, said while there is still time to do something about it. Pressing it opens the people it is for. */
+function payLine() {
+  const due = nightWages(state, data.content); if (!due || state.cash >= due) return '';
+  return `<button class="talk deal pay-line" type="button" data-action="open-book" data-page="people">${icon('coin')}<span>The crew wants <b>${money(due)}</b> tonight and you have <b>${money(state.cash)}</b>. The rest goes on the debt. See who you keep.</span></button>`;
+}
 /** Nothing in his pocket to sell and no money to buy with: where the next euro comes from. */
 function brokeLine() {
   if (carried(state) || state.cash >= cheapestAsk()) return '';
@@ -1018,7 +1023,7 @@ function renderNow(slot, present) {
   const trades = Boolean(shownGood()) || state.flags.includes('first-purchase-made'), folded = trades && Boolean(next) && next.step !== 'doors';
   return sheet('now', `
     ${renderFightStrip()}
-    ${aim()}${nightLine()}
+    ${aim()}${nightLine()}${payLine()}
     ${doorsNow ? `<p class="say">${esc(say)}</p>${doorsNow}` : ''}
     ${trades ? dealLine() + bag() : ''}${withYou()}${trades ? `${tips()}${cityTalk()}` : ''}
     ${folded || doorsNow ? '' : `<p class="say">${esc(say)}</p>`}
@@ -1632,7 +1637,7 @@ function renderPeople() {
   return `
     <section class="paper-panel">
       <h2 class="section-title">With you</h2>
-      ${yours.length ? `<p class="dim">A fight takes Aatami and the first one or two of them.</p>${cards(yours)}` : '<p class="dim">Nobody yet. In a fight Aatami would stand alone.</p>'}
+      ${yours.length ? `<p class="dim">A fight takes Aatami and the first one or two of them.</p>${nightWages(state, data.content) ? `<p class="payroll">Every night they cost you <b>${money(nightWages(state, data.content))}</b>. You have <b>${money(state.cash)}</b>.</p>` : ''}${cards(yours)}` : '<p class="dim">Nobody yet. In a fight Aatami would stand alone.</p>'}
     </section>
     ${renderHiringPool()}
     ${others.length ? `<section class="paper-panel"><h2 class="section-title">People you know of</h2>${cards(others)}</section>` : ''}
@@ -1763,8 +1768,17 @@ function renderCrewCard(member) {
       ${hired ? `<div class="status-dots" aria-label="${status.condition} condition">${Array.from({ length: Math.min(8, status.maxCondition || 0) }, (_, index) => `<i class="${index < status.condition ? 'on' : ''}"></i>`).join('')}</div>` : ''}
       ${left === null ? '' : `<span class="tag warning">${left} fight${left === 1 ? '' : 's'} left</span>`}
       ${renderGrowth(member)}
+      ${payOf(member)}
     </div>
   </article>`;
+}
+let lettingGo = null;   // who is being let go: the first press asks, the second does it
+/** What somebody costs, and the way to stop paying it. */
+function payOf(member) {
+  if (!canLetGo(state, member.id) || !member.wage_eur) return '';
+  const first = esc(firstName(state, data, member.id));
+  if (lettingGo !== member.id) return `<button class="paper-button let-go" type="button" data-action="let-go" data-crew="${esc(member.id)}">${money(member.wage_eur)} a night · Let ${first} go</button>`;
+  return `<p>${first} will not work for you again in this chapter.</p><button class="paper-button let-go" type="button" data-action="let-go-yes" data-crew="${esc(member.id)}">Yes, let ${first} go</button> <button class="paper-button let-go" type="button" data-action="let-go-no">Keep ${first}</button>`;
 }
 /** A face in a ring: the same person who turns up in the fight, drawn from the
  *  same body (web/tools/build-busts.cjs, people/looks.mjs). */
@@ -2642,7 +2656,7 @@ function handleRootClick(event) {
     // What it says and the button that takes it are never left under the edge.
     $('modeRoot').querySelector('.door-card.open')?.scrollIntoView({ block: 'nearest' });
   } else if (action === 'open-book') {
-    openBook(target.dataset.page);
+    lettingGo = null; openBook(target.dataset.page);
   } else if (action === 'book-page') {
     bookPage = target.dataset.page; render();
   } else if (action === 'cancel-journey') {
@@ -2832,6 +2846,12 @@ function handleRootClick(event) {
   } else if (action === 'hire-from-pool') {
     const ok = hireFromPool(state, data, target.dataset.candidate);
     logToast(ok ? 'Hired on.' : 'Cannot hire — not enough cash, or already on the roster.');
+    persist(); render();
+  } else if (action === 'let-go' || action === 'let-go-no') {
+    lettingGo = target.dataset.crew ?? null; render();
+  } else if (action === 'let-go-yes') {
+    const first = firstName(state, data, target.dataset.crew);
+    lettingGo = null; if (letCrewGo(state, data, target.dataset.crew)) logToast(`${first} is gone. Nights cost ${money(nightWages(state, data.content))} now.`);
     persist(); render();
   } else if (action === 'spend-perk') {
     const ok = spendPerk(state, data, target.dataset.crew, target.dataset.perk);

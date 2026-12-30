@@ -1,9 +1,9 @@
 import {
   SAVE_KEY as CAMPAIGN_SAVE_KEY,
   crewRecord, aptitudesOf, perksOf, skillsOf, fightsOf, ageCrew, moveCrew, looksOf,
-} from '../js/v3/state.js?v=27';
+} from '../js/v3/state.js?v=28';
 import {nameFrom} from '../../people/roster.mjs?v=1';
-import {whoCarries, losesHold} from '../js/v3/arms.js?v=5';
+import {whoCarries, losesHold} from '../js/v3/arms.js?v=6';
 import {outingPhase, moveOuting} from '../js/v3/outing.js?v=15';
 
 // C.17 bridge: the authored campaign remains the source of truth. Night Shift

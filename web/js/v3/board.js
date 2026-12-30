@@ -15,9 +15,9 @@
  * so nobody discovers that by shipping a blank panel.
  */
 import { present, INFO, GOODS } from '../../../market/model.mjs?v=2';
-import { priceAt, contactAt, isMarket, cityOf, clockOf, goodsOf, held } from './trade.js?v=9';
+import { priceAt, contactAt, isMarket, cityOf, clockOf, goodsOf, held } from './trade.js?v=10';
 
-import { costOf } from './state.js?v=27';
+import { costOf } from './state.js?v=28';
 
 export { INFO, GOODS };
 

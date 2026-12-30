@@ -8,7 +8,7 @@
 // itself. If a picture cannot be had, the fight simply starts.
 import { createFaces } from '../js/v3/talk.js?v=6';
 import { loadStage } from '../js/v3/content.js?v=11';
-import { createStage } from '../js/v3/stage.js?v=12';
+import { createStage } from '../js/v3/stage.js?v=13';
 import { marked } from '../js/v3/moods.js';
 import { castFight } from '../fight-module/people.js?v=7';
 

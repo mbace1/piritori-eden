@@ -1,3 +1,17 @@
+## v4.140 — 2026-12-30
+
+**The crew costs what it says.** A crew you cannot pay drained the money without a word before the night, and there was no way to stop it. On trial.
+
+- **The map warns you before the night:** what the crew wants, what you have, and that the rest goes on the debt. Pressing it opens your people.
+- **You can let somebody go.** The People page says what each costs a night. It asks once more first. They do not work for you again in this chapter.
+- **Nobody is let go badly hurt, taken or left behind.** They are still yours to bring home.
+- **In a fight an amber plate lies under whoever's turn it is.** It was a thin ring like everybody else's.
+- **The goal and your pocket show the same number.** The Jobs page could say one euro more.
+
+### Port
+
+Web only. `letCrewGo`, `canLetGo` and `nightWages` in `web/js/v3/state.js`, new saved list `leftCrew` (empty at a new chapter), and `chapterProgress` rounds money down. Godot has no way to let somebody go yet.
+
 ## v4.139 — 2026-12-29
 
 **Every job is a scene.** The eighteen jobs were a card over an old film with another man in it. Now they are talks like the rest: at the place and hour they turn up, with the people who give them. On trial.

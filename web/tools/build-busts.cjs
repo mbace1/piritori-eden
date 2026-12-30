@@ -12,7 +12,7 @@ const WHO = ['aatami', 'runner', 'driver', 'watcher', 'fixer', 'muscle', 'hired'
   await page.goto(`${URLROOT}busts.html`);
   for (const who of WHO) {
     const url = await page.evaluate(async ({ who, SIZE, OVER }) => {
-      const T = await import('three'), { loadBodies, makeBody } = await import('./fight-module/body.js?v=8'), { personLight } = await import('./fight-module/person-look.js?v=5');
+      const T = await import('three'), { loadBodies, makeBody } = await import('./fight-module/body.js?v=12'), { personLight } = await import('./fight-module/person-look.js?v=5');
       const px = SIZE * OVER, renderer = window.R ??= new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
       renderer.setSize(px, px, false); renderer.outputColorSpace = T.SRGBColorSpace; renderer.setClearColor(0, 0);
       const bodies = await loadBodies([who]), scene = new T.Scene();
