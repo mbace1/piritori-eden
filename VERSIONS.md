@@ -1,3 +1,14 @@
+## v4.141 — 2026-12-30
+
+**A calmer map on a phone.** With a place open the map is a narrow strip, and every place still shouted its name there. On trial.
+
+- **On the narrow strip only the places on your way keep their names.** The rest are small and faint.
+- **The picture on a place's card is a little lower,** so the map above it gets more room.
+
+### Port
+
+Web only. `aside(p)` in `web/js/v3/city-board.js` and two rules in `web/stage.css`.
+
 ## v4.140 — 2026-12-30
 
 **The crew costs what it says.** A crew you cannot pay drained the money without a word before the night, and there was no way to stop it. On trial.
