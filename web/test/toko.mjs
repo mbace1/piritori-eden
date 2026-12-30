@@ -7,7 +7,7 @@ import { createState, restoreState, offerPrice } from '../js/v3/state.js?v=28';
 import { priceAt, sellPack, contactAt } from '../js/v3/trade.js?v=10';
 import { known as knownPrice, INFO } from '../js/v3/board.js?v=14';
 import { markSeen } from '../js/v3/board.js?v=14';
-import { buyBowl, bowlBlocker, tokoTip, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid } from '../js/v3/toko.js?v=24';
+import { buyBowl, bowlBlocker, tokoTip, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid } from '../js/v3/toko.js?v=25';
 
 const content = JSON.parse(await readFile(new URL('../../content/era1-slice-v1.json', import.meta.url)));
 const map = JSON.parse(await readFile(new URL('../../map/kallio-era1-2003-v1.json', import.meta.url)));

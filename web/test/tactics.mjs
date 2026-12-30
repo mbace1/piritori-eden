@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {createSession,checkpoint,restoreSession} from '../fight-module/session.js?v=40';
-import {routes,forecast,threats,planView,sightCells,choosePlan} from '../fight-module/tactics.js?v=16';
+import {createSession,checkpoint,restoreSession} from '../fight-module/session.js?v=41';
+import {routes,forecast,threats,planView,sightCells,choosePlan} from '../fight-module/tactics.js?v=17';
 const content=JSON.parse(fs.readFileSync(new URL('../../content/era1-slice-v1.json',import.meta.url)));
 const make=()=>createSession(content,'ranged','lab-2');
 for(const order of ['move-first','attack-first']){

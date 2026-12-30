@@ -12,7 +12,7 @@
 // `T` is three.js, lent by whoever calls, so test/things.mjs can build every
 // one of them in bare node. Everything of one kind in a place is one mesh.
 import {block,soft,turned,can,tube,curve,ring,skin,cut,ball,stack,tile,spikes,sack} from './shapes.js?v=1';
-import {thingsMaterial} from './things-material.js?v=1';
+import {thingsMaterial} from './things-material.js?v=2';
 import {posters,POSTER} from './painted.js?v=1';
 const TINT={wood:0x8a6844,woodDark:0x66492f,birch:0xa89d8a,bark:0x5b4a3b,cutWood:0xa98a62,tar:0x3c3026,steel:0xa3acae,steelDark:0x4d565a,iron:0x23292d,stone:0x8a8f8c,granite:0x8d7f76,brick:0x7c4838,mortar:0x74695e,
   cream:0xd2c6a4,paper:0xc9bd98,red:0xa8362a,white:0xd9d4c4,yellow:0xd8a02c,green:0x3f6b52,tram:0x2f6a4c,tramCream:0xd6bd80,teal:0x35646a,blue:0x3a5878,grey:0x6d7570,sand:0x9a8156,sack:0x9c927c,rubber:0x1c1f22,plastic:0x15181b,glass:0x18242f,leaf:0x3f5131,leafDark:0x25331f,rust:0x7d4a2c,ochre:0xa8752a,chrome:0xc4cacb,rope:0xa08a5e};
@@ -28,6 +28,8 @@ export const THINGS={
   cabinet:{hard:true,foot:[-.50,.50,-.48,.55],high:1.50},sandbag:{hard:true,foot:[-.52,.52,-.52,.52],high:1.22},fridge:{hard:true,foot:[-.52,.56,-.40,.40],high:1.46},
   podium:{hard:true,foot:[-.52,.52,-.52,.52],high:1.42},trough:{hard:true,foot:[-.52,.52,-.52,.52],high:1.40},
   logs:{low:true,foot:[-.61,.61,-.21,.21],high:.80},pallet:{low:true,foot:[-.60,.60,-.22,.22],high:.84},barrier:{low:true,foot:[-.60,.60,-.24,.24],high:1.12},sleepers:{low:true,foot:[-.61,.61,-.26,.26],high:.86},seat:{low:true,foot:[-.61,.61,-.32,.30],high:.90},
+  // What there is to fall into (v4.149, fight-module/ground.js). `deep` is how far down it goes.
+  cellar:{foot:[-.585,.585,-.585,.585],high:.52,deep:1.40},workpit:{foot:[-.585,.585,-.585,.66],high:.10,deep:1.30},basin:{foot:[-.56,.56,-.56,.56],high:.98},
   tyres:{foot:[-.40,.45,-.40,.40],high:1.08},barrels:{foot:[-.62,.62,-.36,.36],high:.92},bollard:{foot:[-.13,.13,-.13,.13],high:.86},
   mooring:{foot:[-.24,.24,-.24,.24],high:.56},
   // Small enough to pick up and throw (v4.148).
@@ -255,6 +257,43 @@ export function createThings(T){
         // On the roof: boxes, and the arm that reaches for the wire.
         add('paint','grey',soft(1.7,.24,1.1,.05),[3.6,3.00,0]);add('paint','grey',soft(.9,.18,.9,.05),[-1.55,2.96,0]);for(const z of [-.42,.42]){round('gloss','cream',.55,2.98,z,.05,.16);round('gloss','cream',1.55,2.98,z,.05,.16);}box('metal','iron',1.05,3.07,0,1.25,.05,1.05,{b:.01});
         for(const z of [-.36,.36]){pipe('metal','iron',[[.60,3.10,z],[1.72,3.72,z*.72],[.86,4.40,z*.60]],.021,{seg:8});}pipe('metal','iron',[[1.72,3.72,-.27],[1.72,3.72,.27]],.018,{seg:8});pipe('metal','steel',[[.86,4.38,-.62],[.86,4.45,-.44],[.86,4.47,0],[.86,4.45,.44],[.86,4.38,.62]],.018,{seg:8});},
+      cellar(){
+        // Stone steps down to a cellar with its light on. The railing went for scrap; its feet are still there.
+        const H=.51,D=1.36,n=6,rise=.155,run=.165;
+        for(const s of [-1,1]){box('dull','brick',s*(H+.03),-D/2,0,.06,D,1.14,{b:.004});box('dull','brick',0,-D/2,s*(H+.03),1.02,D,.06,{b:.004});}
+        for(const s of [-1,1])for(let r=0;r<5;r++)for(let i=0;i<4;i++)box('dull',rnd()<.2?'rust':'brick',s*(H-.004),-.13-r*.235,-.38+i*.255+(r%2)*.06,.018,.20,.232,{b:.006});
+        for(let r=0;r<2;r++)for(let i=0;i<4;i++)box('dull','brick',-.375+i*.25,-.10-r*.08,-H+.004,.235,.066,.018,{b:.005});
+        for(let i=0;i<n;i++){const y=-.13-i*rise,z=-H+run*(i+.5);box('dull',i<2?'stone':i<4?0x9a8a70:0xb08a58,0,(y-D)/2,z,1.0,y+D,run,{b:.012,shade:.12});box('dull',i<2?0xa5aaa4:0xc09a66,0,y+.004,z+run/2-.018,1.0,.022,.030,{b:.006});}
+        box('dull',0xa97b48,0,-D+.01,.47,1.0,.02,.10);
+        // The bulb down there, in its cage, and the door it is over.
+        add('lit',0xffc06a,soft(.02,.60,.20,.008),[H-.012,-.98,.36]);box('paint','teal',H-.016,-.98,.24,.03,.64,.03,{b:.006});box('paint','teal',H-.016,-.98,.48,.03,.64,.03,{b:.006});
+        for(const s of [-1,1]){add('lit',0xffcf86,ball(.045,()=>1,14,10),[s*(H-.075),-.40,.22]);for(const a of [-.05,0,.05])pipe('metal','iron',[[s*H,-.33,.22+a],[s*(H-.10),-.33,.22+a*.9],[s*(H-.135),-.40,.22+a*.8],[s*(H-.10),-.47,.22+a*.9],[s*H,-.47,.22+a]],.006,{seg:6});}
+        // Granite round the top, worn where people turned.
+        for(const s of [-1,1]){box('dull','granite',s*.545,.026,0,.08,.075,1.17,{b:.016,bare:1.5});box('dull','granite',0,.026,s*.545,1.02,.075,.08,{b:.016,bare:1.5});}
+        for(const x of [-1,1])for(const z of [-1,1]){const h=z<0?.38+rnd()*.06:.12+rnd()*.10;round('metal','iron',x*.545,.06+h/2,z*.545,.017,h,{seg:10});round('metal','iron',x*.545,.068,z*.545,.034,.018,{seg:12});if(z<0)add('metal','iron',ball(.026,()=>1,10,8),[x*.545,.06+h,z*.545]);}
+        beer(-.32,-.28,-.27,'blue',true);bottle('glass','green',.36,-.435,-.12,.27);},
+      workpit(){
+        // The pit you stand in to get under a car: steel round the edge, painted so that nobody walks into it.
+        const H=.51,D=1.26;
+        for(const s of [-1,1]){box('dull','stone',s*(H+.03),-D/2,0,.06,D,1.14,{b:.004});box('dull','stone',0,-D/2,s*(H+.03),1.02,D,.06,{b:.004});box('wet','plastic',s*(H-.002),-D+.16,0,.012,.32,1.0,{b:.002});}
+        box('dull',0x6a5f50,0,-.42,-H+.008,1.0,.05,.016,{b:.003});box('dull',0x6a5f50,0,-.82,-H+.008,1.0,.05,.016,{b:.003});
+        box('wet',0x100f10,0,-D+.012,0,1.02,.024,1.02,{b:.002});
+        for(const s of [-1,1])for(let i=0;i<7;i++){const c=i%2?0x15181a:'yellow',w=1.17/7,at=-.585+w*(i+.5);box('paint',c,at,.014,s*.545,w-.003,.045,.08,{b:.006,bare:1.6});if(i&&i<6)box('paint',c,s*.545,.014,at,.08,.045,w-.003,{b:.006,bare:1.6});}
+        // The ladder, a lamp on its hook, a tray of old oil, and a rag.
+        for(const x of [.12,.40])box('metal','steel',x,-D/2+.06,-H+.075,.035,D+.02,.035,{b:.008});for(let i=0;i<5;i++)round('metal','steel',.26,-.14-i*.23,-H+.075,.014,.28,{turn:LIE,seg:10});
+        within([-H+.07,-.44,-.12],[0,0,.12],()=>{add('lit',0xffe2a8,soft(.055,.30,.07,.02),[0,0,0]);for(const y of [-.17,.17])add('paint','red',soft(.075,.05,.09,.018),[0,y,0]);pipe('metal','iron',[[0,.19,0],[0,.25,0],[-.04,.28,0]],.007,{seg:6});});
+        add('metal','steelDark',turned([[0,0],[.17,0],[.20,.07],[.21,.075],[.19,.07],[.165,.02],[0,.02]],24),[-.14,-D+.03,.16]);add('wet',0x0a0808,turned([[0,0],[.18,0]].map(([r,h])=>[r,h+.045]).reverse(),24),[-.14,-D+.03,.16]);
+        add('dull','red',soft(.20,.012,.14,.006),[.30,.045,.545],[0,.4,0]);box('dull','red',.31,-.05,H-.012,.12,.16,.012,{b:.005});},
+      basin(){
+        // An old granite trough: horses once, pigeons now. The tap over it still runs.
+        add('dull','granite',turned([[0,.02],[.36,0],[.385,.012],[.40,.07],[.42,.10],[.505,.34],[.525,.40],[.545,.41],[.548,.50],[.535,.515],[.455,.515],[.445,.50],[.425,.36],[.34,.22],[0,.20]],44),undefined,undefined,{bare:1.5});
+        add('glass',0x24434c,turned([[.448,.435],[.20,.438],[0,.438]],40),undefined,undefined,{shade:.04});
+        for(const r of [.10,.17,.25])add('glass',0x5f8890,ring(r,.0045,{seg:34}),[-.02,.440,-.16]);
+        // Leaves on the water and what somebody left on the edge.
+        for(let i=0;i<9;i++){const a=rnd()*6.28,r=.12+rnd()*.28;add('dull',i%3?'ochre':'yellow',soft(.050+rnd()*.03,.006,.030+rnd()*.012,.003),[Math.cos(a)*r,.445,Math.sin(a)*r],[0,rnd()*6,0]);}
+        beer(.44,.515,.22,'blue');
+        // The post, its spout, and the thread of water.
+        box('dull','granite',0,.46,-.485,.17,.92,.14,{b:.02,bare:1.5});box('dull','stone',0,.945,-.485,.21,.06,.18,{b:.018});pipe('metal','chrome',[[0,.76,-.42],[0,.775,-.32],[0,.765,-.22],[0,.72,-.18]],.017,{seg:12});add('glass',0xa9c6cc,can(.0065,.275,.009,8),[0,.578,-.176]);},
       tug(){
         // Moored along x, its bow to -x; the quay is y 0 and the water a metre down.
         const N=30,at=u=>{const x=-5.5+11*u,fore=Math.max(0,1-u*2.9),aft=Math.max(0,(u-.84)/.16);return {x,b:1.72*Math.sqrt(Math.max(0,1-fore**2.2))*(1-aft*aft*.28)+.015,top:.62+fore**1.5*.78+aft*.10,fore};};
@@ -295,7 +334,7 @@ export function createThings(T){
    *  and big things, a tram, a boat, stand where no lamp throws their shadow
    *  anywhere anybody sees: `shadows` false. */
   function stand(list,shadows=true){
-    const group=new T.Group(),bins={},paint=thingsMaterial(T,posters);group.name='things';
+    const group=new T.Group(),bins={},paint=thingsMaterial(T,posters,list.some(([n])=>THINGS[n].deep));group.name='things';
     list.forEach(([name,x,y,z,r=0],i)=>{for(const [kind,g] of Object.entries(make(name,i+1))){g.applyMatrix4(new T.Matrix4().makeRotationY(r).setPosition(x,y,z));const a=g.attributes;(bins[kind]??=[]).push({p:a.position.array,n:a.normal.array,c:a.color.array,f:a.feel.array,...(a.uv?{u:a.uv.array}:{}),i:g.index.array});}});
     for(const [kind,parts] of Object.entries(bins)){const m=new T.Mesh(join(parts,kind==='paper'),paint[kind]);m.name='things-'+kind;m.castShadow=shadows&&kind==='solid';m.receiveShadow=true;m.raycast=()=>{};group.add(m);}
     return group;

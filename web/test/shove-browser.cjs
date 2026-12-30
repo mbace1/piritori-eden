@@ -11,13 +11,16 @@ const RUNS={
   wall:{size:[1280,800],route:[...early,['move','1,5']],on:'rival-0',words:/^Shove Brown coat against something hard: −1 HP/,hurt:{'rival-0':1}},
   person:{size:[844,390,true],route:[...early,['move','3,3']],on:'rival-1',words:/^Shove Leather into .+: −1 HP each/,hurt:{'rival-1':1},other:1},
   throw:{size:[390,844,true],route:[['end'],['select','crew-0'],['move','1,3']],on:'rival-0',act:'Throw',words:/^Throw the beer crate at Brown coat: −1 guard, and it stops him where he is/,guard:1,hurt:{}},
+  // What the place has to fall into (v4.149).
+  pit:{size:[390,844,true],arena:'yard',route:[['select','crew-0'],['move','2,4'],['end'],['select','crew-0'],['move','2,2'],['end'],['select','crew-0'],['move','1,2'],['end'],['select','crew-0'],['move','2,3']],on:'rival-1',words:/^Shove Leather into the pit: −\d HP, past any guard/,by:2,hurt:{'rival-1':1}},
+  water:{size:[844,390,true],arena:'quay',route:[['select','crew-0'],['move','1,2'],['end'],['select','crew-0'],['move','2,4'],['end'],['select','crew-0'],['move','3,4'],['end'],['select','crew-0'],['move','3,7']],on:'rival-3',words:/into the water: he is out of the fight/,gone:true,hurt:{'rival-3':1}},
   plain:{size:[390,844,true],query:'&people=old',route:[...early,['move','1,5']],on:'rival-0',words:/against something hard/,hurt:{'rival-0':1}},
 };
 async function one(browser,name){
-  const {size:[width,height,touch],query='',route,on,words,to,hurt,other,act='Shove',guard}=RUNS[name],ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:dpr,hasTouch:!!touch,isMobile:!!touch}),p=await ctx.newPage(),errors=[];ctx.setDefaultTimeout(90000);
+  const {size:[width,height,touch],query='',route,on,words,to,hurt,other,act='Shove',guard,arena='courtyard',by=1,gone}=RUNS[name],ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:dpr,hasTouch:!!touch,isMobile:!!touch}),p=await ctx.newPage(),errors=[];ctx.setDefaultTimeout(90000);
   p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/404/.test(m.text()))errors.push(m.text());});
   const idle=()=>p.waitForFunction(()=>window.fightModule&&!fightModule.metrics().busy&&!fightModule.metrics().layoutPaused,null,{timeout:90000}),tap=async sel=>{const el=typeof sel==='string'?p.locator(sel):sel;await el.scrollIntoViewIfNeeded();await el[touch?'tap':'click']();},snap=()=>p.evaluate(()=>fightModule.snapshot());
-  await p.goto(`${base}?arena=courtyard${query}`);await idle();await tap('#crew-deploy');await idle();
+  await p.goto(`${base}?arena=${arena}${query}`);await idle();await tap('#crew-deploy');await idle();
   assert.equal((await p.evaluate(()=>fightModule.metrics())).characterProvider==='fight bodies',name!=='plain',`${name}: the figures asked for`);
   for(const [type,value] of route){
     if(type==='select')await pickCrew(p,tap,value);else if(type==='end')await tap('#end');
@@ -40,12 +43,24 @@ async function one(browser,name){
   await tap(card.getByRole('button',{name:act,exact:true}));await idle();
   const after=await snap(),of=id=>after.units.find(u=>u.id===id);
   assert.equal(of(on).cell,to||cell,`${name}: where he ends up`);assert.ok(after.acted.includes('crew-0'),name);if(guard){const was=before.units.find(u=>u.id===on);assert.deepEqual([was.guard-of(on).guard,before.loose.length-after.loose.length],[guard,1],`${name}: the guard, and one thing fewer`);}
-  const lost=after.units.filter(u=>u.hp<hp[u.id]);assert.equal(lost.length,Object.keys(hurt).length+(other||0),`${name}: who is hurt`);for(const u of lost)assert.equal(hp[u.id]-u.hp,1,`${name}: ${u.id} loses one`);for(const id of Object.keys(hurt))assert.ok(lost.some(u=>u.id===id),`${name}: ${id}`);
+  const lost=after.units.filter(u=>u.hp<hp[u.id]);assert.equal(lost.length,Object.keys(hurt).length+(other||0),`${name}: who is hurt`);for(const u of lost)assert.equal(hp[u.id]-u.hp,gone?hp[u.id]:Math.min(by,hp[u.id]),`${name}: ${u.id} loses ${gone?'all':by}`);if(gone){assert.ok(of(on).wet&&!of(on).alive,`${name}: out of the fight`);assert.ok(!(await p.locator('#labels .actor-label:visible').allInnerTexts()).some(t=>t.includes(said.join(' ').match(/Shove (.+?) into the water/)[1])),`${name}: and his name is not left on the water`);}for(const id of Object.keys(hurt))assert.ok(lost.some(u=>u.id===id),`${name}: ${id}`);
   // Everybody is drawn where the rules say they are.
   const off=await p.evaluate(()=>{const v=fightModule.view(),s=fightModule.snapshot();return v.points.filter(q=>{const u=s.units.find(u=>u.id===q.id),c=u&&u.alive&&v.cells.find(c=>c.cell===u.cell);return c&&Math.hypot(c.x-q.feet.x,c.y-q.feet.y)>14;}).map(q=>q.id);});assert.deepEqual(off,[],`${name}: nobody stands beside their square`);
   if(out)await p.screenshot({path:`${out}/shove-${name}-after.png`});
   await p.reload();await idle();assert.deepEqual(await snap(),after,`${name}: and it is still so after a reload`);assert.deepEqual(errors,[],name);await ctx.close();
 }
-(async()=>{const browser=await chromium.launch({args}),only=process.argv[2],jobs=Object.keys(RUNS).filter(n=>!only||n===only);let failed=0;try{
-  await Promise.all([0,1].map(async()=>{for(let j;j=jobs.shift();){const t=Date.now();try{await one(browser,j);console.log(`ok    ${j} (${((Date.now()-t)/1000).toFixed(0)} s)`);}catch(e){failed++;console.error(`FAIL  ${j}\n${e.stack}`);}}}));
+// The tram (v4.149): it says when it goes, whoever is on the rails is off them, and it is not there twice.
+async function tram(browser){
+  const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:dpr,hasTouch:true,isMobile:true}),p=await ctx.newPage(),errors=[];ctx.setDefaultTimeout(60000);
+  p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/404/.test(m.text()))errors.push(m.text());});
+  const idle=()=>p.waitForFunction(()=>window.fightModule&&!fightModule.metrics().busy&&!fightModule.metrics().layoutPaused,null,{timeout:90000}),tap=async sel=>(typeof sel==='string'?p.locator(sel):sel).tap(),snap=()=>p.evaluate(()=>fightModule.snapshot());
+  await p.goto(`${base}?arena=street`);await idle();await tap('#crew-deploy');await idle();const sign=p.locator('.tram-marker'),line=()=>p.locator('.coming-line, #coming').first().textContent();
+  assert.match(await sign.textContent(),/TRAM · (END OF ROUND|WAITING)/);const first=await snap();if(out)await p.screenshot({path:`${out}/tram-before.png`});
+  await pickCrew(p,tap,'crew-0');await tap('[data-action="move"]');await touchCell(p,'2,4');await tap('#commit-preview');await idle();assert.equal((await snap()).units.find(u=>u.id==='crew-0').cell,'2,4');
+  await tap('#end');await idle();const after=await snap(),u=after.units.find(u=>u.id==='crew-0'),waits=first.units.some(u=>!u.alive&&!u.waiting&&!u.evacuated&&['4','5'].includes(u.cell[2]));
+  if(waits)assert.equal(u.cell,'2,4','somebody lies on the rails: it waits');else{assert.ok(!['4','5'].includes(u.cell[2]),`off the rails: ${u.cell}`);assert.ok(after.moved.includes(u.id)&&after.acted.includes(u.id),'and that was the next turn');assert.equal(await sign.textContent(),'TRAM · NEXT ROUND');}
+  if(out)await p.screenshot({path:`${out}/tram-after.png`});await p.reload();await idle();assert.deepEqual(await snap(),after,'and it is still so after a reload');assert.deepEqual(errors,[]);await ctx.close();
+}
+(async()=>{const browser=await chromium.launch({args}),only=process.argv[2],jobs=[...Object.keys(RUNS),'tram'].filter(n=>!only||n===only);let failed=0;try{
+  await Promise.all([0,1].map(async()=>{for(let j;j=jobs.shift();){const t=Date.now();try{await (j==='tram'?tram(browser):one(browser,j));console.log(`ok    ${j} (${((Date.now()-t)/1000).toFixed(0)} s)`);}catch(e){failed++;console.error(`FAIL  ${j}\n${e.stack}`);}}}));
 }finally{await browser.close();}if(failed)process.exit(1);console.log('shove, in the browser: pass');})().catch(e=>{console.error(e);process.exit(1);});

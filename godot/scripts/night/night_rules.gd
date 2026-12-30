@@ -159,7 +159,7 @@ static func routes(b: Dictionary, u: Dictionary) -> Dictionary:
 			var to: Vector2i = at + step
 			var n := key(to)
 			if to.x < 0 or to.x >= LANES or to.y < 0 or to.y >= ROWS or found.has(n) \
-					or occupied.has(n) or is_wall(b, n) or crosses_cover_edge(b, cell, n):
+					or occupied.has(n) or NightGround.shut(b, n) or crosses_cover_edge(b, cell, n):
 				continue
 			found[n] = path + [n]
 			queue.append(n)
@@ -248,7 +248,7 @@ static func targets(b: Dictionary, u: Dictionary, from: String = "") -> Array:
 static func legal_path(b: Dictionary, u: Dictionary, path: Array) -> bool:
 	var at: String = u["cell"]
 	for c in path:
-		if distance(at, c) != 1 or is_wall(b, c) or crosses_cover_edge(b, at, c):
+		if distance(at, c) != 1 or NightGround.shut(b, c) or crosses_cover_edge(b, at, c):
 			return false
 		for v in alive(b):
 			if v["id"] != u["id"] and v["cell"] == c:
@@ -283,7 +283,7 @@ static func walking(b: Dictionary, u: Dictionary, goal: String) -> Dictionary:
 		for step in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1)]:
 			var to: Vector2i = here + step
 			var n := key(to)
-			if to.x < 0 or to.x >= LANES or to.y < 0 or to.y >= ROWS or is_wall(b, n) \
+			if to.x < 0 or to.x >= LANES or to.y < 0 or to.y >= ROWS or NightGround.shut(b, n) \
 					or crosses_cover_edge(b, cell, n) or (far.has(n) and cost >= int(far[n])):
 				continue
 			if not far.has(n):
@@ -316,6 +316,7 @@ static func choose_plan(b: Dictionary, u: Dictionary) -> Dictionary:
 			score -= path.size() * 0.8
 			if w["magazine"] > 0 and not cover_protection(b, target["cell"], to).is_empty():
 				score += 4.0
+			score -= NightGround.wary(b, to)
 			if best.is_empty() or score > best["score"]:
 				best = {"id": u["id"], "type": "attack" if valid else ("advance" if path.size() > 0 else "hold"),
 					"target": target["id"], "path": path, "to": to, "score": score}
@@ -340,18 +341,20 @@ static func plan_round(b: Dictionary) -> Array:
 ## changes in a fight, so it is shared.
 static func copy(b: Dictionary) -> Dictionary:
 	return {"players": b["players"].duplicate(true), "enemies": b["enemies"].duplicate(true),
+		"round": b.get("round", 1), "place": b.get("place", {}).duplicate(true),
 		"cover": b["cover"], "accuracy": b.get("accuracy", {}), "plans": b.get("plans", []), "loose": b.get("loose", [])}
 
 
 ## A shove (COMBAT.md §9.11). Whoever stands next to you goes one step straight
 ## back. No dice. With something solid behind him, or somebody, he stays and it
 ## hurts: 1, and guard does not help; whoever he falls against takes 1 as well,
-## on either side. He keeps the plan he announced.
+## on either side. He keeps the plan he announced. Into what the place has to
+## fall into (`NightGround`) he goes, unless a low wall is in the way.
 static func shove_view(b: Dictionary, u: Dictionary, target: Dictionary, from: String = "") -> Dictionary:
 	if from == "":
 		from = String(u.get("cell", ""))
 	var at := String(target.get("cell", ""))
-	var v := {"valid": false, "reason": "", "from": from, "at": at, "to": "", "hits": "", "other": "", "hp": 0}
+	var v := {"valid": false, "reason": "", "from": from, "at": at, "to": "", "hits": "", "other": "", "hp": 0, "into": "", "lost": false}
 	if u.is_empty() or not u["alive"] or target.is_empty() or not target["alive"] or u["side"] == target["side"]:
 		v["reason"] = "No opposing target"
 		return v
@@ -366,7 +369,13 @@ static func shove_view(b: Dictionary, u: Dictionary, target: Dictionary, from: S
 		v["reason"] = "Nowhere for him to go"
 		return v
 	v.merge({"valid": true, "reason": "Clear", "to": key(next)}, true)
-	if is_wall(b, v["to"]) or crosses_cover_edge(b, at, v["to"]):
+	var pit := NightGround.pit_at(b, v["to"])
+	if pit != "" and not crosses_cover_edge(b, at, v["to"]):
+		var fall: Dictionary = NightGround.FALL[pit]
+		v.merge({"to": at, "into": v["to"], "hits": pit, "lost": fall["lost"],
+			"hp": target["hp"] if fall["out"] else mini(fall["hp"], target["hp"])}, true)
+		return v
+	if NightGround.shut(b, v["to"]) or crosses_cover_edge(b, at, v["to"]):
 		v.merge({"to": at, "hits": "wall", "hp": 1}, true)
 		return v
 	for other in alive(b):
@@ -429,6 +438,10 @@ static func plan_view(b: Dictionary, plan: Dictionary) -> Dictionary:
 	if plan["type"] == "attack" and (target.is_empty() or not target["alive"]):
 		v.merge({"valid": false, "reason": "No opposing target"}, true)
 		return v
+	if u.has("lost"):
+		v.merge({"path": [], "to": u["cell"], "valid": false,
+			"reason": "Jumps clear of the tram" if u["lost"] == "tram" else "Is getting his breath back"}, true)
+		return v
 	var path: Array = [] if u.get("halted", false) else plan["path"]
 	if not legal_path(b, u, path):
 		path = []
@@ -468,6 +481,8 @@ static func threats(b: Dictionary, preview: Dictionary = {}) -> Dictionary:
 		var moved := find(units(sim), preview["id"])
 		if not moved.is_empty():
 			moved["cell"] = preview["cell"]
+	if NightGround.tram_now(sim):
+		NightGround.sweep(sim)
 	for plan in b["plans"]:
 		var v := plan_view(sim, plan)
 		views.append(v)

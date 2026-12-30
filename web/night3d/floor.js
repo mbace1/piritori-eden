@@ -20,14 +20,14 @@ const KINDS={cobbles:0,asphalt:1,slabs:2,water:3};
 export function wetFloor(renderer,world,{light=false,box=[-23,23,-25,25],surface='cobbles',map=null,sky=null}={}){
   const size=light?320:512,target=new T.WebGLRenderTarget(size,size,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,depthBuffer:true});
   const matrix=new T.Matrix4(),bias=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
-  const uniforms={wetMirror:{value:target.texture},wetMatrix:{value:matrix},wetStones:{value:stoneMap(light?512:1024)},wetAmount:{value:1},wetTime:{value:0},wetRain:{value:sky===null?1:0},wetDay:{value:sky===null?0:1}};const above=sky??0x05080d;
+  const uniforms={wetMirror:{value:target.texture},wetMatrix:{value:matrix},wetStones:{value:stoneMap(light?512:1024)},wetAmount:{value:1},wetTime:{value:0},wetRain:{value:sky===null?1:0},wetDay:{value:sky===null?0:1},wetHole:{value:new T.Vector4(0,0,-1,-1)}};const above=sky??0x05080d;
   function wetMaterial(name,map=null){
   const kind=KINDS[name],material=new T.MeshStandardMaterial({color:0xffffff,roughness:.6,metalness:0,envMapIntensity:.25,map});
   material.onBeforeCompile=s=>{
     Object.assign(s.uniforms,uniforms);
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 wetAt;').replace('#include <begin_vertex>','#include <begin_vertex>\nwetAt=(modelMatrix*vec4(position,1.)).xyz;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-varying vec3 wetAt;uniform sampler2D wetMirror,wetStones;uniform mat4 wetMatrix;uniform float wetAmount,wetTime,wetRain,wetDay;
+varying vec3 wetAt;uniform sampler2D wetMirror,wetStones;uniform mat4 wetMatrix;uniform float wetAmount,wetTime,wetRain,wetDay;uniform vec4 wetHole;
 float wH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float wN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wH(i),wH(i+vec2(1,0)),f.x),mix(wH(i+vec2(0,1)),wH(i+vec2(1,1)),f.x),f.y);}
 // Rings where drops land in the puddles.
@@ -37,6 +37,8 @@ vec2 wRing(vec2 p){vec2 o=vec2(0.);for(int k=0;k<2;k++){vec2 q=p*(1.7+float(k)*.
 float wMark(vec2 p){vec2 c=floor(p),f=fract(p)-.5;float r=wH(c+5.7),a=r*37.;if(r<.55)return 0.;f-=(vec2(wH(c+1.9),wH(c+8.3))-.5)*.5;vec2 d=vec2(cos(a),sin(a));float l=.05+.13*wH(c+3.3),u=clamp(dot(f,d),-l,l);return 1.-smoothstep(.006,.020,length(f-d*u-vec2(-d.y,d.x)*u*u*2.));}
 vec4 wS;float wPool,wJoint,wQuiet;vec3 wNormal;`)
       .replace('#include <map_fragment>',`
+  // Where the ground is open (a cellar's steps, a work pit) there is none of it.
+  if(abs(wetAt.x-wetHole.x)<wetHole.z&&abs(wetAt.z-wetHole.y)<wetHole.w)discard;
   wS=${kind?'vec4(.5,.5,1.,.5)':`texture2D(wetStones,wetAt.xz/${TILE.toFixed(2)})`};
   float broad=wN(wetAt.xz*${kind===1?'vec2(.20,.75)':'.42'}+3.)*.62+wN(wetAt.xz*1.35)*.28+wN(wetAt.xz*4.1)*.10;
   ${kind?'wS.rg+=(vec2(wN(wetAt.xz*31.),wN(wetAt.xz*31.+40.))-.5)*GRAIN;wS.a=wN(wetAt.xz*17.)*.16+wN(wetAt.xz*3.1)*.62+.11;wS.b=1.;'.replace('GRAIN',kind===2?'.05':'.06'):''}
@@ -86,7 +88,7 @@ vec4 wS;float wPool,wJoint,wQuiet;vec3 wNormal;`)
   outgoingLight=outgoingLight*(1.-min(.8,shine*.7))+mirrored*shine;
 #include <opaque_fragment>`);
   };
-  material.customProgramCacheKey=()=>'night-floor-6-'+name;return material;}
+  material.customProgramCacheKey=()=>'night-floor-7-'+name;return material;}
   const material=wetMaterial(surface,map);
   const [x0,x1,z0,z1]=box,mesh=new T.Mesh(new T.PlaneGeometry(x1-x0,z1-z0),material);mesh.name='wet-floor';mesh.rotation.x=-Math.PI/2;mesh.position.set((x0+x1)/2,0,(z0+z1)/2);mesh.receiveShadow=true;
   const eye=new T.PerspectiveCamera(),up=new T.Vector3(),way=new T.Vector3(),plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4();let frame=0;
@@ -104,5 +106,5 @@ vec4 wS;float wPool,wJoint,wQuiet;vec3 wNormal;`)
     try{renderer.setRenderTarget(target);renderer.setClearColor(above,1);renderer.clear();renderer.render(world,eye);}finally{renderer.setRenderTarget(was);renderer.shadowMap.autoUpdate=auto;renderer.toneMapping=tone;mesh.visible=true;world.background=back;}
     frame++;
   }
-  return {mesh,material,uniforms,reflect,wetMaterial,tick(dt){uniforms.wetTime.value+=dt;},metrics:()=>({method:'planar, people included',size,captures:frame}),dispose(){target.dispose();material.dispose();mesh.geometry.dispose();}};
+  return {mesh,material,uniforms,reflect,wetMaterial,hole(x,z,half){uniforms.wetHole.value.set(x,z,half,half);},tick(dt){uniforms.wetTime.value+=dt;},metrics:()=>({method:'planar, people included',size,captures:frame}),dispose(){target.dispose();material.dispose();mesh.geometry.dispose();}};
 }

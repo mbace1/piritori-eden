@@ -1,4 +1,5 @@
 import {coverEdges,coverProtection,crossesCoverEdge} from './cover-edges.js?v=3';
+import {FALL,pitAt,byPit,shut,onRails,tramNow,sweep} from './ground.js?v=1';
 // C laboratory rules. The C.17 campaign adapter supplies build fields, while
 // this resolver remains deterministic and separate from the authored resolver.
 // What each thing in a hand DOES (COMBAT.md 5.2: an item changes what you can
@@ -30,7 +31,7 @@ export function routes(b,u,origin=u.cell){
   const occupied=new Set(alive(b).filter(v=>v.id!==u.id).map(v=>v.cell)),found=new Map([[origin,[]]]),queue=[origin],reach=u.reach??4;
   for(const cell of queue){const path=found.get(cell);if(path.length>=reach)continue;const [x,y]=xy(cell);
     for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]]){const nx=x+dx,ny=y+dy,n=key(nx,ny);
-      if(nx<0||nx>=6||ny<0||ny>=8||found.has(n)||occupied.has(n)||b.cover.get(n)?.hardBlock||crossesCoverEdge(b,cell,n))continue;
+      if(nx<0||nx>=6||ny<0||ny>=8||found.has(n)||occupied.has(n)||shut(b,n)||crossesCoverEdge(b,cell,n))continue;
       found.set(n,[...path,n]);queue.push(n);
     }
   }return found;
@@ -71,7 +72,9 @@ export function shoveView(b,u,target,from=u?.cell){
   if(crossesCoverEdge(b,from,target.cell))return fail('A wall between you');
   const [x,y]=xy(from),[tx,ty]=xy(target.cell),nx=tx*2-x,ny=ty*2-y,to=key(nx,ny),out={valid:true,reason:'Clear',from,at:target.cell,to,hits:null,other:null,hpDamage:0};
   if(nx<0||nx>=6||ny<0||ny>=8)return fail('Nowhere for him to go');
-  if(b.cover.get(to)?.hardBlock||crossesCoverEdge(b,target.cell,to))return {...out,to:target.cell,hits:'wall',hpDamage:1};
+  // Into what the place has to fall into (ground.js), unless a low wall is in the way.
+  const pit=pitAt(b,to);if(pit&&!crossesCoverEdge(b,target.cell,to)){const f=FALL[pit];return {...out,to:target.cell,hits:pit,into:to,hpDamage:f.out?target.hp:Math.min(f.hp,target.hp),lost:!!f.lost};}
+  if(shut(b,to)||crossesCoverEdge(b,target.cell,to))return {...out,to:target.cell,hits:'wall',hpDamage:1};
   const other=alive(b).find(v=>v.id!==u.id&&v.cell===to);
   return other?{...out,to:target.cell,hits:'person',other:other.id,hpDamage:1}:out;
 }
@@ -93,7 +96,7 @@ export function throwView(b,u,target,from=u?.cell){
 }
 export const targets=(b,u,from=u.cell)=>b.enemies.filter(v=>forecast(b,u,v,from).valid);
 function copyBattle(b){return {...structuredClone({...b,cover:undefined}),cover:b.cover};}
-function legalPath(b,u,path){let at=u.cell;for(const c of path){if(distance(at,c)!==1||b.cover.get(c)?.hardBlock||crossesCoverEdge(b,at,c)||alive(b).some(v=>v.id!==u.id&&v.cell===c))return false;at=c;}return path.length<=4;}
+function legalPath(b,u,path){let at=u.cell;for(const c of path){if(distance(at,c)!==1||shut(b,c)||crossesCoverEdge(b,at,c)||alive(b).some(v=>v.id!==u.id&&v.cell===c))return false;at=c;}return path.length<=4;}
 // How far it really is from every square to this one, walls and fences counted.
 // A friend standing in the way is as good as three more steps, so somebody
 // stuck behind one goes round instead of standing there all fight (v4.132).
@@ -104,17 +107,20 @@ export function walking(b,u,goal){
     let at=0;for(let i=1;i<open.length;i+=1)if(far.get(open[i])<far.get(open[at]))at=i;
     const cell=open.splice(at,1)[0],[x,y]=xy(cell),cost=far.get(cell)+1+(friends.has(cell)?IN_THE_WAY:0);
     for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]]){const nx=x+dx,ny=y+dy,n=key(nx,ny);
-      if(nx<0||nx>=6||ny<0||ny>=8||b.cover.get(n)?.hardBlock||crossesCoverEdge(b,cell,n)||cost>=(far.get(n)??Infinity))continue;
+      if(nx<0||nx>=6||ny<0||ny>=8||shut(b,n)||crossesCoverEdge(b,cell,n)||cost>=(far.get(n)??Infinity))continue;
       if(!far.has(n))open.push(n);far.set(n,cost);
     }
   }return far;
 }
+// They know the place too: they would rather not end up on the rails with the tram
+// about to go, or beside something to fall into. They still will, for a blow.
+const wary=(b,to)=>!b.place?0:b.place.rails?(b.round===b.place.leaves-1&&onRails(b,to)?5:0):byPit(b,to)?2:0;
 export function choosePlan(b,u,{canMove=true}={}){
   const opponents=alive(b).filter(v=>v.side!==u.side),w=weapon(u);
   if(w.magazine&&!u.ammo)return {id:u.id,type:'reload',path:[],to:u.cell};
   let best=null;const ways=b.mission?new Map(opponents.map(v=>[v.id,walking(b,u,v.cell)])):null;
   for(const [to,path] of (canMove?routes(b,u):new Map([[u.cell,[]]])))for(const target of opponents){const f=forecast(b,u,target,to),d=f.valid||!ways?distance(to,target.cell):ways.get(target.id).get(to)??distance(to,target.cell)+20;
-    const score=(f.valid?100+f.hpDamage*3+f.chance/10:0)-d*(b.mission&&!f.valid?1.3:.6)-path.length*.8+(w.magazine&&coverProtection(b,target.cell,to)?4:0);
+    const score=(f.valid?100+f.hpDamage*3+f.chance/10:0)-d*(b.mission&&!f.valid?1.3:.6)-path.length*.8+(w.magazine&&coverProtection(b,target.cell,to)?4:0)-wary(b,to);
     if(!best||score>best.score)best={id:u.id,type:f.valid?'attack':path.length?'advance':'hold',target:target.id,aim:target.cell,path,to,score};
   }return best||{id:u.id,type:'hold',path:[],to:u.cell};
 }
@@ -124,6 +130,7 @@ function planRound(b){const projected=copyBattle(b);b.plans=[];for(const u of pr
 export function planView(b,plan){
   const u=units(b).find(v=>v.id===plan.id),target=units(b).find(v=>v.id===plan.target);
   if(!u?.alive)return {...plan,valid:false,reason:'Attacker down'};
+  if(u.lost)return {...plan,path:[],to:u.cell,valid:false,reason:u.lost==='tram'?'Jumps clear of the tram':'Is getting his breath back'};
   if(plan.type==='attack'&&!target?.alive)return {...plan,valid:false,reason:'No opposing target'};
   // Keep the committed target and route, but stop at the first blocked step.
   // The preview uses this same truncated route as the eventual enemy turn.
@@ -142,7 +149,8 @@ export function planView(b,plan){
 }
 export function threats(b,preview=null){
   const sim=copyBattle(b),totals={},views=[];
-  if(preview){const u=units(sim).find(v=>v.id===preview.id);if(u){if(preview.halted)u.halted=true;if(preview.cell)u.cell=preview.cell;}}
+  if(preview){const u=units(sim).find(v=>v.id===preview.id);if(u){if(preview.halted)u.halted=true;if(preview.lost)u.lost=preview.lost;if(preview.cell)u.cell=preview.cell;}}
+  if(tramNow(sim))sweep(sim);
   for(const plan of b.plans){const v=planView(sim,plan);views.push(v);if(!v.valid)continue;
     const u=units(sim).find(n=>n.id===v.id);u.cell=v.to;
     if(v.type==='attack'){const target=units(sim).find(n=>n.id===v.target),total=totals[target.id]??={hp:0,guard:0,attacks:0};
@@ -158,7 +166,7 @@ export function createTacticalSession(battle,mode,scenario,data,options={}){
   for(const u of units(battle)){u.ammo=weapon(u).magazine??null;u.maxAmmo=u.ammo;}
   options.prepare?.(battle);
   const history=[];
-  const snapshot=()=>structuredClone({rules:options.rules||'c11-v1',...(battle.mission?{mission:battle.mission}:{}),...(battle.loose?{loose:[...battle.loose]}:{}),round:battle.round,status:battle.status,result:battle.result,selectedId:battle.selectedId,moved:battle.moved,acted:battle.acted,plans:battle.plans,rng:battle.rng,units:units(battle),log:battle.log.slice(0,18)});
+  const snapshot=()=>structuredClone({rules:options.rules||'c11-v1',...(battle.mission?{mission:battle.mission}:{}),...(battle.loose?{loose:[...battle.loose]}:{}),...(battle.place?.rails?{tram:battle.place.leaves}:{}),round:battle.round,status:battle.status,result:battle.result,selectedId:battle.selectedId,moved:battle.moved,acted:battle.acted,plans:battle.plans,rng:battle.rng,units:units(battle),log:battle.log.slice(0,18)});
   const log=s=>battle.log.unshift(s),finish=()=>{if(options.finish){options.finish(battle);return;}if(!battle.enemies.some(u=>u.alive)||!battle.players.some(u=>u.alive)){battle.status='complete';battle.result=battle.players.some(u=>u.alive)?'win':'loss';}};
   function attack(u,target,events){const f=forecast(battle,u,target);if(!f.valid)return false;
     battle.rng=(Math.imul(battle.rng,1664525)+1013904223)>>>0;const roll=battle.rng/4294967296*100,hit=roll<f.chance,impact=hit?(f.hpDamage?'body':'guard'):f.cover==='partial'&&roll<f.base?'cover':'miss';
@@ -169,8 +177,9 @@ export function createTacticalSession(battle,mode,scenario,data,options={}){
   function shove(u,target,events){const f=shoveView(battle,u,target);if(!f.valid)return false;
     const other=units(battle).find(v=>v.id===f.other);target.cell=f.to;
     for(const v of [target,other])if(v&&f.hpDamage){v.hp-=f.hpDamage;v.alive=v.hp>0;}
+    if(f.hits==='water')target.wet=true;if(f.lost&&target.alive)target.lost=f.hits;
     events.push({type:'shove',id:u.id,target:target.id,view:f,down:!target.alive,otherDown:!!other&&!other.alive});
-    log(`${u.label} shoves ${target.label}${f.hits==='wall'?' against something hard: 1 HP':f.hits==='person'?` into ${other.label}: 1 HP each`:` back to ${coordinate(f.to)}`}.`);finish();return true;
+    log(`${u.label} shoves ${target.label}${f.hits==='water'?' into the water':f.into?` into the ${f.hits==='steps'?'cellar steps':f.hits}: ${f.hpDamage} HP`:f.hits==='wall'?' against something hard: 1 HP':f.hits==='person'?` into ${other.label}: 1 HP each`:` back to ${coordinate(f.to)}`}.`);finish();return true;
   }
   function throwing(u,target,events){const f=throwView(battle,u,target);if(!f.valid)return false;
     battle.loose=battle.loose.filter(c=>c!==f.thing);target.guard-=f.guardDamage;target.hp-=f.hpDamage;target.alive=target.hp>0;if(target.alive)target.halted=true;
@@ -179,6 +188,8 @@ export function createTacticalSession(battle,mode,scenario,data,options={}){
   }
   function move(u,path,events){if(!path.length||!legalPath(battle,u,path))return false;u.cell=path.at(-1);events.push({type:'move',id:u.id,to:u.cell,path:[...path]});return true;}
   function enemyTurn(events){
+    if(tramNow(battle)){const t=sweep(battle),called=id=>units(battle).find(v=>v.id===id).label;events.push({type:'tram',...t});
+      log(t.waits?`The tram rings and waits: ${called(t.waits)} is on the rails.`:`The tram goes through.${t.jumps.length?` ${t.jumps.map(j=>called(j.id)).join(', ')} jump${t.jumps.length===1?'s':''} clear.`:''}`);}
     for(const plan of battle.plans){if(battle.status!=='active')break;const u=battle.enemies.find(v=>v.id===plan.id),v=planView(battle,plan);
       if(!v.valid){if(u?.alive){log(`${u.label}: ${v.reason}; plan cancelled.`);events.push({type:'hold',id:u.id,reason:v.reason});}continue;}
       move(u,v.path,events);
@@ -186,8 +197,8 @@ export function createTacticalSession(battle,mode,scenario,data,options={}){
       if(plan.type==='reload'){u.ammo=u.maxAmmo;events.push({type:'reload',id:u.id});log(`${u.label} reloads.`);}
       if(plan.type==='hold'){events.push({type:'hold',id:u.id,reason:'Holds position'});log(`${u.label} holds position.`);}
     }
-    for(const u of units(battle))delete u.halted;
-    if(battle.status==='active'){battle.round++;battle.acted=[];battle.moved=[];planRound(battle);log(`Round ${battle.round}: new enemy plans revealed.`);}
+    const late=battle.players.filter(u=>u.alive&&u.lost).map(u=>u.id);for(const u of units(battle)){delete u.halted;delete u.lost;}
+    if(battle.status==='active'){battle.round++;battle.acted=[...late];battle.moved=[...late];planRound(battle);log(`Round ${battle.round}: new enemy plans revealed.`);}
   }
   function command(type,value){
     if(battle.status!=='active')return {ok:false};const u=battle.players.find(v=>v.id===battle.selectedId);

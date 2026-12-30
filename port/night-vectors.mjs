@@ -90,6 +90,8 @@ STYLE.talker = { attack: 6, near: 5, offer: 3 };
 // Pushes people about: back a step, into walls, into each other, and at nothing.
 // Throws whatever is loose, at whoever it reaches.
 STYLE.thrower = { throw: 9, beside: 8, attack: 1, move: 1 };
+// Goes looking for whoever can be put into something.
+STYLE.pusher = { into: 9, edge: 9, shove: 1, near: 2, attack: 1 };
 STYLE.shover = { shove: 9, near: 8, attack: 1, move: 1 };
 const xy = c => c.split(',').map(Number), far = (a, b) => { const [x, y] = xy(a), [u, v] = xy(b); return Math.abs(x - u) + Math.abs(y - v); };
 function driver(session, style, seed) {
@@ -110,6 +112,8 @@ function driver(session, style, seed) {
       const want = pick(bag), cells = b.moved.includes(u.id) ? [] : [...T.routes(b, u).keys()].filter(c => c !== u.cell), acted = b.acted.includes(u.id);
       if (want === 'attack' && !acted) { const t = foes.filter(e => T.forecast(b, u, e).valid); if (t.length) return ['attack', pick(t).id]; }
       if (want === 'shove' && !acted) { const t = foes.filter(e => T.shoveView(b, u, e).valid); if (t.length) return ['shove', pick(t).id]; if (!rnd(5)) return ['shove', pick(b.enemies).id]; }
+      if (want === 'into' && !acted) { const t = foes.filter(e => T.shoveView(b, u, e).into); if (t.length) return ['shove', pick(t).id]; }
+      if (want === 'edge' && cells.length) { const by = cells.filter(c => foes.some(e => T.shoveView(b, u, e, c).into)); if (by.length) return ['move', pick(by)]; }
       if (want === 'throw' && !acted) { const t = foes.filter(e => T.throwView(b, u, e).valid); if (t.length) return ['throw', pick(t).id]; if (!rnd(6)) return ['throw', pick(b.enemies).id]; }
       if (want === 'beside' && cells.length) { const by = cells.filter(c => foes.some(e => T.throwView(b, u, e, c).valid)); if (by.length) return ['move', pick(by)]; }
       if (want === 'near' && cells.length && foes.length) return ['move', cells.sort((a, c) => Math.min(...foes.map(e => far(e.cell, a))) - Math.min(...foes.map(e => far(e.cell, c))))[0]];
@@ -132,7 +136,7 @@ function driver(session, style, seed) {
 }
 
 // ── what a row says ────────────────────────────────────────────────────────
-const FLAGS = [['alive', 'a'], ['evacuated', 'e'], ['extracted', 'x'], ['home', 'h'], ['wasDown', 'd'], ['taken', 't'], ['fled', 'f'], ['helped', 'u'], ['medicalUsed', 'm'], ['carrying', 'c']];
+const FLAGS = [['alive', 'a'], ['evacuated', 'e'], ['extracted', 'x'], ['home', 'h'], ['wasDown', 'd'], ['taken', 't'], ['fled', 'f'], ['helped', 'u'], ['medicalUsed', 'm'], ['carrying', 'c'], ['lost', 'l'], ['wet', 'w']];
 const flags = u => FLAGS.filter(([k]) => u[k]).map(([, c]) => c).join('');
 const unit = u => [u.id, u.cell, u.hp, u.guard, u.ammo ?? '-', u.itemIds.length, flags(u)].join('|');
 const plan = p => [p.id, p.type, p.target ?? '-', p.path.join('>'), p.to].join('|');
@@ -142,7 +146,7 @@ const board = b => ({
   units: b.players.concat(b.enemies).map(unit).join(';'), plans: b.plans.map(plan).join(';'), mission: mission(b.mission),
 });
 const look = f => [f.valid ? 1 : 0, f.reason, f.chance, f.hpDamage, f.guardDamage, f.blocked ?? '-', f.cover ?? '-', f.flanked ? 1 : 0].join(',');
-const pushed = s => [s.valid ? 1 : 0, s.reason, s.to ?? '-', s.hits ?? '-', s.other ?? '-', s.hpDamage ?? 0].join(',');
+const pushed = s => [s.valid ? 1 : 0, s.reason, s.to ?? '-', s.hits ?? '-', s.other ?? '-', s.hpDamage ?? 0, s.into ?? '-', s.lost ? 1 : 0].join(',');
 const threat = t => Object.keys(t.totals).sort().map(id => `${id}:${t.totals[id].hp},${t.totals[id].guard},${t.totals[id].attacks}`).join(' ') + ' / ' + t.views.map(v => `${v.id}:${v.type},${v.valid ? 1 : 0},${v.reason},${v.to}`).join(' ');
 function shown(b) {
   const u = b.players.find(p => p.id === b.selectedId), lines = [];
@@ -150,6 +154,7 @@ function shown(b) {
   for (const a of b.players.concat(b.enemies).filter(v => v.alive)) for (const t of (a.side === 'player' ? b.enemies : b.players)) lines.push(`${a.id}>${t.id} ${look(T.forecast(b, a, t))}`);
   for (const a of b.players.concat(b.enemies).filter(v => v.alive)) for (const t of (a.side === 'player' ? b.enemies : b.players)) lines.push(`${a.id}|${t.id} ${pushed(T.shoveView(b, a, t))}`);
   if (b.loose?.length) { lines.push('loose ' + b.loose.join('+')); for (const a of b.players.concat(b.enemies).filter(v => v.alive)) for (const t of (a.side === 'player' ? b.enemies : b.players)) { const w = T.throwView(b, a, t); lines.push(`${a.id}~${t.id} ${[w.valid ? 1 : 0, w.reason, w.thing ?? '-', w.hpDamage ?? 0, w.guardDamage ?? 0].join(',')}`); } }
+  if (b.place) lines.push(`place ${b.place.id} ${b.place.leaves ?? '-'}`);
   lines.push('threat ' + threat(T.threats(b)));
   if (u?.alive) { const cells = [...T.routes(b, u).keys()]; lines.push('if ' + threat(T.threats(b, { id: u.id, cell: cells.at(-1) }))); }
   for (const posture of R.POSTURES) { const o = R.policeOutcome(b, posture); lines.push(`${posture} ${o.taken.join('+')}/${o.saved.join('+')}`); }
@@ -159,7 +164,7 @@ function shown(b) {
 
 const RUNS = [];
 for (const [i, t] of doors.templates.filter(t => t.fight).entries()) for (const [j, heat] of [0, 2, 3].entries()) RUNS.push([`door-${t.id}-h${heat}`, doorConfig(t, heat, `v${i}`), ['brawler', 'runner', 'wild'][(i + j) % 3], 11 + i * 7 + j]);
-for (const [i, c] of MADE.entries()) for (const [j, style] of Object.keys(STYLE).filter(s => !['leaver', 'talker', 'shover', 'thrower'].includes(s)).entries()) RUNS.push([`${c.id}-${style}`, { ...c, id: `${c.id}-${style}`, outing: { ...c.outing, id: `${c.id}-${style}` } }, style, 101 + i * 13 + j]);
+for (const [i, c] of MADE.entries()) for (const [j, style] of Object.keys(STYLE).filter(s => !['leaver', 'talker', 'shover', 'thrower', 'pusher'].includes(s)).entries()) RUNS.push([`${c.id}-${style}`, { ...c, id: `${c.id}-${style}`, outing: { ...c.outing, id: `${c.id}-${style}` } }, style, 101 + i * 13 + j]);
 
 // Seeds found by trying them: one each for who is left lying, and when.
 for (const [i, seed, name] of [[MADE.findIndex(c => c.id === 'made-strong'), 9, 'left-crew-early'], [0, 2, 'left-crew-late'], [2, 13, 'left-hero-late']]) RUNS.push([name, MADE[i], 'leaver', seed]);
@@ -177,6 +182,12 @@ for (const [i, c] of MADE.entries()) for (const seed of i === 4 ? [2, 26, 29] : 
 // Things thrown (v4.148), in every made-up fight; an outing from before that has none.
 for (const [i, c] of MADE.entries()) for (const seed of [1, 2, 5]) RUNS.push([`${c.id}-thrower-${seed}`, { ...c, loose: true, id: `${c.id}-thrower-${seed}`, outing: { ...c.outing, id: `${c.id}-thrower-${seed}` } }, 'thrower', 901 + i * 13 + seed]);
 
+// What the place does (v4.149): every ground, by those who push and by those who
+// just fight; an outing from before that says nothing of where it is.
+// Seeds found by trying them: one at least for everything there is to fall into, and for a tram that has to wait.
+for (const [ground, style, made, seed] of [['street', 'pusher', 0, 1202], ['street', 'pusher', 1, 1210], ['street', 'pusher', 3, 1208], ['street', 'brawler', 2, 1201], ['street', 'thrower', 5, 1206], ['yard', 'pusher', 2, 1202], ['yard', 'pusher', 2, 1209], ['yard', 'wild', 4, 1203],
+  ['park', 'pusher', 0, 1203], ['park', 'pusher', 3, 1208], ['park', 'thrower', 1, 1204], ['courtyard', 'pusher', 0, 1206], ['courtyard', 'pusher', 3, 1208], ['courtyard', 'brawler', 5, 1202], ['quay', 'pusher', 0, 1205], ['quay', 'pusher', 1, 1203], ['quay', 'wild', 4, 1207], ['quay', 'thrower', 2, 1201]]) { const c = MADE[made], id = `${c.id}-${ground}-${style}-${seed}`; RUNS.push([id, { ...c, ground, loose: true, id, outing: { ...c.outing, id } }, style, seed]); }
+
 function play([name, config, style, seed], explain = -1) {
   const session = R.makeMission(content, config), b = session.battle, next = driver(session, style, seed), rows = [];
   let seen = b.log.length;
@@ -184,7 +195,7 @@ function play([name, config, style, seed], explain = -1) {
   if (explain === 0) console.log(JSON.stringify(start, null, 1), '\n' + shown(b).join('\n') + '\n' + b.log.join('\n'));
   for (let n = 1; n <= 90 && b.status === 'active'; n++) {
     const [type, value] = next(), said = session.command(type, value), ok = !!said.ok, fresh = b.log.slice(0, b.log.length - seen).reverse(); seen = b.log.length;
-    for (const e of said.record?.events ?? []) if (e.type === 'shove') { shoves.add(e.view.hits ?? 'back'); if (e.down) shoves.add('down'); if (e.otherDown) shoves.add('both'); } else if (e.type === 'throw') { shoves.add(e.view.hpDamage ? 'thrown-hurts' : 'thrown-guard'); if (e.down) shoves.add('thrown-down'); }
+    for (const e of said.record?.events ?? []) if (e.type === 'shove') { shoves.add(e.view.hits ?? 'back'); if (e.down) shoves.add('down'); if (e.otherDown) shoves.add('both'); } else if (e.type === 'throw') { shoves.add(e.view.hpDamage ? 'thrown-hurts' : 'thrown-guard'); if (e.down) shoves.add('thrown-down'); } else if (e.type === 'tram') shoves.add(e.waits ? 'tram-waits' : e.jumps.length ? 'tram-jump' : 'tram');
     const row = { do: value === undefined ? [type] : [type, value], ok: ok ? 1 : 0, ...board(b), log: fnv(fresh.join('\n')), shown: fnv(shown(b).join('\n')) };
     if (explain === n) console.log(JSON.stringify(row, null, 1), '\n' + shown(b).join('\n') + '\nLOG\n' + fresh.join('\n'));
     rows.push(row);
@@ -199,14 +210,14 @@ if (at > 0) { play(RUNS.find(r => r[0] === process.argv[at + 1]), Number(process
 const runs = RUNS.map(r => play(r)).map(run => {
   let last = run.start;
   const rows = run.rows.map(row => { const o = { do: row.do, ok: row.ok }; for (const k of ['at', 'units', 'plans', 'mission', 'log', 'shown']) if (row[k] !== last[k]) o[k] = row[k]; last = row; return o; });
-  const { id, night, objective, crew, outing, loose } = run.config;
-  return { ...run, config: { id, night, objective, crew, ...(loose ? { loose } : {}), outing: { id: outing.id, goal: outing.goal, heat: outing.heat, place: outing.place, wayOut: outing.wayOut, side: outing.side, rivals: outing.rivals } }, rows };
+  const { id, night, objective, crew, outing, loose, ground } = run.config;
+  return { ...run, config: { id, night, objective, crew, ...(loose ? { loose } : {}), ...(ground ? { ground } : {}), outing: { id: outing.id, goal: outing.goal, heat: outing.heat, place: outing.place, wayOut: outing.wayOut, side: outing.side, rivals: outing.rivals } }, rows };
 });
 
 // A set of fights that never reloads proves nothing about reloading.
 const did = new Set(runs.flatMap(r => r.rows.map(x => `${x.ok ? 'ok' : 'no'}:${x.do[0]}`))), ends = new Set(runs.map(r => r.end));
 const want = ['select', 'attack', 'move', 'brace', 'item', 'reload', 'help', 'aid', 'sprint', 'extract', 'end', 'withdraw', 'police', 'offer', 'shove', 'throw'].map(k => 'ok:' + k)
-  .concat(['back', 'wall', 'person', 'down', 'both', 'thrown-hurts', 'thrown-guard', 'thrown-down'].filter(k => !shoves.has(k)).map(k => 'shove:' + k))
+  .concat(['back', 'wall', 'person', 'down', 'both', 'thrown-hurts', 'thrown-guard', 'thrown-down', 'water', 'steps', 'pit', 'trough', 'tram', 'tram-jump', 'tram-waits'].filter(k => !shoves.has(k)).map(k => 'shove:' + k))
   .concat(['select', 'attack', 'move', 'brace', 'help', 'aid', 'extract', 'sprint', 'reload', 'item', 'end', 'talk', 'auto', 'police', 'offer', 'shove', 'throw', 'dance'].map(k => 'no:' + k));
 const missing = want.filter(k => !did.has(k)).concat(['win', 'withdraw', 'loss', 'police', 'walk'].filter(e => ![...ends].some(x => x.split('|')[2] === e)).map(e => 'end:' + e), [...ends].some(x => x.endsWith('routed')) ? [] : ['routed']);
 if (missing.length) { console.error('night vectors: nothing here exercises ' + missing.join(', ')); process.exit(1); }

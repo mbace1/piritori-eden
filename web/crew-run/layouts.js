@@ -53,6 +53,9 @@ export const COVER={
   quay:{hard:['crates','spool'],low:['sleepers']},
   park:{hard:['podium','cabinet'],low:['seat']},
 };
+// What there is to fall into, by what the rules call it (fight-module/ground.js,
+// v4.149). The water has no thing of its own: it is where the quay stops.
+export const PITS={steps:'cellar',pit:'workpit',trough:'basin'};
 // What stands loose on top of the full cover, in the order the cover comes
 // (v4.148). The rules only know that something is there.
 export const LOOSE={courtyard:['beercase','pot','bucket'],street:['bundle','beercase','bucket'],yard:['beercase','bucket','keg'],quay:['bucket','beercase','keg'],park:['pot','bundle','beercase']};
@@ -147,12 +150,12 @@ export const LAYOUTS={
       {run:'row',box:[-6.24,-2.96,-16,-8.05,3.5,6.3],ridge:null},
       {run:'across',box:[-9.28,9.24,9.37,17,0,6.3],ridge:'x'},
     ],
-    road:{z0:-5.2,z1:2.6},rails:[-1.9],tram:{x:9.4,z:-1.9},rear:[-4.6,2.5,-8],
+    road:{z0:-5.2,z1:2.6},rails:[-1.17],tram:{x:9.4,z:-1.17},rear:[-4.6,2.5,-8],
     // The kiosk that is open when nothing else is, and the telephone box beside it.
     things:[['kiosk',1.15,-6.15,0],['booth',-1.75,-6.2,0],['car',-7.25,-4.2,0],['bollard',-2.6,-5.45,0],['bollard',3.1,-5.45,0],['bollard',4.4,-5.45,0],['bollard',5.7,-5.45,0]],sight:[1.15,1.7,-5.6],
     // At night the passage is lit, and the waiting tram's headlamps lie across the road.
     arch:[-4.6,2.75,-10.4],archTo:[-.4,-.4,.4],
-    beams:[{at:[5.70,.86,-1.24],to:[-5,0,-.4],color:0xffe0ad,power:150,angle:.52,shadow:true,halo:1.9},{at:[1.15,2.0,-5.1],to:[1.0,-.2,-1.2],color:0xffbe74,power:120,angle:.95,halo:2.6,haze:.3}],
+    beams:[{at:[5.70,.86,-.51],to:[-5,0,.33],color:0xffe0ad,power:150,angle:.52,shadow:true,halo:1.9},{at:[1.15,2.0,-5.1],to:[1.0,-.2,-1.2],color:0xffbe74,power:120,angle:.95,halo:2.6,haze:.3}],
     lamps:[[13.96,3.2,-7.1,0,'row'],[4.72,3.2,-7.1,0,'row'],[-7.76,3.2,-7.1,0,'row']],
     props:[['container',-9.4,0,-6.4,0],['container',-8.3,0,-6.4,0]],
     signs:[['PANTTI','row',-6.24,2.7,-6.39,Math.PI/2,'#ffcf4a',1.15,true,true],['TOKON RAMEN','row',3.2,2.7,-6.39,Math.PI/2,'#ff3b4e',1.15,true,false],
@@ -207,7 +210,6 @@ export const LAYOUTS={
       {id:'side',x:-7,z:1.2,rotation:Math.PI/2,modules:['service_bay','service_bay']},
       {id:'far',x:-14.45,z:-13,rotation:0,modules:bays(3)},
       // v4.91: the yard's brick wall, on the land sides only, a gate over the way out.
-      {id:'wall_gate_r',x:4.8,z:8.5,rotation:Math.PI,modules:['low_wall'],low:true,stack:2},
       {id:'wall_gate_l',x:-3.6,z:8.5,rotation:Math.PI,modules:Array(3).fill('low_wall'),low:true,stack:2},
       {id:'wall_left',x:-7,z:8.5,rotation:Math.PI/2,modules:Array(6).fill('low_wall'),low:true,stack:2},
     ],
@@ -215,8 +217,10 @@ export const LAYOUTS={
     blocks:[{run:'far',box:[-14.45,-5.18,-21.5,-13.35,0,6.3],ridge:'x'}],
     // The ground, in two pieces round the corner of water: `back` is where it
     // stops behind the board, `side` where the land goes on past it.
-    floor:[-23,5,-6.3,25],floorMore:[[-23,-5,-25,-6.3]],
-    quay:{edge:5,back:-6.3,side:-5,z0:-30,z1:22,bollards:[-3.4,0,3.4,6.8],bollardsBack:[-3.9,.4,4.3],rails:[6.2],posts:[[4.72,-5.0]],tug:[1.3,-8.45],name:'ONNI',pier:[14.5,44,-40,30],sky:-46},
+    // v4.149: the water comes up to the board. It takes the squares F1 to F8,
+    // and whoever is shoved over the edge is in it.
+    floor:[-23,2.55,-6.3,25],floorMore:[[-23,-5,-25,-6.3]],
+    quay:{edge:2.55,back:-6.3,side:-5,z0:-30,z1:22,bollards:[-3.51,0,3.51,7.02],bollardsBack:[-3.9,.4],rails:[6.2],posts:[[2.25,-5.25]],tug:[1.3,-8.45],name:'ONNI',pier:[14.5,44,-40,30],sky:-46},
     // Leaves fall on the land.
     leaves:[2.2,3.4],
     sight:[.9,1.7,-7.4],
@@ -227,12 +231,12 @@ export const LAYOUTS={
     beams:[{at:[1.2,4.2,-6.9],to:[-.2,-.3,1.6],color:0xbfe0ff,power:210,angle:.66,shadow:true,halo:2.0},{at:[-4.9,3.05,-1.4],to:[1.8,-.4,.6],color:0xffb765,power:130,angle:.70,halo:2.2}],
     out:[[-4.7,-5.4],[-5.8,-7.05],[-10.5,-7.15]],
     props:[['pallets',-5.8,0,2.4,0],['pallets',-5.8,.5,2.4,0]],
-    things:[['barrels',4.25,-1.6,1.5],['crates',4.25,2.4,.25],['tyres',-5.4,-4.3,0],['spool',-5.6,-.5,.3]],
+    things:[['tyres',-5.4,-4.3,0],['spool',-5.6,-.5,.3]],
     signs:[['VARASTO 7','side',-5.15,2.45,-1.4,Math.PI/2,'#e8f2ff',1.7,false,false]],
-    aftermath:{tape:['sheds',-8.6,-7.45,-6.2,-7.45,1],glass:[[-4.6,1.4],[4.2,.4]],stain:[-4.4,-3.3]},
+    aftermath:{tape:['sheds',-8.6,-7.45,-6.2,-7.45,1],glass:[[-4.6,1.4],[1.2,5.7]],stain:[-4.4,-3.3]},
     ...COMMON,
     planters:[],
-    litter:[[-5.7,4.9],[-5.5,1.2],[4.3,-3.2],[4.4,4.2]],
+    litter:[[-5.7,4.9],[-5.5,1.2],[-1.6,-5.3],[1.5,5.4]],
     common:[['drain',-4.4,0,4.0,0]],
   },
 };

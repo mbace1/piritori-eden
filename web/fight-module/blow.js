@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {personLight} from './person-look.js?v=7';
+import {createPlaceActs} from './place-acts.js?v=1';
 import {wayOf,takeOf,nextTake,HEIGHT} from './ways.js?v=1';
 
 // How one swing or one shot is SHOWN with real bodies: turn to face, a close
@@ -24,7 +25,7 @@ const THROW=1.35,TAKES=.20,LETS=.60;
 export function createStaging(at){
   let jolt=null,sweeping=null,fighting=null,bursts=[];const trail=[];let ribbon=null;
   const flat=v=>v.setY(0),facing=d=>Math.atan2(d.x,d.z),near=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
-  const swing=t=>t*t*(3-2*t);
+  const swing=t=>t*t*(3-2*t),acts=createPlaceActs(at);
 
   // ── What is drawn besides the people ──
   function star(points,inner,outer){const s=new T.Shape();for(let i=0;i<points*2;i++){const a=i/points*Math.PI,r=i%2?inner:outer*(.72+.28*Math.abs(Math.sin(i*2.3)));i?s.lineTo(Math.cos(a)*r,Math.sin(a)*r):s.moveTo(Math.cos(a)*r,Math.sin(a)*r);}return new T.ShapeGeometry(s);}
@@ -113,15 +114,16 @@ export function createStaging(at){
   // behind him lets him.
   async function shove(e){
     const v=e.view,a=at.actor(e.id),b=at.actor(e.target),o=v.other?at.actor(v.other):null,home=a.group.position.clone(),there=b.group.position.clone(),d=flat(there.clone().sub(home)),gap=d.length(),calm=at.calm();d.normalize();
-    const far=v.hits?there.clone().addScaledVector(d,v.hits==='wall'?.24:.46):at.place(v.to),step=home.clone().addScaledVector(d,Math.max(0,gap-.70)),took={hpDamage:v.hpDamage,guardDamage:0};
+    const far=v.into?at.place(v.into):v.hits?there.clone().addScaledVector(d,v.hits==='wall'?.24:.46):at.place(v.to),step=home.clone().addScaledVector(d,Math.max(0,gap-.70)),took={hpDamage:v.hpDamage,guardDamage:0};
     fighting=[a.id,b.id,...(o?[o.id]:[])];a.covered=b.covered=false;a.play('idle');
-    const token=at.focus.open({kind:'blow',id:e.id,target:e.target,other:v.other,from:step.clone(),to:there.clone().lerp(far,.6),fall:e.down?d:null});
+    const token=at.focus.open({kind:'blow',id:e.id,target:e.target,other:v.other,from:step.clone(),to:there.clone().lerp(far,v.into?1.25:.6),fall:e.down?d:null});
     try{
       await Promise.all([at.focus.to(1,token,.34),faceOff(a,b,d)]);
       a.play('shove',SHOVE);let stepped=false;await at.tween(SHOVE*LANDS,t=>{if(t>.5&&!stepped){stepped=true;at.hear('step',a.group.position);}a.group.position.lerpVectors(home,step,swing(Math.max(0,(t-.3)/.7)));});
       a.at('shove',LANDS);b.play('stagger',.80);at.hear('shove',there);const held=calm?0:.05;a.stop(held);b.stop(held);await at.tween(held+.01,()=>{});
       const steps=[.30,.72];const back=(seconds,ease)=>at.tween(seconds,t=>{if(!v.hits&&steps.length&&t>=steps[0]){steps.shift();at.hear('step',b.group.position);}b.group.position.lerpVectors(there,far,ease(t));});
-      if(!v.hits){const words=Promise.resolve(at.callout(there.clone().lerp(far,.5).setY(b.height*.8),'shove',b,{...e,down:false,forecast:took}));words.catch(()=>{});await Promise.all([words,back(.50,t=>1-(1-t)**2)]);}
+      if(v.into)await acts.into(e,b,there,d,took);
+      else if(!v.hits){const words=Promise.resolve(at.callout(there.clone().lerp(far,.5).setY(b.height*.8),'shove',b,{...e,down:false,forecast:took}));words.catch(()=>{});await Promise.all([words,back(.50,t=>1-(1-t)**2)]);}
       else{
         await back(.15,t=>t);const where=far.clone().addScaledVector(d,.16).setY(b.height*.62);
         burst(where,'body',.24,at.focus.quaternion());at.hear(v.hits==='wall'?'fall':'hit-fists',where,.9);if(!calm)jolt={power:e.down||e.otherDown?1:.7,t:0};
@@ -131,7 +133,7 @@ export function createStaging(at){
         await Promise.all([at.callout(where,'body',b,{...e,quiet:true,forecast:took}),...(o?[at.callout(where,'body',o,{...e,quiet:true,target:o.id,down:e.otherDown,forecast:took})]:[])]);
         if(e.down||e.otherDown)await at.tween(.45,()=>{});
       }
-      await Promise.all([at.focus.to(0,token,.34),at.tween(.34,t=>{const k=swing(t);a.group.position.lerpVectors(step,home,k);if(v.hits&&!e.down)b.group.position.lerpVectors(far,there,k);})]);
+      await Promise.all([at.focus.to(0,token,.34),at.tween(.34,t=>{const k=swing(t);a.group.position.lerpVectors(step,home,k);if(v.hits&&!v.into&&!e.down)b.group.position.lerpVectors(far,there,k);})]);
     }finally{fighting=null;a.group.position.copy(home);if(!e.down)b.group.position.copy(v.hits?there:far);at.focus.close(token);}
     a.play('idle');at.stance(a,v.from);if(!e.down){b.play('idle');at.stance(b,v.to);}if(o&&!e.otherDown){o.play('idle');at.stance(o,o.unit.cell);}
   }
@@ -188,7 +190,7 @@ export function createStaging(at){
     /** Somebody who was down before the picture was drawn. */
     lying(a){const way=fallWay(a,new T.Vector3(0,0,a.unit.side==='enemy'?-1:1));a.group.rotation.y=facing(way.negate());},
     attack:e=>at.actor(e.id).kind==='gun'?shot(e):blow(e),
-    shove,toss,
+    shove,toss,tram:acts.tram,passing:acts.passing,
     /** Every frame: who looks at whom, who is dimmed, what is still in the air. */
     tick(dt,focus){
       const pair=['gun','blow','solo'].includes(focus?.kind)&&focus.strength>.3?[focus.id,focus.target,...(focus.other?[focus.other]:[])]:null,units=at.units(),seen=units.filter(u=>u.alive&&!u.waiting&&!u.evacuated);

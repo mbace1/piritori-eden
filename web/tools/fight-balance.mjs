@@ -35,10 +35,10 @@ const roadEvents = read('../../content/road-events-v1.json');
 const { createState, SAVE_KEY, fighters } = await import('../js/v3/state.js?v=28');
 const { stageFight, doorFightStage, roadFightStage, placeAt } = await import('../js/v3/places.js?v=2');
 const { templateOf } = await import('../js/v3/doors.js?v=22');
-const O = await import('../js/v3/outing.js?v=16');
-const R = await import('../crew-run/run.js?v=43');
-const { threats, routes, forecast } = await import('../fight-module/tactics.js?v=16');
-const { next, ORDERS } = await import('../fight-module/brain.js?v=3');
+const O = await import('../js/v3/outing.js?v=17');
+const R = await import('../crew-run/run.js?v=44');
+const { threats, routes, forecast } = await import('../fight-module/tactics.js?v=17');
+const { next, ORDERS } = await import('../fight-module/brain.js?v=4');
 if (process.env.RULES) Object.assign(R.RULES, JSON.parse(process.env.RULES));
 const { nameFrom } = await import('../../people/roster.mjs?v=1');
 const crewData = { content, crew: new Map(content.crew.map(c => [c.id, { ...c, name: c.name ?? nameFrom(c.id) }])) };
@@ -172,7 +172,7 @@ const thinking = (canShove, order = null) => fight => {
   const b = fight.battle; let plan;
   for (let n = 0; n < 24 && (plan = next(b, { canShove, ...(order ? { order } : { fear: FEAR, close: .25, hurry: 0 }) })); n += 1) {
     fight.command('select', plan.id); const ok = fight.command(plan.type, plan.value).ok;
-    if (TALLY && plan.type !== 'move') { const k = `${canShove ? 'with' : 'without'}:${ok ? plan.type : 'refused'}`; TALLY[k] = (TALLY[k] ?? 0) + 1; } if (!ok) break;
+    if (TALLY && plan.type !== 'move') { const k = `${canShove ? 'with' : 'without'}:${ok ? plan.type : 'refused'}`; TALLY[k] = (TALLY[k] ?? 0) + 1; const h = ok && plan.type === 'shove' && fight.history.at(-1).events[0].view.hits; if (h) TALLY[`shove: ${h}`] = (TALLY[`shove: ${h}`] ?? 0) + 1; } if (!ok) break;
   }
 };
 function play(outing, policy) {
@@ -183,6 +183,7 @@ function play(outing, policy) {
     if (b.status !== 'active') break;
     if (b.mission.police.arrived && !b.mission.police.resolved) fight.command('police', 'BACK_OFF');
     else fight.command('end');
+    if (TALLY) for (const e of fight.history.at(-1)?.events ?? []) if (e.type === 'tram') { const add = (k, n = 1) => { TALLY[k] = (TALLY[k] ?? 0) + n; }; add('tram'); if (e.waits) add('tram waits'); for (const j of e.jumps) add(b.players.some(p => p.id === j.id) ? 'tram: ours' : 'tram: theirs'); }
   }
   const hp1 = b.players.reduce((n, p) => n + Math.max(0, p.alive || p.evacuated ? p.hp : 0), 0);
   return { result: b.result, end: b.mission.end, rounds: b.round, routed: b.mission.routed, walked: b.mission.end === 'walk', police: b.mission.police.arrived, hpLost: hp0 - hp1, downs: b.players.filter(p => p.wasDown || p.taken || (!p.alive && !p.evacuated)).length, stuck: b.status === 'active' };

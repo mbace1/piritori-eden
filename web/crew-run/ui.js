@@ -1,10 +1,11 @@
-import {missionCue} from '../fight-module/readability.js?v=6';
-import {LOCATIONS,locationId} from './locations.js?v=19';
-import {wayOut,saveKey,OUTING_SAVE_KEY,policeOutcome,POLICE_AT,RULES,startHeat,carrierOf,newRun,available,rescueTarget,configure,toggleCrew,launch,launchConfig,waitNight,callReserve,makeMission,restoreMission,missionCheckpoint,settle,continueRun,loadRun} from './run.js?v=43';
+import {missionCue} from '../fight-module/readability.js?v=7';
+import {shut} from '../fight-module/ground.js?v=1';
+import {LOCATIONS,locationId} from './locations.js?v=20';
+import {wayOut,saveKey,OUTING_SAVE_KEY,policeOutcome,POLICE_AT,RULES,startHeat,carrierOf,newRun,available,rescueTarget,configure,toggleCrew,launch,launchConfig,waitNight,callReserve,makeMission,restoreMission,missionCheckpoint,settle,continueRun,loadRun} from './run.js?v=44';
 import {icon} from './icons.js?v=4';
-import {coordinate,weapon} from '../fight-module/tactics.js?v=16';
-import {ORDERS,ordersFor} from '../fight-module/brain.js?v=3';
-import {pulloutCost} from '../js/v3/outing.js?v=16';
+import {coordinate,weapon} from '../fight-module/tactics.js?v=17';
+import {ORDERS,ordersFor} from '../fight-module/brain.js?v=4';
+import {pulloutCost} from '../js/v3/outing.js?v=17';
 const $=id=>document.getElementById(id),text=(tag,value,className)=>{const e=document.createElement(tag);e.textContent=value;if(className)e.className=className;return e;};
 const dist=(a,b)=>{const[x,y]=a.split(',').map(Number),[u,v]=b.split(',').map(Number);return Math.abs(x-u)+Math.abs(y-v);};
 export function mountCrew({content,button,replaceSession,getSession,refresh,run,tile,pick,getAuto=()=>null,onHold=()=>null,setAuto=()=>{}}){
@@ -53,9 +54,9 @@ export function mountCrew({content,button,replaceSession,getSession,refresh,run,
  const save=()=>{if(loadError||gone)return false;try{localStorage.setItem(saveKey(),JSON.stringify(state));storageOK=true;return true;}catch{storageOK=false;return false;}};
  // An outing came from Kallio, so the way out of it leads back there.
  if(state.outing||gone){const link=document.querySelector('.arcade-home');if(link){link.href='../?outing=back';link.textContent='← Kallio';}}
- function preview(){let s;try{s=state.active?restoreMission(content,state.active.config,state.active.checkpoint):makeMission(content,launchConfig(state));}catch{const fresh=newRun();s=makeMission(content,launchConfig(fresh));}return s;}
+ function preview(){let s;try{s=state.active?restoreMission(content,state.active.config,state.active.checkpoint):makeMission(content,launchConfig(state,locationId()));}catch{const fresh=newRun();s=makeMission(content,launchConfig(fresh,locationId()));}return s;}
  function act(fn){const focus=document.activeElement?.dataset.crew,scroll=$('crew-screen').scrollTop;fn();save();refresh();if(focus)document.querySelector(`[data-crew="${focus}"]`)?.focus({preventScroll:true});$('crew-screen').scrollTop=scroll;}
- function deploy(){try{const config=launch(state),s=makeMission(content,config);state.active.checkpoint=missionCheckpoint(s);loadError='';save();replaceSession(s);refresh();}catch(e){$('crew-message').textContent=e.message;}}
+ function deploy(){try{const config=launch(state,locationId()),s=makeMission(content,config);state.active.checkpoint=missionCheckpoint(s);loadError='';save();replaceSession(s);refresh();}catch(e){$('crew-message').textContent=e.message;}}
  function render(busy){
   const b=getSession().battle,menu=state.phase!=='battle'&&!busy;document.body.classList.toggle('crew-menu',menu);document.body.classList.toggle('outing',!!state.outing);document.body.classList.toggle('crew-brief',menu&&(!!state.outing||!!gone));if(menu)document.body.classList.remove('police-asking');$('crew-screen').hidden=!menu;$('mission-bar').hidden=menu;
   for(const id of ['fixtures','secondary','result'])$(id).hidden=true;
@@ -111,7 +112,7 @@ export function mountCrew({content,button,replaceSession,getSession,refresh,run,
   const m=b.mission,u=b.players.find(p=>p.id===b.selectedId),target=b.players.find(p=>p.id===m.targetId),carrier=b.players.find(p=>p.id===m.carrierId),goal=m.police?.resolved?'The police are here':missionCue(b,coordinate).goal;
   $('mission-goal').textContent=goal;const pol=m.police;$('mission-pressure').textContent=pol?(pol.arrived?'Police here':pol.afterRound!==null?`Police after round ${pol.afterRound}`:`PRESSURE ${m.heat}/${pol.at} · POLICE AT ${pol.at}`):m.arrived?'RIVALS ENTERED':m.arrival?`ARRIVALS: AFTER TURN ${m.arrival.afterRound} · A8 / F8`:`PRESSURE ${m.heat}/5`; if(pol&&!pol.arrived&&pol.afterRound===null){const lamps=document.createElement('i');lamps.className='pressure-lamps';lamps.setAttribute('aria-hidden','true');for(let i=0;i<pol.at;i++)lamps.append(text('i','',i<m.heat?'lit':''));$('mission-pressure').append(lamps);}$('mission-pressure').dataset.hot=String(!!(m.arrival||pol?.afterRound!==null&&pol));
   $('mission-count').hidden=!!state.outing&&m.goal==='fight'&&storageOK;$('mission-count').textContent=`${m.goal==='fight'?`${b.enemies.filter(e=>e.alive).length} OF THEM STANDING`:`${b.players.filter(p=>p.evacuated).length}/${b.players.length} ${m.goal?'OUT':'HOME'}${(c=>c?` · ${c.name.split(' ')[0].toUpperCase()} CARRIES IT`:'')(b.players.find(p=>p.carrying&&p.alive&&!p.evacuated))}`}${storageOK?'':' · SAVING UNAVAILABLE'}`;
-  for(let x=0;x<6;x++)tile(`${x},0`,0x38b8c8,.08,true);if(target&&!target.evacuated)tile(target.cell,0xffdb80,.5);if(!target&&!m.recovered&&m.targetCell)tile(m.targetCell,0xffdb80,.5);if(m.arrival&&!m.arrived)for(const c of m.arrival.cells)tile(c,0xee8f74,.48);if(pol&&pol.afterRound!==null)for(const c of pol.cells)tile(c,0x4f7fa0,.55);
+  for(let x=0;x<6;x++)if(!shut(getSession().battle,`${x},0`))tile(`${x},0`,0x38b8c8,.08,true);if(target&&!target.evacuated)tile(target.cell,0xffdb80,.5);if(!target&&!m.recovered&&m.targetCell)tile(m.targetCell,0xffdb80,.5);if(m.arrival&&!m.arrived)for(const c of m.arrival.cells)tile(c,0xee8f74,.48);if(pol&&pol.afterRound!==null)for(const c of pol.cells)tile(c,0x4f7fa0,.55);
   const commands=$('mission-actions');commands.replaceChildren();const asked=pol?.arrived&&!pol.resolved,can=!busy&&b.status==='active'&&!asked&&u?.alive&&!b.acted.includes(u.id);document.body.classList.toggle('police-asking',!!asked);
   function cmd(label,type,value,enabled=true){const el=button(label,()=>run(type,value),{'data-mission-action':type,'aria-label':label});el.prepend(icon(type==='sprint'?'boots':type==='aid'?'medical':type==='recover'?'kit':type));if(!state.outing)el.append(text('small','1 ACTION','command-cost'));el.disabled=!can||!enabled;el.hidden=!enabled||b.status!=='active';commands.append(el);}
   cmd('Extract · south edge','extract',undefined,u?.cell.endsWith(',0'));

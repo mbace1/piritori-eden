@@ -79,11 +79,17 @@ static func config(kind: String, key: String, staged: Dictionary, fighter_ids: A
 		var p := person(String(f))
 		if not p.is_empty():
 			crew.append(p)
-	return {"id": id, "crew": crew, "outing": {"id": id, "kind": kind, "key": key, "battle": staged.get("id", ""),
+	var out := {"id": id, "crew": crew, "outing": {"id": id, "kind": kind, "key": key, "battle": staged.get("id", ""),
 		"anchor": anchor, "goal": "getaway" if goal == "getaway" else "fight", "heat": heat_at(anchor),
 		"kit": kit if kit in PLACES else "courtyard", "place": place.get("name", ""),
 		"marks": GameState.fought_places.get(kit if kit in PLACES else "courtyard", {"fights": 0, "police": false, "hurt": false}),
 		"wayOut": place.get("way_out", ""), "side": place.get("side", ""), "rivals": rivals}}
+	# The harbour comes up to the last lane (web v4.149), so here the rules have to
+	# know where the fight is. The other grounds follow when their places have a
+	# pit, a trough or a moving tram to show.
+	if kit == "quay":
+		out["ground"] = kit
+	return out
 
 
 ## The game's own people fight at their own place in a mission battle: nothing

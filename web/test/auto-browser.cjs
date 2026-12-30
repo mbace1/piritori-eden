@@ -17,7 +17,7 @@ async function play(browser, [name, door, anchor, choice, odds, W, H]) {
   const rested = () => p.waitForFunction(() => { document.querySelector('.face-skip')?.click(); return !window.fightModule.metrics().busy && !document.querySelector('.face-off') && !document.body.classList.contains('scene'); }, null, { timeout: 90000, polling: 250 });
   await p.waitForTimeout(1500); await rested();
   const over = () => p.evaluate(() => !document.getElementById('crew-screen').hidden), on = () => p.evaluate(() => document.body.classList.contains('auto-on')), start = async () => { const held = await p.locator('#auto-fight').textContent() === 'Carry on'; await p.locator('#auto-fight').click(); if (name === 'fight' && !held) { assert.equal(await p.locator('#tactical-preview .order').count(), 2, 'two ways to fight'); await p.locator('#commit-preview').click(); } };
-  assert.match(await p.locator('#coming').textContent(), /coming at|Nobody can/, 'the fight says what is coming');
+  assert.match(await p.locator('#coming').textContent(), /coming at|Nobody can|on the rails/, 'the fight says what is coming');
   await start(); assert.equal(await on(), true); assert.equal(await p.locator('#auto-fight').textContent(), 'Stop'); assert.equal(await p.locator('#auto-note').isVisible(), true);
   await p.locator('#auto-fight').click(); await rested(); assert.equal(await on(), false, 'it stops when told to'); assert.equal(await p.locator('#auto-fight').textContent(), 'Auto', 'and forgets how'); const handed = [];
   for (let i = 0; i < 12 && !await over(); i += 1) {

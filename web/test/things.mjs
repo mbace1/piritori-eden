@@ -17,7 +17,8 @@ for(const [name,t] of Object.entries(THINGS)){
     const {box:{min,max},corners}=measure(kit.make(name,seed)),[x0,x1,z0,z1]=t.foot;
     ok(min.x>=x0-.02&&max.x<=x1+.02&&min.z>=z0-.02&&max.z<=z1+.02,`${name} is wider than it says: x ${min.x.toFixed(2)}..${max.x.toFixed(2)}, z ${min.z.toFixed(2)}..${max.z.toFixed(2)}`);
     ok(max.y<=t.high+.02,`${name} is ${max.y.toFixed(2)} m tall, not ${t.high}`);
-    if(!['tug','tram'].includes(name))ok(min.y>=-.03&&min.y<=.05,`${name} does not stand on the ground (${min.y.toFixed(2)})`);
+    if(t.deep)ok(min.y>=-t.deep-.02&&min.y<-.3,`${name} goes ${min.y.toFixed(2)} m down, not ${-t.deep}`);
+    else if(!['tug','tram'].includes(name))ok(min.y>=-.03&&min.y<=.05,`${name} does not stand on the ground (${min.y.toFixed(2)})`);
     ok(corners<=({tug:28000,tram:22000,car:17000}[name]??8000),`${name} has ${corners} triangles; a phone draws the whole place`);most[name]=corners;
   }
   // Two of a kind are not twins, and the same one is always the same.

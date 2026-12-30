@@ -179,3 +179,4 @@ body.night{--body:Barlow,"Segoe UI",sans-serif;--sheet:#131c2b;--sheet-2:#1c2839
 .night #mission-actions [data-police].all-away{border-color:#7fe0ae}.night [data-police].all-away small{color:#7fe0ae}
 /* On a wide screen the goal is a small box in the corner: the shade under it stops above their heads. */
 @media(orientation:landscape){.night::before{height:84px}}
+.night .tram-marker{color:#d8c89a;opacity:.72}.night .tram-marker.hot{color:#ffc45c;opacity:1}

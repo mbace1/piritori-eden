@@ -32,4 +32,9 @@ const field = (players, enemies, more = {}) => ({ status: 'active', round: 1, co
   const a = unit('a', 'player', '2,1'), r = unit('r', 'enemy', '2,3'), b = field([a], [r], { cover: new Map([['1,1', { hardBlock: true }]]), loose: ['1,1'], plans: [{ id: 'r', type: 'attack', target: 'a', path: ['2,2'], to: '2,2' }] }), was = JSON.stringify(b);
   for (const order of Object.keys(B.ORDERS)) B.best(b, a, { order }); assert.equal(JSON.stringify(b), was, 'reading a throw leaves him as he was');
 }
+{ // The tram (v4.149): it is said first, and nobody is told to stand there. Somebody lying on the rails holds it.
+  const a = unit('a', 'player', '2,4'), r = unit('r', 'enemy', '2,7'), b = field([a], [r], { rows: 8, place: { id: 'street', rails: [4, 5], leaves: 1 } });
+  assert.match(B.coming(b).text, /a is on the rails.*jump/); const to = B.next(b); assert.ok(to.type !== 'move' || !['4', '5'].includes(to.cell?.[2] ?? to.value?.[2]), 'off the rails');
+  a.cell = '2,1'; assert.match(B.coming(b).text, /tram goes when this round ends/); r.cell = '2,5'; r.hp = 0; r.alive = false; assert.doesNotMatch(B.coming(b).text, /on the rails/);
+}
 console.log(`brain OK: win ${mean('auto-win', 'win').toFixed(0)}% at ${mean('auto-win', 'hpLost').toFixed(1)} health, safe ${mean('auto-safe', 'win').toFixed(0)}% at ${mean('auto-safe', 'hpLost').toFixed(1)}, out ${mean('auto-out', 'win').toFixed(0)}%`);

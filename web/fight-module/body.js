@@ -1,8 +1,8 @@
 import * as T from 'three';
 import {GLTFLoader} from '../vendor/jsm/loaders/GLTFLoader.js?v=1';
 import {fetchPacked} from './packed.js?v=1';
-import {sample,mix} from './body-poses.js?v=5';
-import {loadMoves,recorded} from './moves.js?v=4';
+import {sample,mix} from './body-poses.js?v=6';
+import {loadMoves,recorded} from './moves.js?v=5';
 import {wayName} from './ways.js?v=1';
 import {personMaterial,inkMaterial,hiddenMaterial} from './person-look.js?v=7';
 import {heightOf,heldKind} from './people.js?v=8';

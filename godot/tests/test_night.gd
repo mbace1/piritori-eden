@@ -13,7 +13,7 @@ extends Node
 
 const VECTORS := "../port/vectors/night.json"
 const FLAGS := [["alive", "a"], ["evacuated", "e"], ["extracted", "x"], ["home", "h"], ["was_down", "d"],
-	["taken", "t"], ["fled", "f"], ["helped", "u"], ["medical_used", "m"], ["carrying", "c"]]
+	["taken", "t"], ["fled", "f"], ["helped", "u"], ["medical_used", "m"], ["carrying", "c"], ["lost", "l"], ["wet", "w"]]
 
 var _fail := 0
 
@@ -102,7 +102,7 @@ func _num(n: int) -> String:
 func _unit(u: Dictionary) -> String:
 	var f := ""
 	for pair in FLAGS:
-		if u[pair[0]]:
+		if u.has(pair[0]) and (u[pair[0]] is String or u[pair[0]]):
 			f += pair[1]
 	return "|".join([u["id"], u["cell"], str(u["hp"]), str(u["guard"]), str(u["ammo"]) if u["max_ammo"] > 0 else "-", str(u["items"].size()), f])
 
@@ -129,13 +129,15 @@ func _shown(fight: NightFight) -> Array:
 	for a in NightRules.alive(b):
 		for t in (b["enemies"] if a["side"] == "player" else b["players"]):
 			var s := NightRules.shove_view(b, a, t)
-			out.append("%s|%s %s" % [a["id"], t["id"], ",".join(["1" if s["valid"] else "0", s["reason"], _or(s["to"]), _or(s["hits"]), _or(s["other"]), str(s["hp"])])])
+			out.append("%s|%s %s" % [a["id"], t["id"], ",".join(["1" if s["valid"] else "0", s["reason"], _or(s["to"]), _or(s["hits"]), _or(s["other"]), str(s["hp"]), _or(s["into"]), "1" if s["lost"] else "0"])])
 	if b["loose"].size() > 0:
 		out.append("loose " + "+".join(b["loose"]))
 		for a in NightRules.alive(b):
 			for t in (b["enemies"] if a["side"] == "player" else b["players"]):
 				var w := NightRules.throw_view(b, a, t)
 				out.append("%s~%s %s" % [a["id"], t["id"], ",".join(["1" if w["valid"] else "0", w["reason"], _or(w["thing"]), str(w["hp"]), str(w["guard"])])])
+	if not b["place"].is_empty():
+		out.append("place %s %s" % [b["place"]["id"], _num(b["place"]["leaves"])])
 	out.append("threat " + _threat(NightRules.threats(b)))
 	if u["alive"]:
 		out.append("if " + _threat(NightRules.threats(b, {"id": u["id"], "cell": reach.keys()[-1]})))

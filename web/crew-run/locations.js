@@ -4,14 +4,16 @@ import {EDGES} from '../fight-module/cover-edges.js?v=3';
 import {developmentLook} from '../bear-path/development-look.js?v=7';
 import {limitTextures} from '../fight-module/render-profile.js?v=5';
 import {weatheredMaterial} from './weathered-material.js?v=2';
-import {LAYOUTS,dress,lay,facing,footprint} from './layouts.js?v=10';
-import {createThings} from './things.js?v=2';
+import {LAYOUTS,PITS,dress,lay,facing,footprint} from './layouts.js?v=11';
+import {createThings} from './things.js?v=3';
 import {workshop,harbour,plate} from './painted.js?v=1';
 import {fetchPacked} from '../fight-module/packed.js?v=1';
-import {nightLight,nightMaterials,dayMaterials,nightAir,wetFloor,MIRROR,SKY} from '../night3d/night.js?v=5';
+import {nightLight,nightMaterials,dayMaterials,nightAir,wetFloor,MIRROR,SKY} from '../night3d/night.js?v=6';
 
 export const LOCATIONS={courtyard:'Porttikongi · rain courtyard',yard:'Linjat · service yard',street:'Kallio · tram street',quay:'Sörnäinen · quay',park:'Karhupuisto · park'};
-export function locationId(){const id=new URLSearchParams(location.search).get('arena');return Object.hasOwn(LOCATIONS,id)?id:'courtyard';}
+// A fight that is under way stays where it is, whatever the address says: the place has rules now.
+export function locationId(){const at=new URLSearchParams(location.search);let id=at.get('arena');if(!at.has('outing'))try{id=JSON.parse(localStorage.getItem('piritori-c12-crew-v1'))?.active?.config.ground??id;}catch{/* a fresh start */}
+ return Object.hasOwn(LOCATIONS,id)?id:'courtyard';}
 export async function loadLocationAssets(profile){
  const base=new URL('./assets/',import.meta.url),manifest=await fetch(new URL('kallio-kit-v02.manifest.json?v=2',base)).then(r=>{if(!r.ok)throw Error('Scenery register unavailable');return r.json();});
  async function bytes(file){const e=manifest.files.find(e=>e.file===file);if(!e)throw Error('Unregistered scenery');const b=await(file.endsWith('.glb')?fetchPacked(new URL(file,base)):fetch(new URL(file,base)).then(r=>{if(!r.ok)throw Error('Scenery download failed');return r.arrayBuffer();}));if(b.byteLength!==e.bytes)throw Error('Scenery download incomplete');if(crypto.subtle){const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),n=>n.toString(16).padStart(2,'0')).join('');if(hash!==e.sha256)throw Error('Scenery version mismatch');}return b;}
@@ -94,7 +96,10 @@ export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
  // square where both slabs end, so neither slab's end shows.
  const pier=(owner,x0,x1,z0,z1)=>block(owner,x0,x1,z0,z1,0,6.55,false,'stone');
  // Everything the place is, from layouts.js.
- const layout=LAYOUTS[id]??LAYOUTS.courtyard,byId={};const wispX=layout.rear?.[0]??(yard?1:0);
+ let layout=LAYOUTS[id]??LAYOUTS.courtyard;const byId={};
+ // A fight saved before v4.149 still has the squares the water has taken since.
+ if(layout.quay&&!opts.pits)layout={...layout,quay:{...layout.quay,edge:5},floor:[layout.floor[0],5,...layout.floor.slice(2)]};
+ const wispX=layout.rear?.[0]??(yard?1:0);
  for(const spec of layout.runs)byId[spec.id]=run(spec);
  for(const b of layout.blocks){const [x0,x1,z0,z1,y0,y1]=b.box;block(byId[b.run],x0,x1,z0,z1,y0,y1,b.ridge??false,b.stone?'stone':'plaster');}
  // Layer 5b, the plinths (v4.91, V1 of the 2026-10-30 pitch): a lifted run
@@ -136,8 +141,8 @@ export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
   if(q.back!=null){
    block(null,q.side-.15,q.edge+.15,q.back-.15,q.back+.15,-1.3,0,false,'stone');block(null,q.side-.2,q.edge-.35,q.back-.2,q.back+.35,0,.16,false,'stone');
    block(null,q.side-.15,q.side+.15,q.z0,q.back-.15,-1.3,0,false,'stone');block(null,q.side-.35,q.side+.2,q.z0,q.back-.2,0,.16,false,'stone');
-   moorings.push(...(q.bollardsBack??[]).map(x=>['mooring',x,.16,q.back+.12,0]));
-   if(q.tug){const [tx,tz]=q.tug;for(const [a,b] of [[-3.9,-4.7],[4.3,3.1]]){const dx=tx+b-a,dz=tz+1.5-q.back,len=Math.hypot(dx,dz),l=piece(iron,a+dx/2,.62,q.back+.12+dz/2,len,.035,.035);l.rotation.y=-Math.atan2(dz,dx);}
+   moorings.push(...(q.bollardsBack??[]).map(x=>['mooring',x,.16,q.back+.12,0]),['mooring',q.edge-.12,.16,q.back+.12,0]);
+   if(q.tug){const [tx,tz]=q.tug;for(const [a,b] of [[-3.9,-4.7],[2.43,3.1]]){const dx=tx+b-a,dz=tz+1.5-q.back,len=Math.hypot(dx,dz),l=piece(iron,a+dx/2,.62,q.back+.12+dz/2,len,.035,.035);l.rotation.y=-Math.atan2(dz,dx);}
     if(q.name)group.add(plate(T,q.name,tx-3.25,.40,tz+1.80,-.13));}
    if(q.sky)group.add(harbour(T,q.sky));
   }
@@ -157,7 +162,9 @@ export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
   // orthographic camera stands anything that tall up through the frame.
   if(q.pier)block(null,q.pier[0],q.pier[1],q.pier[2],q.pier[3],-1.3,.4,false,'stone');
   // Lamp posts along the quay, each with its light lying on the water.
-  const streak=new T.MeshBasicMaterial({color:0xffb35c,transparent:true,opacity:.3,blending:T.AdditiveBlending,depthWrite:false});
+  // (Soft at its edges and broken along its length: a plain sheet of light looked like a plank.)
+  const sc=document.createElement('canvas');sc.width=256;sc.height=64;{const x=sc.getContext('2d');for(let i=0;i<90;i++){const u=(i*.6180339)%1,cx=u*256,w=10+34*((i*.371)%1),cy=32+(((i*.7548)%1)-.5)*46*(1-u*.55),a=(1-u)**1.4*.5;const g=x.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,`rgba(255,255,255,${a})`);g.addColorStop(1,'rgba(255,255,255,0)');x.save();x.translate(cx,cy);x.scale(w,2.6);x.fillStyle=g;x.beginPath();x.arc(0,0,1,0,7);x.fill();x.restore();}}
+  const streak=new T.MeshBasicMaterial({map:new T.CanvasTexture(sc),color:0xffb35c,transparent:true,opacity:.55,blending:T.AdditiveBlending,depthWrite:false});
   for(const [px,pz] of q.posts??[]){piece(iron,px,2.1,pz,.12,4.2,.12);piece(iron,px+.25,4.15,pz,.6,.08,.08);piece(head,px+.52,4.02,pz,.34,.18,.3);
    const glow=new T.Mesh(new T.PlaneGeometry(6.5,.9),streak);glow.rotation.x=-Math.PI/2;glow.position.set(q.edge+3.6,-1.03,pz);group.add(glow);}
  }
@@ -166,9 +173,12 @@ export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
  const list=[...(layout.things??[]).map(([name,x,z,r])=>[name,x,0,z,r]),...moorings];const tug=layout.quay?.tug?createThings(T).stand([['tug',layout.quay.tug[0],0,layout.quay.tug[1],0]],false):null;if(tug)group.add(tug);
  dress(id,cover).forEach(([name,cell,edge])=>{const p=position(cell),[dx,dy]=edge?EDGES[edge]:[0,0],x=p.x+dx*.585,z=p.z-dy*.585;
   if(name==='bin')put('container',x,0,z);else if(name==='wall')put('low_wall',x,0,z,dx?Math.PI/2:0);else list.push([name,x,0,z,edge&&dx?Math.PI/2:0]);});
+ // What there is to fall into: a hole in the ground with something at the bottom of it.
+ const pits=Object.entries(opts.pits??{}).filter(([,kind])=>PITS[kind]).map(([cell,kind])=>({kind,at:position(cell)}));for(const {kind,at} of pits)list.push([PITS[kind],at.x,0,at.z,0]);
  const things=createThings(T).stand(list);group.add(things);
  // The 3, waiting. It stands apart from the rest, because it can drive (web/tools/build-scene-films.cjs).
  const tram=layout.tram?createThings(T).stand([['tram',layout.tram.x,0,layout.tram.z,0]],false):null;if(tram){tram.name='tram';group.add(tram);}
+  const tramCar=tram?{home:layout.tram.x,at(at){tram.position.x=at-layout.tram.x;},lamps(){}}:null;
  if(layout.bay)group.add(workshop(T,...layout.bay));
  const lamps=layout.lamps.map(([x,y,z,r])=>[x,y,z,r]),lampOwners=layout.lamps.map(l=>byId[l[4]]);
  lamps.forEach(([x,y,z,r],i)=>{into=lampOwners[i]??null;put('lamp',x,y,z,r);into=null;});
@@ -246,7 +256,7 @@ export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
  // lamps, the windows and the people, one lit passage, drizzle and leaves.
  function nightPlace(){
   const light=!!opts.light,day=!!opts.day,still=matchMedia?.('(prefers-reduced-motion: reduce)').matches,arch=layout.arch??null,beams=layout.beams??[];
-  floorMat.dispose();group.remove(floor);const box=layout.floor??[-23,23,-25,25],ground=wetFloor(renderer,world,{light,box,sky:day?SKY:null});group.add(ground.mesh);for(const m of more)m.material=ground.material;
+  floorMat.dispose();group.remove(floor);const box=layout.floor??[-23,23,-25,25],ground=wetFloor(renderer,world,{light,box,sky:day?SKY:null});for(const {kind,at} of pits)if(kind!=='trough')ground.hole(at.x,at.z,.51);group.add(ground.mesh);for(const m of more)m.material=ground.material;
   (day?dayMaterials:nightMaterials)(mats);group.traverse(o=>{const m=o.material;if(o.name==='road'){m.dispose();o.material=ground.wetMaterial('asphalt');}else if(m?.name==='pane'){m.color.setHex(day?0x35434b:0x2e1c0c);m.emissive.setHex(day?0x26343c:0xffa348);m.emissiveIntensity=day?.5:2.4;o.layers.enable(MIRROR);}else if(m?.name==='water'){m.dispose();o.material=ground.wetMaterial('water');}else if([things,tram,tug].includes(o.parent))o.layers.enable(MIRROR);else if(m?.name==='shows')o.layers.enable(MIRROR);});
   // The waiting tram's two headlamps.
   if(tram)for(const dz of [-.66,.66]){const l=new T.Mesh(new T.CircleGeometry(.105,24),new T.MeshBasicMaterial({color:new T.Color(0xffe6b8).multiplyScalar(6)}));l.position.set(layout.tram.x-3.594,.86,layout.tram.z+dz);l.rotation.y=-Math.PI/2;l.layers.enable(MIRROR);l.raycast=()=>{};tram.add(l);}
@@ -255,6 +265,8 @@ export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
   const mirrored=new Set([mats.window_lit,mats.lit,mats.plaster,mats.curtain,mats.green,mats.stone]),casts=/^(container|low_wall|planter|pallets|bicycle|bike_rack|archway)/;
   group.traverse(o=>{if(!o.isMesh||o===ground.mesh)return;if(mirrored.has(o.material)||o.material.isMeshBasicMaterial)o.layers.enable(MIRROR);if(o.isInstancedMesh)o.castShadow=o.castShadow&&casts.test(o.name);});for(const m of [things,tram,tug].flatMap(g=>g?.children??[]))if(m.material.envMapIntensity!==undefined)m.material.envMapIntensity=.12;
   const lit=nightLight(world,{lamps,arch,archTo:layout.archTo,beams,light,day}),air=nightAir(world,group,{lamps,arch,beams,light,still,day,...(layout.leaves?{board:layout.leaves}:{})});
+  if(tram){const [lamp]=lit.thrown??[],[halo]=air.haloes,x=lamp?.position.x,to=lamp?.target.position.x,power=lamp?.intensity,h=halo?.position.x,shine=halo?.material.opacity;let near=1,bright=1;const show=()=>{if(lamp)lamp.intensity=power*near*bright;if(halo)halo.material.opacity=shine*near*Math.min(1.5,bright);};
+   Object.assign(tramCar,{at(at){const d=at-layout.tram.x;tram.position.x=d;if(lamp){lamp.position.x=x+d;lamp.target.position.x=to+d;}if(halo)halo.position.x=h+d;near=d>0?Math.max(0,1-d/20):Math.max(0,1+d/9);show();},lamps(v){bright=v;show();}});}
   return {police:lit.police,update(){},beforeRender:camera=>ground.reflect(camera),recover(){},tick(dt){ground.tick(dt);air.tick(dt);lit.tick(dt);},metrics:()=>({look:'lantern noir',floor:ground.metrics(),lights:lit.lights.length})};
  }
  const lab=night?nightPlace():developmentLook(world,renderer,group,floorMat,mats,true,{courtyard:true,dots:!!opts.people,pavingTexture:assets.pavingTexture,lights:lamps.map(([x,y,z])=>[x,y,z])});let clock=0;
@@ -276,7 +288,7 @@ export function buildLocation(world,renderer,cover,position,assets,id,opts={}){
   for(const r of runs){if(r.low)continue;const v=-(r.normal[0]*look.x+r.normal[1]*look.z)/h>-.1;if(v!==r.visible){r.visible=v;r.group.visible=v;changed=true;}}
   if(changed){for(const b of batches){b.owners.forEach((o,i)=>b.mesh.setMatrixAt(i,o&&!o.visible?hidden:b.matrices[i]));b.mesh.instanceMatrix.needsUpdate=true;}showPlinths();}}
  showPlinths();const signGroups=[];group.traverse(o=>{if(o.name.startsWith('sign-'))signGroups.push(o);});
- return {name:LOCATIONS[id],group,setStyle(){},update(camera,...rest){cutaway(camera);return lab.update?.(camera,...rest);},
+ return {name:LOCATIONS[id],group,tram:tramCar,setStyle(){},update(camera,...rest){cutaway(camera);return lab.update?.(camera,...rest);},
   // A close view stands among the neon: no sign between the camera and `near`.
   arch:night?layout.arch??null:null,out:layout.out??null,sight:layout.sight?new T.Vector3(...layout.sight):null,police:lab.police,
   clearView(camera,near){const at=new T.Vector3();camera.getWorldDirection(look);const edge=near?near.dot(look)-.4:-Infinity;for(const o of signGroups)o.visible=o.getWorldPosition(at).dot(look)>edge;},beforeRender:lab.beforeRender,recover:lab.recover,tick(dt){clock+=dt;lab.tick?.(dt);for(const s of signs){if(!s.flicker)continue;const on=Math.sin(clock*1.3)<.82||Math.sin(clock*23)>-.2;s.face.color.setScalar(on?1:.35);s.glow.material.opacity=on?s.base[0]:.12;s.spill.material.opacity=on?s.base[1]:.06;}wisps.forEach((s,i)=>{s.position.x=wispX+(i-2)*.7+Math.sin(clock*.17+i)*.4;s.material.opacity=.035+.015*Math.sin(clock*.3+i);});},metrics:()=>({location:id,kitBytes:assets.bytes,textureSizes:[assets.texture,assets.pavingTexture].map(t=>[t.image.width,t.image.height]),motifs:assets.manifest.motifs,instancedBatches:bins.size,development:lab.metrics(),lights:'3 practical spots / 1 shadow map + sky + passage spill',campaignSiteBound:false,signs:signs.length,aftermath:['tape','glass','stain'].filter(k=>group.getObjectByName('aftermath-'+k)||runs.some(r=>r.group.getObjectByName('aftermath-'+k))),runs:runs.length,hiddenRuns:runs.filter(r=>!r.visible).length,plinths:plinths.length,plinthsShown}),aftermath(){}};

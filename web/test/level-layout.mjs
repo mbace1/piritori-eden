@@ -6,8 +6,10 @@
 import assert from 'node:assert/strict';
 import {LAYOUTS,lay,axis,facing,footprint,FACE,OVERLAP,VOLUME} from '../crew-run/layouts.js';
 import {THINGS} from '../crew-run/things.js';
+import {GROUND} from '../fight-module/ground.js';
 
 const CELL=1.17,BOARD=[-3*CELL,3*CELL,-4*CELL,4*CELL];// fight-module/main.js: 6 lanes × 8 rows about the origin
+const WATER=2*CELL;// the quay's last lane is the harbour (v4.149, ground.js): the stones stop before it
 const overlap=(a,b,gap=0)=>a[0]<b[1]-gap&&a[1]>b[0]+gap&&a[2]<b[3]-gap&&a[3]>b[2]+gap;
 const inside=(p,box,grow=0)=>p[0]>=box[0]-grow&&p[0]<=box[1]+grow&&p[1]>=box[2]-grow&&p[1]<=box[3]+grow;
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
@@ -59,15 +61,19 @@ for(const [place,L] of Object.entries(LAYOUTS)){
   }
   for(const w of walls)ok(!overlap(w.box,BOARD),`${place}: ${w.run}'s ${w.name} stands on the board`);
   for(const m of masses)ok(!overlap(m.box,BOARD),`${place}: ${m.run}'s building stands on the board`);
-  // 6. A street's tram stands beside the board, never on it.
-  if(L.tram)ok(!overlap([L.tram.x-3.6,L.tram.x+3.6,L.tram.z-.85,L.tram.z+.85],BOARD),`${place}: the tram stands on the board`);
+  // 6. A street's tram waits beside the board, on the rails that cross it. When
+  //    it goes (v4.149) it keeps to the two rows the rules call rails.
+  if(L.tram){const rows=GROUND.street.rails.map(y=>(3.5-y)*CELL),far=Math.min(...rows)-CELL/2,near=Math.max(...rows)+CELL/2;
+    ok(!overlap([L.tram.x-3.6,L.tram.x+3.6,L.tram.z-.85,L.tram.z+.85],BOARD),`${place}: the tram stands on the board`);
+    ok(L.tram.z-1.1>=far-.02&&L.tram.z+1.1<=near+.02,`${place}: the tram runs outside its two rows (${L.tram.z} in ${far.toFixed(2)}..${near.toFixed(2)})`);}
   // 7. Every lamp belongs to a wall that exists.
   for(const l of L.lamps)ok(runs[l[4]],`${place}: a lamp hangs on ${l[4]}, which is not a run`);
   // 8. A quay: the ground stops at its edge, and everything but the boat
-  //    stands on the ground, the board a metre short of the water.
+  //    stands on the ground. The last lane of the board is the water.
   if(L.quay){
     const q=L.quay;
-    ok(q.edge>=BOARD[1]+1,`${place}: the board is ${(q.edge-BOARD[1]).toFixed(2)} m from the water`);
+    ok(q.edge>=WATER+.12&&q.edge<=WATER+.4,`${place}: the quay stops ${(q.edge-WATER).toFixed(2)} m past the last dry lane`);
+    ok(Object.keys(GROUND.quay.pits).length===8&&Object.keys(GROUND.quay.pits).every(c=>c[0]==='5'),`${place}: the water is not the last lane`);
     ok(L.floor&&Math.abs(L.floor[1]-q.edge)<1e-9,`${place}: the ground does not stop at the quay edge`);
     for(const w of walls)ok(w.box[1]<=q.edge,`${place}: ${w.run}'s ${w.name} stands in the water`);
     for(const m of masses)ok(m.box[1]<=q.edge,`${place}: ${m.run}'s building stands in the water`);

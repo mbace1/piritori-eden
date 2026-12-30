@@ -37,7 +37,7 @@ const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 /** Where the transcribed numbers were read, and what those files were then. */
 const READ_FROM = {
-  'crew-run/locations.js': '0243f45a4fe5cb86c28ec61ef14a3b24bd8c6e8013d743bc57a83bcd3e3e8ef0',
+  'crew-run/locations.js': '6a6d32aeb7e88a02ff2e9cdbd7f4b5bf864f55f3bfc6842080b8c673042dd4b5',
   'crew-run/weathered-material.js': 'cdde3a99ae08294a0b70ae30f81ded350c93fd83e1c11dc4b9ba35d9a23a9262',
   'bear-path/development-look.js': '25ff8e0511383a3ae95253d72ccf9440f7101df3b08825e6f8f7a2b629e5d1dd',
   'bear-path/rain-surface.js': 'dd2f87bce3ae0ca28c8f44b41c3a2acd0d5f05fa82cbb1c3a99ce6ddc0b96318',

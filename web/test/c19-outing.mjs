@@ -17,10 +17,10 @@ const doors = read('../../content/doors-v1.json');
 const { createState, SAVE_KEY, fighters, recordFight, fightsToday } = await import('../js/v3/state.js?v=28');
 const { stageFight, doorFightStage, roadFightStage } = await import('../js/v3/places.js?v=2');
 const { doorFightEffects, templateOf } = await import('../js/v3/doors.js?v=22');
-const O = await import('../js/v3/outing.js?v=16');
-const R = await import('../crew-run/run.js?v=43');
-const { missionCue } = await import('../fight-module/readability.js?v=6');
-const { coordinate, routes, forecast, shoveView, throwView, threats, WEAPONS } = await import('../fight-module/tactics.js?v=16');
+const O = await import('../js/v3/outing.js?v=17');
+const R = await import('../crew-run/run.js?v=44');
+const { missionCue } = await import('../fight-module/readability.js?v=7');
+const { coordinate, routes, forecast, shoveView, throwView, threats, WEAPONS } = await import('../fight-module/tactics.js?v=17');
 const { nameFrom } = await import('../../people/roster.mjs?v=1');
 
 // As content.js loads it: an authored slot is named by the generator.
@@ -299,7 +299,7 @@ const down = (b, id) => { const u = [...b.players, ...b.enemies].find(x => x.id 
     const s = fresh(), [b, u, t] = set(s, ['0,2'], ['0,6']);
     for (const [at, to, reason] of [['0,2', '4,2', 'Out of range'], ['0,2', '0,4', 'Line blocked'], ['3,0', '3,2', 'Nothing to throw']]) { u.cell = at; t.cell = to; assert.equal(throwView(b, u, t).reason, reason); }
     u.cell = '0,2'; t.cell = '2,2'; b.players[1].cell = '1,2'; assert.equal(throwView(b, u, t).reason, 'Line blocked', 'never over a friend');
-    t.cell = '4,2'; assert.equal(s.command('throw', t.id).ok, false); assert.deepEqual([b.acted.length, b.loose.length], [0, 3], 'a refused one costs nothing');
+    t.cell = '4,2'; assert.equal(s.command('throw', t.id).ok, false); assert.deepEqual([b.acted.length, b.loose.length], [0, first.loose.length], 'a refused one costs nothing');
   }
   { // It is loud, like a shot: one nearer the police.
     const s = fresh(), [b, , t] = set(s, ['0,2'], ['2,2']); t.guard = 1; const heard = b.mission.heat; s.command('throw', t.id); assert.equal(b.mission.heat, heard + 1);
@@ -310,6 +310,41 @@ const down = (b, id) => { const u = [...b.players, ...b.enemies].find(x => x.id 
     assert.ok(thrown > 0); assert.deepEqual(R.restoreMission(content, run.active.config, JSON.parse(JSON.stringify(R.missionCheckpoint(s)))).snapshot(), s.snapshot());
     const { loose, ...before } = run.active.config; assert.equal(loose, true); assert.equal('loose' in R.makeMission(content, before).snapshot(), false, 'an older save knows nothing of it');
   }
+}
+
+// The place joins in (v4.149, fight-module/ground.js): what is there to fall
+// into, and the tram. Said before, no dice, and an older save knows none of it.
+{
+  const { outing } = actOne('hit-courtyard-ledger', 'torkkelinmaki', { nonce: 'ground' }), config = nightShift(outing).run.active.config, at = ground => R.makeMission(content, { ...config, ground });
+  const set = (s, players, enemies) => { const b = s.battle; b.players.forEach((p, i) => { p.cell = players[i] ?? `${i + 2},0`; }); b.enemies.forEach((e, i) => { e.cell = enemies[i] ?? `${i + 1},7`; e.guard = 1; }); b.selectedId = b.players[0].id; b.plans = []; return [b, b.players[0], b.enemies[0]]; };
+  assert.equal(config.ground, outing.kit, 'a fight says where it is');
+  // Down the steps, into the pit, into the trough: past the guard, back out where he stood, his next turn gone.
+  for (const [ground, from, on, hole, kind, hp] of [['courtyard', '2,4', '2,5', '2,6', 'steps', 2], ['yard', '2,3', '1,3', '0,3', 'pit', 2], ['park', '2,4', '2,5', '2,6', 'trough', 1]]) {
+    const s = at(ground), [b, u, t] = set(s, [from], [on]), was = t.hp, dice = b.rng, view = shoveView(b, u, t);
+    assert.deepEqual([view.valid, view.hits, view.into, view.to, view.hpDamage, view.lost], [true, kind, hole, on, hp, true], ground);
+    assert.ok(![...routes(b, u).keys()].includes(hole), 'nobody walks into it'); assert.ok(!b.cover.get(hole), 'and it hides nobody');
+    b.plans = [{ id: t.id, type: 'attack', target: u.id, path: [], to: on }]; assert.equal(threats(b).totals[u.id].attacks, 1);
+    assert.ok(s.command('shove', t.id).ok); assert.deepEqual([t.hp, t.guard, t.cell, b.rng], [was - hp, 1, on, dice], `${ground}: as it said`);
+    assert.equal(threats(b).totals[u.id], undefined, 'he does nothing this turn'); const mine = u.hp; s.command('end'); assert.equal(u.hp, mine); assert.equal(t.lost, undefined, 'and only this turn');
+  }
+  { // The water: out of the fight, not dead, not lying there.
+    const s = at('quay'), [b, u, t] = set(s, ['3,5'], ['4,5']), view = shoveView(b, u, t);
+    assert.deepEqual([view.hits, view.into], ['water', '5,5']); s.command('shove', t.id); assert.deepEqual([t.alive, t.wet], [false, true]);
+    assert.ok([...b.players, ...b.enemies].every(x => x.cell[0] !== '5' || x.wet) && !b.mission.police.cells?.some(c => c[0] === '5'), 'nobody starts or comes in from the harbour');
+    assert.deepEqual(R.restoreMission(content, { ...config, ground: 'quay' }, JSON.parse(JSON.stringify(R.missionCheckpoint(at('quay'))))).snapshot(), at('quay').snapshot());
+  }
+  { // The tram goes when round 1 ends: whoever is on the rails is off them, unhurt, and has no turn.
+    const s = at('street'), [b, u, t] = set(s, ['1,4'], ['3,5']), hp = [u.hp, t.hp]; assert.deepEqual([b.place.leaves, b.round], [1, 1]);
+    const e = s.command('end').record.events.find(e => e.type === 'tram'); assert.deepEqual([e.waits, e.jumps.map(j => j.id)], [null, [u.id, t.id]]);
+    for (const x of [u, t]) assert.ok(![4, 5].includes(rowOf(x.cell)), `${x.id} is off the rails`);
+    assert.equal(t.hp, hp[1]); assert.ok(b.moved.includes(u.id) && b.acted.includes(u.id), 'ours loses the turn too'); assert.equal(b.place.leaves, 3);
+    assert.ok(!s.command('end').record.events.some(e => e.type === 'tram'), 'not in round 2'); if (b.status === 'active') assert.ok(s.command('end').record.events.some(e => e.type === 'tram'), 'and again in round 3');
+  }
+  { // Somebody lying on the rails: it rings and waits.
+    const s = at('street'), [b, u, t] = set(s, ['1,4'], ['3,5']); b.enemies[1].alive = false; b.enemies[1].cell = '2,4';
+    const e = s.command('end').record.events.find(e => e.type === 'tram'); assert.deepEqual([e.waits, e.jumps, u.cell], [b.enemies[1].id, [], '1,4']); assert.equal(b.place.leaves, 2); assert.ok(t);
+  }
+  { const { ground, ...before } = config, b = R.makeMission(content, before).battle; assert.equal(b.place, undefined); assert.ok(b.cover.get('2,6') || !at(ground).battle.cover.get('2,6'), 'an older save keeps its board'); }
 }
 
 // A getaway job: the yard van. The crew are deep in, the way out is behind them.

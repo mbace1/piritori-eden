@@ -28,9 +28,9 @@ ok('the gun is over everything, a hit over a guard, a guard over the air, a step
   assert.ok(level('hit-bat')>=Math.max(...hits),'the bat is the heaviest blow');assert.ok(level('step')<Math.min(...hits,level('guard'),level('fall'))-8,'steps stay under the fight');
 });
 ok('a swing is loudest as it arrives, not before',()=>{for(const n of AIR){const d=render(n,SOUNDS[n]),w=Math.round(.03*RATE);let best=0,at=0;for(let i=0;i+w<d.length;i+=32){let e=0;for(let j=i;j<i+w;j++)e+=d[j]*d[j];if(e>best){best=e;at=(i+w/2)/RATE;}}assert.ok(Math.abs(at-SOUNDS[n].lead)<.035,`${n} peaks at ${at.toFixed(3)}, lead ${SOUNDS[n].lead}`);}});
-ok('all of it is small and quick to make',()=>{const bytes=takes.reduce((n,[,,d])=>n+d.length*2,0);assert.ok(bytes<1.6e6,`${(bytes/1024).toFixed(0)} KB`);for(const [n,,d] of takes)assert.ok(d.length/RATE<(n==='sirens'?5:1.8),`${n} lasts ${(d.length/RATE).toFixed(2)} s`);});
+ok('all of it is small and quick to make',()=>{const bytes=takes.reduce((n,[,,d])=>n+d.length*2,0);assert.ok(bytes<1.8e6,`${(bytes/1024).toFixed(0)} KB`);for(const [n,,d] of takes)assert.ok(d.length/RATE<({sirens:5,'tram-roll':3.4}[n]??1.8),`${n} lasts ${(d.length/RATE).toFixed(2)} s`);});
 ok('every sound the fight asks for exists, and every sound here is asked for',()=>{
-  const code=['main','blow'].map(f=>readFileSync(new URL(`../fight-module/${f}.js`,import.meta.url),'utf8')).join('\n'),asked=new Set();
+  const code=['main','blow','place-acts'].map(f=>readFileSync(new URL(`../fight-module/${f}.js`,import.meta.url),'utf8')).join('\n'),asked=new Set([...code.matchAll(/sound:'([\w-]+)'/g)].map(m=>m[1]));
   for(const [,n] of code.matchAll(/hear\('([\w-]+)'/g))asked.add(n);for(const [,body] of code.matchAll(/GESTURE_SOUND=\{([^}]+)\}/g))for(const [,n] of body.matchAll(/:'([\w-]+)'/g))asked.add(n);
   for(const n of ['guard','wall','miss','miss-gun'])assert.ok(code.includes(`'${n}'`),n),asked.add(n);for(const n of [...AIR,...HITS,'hit-gun'])asked.add(n);
   assert.deepEqual([...asked].sort(),Object.keys(SOUNDS).sort());

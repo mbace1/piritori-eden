@@ -40,6 +40,20 @@ export const SOUNDS={
   smash:{takes:2,drive:1.5,level:.88,layers:[
     {noise:[700,3800],for:.030,level:.95},{tone:[260,110],glide:.06,for:.12,level:.62},{noise:[240,1400],for:.11,level:1.0},
     ...[.012,.041,.078,.13,.205,.30].flatMap((at,i)=>[{noise:[2600+i*420,11000],at,for:.05,level:.62-i*.08},{tone:[2700+i*390,2600+i*370],at,for:.07,level:.07}])]},
+  // Somebody goes into the harbour, or a trough: a slap, a hollow, and it all coming down again.
+  splash:{takes:2,drive:1.4,level:.70,layers:[
+    {noise:[300,2600],for:.09,level:1.2},{tone:[150,58],glide:.10,for:.22,level:.70},{noise:[500,5200],to:[260,2000],at:.03,rise:.04,for:.55,level:.85},
+    {tone:[210,430],glide:.09,at:.17,rise:.02,for:.12,level:.20},{tone:[170,350],glide:.10,at:.29,rise:.02,for:.13,level:.16},
+    ...[.36,.43,.52,.60,.71,.83].map((at,i)=>({noise:[1500+i*260,8200],at,rise:.004,for:.09,level:.36-i*.05}))]},
+  // Down stone steps: three knocks, each lower.
+  tumble:{takes:2,drive:1.6,level:.84,layers:[
+    ...[0,.13,.29].flatMap((at,i)=>[{noise:[240,1500-i*260],at,for:.10+i*.05,level:1.0+i*.12},{tone:[230-i*45,90-i*18],glide:.07,at,for:.14+i*.06,level:.55+i*.14},{noise:[1400,5400],at,for:.03,level:.30}]),{noise:[260,1700],at:.05,rise:.06,for:.40,level:.30}]},
+  // The 3: a foot gong, struck twice.
+  'tram-bell':{level:.50,layers:[0,.20].flatMap(at=>[{tone:[1175],at,for:.62,level:.46},{tone:[1772],at,for:.40,level:.26},{tone:[2910],at,for:.20,level:.15},{tone:[4180],at,for:.09,level:.10},{noise:[2200,8000],at,for:.014,level:.40}]),room:YARD.slice(0,3)},
+  // And going through: weight, motors, wheels on a joint in the rail.
+  'tram-roll':{drive:1.4,level:.72,layers:[
+    {noise:[45,260],to:[60,420],rise:1.1,for:1.7,level:1.5},{noise:[600,2600],to:[900,3600],rise:1.0,for:1.2,level:.34},{tone:[92,176],wave:'triangle',glide:1.9,rise:.5,for:2.0,level:.30},{tone:[186,350],glide:1.9,rise:.6,for:1.8,level:.12},
+    ...[.62,.74,1.02,1.12,1.36,1.45].flatMap(at=>[{tone:[128,62],glide:.05,at,for:.10,level:.62},{noise:[900,4200],at,for:.024,level:.40}])]},
   'hit-fists':{takes:2,drive:1.6,level:.80,layers:[
     {noise:[700,3600],for:.034,level:.85},{tone:[330,150],glide:.06,for:.09,level:.42},{tone:[165,60],glide:.07,for:.17,level:.70},{noise:[240,1300],for:.10,level:1.05},{noise:[260,1500],at:.02,rise:.02,for:.14,level:.20}]},
   'hit-knife':{takes:2,drive:1.4,level:.72,layers:[

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {wetFloor,MIRROR} from './floor.js?v=5';
+import {wetFloor,MIRROR} from './floor.js?v=6';
 // A place at night: which lamps are on, what they do to the walls, the ground
 // and the air. locations.js builds the walls and what stands in the yard; this
 // lights it. The mark to hit is design/concepts/c16-stylized/03-lantern-noir.png.
@@ -34,10 +34,11 @@ export function nightLight(world,{lamps,arch=null,archTo=null,beams=[],power=1,l
     l.castShadow=!!b.shadow&&(!arch||!light);if(l.castShadow){l.shadow.mapSize.set(light?1024:2048,light?1024:2048);l.shadow.normalBias=.03;l.shadow.bias=-.0004;l.shadow.camera.near=.4;l.shadow.radius=2.6;}
     world.add(l,l.target);lights.push(l);
   }
+  const thrown=lights.slice(lights.length-beams.length);
   // The police, before anybody sees them: their blue light, turning, from the
   // end they come in at. `level` 0 none, .3 on their way, 1 here.
   const blue=new T.SpotLight(0x2f6bff,0,26,1.15,.9,1.5);blue.position.set(0,1.9,9);blue.target.position.set(0,.6,0);world.add(blue,blue.target);let level=0,end=1,clock=0;
-  return {lights,sky,moon,police(l,side){level=l;end=side;blue.position.z=side*8.6;},tick(dt){clock+=dt;const turn=clock*5.2,beat=Math.max(0,Math.sin(turn*2))**3+.5*Math.max(0,Math.sin(turn*2+1.1))**6;blue.intensity=level?level*(dt?30+230*beat:120):0;blue.target.position.set(Math.sin(turn)*5,.6,end*(dt?-1+Math.cos(turn)*1.5:0));}};
+  return {lights,thrown,sky,moon,police(l,side){level=l;end=side;blue.position.z=side*8.6;},tick(dt){clock+=dt;const turn=clock*5.2,beat=Math.max(0,Math.sin(turn*2))**3+.5*Math.max(0,Math.sin(turn*2+1.1))**6;blue.intensity=level?level*(dt?30+230*beat:120):0;blue.target.position.set(Math.sin(turn)*5,.6,end*(dt?-1+Math.cos(turn)*1.5:0));}};
 }
 
 // The same place at two in the afternoon in October: a white sky that lights
@@ -94,7 +95,7 @@ export function nightAir(world,group,{lamps,arch,beams=[],shafts=true,light=fals
   const cone=(x,y,z,bottom,height,opacity)=>{const g=new T.CylinderGeometry(.07,bottom,height,20,1,true);g.translate(0,-height/2,0);const m=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{color:{value:new T.Color(WARM)},power:{value:opacity},high:{value:height}},
     vertexShader:'varying float d;varying vec3 n,v;uniform float high;void main(){d=-position.y/high;vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',
     fragmentShader:'varying float d;varying vec3 n,v;uniform vec3 color;uniform float power;void main(){float e=pow(abs(dot(n,v)),1.7);gl_FragColor=vec4(color*e*pow(1.-d,2.2)*power,1.);}'}));m.position.set(x,y,z);m.raycast=()=>{};group.add(m);};
-  for(const b of beams)if(b.halo)glow(...b.at,b.halo,b.color,b.haze??.5);
+  const haloes=beams.map(b=>b.halo?glow(...b.at,b.halo,b.color,b.haze??.5):null);
   if(shafts)for(const [x,y,z,r] of lamps)cone(x+Math.sin(r)*.5,y+.02,z+Math.cos(r)*.5,1.35,y+.1,.34);
   if(arch)glow(arch[0],arch[1]-.35,arch[2]+.6,4.6,0xff9c40,.40);
   // Leaves off a tree nobody can see, thickest along the walls.
@@ -110,7 +111,7 @@ export function nightAir(world,group,{lamps,arch,beams=[],shafts=true,light=fals
   // Mist that lies along the ground and drifts.
   const wisps=[];for(let i=0;i<(day?0:light?5:9);i++){const m=new T.SpriteMaterial({map:halo,color:0x5f7690,transparent:true,opacity:.07,depthWrite:false,fog:false}),s=new T.Sprite(m);s.userData={x:(rnd()-.5)*13,z:-7+rnd()*9,k:rnd()*9};s.position.set(s.userData.x,.35,s.userData.z);s.scale.set(5+rnd()*4,1.3+rnd(),1);s.raycast=()=>{};group.add(s);wisps.push(s);}
   let clock=0;
-  return {rain,tick(dt){clock+=dt;rainM.uniforms.time.value=clock;for(const s of wisps){const u=s.userData;s.position.x=u.x+Math.sin(clock*.11+u.k)*1.2;s.material.opacity=.045+.03*Math.sin(clock*.23+u.k*2);}}};
+  return {rain,haloes,tick(dt){clock+=dt;rainM.uniforms.time.value=clock;for(const s of wisps){const u=s.userData;s.position.x=u.x+Math.sin(clock*.11+u.k)*1.2;s.material.opacity=.045+.03*Math.sin(clock*.23+u.k*2);}}};
 }
 /** What shows in the wet ground: lit things, walls and people, not litter. */
 export const inMirror=o=>o.traverse?.(n=>n.layers.enable(MIRROR));

@@ -1,13 +1,13 @@
 import {EDGES} from '../fight-module/cover-edges.js?v=3';
-import {createThings} from '../crew-run/things.js?v=2';
-import {dress} from '../crew-run/layouts.js?v=10';
+import {createThings} from '../crew-run/things.js?v=3';
+import {dress,PITS} from '../crew-run/layouts.js?v=11';
 import * as T from 'three';
 import {developmentLook} from './development-look.js?v=7';
 
 // D009: Ink & Stone and Cold Street are compared prototypes, not final approval.
 // They share geometry and encounter anchors; switching only changes art state.
 // Physical staging is compressed fiction, not a survey of the real park.
-export function buildKarhupuisto(world,renderer,cover,position,assets,initialStyle='ink',development=false,directed=false,night=null){
+export function buildKarhupuisto(world,renderer,cover,position,assets,initialStyle='ink',development=false,directed=false,night=null,pits=null){
   if(!assets?.bear||!assets?.ground)throw Error('The park assets did not load.');
   world.background=new T.Color('#101d25');world.fog=new T.Fog('#172832',19,45);
   renderer.toneMappingExposure=1;
@@ -142,7 +142,7 @@ export function buildKarhupuisto(world,renderer,cover,position,assets,initialSty
   }
   // v4.121: a fight in the park is fought round its benches and its brick
   // blocks (crew-run/things.js, after the drawing of the square with the block).
-  const things=directed?createThings(T).stand([['tram',tx-1.3,0,tz,0],...dress('park',cover).map(([name,cell,edge])=>{const p=position(cell),[dx,dy]=edge?EDGES[edge]:[0,0];return [name,p.x+dx*.585,0,p.z-dy*.585,edge&&dx?Math.PI/2:0];})]):null;
+  const things=directed?createThings(T).stand([['tram',tx-1.3,0,tz,0],...dress('park',cover).map(([name,cell,edge])=>{const p=position(cell),[dx,dy]=edge?EDGES[edge]:[0,0];return [name,p.x+dx*.585,0,p.z-dy*.585,edge&&dx?Math.PI/2:0];}),...Object.entries(pits??{}).map(([cell,kind])=>{const p=position(cell);return [PITS[kind],p.x,0,p.z,0];})]):null;
   if(things)group.add(things);
   // Graded cross-path edges, patched apron and drain stay outside actor cells.
   for(const side of [-1,1])for(let i=0;i<14;i++)box('stone',side*4.48,.027,-8+i*1.12,.14,.055,1.08);

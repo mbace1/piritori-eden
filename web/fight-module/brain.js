@@ -5,7 +5,8 @@
 // Each fighter weighs every square they can reach, and everything they can do from it, by what it leaves behind: harm
 // done, whose plan is broken, and what the plans that still stand would do to the crew. An ORDER says how much a bruise
 // matters and where everybody is going.
-import { routes, forecast, shoveView, throwView, threats } from './tactics.js?v=16';
+import { onRails, tramNow, lying } from './ground.js?v=1';
+import { routes, forecast, shoveView, throwView, threats } from './tactics.js?v=17';
 
 // The two are measured apart (tools/fight-balance.mjs, 36 fights × 30 seeds): `win` wins 68% and costs two and a half health;
 // `safe` loses next to nothing and puts nobody on the ground, but it throws whatever is loose, which is heard, and
@@ -33,6 +34,8 @@ export function best(b, p, { order = 'win', canShove = true, canThrow = canShove
   const noise = law && law.afterRound === null ? loud * Math.min(3, 5 / Math.max(1, left)) : 0;
   const danger = () => afraid * Object.values(threats(b).totals).reduce((n, t) => n + t.hp + t.guard * .35, 0);
   const near = () => Math.min(...b.enemies.filter(e => e.alive).map(e => apart(e.cell, p.cell)), 9);
+  // The tram goes when this round ends: on the rails you jump, and the next turn is gone.
+  const stand = () => tramNow(b) && onRails(b, p.cell) ? 2.5 : 0;
   const way = () => getaway ? row(p.cell) * (p.carrying ? 2 : 1) * -.9 * pull : -close * near();
   const canMove = !b.moved.includes(p.id), canAct = !b.acted.includes(p.id), home = p.cell; let top = null;
   const offer = (n, plan) => { if (!top || n > top.n + 1e-9) top = { n, ...plan }; };
@@ -40,7 +43,7 @@ export function best(b, p, { order = 'win', canShove = true, canThrow = canShove
     for (const cell of canMove ? routes(b, p).keys() : [home]) {
       p.cell = cell;
       if (getaway && canAct && row(cell) === 0) offer(6 * pull + (p.carrying ? 3 : 0), { cell, act: 'extract' });
-      const at = way() - (cell === home ? 0 : .02);
+      const at = way() - stand() - (cell === home ? 0 : .02);
       offer(at - danger(), { cell }); if (!canAct) continue;
       if (p.guard < 4) offer(at - trial([[p, { guard: Math.min(4, p.guard + 2) }]], danger) - .05, { cell, act: 'brace' });
       for (const e of b.enemies.filter(v => v.alive)) {
@@ -54,9 +57,9 @@ export function best(b, p, { order = 'win', canShove = true, canThrow = canShove
           offer(at - noise + w.hpDamage + w.guardDamage * .5 + (down ? (2.5 + hurry) * weight(e) : 0) - after, { cell, act: 'throw', on: e.id }); }
         if (!canShove) continue;
         const v = shoveView(b, p, e); if (!v.valid) continue;
-        const other = all(b).find(x => x.id === v.other), hurt = x => ({ hp: x.hp - v.hpDamage, alive: x.hp > v.hpDamage }), fallen = [e, other].filter(x => x && x.side === 'enemy' && v.hpDamage >= x.hp).reduce((n, x) => n + 2.5 * weight(x), 0);
-        const after = trial([[e, { cell: v.to, ...hurt(e) }], ...(other ? [[other, hurt(other)]] : [])], danger);
-        offer(at + v.hpDamage * (1 + (other ? (other.side === 'enemy' ? 1 : -1.5) : 0)) + fallen - after, { cell, act: 'shove', on: e.id, hits: v.hits });
+        const other = all(b).find(x => x.id === v.other), hurt = x => ({ hp: x.hp - v.hpDamage, alive: x.hp > v.hpDamage }), sunk = v.hits === 'water', fallen = [e, other].filter(x => x && x.side === 'enemy' && (sunk || v.hpDamage >= x.hp)).reduce((n, x) => n + 2.5 * weight(x), 0);
+        const after = trial([[e, { cell: v.to, ...hurt(e), ...(v.lost ? { lost: v.hits } : {}) }], ...(other ? [[other, hurt(other)]] : [])], danger);
+        offer(at + (sunk ? Math.min(2, e.hp) : v.hpDamage) * (1 + (other ? (other.side === 'enemy' ? 1 : -1.5) : 0)) + fallen - after, { cell, act: 'shove', on: e.id, hits: v.hits });
       }
     }
   } finally { p.cell = home; }
@@ -84,10 +87,16 @@ export function stepUp(b, p, target) {
   return found[0] ?? null;
 }
 
+// The first quiet moment of a fight says what the place is good for.
+const PLACE_SAYS = { quay: 'Shove them into the water and they are out of it.', courtyard: 'The cellar steps are open. A shove can put one of them down there.', yard: 'The work pit is open. A shove can put one of them in it.', park: 'The trough is full. A shove can put one of them in it.', street: 'The tram goes when this round ends. Keep off the rails.' };
+
 /** What is coming, in one line, for whoever is looking at `p`. `name` says what to call somebody. */
 export function coming(b, name = u => u.name.split(' ')[0]) {
+  // The tram first: it is the only thing here that waits for nobody.
+  const due = tramNow(b) && !lying(b), stuck = due ? b.players.filter(p => standing(p) && onRails(b, p.cell)) : [];
+  if (stuck.length) return { id: stuck[0].id, more: stuck.length - 1, text: `${stuck.map(name).join(' and ')} ${stuck.length > 1 ? 'are' : 'is'} on the rails. The tram goes when the round ends: jump, and lose a turn.` };
   const { views, totals } = threats(b), at = Object.entries(totals).map(([id, t]) => ({ u: b.players.find(p => p.id === id), t })).filter(v => v.u?.alive && !v.u.evacuated && v.t.hp + v.t.guard > 0);
-  if (!at.length) return { text: 'Nobody can get at you this round.', calm: true };
+  if (!at.length) return { text: due && b.enemies.some(e => standing(e) && onRails(b, e.cell)) ? 'Nobody can get at you: they have to jump clear of the tram.' : b.round === 1 && PLACE_SAYS[b.place?.id] || 'Nobody can get at you this round.', calm: true };
   const { u, t } = at.sort((x, y) => (y.t.hp >= y.u.hp) - (x.t.hp >= x.u.hp) || y.t.hp - x.t.hp)[0], from = views.filter(v => v.valid && v.type === 'attack' && v.target === u.id), who = from.map(v => b.enemies.find(e => e.id === v.id).label), fatal = t.hp >= u.hp;
   const harm = t.hp ? `${from.length > 1 ? 'up to ' : ''}−${t.hp} health` : 'it stops at the guard';
   return { id: u.id, fatal, more: at.length - 1, text: `${who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who.at(-1)} are` : `${who[0]} is`} coming at ${name(u)}: ${from.length === 1 ? `${from[0].chance}%, ` : ''}${harm}.${fatal ? ` That could put ${name(u)} down.` : ''}` };

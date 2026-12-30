@@ -138,27 +138,30 @@ func _board(kit: String, pieces: Array[Dictionary]) -> void:
 	for piece in pieces:
 		if not piece["cover"]:
 			var box: AABB = Transform3D(Basis(Vector3.UP, piece["turn"]), piece["at"]) * (sizes[piece["motif"]] as AABB)
-			if _stands_on_the_board(box):
+			if _stands_on_the_board(kit, box):
 				on.append("%s at %s" % [piece["motif"], piece["at"]])
 	var book: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/night-places.json"))
 	var place: Dictionary = book["places"][kit]
 	for b: Dictionary in place["boxes"]:
 		var e: Array = b["box"]
-		if _stands_on_the_board(AABB(Vector3(e[0], e[2], e[4]), Vector3(e[1] - e[0], e[3] - e[2], e[5] - e[4]))):
+		if _stands_on_the_board(kit, AABB(Vector3(e[0], e[2], e[4]), Vector3(e[1] - e[0], e[3] - e[2], e[5] - e[4]))):
 			on.append("a %s block at %s" % [b["mat"], e])
 	for p: Dictionary in place["pieces"]:
 		var size := Vector3(p["size"][0], p["size"][1], p["size"][2])
-		if _stands_on_the_board(AABB(Vector3(p["at"][0], p["at"][1], p["at"][2]) - size / 2.0, size)):
+		if _stands_on_the_board(kit, AABB(Vector3(p["at"][0], p["at"][1], p["at"][2]) - size / 2.0, size)):
 			on.append("a %s piece at %s" % [p["mat"], p["at"]])
 	for c: Dictionary in place["cylinders"]:
 		var size := Vector3(c["bottom"] * 2, c["height"], c["bottom"] * 2)
-		if _stands_on_the_board(AABB(Vector3(c["at"][0], c["at"][1], c["at"][2]) - size / 2.0, size)):
+		if _stands_on_the_board(kit, AABB(Vector3(c["at"][0], c["at"][1], c["at"][2]) - size / 2.0, size)):
 			on.append("a %s cylinder at %s" % [c["mat"], c["at"]])
 	check("nothing but cover stands on the board", on.is_empty(), str(on))
 
 
-func _stands_on_the_board(box: AABB) -> bool:
-	return box.end.y > 0.3 and box.position.y < 1.9 and Rect2(box.position.x, box.position.z, box.size.x, box.size.z).intersects(BOARD)
+## The quay's last lane is the harbour (web v4.149): nobody stands there, so a
+## bollard on the lip of it, a hand's breadth into the last dry square, is in nobody's way.
+func _stands_on_the_board(kit: String, box: AABB) -> bool:
+	var board := BOARD if kit != "quay" else Rect2(BOARD.position, BOARD.size - Vector2(BOARD.size.x / 6.0 + 0.12, 0))
+	return box.end.y > 0.3 and box.position.y < 1.9 and Rect2(box.position.x, box.position.z, box.size.x, box.size.z).intersects(board)
 
 
 ## The browser build affords three spots, one point, a moon and one shadow map.

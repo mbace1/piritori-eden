@@ -92,6 +92,10 @@ func _init(config: Dictionary, protagonist: String = "aatami") -> void:
 			"police": {"at": POLICE_AT, "after_round": -1, "y": -1, "cells": [], "arrived": false,
 				"resolved": false, "posture": "", "taken": [], "saved": []}},
 	}
+	# What the place does (web v4.149). An outing written before that says nothing of it.
+	b["place"] = NightGround.of(config.get("ground"))
+	if not b["place"].is_empty():
+		b["cover"] = NightGround.cover(config["ground"], b["cover"])
 	# What stands loose on the full cover (web v4.148). An outing written before
 	# that has none, so an old save replays as it was.
 	b["loose"] = b["cover"].keys().filter(func(c): return NightRules.is_wall(b, c)) if config.get("loose", false) else []
@@ -344,9 +348,15 @@ func _shove(u: Dictionary, target: Dictionary, events: Array) -> bool:
 		if v["hp"] > 0 and not hurt.is_empty():
 			hurt["hp"] -= v["hp"]
 			hurt["alive"] = hurt["hp"] > 0
+	if v["hits"] == "water":
+		target["wet"] = true
+	if v["lost"] and target["alive"]:
+		target["lost"] = v["hits"]
 	events.append({"type": "shove", "id": u["id"], "target": target["id"], "view": v,
 		"down": not target["alive"], "other_down": not other.is_empty() and not other["alive"]})
-	_log("%s shoves %s%s." % [u["label"], target["label"],
+	var fell := "" if v["into"] == "" else (" into the water" if v["hits"] == "water" else
+		" into the %s: %d HP" % ["cellar steps" if v["hits"] == "steps" else v["hits"], v["hp"]])
+	_log("%s shoves %s%s." % [u["label"], target["label"], fell if fell != "" else
 		" against something hard: 1 HP" if v["hits"] == "wall" else
 		(" into %s: 1 HP each" % other["label"] if v["hits"] == "person"
 			else " back to %s" % NightRules.coordinate(v["to"]))])
@@ -373,6 +383,15 @@ func _throw(u: Dictionary, target: Dictionary, events: Array) -> bool:
 
 ## The rivals carry out what they announced, in order, and announce again.
 func _enemy_turn(events: Array) -> void:
+	if NightGround.tram_now(b):
+		var t := NightGround.sweep(b)
+		events.append({"type": "tram", "waits": t["waits"], "jumps": t["jumps"]})
+		var called := func(id): return NightRules.find(NightRules.units(b), id)["label"]
+		if t["waits"] != "":
+			_log("The tram rings and waits: %s is on the rails." % called.call(t["waits"]))
+		else:
+			var who: Array = t["jumps"].map(func(j): return called.call(j["id"]))
+			_log("The tram goes through.%s" % ("" if who.is_empty() else " %s jump%s clear." % [", ".join(who), "s" if who.size() == 1 else ""]))
 	for plan in b["plans"]:
 		if not active():
 			break
@@ -393,12 +412,14 @@ func _enemy_turn(events: Array) -> void:
 		if plan["type"] == "hold":
 			events.append({"type": "hold", "id": u["id"], "reason": "Holds position"})
 			_log("%s holds position." % u["label"])
+	var late: Array = b["players"].filter(func(p): return p["alive"] and p.has("lost")).map(func(p): return p["id"])
 	for u in NightRules.units(b):
 		u.erase("halted")
+		u.erase("lost")
 	if active():
 		b["round"] += 1
-		b["acted"] = []
-		b["moved"] = []
+		b["acted"] = late.duplicate()
+		b["moved"] = late.duplicate()
 		b["plans"] = NightRules.plan_round(b)
 		_log("Round %d: new enemy plans revealed." % b["round"])
 
@@ -570,7 +591,7 @@ func _after(type: String, events: Array) -> void:
 		var cells: Array = []
 		for x in [2, 3, 1, 4, 0, 5]:
 			var c := "%d,%d" % [x, pol["y"]]
-			if not NightRules.is_wall(b, c):
+			if not NightGround.shut(b, c):
 				cells.append(c)
 		pol["cells"] = cells.slice(0, mini(4, 2 + (m["heat"] - pol["at"]) / 3))
 		_log("Sirens. The police come in at the %s end after enemy turn %d." % ["south" if pol["y"] == 0 else "north", b["round"]])

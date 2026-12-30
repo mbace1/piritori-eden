@@ -1,3 +1,21 @@
+## v4.149 — 2026-12-30
+
+**The place joins in.** The fifth of ten versions about the fights. On trial.
+
+- **The tram goes.** On the tram street the rails are marked and say when: at the end of round 1, then every other round. The bell rings, whoever is on the rails jumps clear and loses their next turn, yours or theirs, and it drives through. Nobody is run over: with somebody lying there it rings and waits.
+- **The water is right there.** The quay ends at the last lane. Shove somebody in and he is out of the fight.
+- **The cellar steps are open in the courtyard, the work pit in the yard, and the trough is full in the park.** Shoved in, he loses 2 (1 in the trough), a guard does not help, and his next turn goes on getting his breath back.
+- **You are told first.** Over his head it says "shove · water", the arrow points into it, and the card says in words what it does. In the first quiet moment a line says what this place is good for.
+- **No new button.** It is the same shove. Nobody walks into any of it by mistake, and a shot goes over.
+- **They know it too:** they keep off the rails before the tram goes, and do not stand by the edge unless they are after somebody.
+- **The auto fighter uses it.** "Nobody gets hurt" wins about 56 in 100 now, up from 49. "Win it" and "Everybody out" are where they were.
+
+**Still weak:** "Win it" never shoves anybody into anything: a hit is worth more to it. The street's trick is about timing, and the test fighter never uses it to catch somebody. The splash is drawn thicker than the harbour water around it.
+
+### Port
+
+New: `web/fight-module/ground.js`, pure, one table (`GROUND`, `FALL`) and the tram. The outing carries `ground: <kit>`; one without it (any older save) replays as it was. `shoveView` answers `into` and `lost`; units can be `lost` (a turn) and `wet` (out, in the water). Godot has the same rules in `night_ground.gd`, and `port/vectors/night.json` rev 9 adds 18 fights on all five grounds: every board the same. There a fight on the quay says `ground`, since the water comes up to the last lane in its place too; the other four do not yet, because its places have no pit, trough or moving tram to show. Pictures: `place-acts.js`, `PITS` in `layouts.js`, `cellar`, `workpit` and `basin` in `things.js`, `hole()` in `night3d/floor.js`. Four new sounds, `splash`, `tumble`, `tram-bell` and `tram-roll`, are built for Godot and not played there yet.
+
 ## v4.148 — 2026-12-30
 
 **Throw it.** The fourth of ten versions about the fights. On trial.

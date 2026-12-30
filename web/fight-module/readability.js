@@ -1,4 +1,5 @@
 // Presentation only. These views never edit a battle or its committed history.
+import {lastExit} from './ground.js?v=1';
 export function fighterLabel(battle, unit, {targetId = null, full = false} = {}) {
   const selected = battle.selectedId === unit.id;
   const targeted = targetId === unit.id;
@@ -36,13 +37,13 @@ export function missionCue(battle, coordinate) {
   const carrier = battle.players.find(p => p.id === m.carrierId);
   let goal;
   if (target?.extracted) goal = 'Colleague home · extract the remaining crew';
-  else if (target?.alive) goal = `Escort ${target.name} → EXIT A1–F1`;
+  else if (target?.alive) goal = `Escort ${target.name} → EXIT A1–${lastExit(battle)}1`;
   else if (target?.helped) goal = `${target.name} is down again · rescue unavailable this outing`;
-  else if (target) goal = `Help ${target.name} at ${coordinate(target.cell)} → EXIT A1–F1`;
+  else if (target) goal = `Help ${target.name} at ${coordinate(target.cell)} → EXIT A1–${lastExit(battle)}1`;
   else if (carrier?.extracted) goal = 'Kit secured · extract the remaining crew';
-  else if (carrier?.alive) goal = `${carrier.name} has the kit → EXIT A1–F1`;
+  else if (carrier?.alive) goal = `${carrier.name} has the kit → EXIT A1–${lastExit(battle)}1`;
   else if (carrier?.helped) goal = `${carrier.name} is down again with the kit · rescue unavailable this outing`;
   else if (carrier) goal = `${carrier.name} is down with the kit · check Help`;
-  else goal = `Recover kit at ${coordinate(m.targetCell)} → EXIT A1–F1`;
-  return {goal, exit: 'EXIT · A1–F1', cost: 'EXTRACT · 1 ACTION'};
+  else goal = `Recover kit at ${coordinate(m.targetCell)} → EXIT A1–${lastExit(battle)}1`;
+  return {goal, exit: `EXIT · A1–${lastExit(battle)}1`, cost: 'EXTRACT · 1 ACTION'};
 }

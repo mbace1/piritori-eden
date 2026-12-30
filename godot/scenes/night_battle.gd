@@ -605,7 +605,7 @@ func intent() -> Dictionary:
 		if NightRules.distance(u["cell"], cell) <= 1 and not acted:
 			return {"type": "help", "value": at["id"], "say": tr("night.help_say") % _call(at), "label": tr("night.do_help")}
 		return {"type": "", "value": "", "say": tr("night.get_beside") % _call(at)}
-	if NightRules.is_wall(b, cell):
+	if NightGround.shut(b, cell):
 		return {"type": "", "value": "", "say": tr("night.solid")}
 	if moved:
 		return {"type": "", "value": "", "say": tr("night.moved") % _call(u)}
@@ -1106,7 +1106,8 @@ func _draw_ground(want: Dictionary) -> void:
 	var pol: Dictionary = b["mission"]["police"]
 	if b["mission"]["goal"] == "getaway":
 		for x in NightRules.LANES:
-			_tile(tris, "%d,0" % x, Color(YOU, 0.10), Color(YOU, 0.55))
+			if not NightGround.shut(fight.b, "%d,0" % x):
+				_tile(tris, "%d,0" % x, Color(YOU, 0.10), Color(YOU, 0.55))
 	for c in pol["cells"]:
 		_tile(tris, c, Color(POLICE, 0.16), Color(POLICE, 0.7))
 	for cell in b["cover"]:

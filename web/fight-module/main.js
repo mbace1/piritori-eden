@@ -1,33 +1,34 @@
-import {fighterLabel} from './readability.js?v=6';
+import {fighterLabel} from './readability.js?v=7';
 import {gunView,blendGunView} from './aim-camera.js?v=2';
-import {createLoose} from './loose.js?v=1';
-import {looseThings,LOOSE_NAME} from '../crew-run/layouts.js?v=10';
-import {loadLocationAssets,buildLocation,locationId} from '../crew-run/locations.js?v=19';
-import {mountCrew} from '../crew-run/ui.js?v=57';
+import {createLoose} from './loose.js?v=2';
+import {looseThings,LOOSE_NAME} from '../crew-run/layouts.js?v=11';
+import {loadLocationAssets,buildLocation,locationId} from '../crew-run/locations.js?v=20';
+import {mountCrew} from '../crew-run/ui.js?v=58';
 import {portraitStudio} from '../crew-run/portraits.js?v=3';
 import {EDGES,coverEdges} from './cover-edges.js?v=3';
 import * as T from 'three';
-import {createSession,checkpoint,restoreSession} from './session.js?v=40';
+import {createSession,checkpoint,restoreSession} from './session.js?v=41';
 import {makeActor,updateActor,disposeActor} from './actors.js?v=11';
 import {attackTargets,validMoveCells,coverStandingLine,policeAwaitingPosture} from './resolver.js?v=25';
 import {LANES,totalRows,parseSlotKey} from '../js/v3/grid.js?v=2';
 import {renderProfile,pixelRatioFor,limitTextures} from './render-profile.js?v=5';
 import {createEdgeSmoothing} from './edge-smoothing.js?v=2';
 import {buildNightCourtyard} from './environment.js?v=2';
-import {buildKarhupuisto} from '../bear-path/park.js?v=19';
+import {buildKarhupuisto} from '../bear-path/park.js?v=20';
 import {loadParkAssets} from '../bear-path/assets.js?v=5';
 import {createEncounter} from '../bear-path/encounter.js?v=2';
 import {mountBearPath} from '../bear-path/presentation.js?v=8';
 import {fitBattleCamera,fitPeople,placeLabels} from './framing.js?v=6';
-import {tacticalUI} from './tactical-ui.js?v=24';
-import {routes,threats,forecast,looseBy,WEAPONS} from './tactics.js?v=16';
+import {tacticalUI} from './tactical-ui.js?v=25';
+import {routes,threats,forecast,looseBy,WEAPONS} from './tactics.js?v=17';
+import {shut,lastExit,tramNow,lying,pitAt} from './ground.js?v=1';
 import {createFrameClock,createPresentationClock} from './frame-clock.js?v=2';
-import {next as nextTurn,coming as comingIn,ORDERS,ordersFor} from './brain.js?v=3';
+import {next as nextTurn,coming as comingIn,ORDERS,ordersFor} from './brain.js?v=4';
 import {fightPad,feel} from './fight-pad.js?v=3';
 import {newPeople,castFight,nameRivals,called,calledIn,heldKind} from './people.js?v=8';
 import {createQuality} from './quality.js?v=2';
-import {createFightSound} from './fight-sound.js?v=7';
-import {SOUNDS} from './fight-sounds.js?v=2';
+import {createFightSound} from './fight-sound.js?v=8';
+import {SOUNDS} from './fight-sounds.js?v=3';
 import {wayOf,takeOf} from './ways.js?v=1';
 import {blowView,soloView,clearTurn,lumps} from './blow-camera.js?v=4';
 
@@ -98,12 +99,12 @@ const labUI=isLab?tacticalUI({getSession:()=>session,button,tile,edgeMark,intent
 function activate(el,fn){let last=-1000;for(const name of ['pointerup','touchend','click'])el.addEventListener(name,e=>{if(el.disabled||name==='click'&&e.detail!==0)return;e.preventDefault();if(performance.now()-last<260)return;last=performance.now();fn();});}
 function button(text,fn,attrs={}){const b=document.createElement('button');b.textContent=text;for(const [k,v] of Object.entries(attrs))b.setAttribute(k,v);activate(b,fn);return b;}
 function buildStage(){
-  world=new T.Scene();
+  world=new T.Scene();if(isCrew)builtOn=groundKey(session.battle);
   renderer=new T.WebGLRenderer({canvas,context:canvas.__piritoriGL||undefined,antialias:profile.antialias,powerPreference:'default',alpha:false,stencil:false});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;renderer.shadowMap.enabled=profile.shadows;renderer.shadowMap.type=T.PCFSoftShadowMap;
   edgeSmoothing=createEdgeSmoothing(renderer);
   camera=new T.OrthographicCamera(-5,5,5,-5,.1,60);ray=new T.Raycaster();ground=new T.Plane(new T.Vector3(0,1,0),0);highlight=new T.Group();world.add(highlight);
   if(atNight()){const {createLens,fitNight,blendNight,createGrade}=people.night;night={lens:createLens(),fit:fitNight,blend:blendNight,grade:createGrade(renderer,{light:touch,day:byDay()})};Object.assign(people.light.keyAmount,{value:.74});people.light.lift.value=.2;people.light.rimAmount.value=.7;people.light.brush.value=0;if(byDay()){people.light.keyAmount.value=.34;people.light.lift.value=.05;people.light.rimAmount.value=.22;people.light.keyColor.value.setRGB(1,.94,.84);}}document.body.classList.toggle('night',!!night);
-  stage=isCrew&&arenaId!=='park'?buildLocation(world,renderer,session.battle.cover,position,locationAssets,arenaId,{marks:crew?.state?.().outing?.marks,people:!!people,night:!!night,day:byDay(),light:touch}):isPark?buildKarhupuisto(world,renderer,session.battle.cover,position,parkAssets,artStyle,isLab,isCrew,night?{...people.night.place,light:touch,day:byDay()}:null):buildNightCourtyard(world,renderer,session.battle.cover,position);
+  stage=isCrew&&arenaId!=='park'?buildLocation(world,renderer,session.battle.cover,position,locationAssets,arenaId,{marks:crew?.state?.().outing?.marks,pits:session.battle.place?.pits,people:!!people,night:!!night,day:byDay(),light:touch}):isPark?buildKarhupuisto(world,renderer,session.battle.cover,position,parkAssets,artStyle,isLab,isCrew,night?{...people.night.place,light:touch,day:byDay()}:null,session.battle.place?.pits):buildNightCourtyard(world,renderer,session.battle.cover,position);
   if(isCrew)crew.setPortraitSource(portraitStudio(renderer,people));
   if(isBear)showArtStyle();
   bindGraphicsRecovery();fit();new ResizeObserver(fit).observe(area);if(night)setTimeout(measure,1200);
@@ -113,7 +114,7 @@ function buildStage(){
 let resting=false;
 function drawScene(){
   if(night){resting=quality?.step===0&&!resting;renderer.shadowMap.autoUpdate=!resting;}
-  if(night){night.lens.from(camera,closeness());people.light.through.value=closeness()>.35?0:1;
+  if(night){night.lens.from(camera,closeness());people.light.through.value=closeness()>.35||people.staging.passing()?0:1;
     // From high up people are lit to be found; near by that would bleach them.
     if(!byDay()){const near=T.MathUtils.smoothstep(closeness(),0,1);people.light.keyAmount.value=.74-.34*near;people.light.lift.value=.2-.12*near;people.light.rimAmount.value=.7-.25*near;}
     // The haze is for what lies behind the people. From high up it lay over them as well.
@@ -169,7 +170,7 @@ function clearView(f){
 let standing=new Set();
 // Not in the yard (any more). When the police end a night fight, the rivals
 // still on their feet have run as well. The rules do not say where they went.
-const away=u=>!!(u.waiting||u.evacuated||night&&!busy&&u.side==='enemy'&&u.alive&&session.battle.mission?.end==='police');
+const away=u=>!!(u.waiting||u.evacuated||u.wet&&!busy||night&&!busy&&u.side==='enemy'&&u.alive&&session.battle.mission?.end==='police');
 function peoplePoints(){
   const seen=all().filter(u=>!away(u)&&(u.alive||u.side==='player'||busy&&standing.has(u.id))).map(u=>actors.get(u.id)?.group.position||position(u.cell)),u=selected();
   if(action==='move'&&!busy&&u?.alive)for(const cell of routes(session.battle,u).keys())seen.push(position(cell));
@@ -216,7 +217,9 @@ function layoutTags(){
   const focusIds=!['gun','blow','solo','scene'].includes(actionFocus?.kind)||actionFocus.strength<=(night?.12:.9)?null:actionFocus.kind==='scene'?[]:actionFocus.kind==='solo'?[actionFocus.subject]:[actionFocus.id,actionFocus.target];
   for(const u of all()){const visible=!focusIds||focusIds.includes(u.id);labels.get(u.id).style.visibility=visible?'':'hidden';leaders.get(u.id).style.visibility=visible?'':'hidden';}
   const items=all().filter(u=>!away(u)&&(!focusIds||focusIds.includes(u.id))).map(u=>{const a=actors.get(u.id),el=labels.get(u.id),head=project(a.real?a.crown().add(new T.Vector3(0,night?.06:.24,0)):a.group.position.clone().add(new T.Vector3(0,a.down?.45:2.15,0))),feet=project(a.group.position),radius=Math.max(8,h/frameInfo.span*.32);const tall=Math.max(1,feet.y-head.y),person=night&&!a.down?{head:{x:head.x-tall*.10,y:head.y+tall*.10,width:tall*.20,height:tall*.19},body:{x:head.x-tall*.15,y:head.y+tall*.29,width:tall*.30,height:tall*.5}}:null;return {id:u.id,person,anchor:head,width:el.offsetWidth,height:el.offsetHeight,body:night||isLab&&labCount>6?null:{x:feet.x-radius,y:head.y+4,width:radius*2,height:Math.max(0,feet.y-head.y-4)}};});
-  if(isCrew){const el=labels.get('@exit'),line=leaders.get('@exit');const anchor=project(position('2,0').lerp(position('3,0'),.5).setY(.12)),covered=night&&anchor.y>$('panel').getBoundingClientRect().top-area.getBoundingClientRect().top+16,away=!!focusIds||covered;el.hidden=away;line.style.display=away?'none':'';if(!away){items.push({id:'@exit',anchor,width:el.offsetWidth,height:el.offsetHeight,body:null});}}
+  if(isCrew){const el=labels.get('@exit'),line=leaders.get('@exit');const anchor=project(position('2,0').lerp(position('3,0'),.5).setY(.12)),covered=night&&anchor.y>$('panel').getBoundingClientRect().top-area.getBoundingClientRect().top+16,away=!!focusIds||covered;el.hidden=away;line.style.display=away?'none':'';if(!away){items.push({id:'@exit',anchor,width:el.offsetWidth,height:el.offsetHeight,body:null});}const tram=labels.get('@tram');if(tram&&!tram.hidden){const b=session.battle,row=b.place.rails[0],taken=new Set([...all().filter(u=>u.alive&&!u.evacuated||u.waiting).map(u=>u.cell),...b.cover.keys()]),
+    // Where nobody stands in front of it: a body covers what is behind it.
+    clear=x=>[0,1].reduce((n,dx)=>n+[row-2,row-1,row].filter(y=>taken.has(`${x+dx},${y}`)).length,0),lane=[3,1,2,0,4].reduce((a,x)=>clear(x)<clear(a)?x:a),at=project(position(`${lane},${row}`).add(new T.Vector3(CELL*.5,.05,CELL*.32)));tram.style.visibility=focusIds?'hidden':'';if(!focusIds)items.push({id:'@tram',anchor:at,width:tram.offsetWidth,height:tram.offsetHeight,body:null});}}
   for(const item of placeLabels(items,w,h,obstacles)){const el=labels.get(item.id),line=leaders.get(item.id);el.style.transform=`translate(${item.x}px,${item.y}px)`;const lx=Math.max(item.x+4,Math.min(item.x+item.width-4,item.anchor.x)),ly=item.y+item.height;line.setAttribute('x1',lx);line.setAttribute('y1',ly);line.setAttribute('x2',Math.max(2,Math.min(w-2,item.anchor.x)));line.setAttribute('y2',Math.max(2,Math.min(h-2,item.anchor.y)));line.setAttribute('opacity',Math.hypot(lx-item.anchor.x,ly-item.anchor.y)>11?'.72':'.35');}
 }
 // Faces over the ground (crew-run/face-talk.js): one of theirs and Aatami, before the first turn and when they take the way out.
@@ -226,10 +229,12 @@ function loadFaceTalk(){if(!isCrew||!people||!crew.state().outing)return;faceTal
 function facesFor(which,talk){const lead=content.protagonist?.id,outing=crew?.state().outing,words=outing&&talk?.words(outing);if(!words?.[which])return null;const roster=crew.state().crew||[],known=new Set(roster.map(p=>p.id)),up=u=>{const a=actors.get(u.id);return !!a&&!a.down&&a.group.visible;},them=talk.who({crew:[...roster,...session.battle.players.filter(p=>!known.has(p.id))],rivals:session.battle.enemies.map(u=>({...u,alive:up(u)})),lead,want:words.want});return them&&{lead,lines:words[which],them:{...them,called:them.face===words.want?words.called:null}};}
 async function facesSay(which){const lead=content.protagonist?.id;if(actors.get(lead)?.down!==false)return;const talk=await Promise.race([Promise.resolve(faceTalk),new Promise(r=>setTimeout(r,1500,null))]),said=talk&&facesFor(which,talk);if(said)await talk.speak(said.lines,said.them,{lead});}
 async function openFight(){const ticket=sequence;busy=true;hurry=false;refresh();try{await people.scenes.opening(world);if(ticket===sequence)await facesSay('lines');}catch(e){if(!(e instanceof Interrupted))throw e;}if(ticket!==sequence||graphicsLost)return;busy=hurry=false;refresh();}
-function replaceCrewSession(next){sequence++;faceTalk?.then(t=>t?.stop());glide=actionFocus?.kind==='scene'&&lastShot?{from:lastShot,at:performance.now()}:null;cancelFocus();auto=false;orders=onHold=null;told.clear();session=next;busy=false;action='';hint('');labUI?.cancel();if(ready){framed=null;people?.recast();people?.scenes.clear();rebuildActors();fit();refresh();if(night&&crew.inBattle()&&next.battle.round===1&&!next.history?.length)openFight();}}
+// The place is built once, and what it does is built into it. Only a fight saved before v4.149 differs.
+let builtOn=null;const groundKey=b=>b.place?.id??'';
+function replaceCrewSession(next){if(builtOn!==null&&builtOn!==groundKey(next.battle)){location.reload();return;}sequence++;faceTalk?.then(t=>t?.stop());glide=actionFocus?.kind==='scene'&&lastShot?{from:lastShot,at:performance.now()}:null;cancelFocus();auto=false;orders=onHold=null;told.clear();session=next;busy=false;action='';hint('');labUI?.cancel();if(ready){framed=null;people?.recast();people?.scenes.clear();rebuildActors();fit();refresh();if(night&&crew.inBattle()&&next.battle.round===1&&!next.history?.length)openFight();}}
 function rebuildActors(){tagsDirty=true;people?.staging.clear();tagPositions.clear();for(const a of actors.values())disposeActor(a);actors.clear();$('labels').replaceChildren();labels.clear();leaders.clear();const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('label-leaders');svg.setAttribute('aria-hidden','true');$('labels').append(svg);for(const u of all()){const a=people?people.body(u,world):makeActor({placeholder:true},u,world);if(people)a.calm=!crew.inBattle();a.group.position.copy(position(u.cell));a.group.visible=!away(u);a.group.rotation.y=u.side==='player'?Math.PI:0;if(isLab)coverStance(a,u.cell);if(!u.alive){a.play('down');a.elapsed=1;updateActor(a,0);if(people)a.at('down',1);a.fallen=true;}actors.set(u.id,a);const el=document.createElement('div');el.className='actor-label '+(u.side==='enemy'?'enemy':'');el.dataset.unit=u.id;el.hidden=away(u);el.setAttribute('role','img');const line=document.createElementNS('http://www.w3.org/2000/svg','line');line.setAttribute('stroke',u.side==='enemy'?'#e3a18a':'#8fc5ae');line.setAttribute('stroke-width','1');svg.append(line);leaders.set(u.id,line);$('labels').append(el);labels.set(u.id,el);}
   if(night)for(const a of actors.values())if(a.fallen)people.staging.lying(a);
-  if(isCrew){const el=document.createElement('div');el.id='exit-marker';el.className='exit-marker';el.setAttribute('role','img');el.textContent=isOuting?'EXIT':'EXIT · A1–F1';const cost=document.createElement('small');cost.textContent=isOuting?'EXTRACT':'EXTRACT · 1 ACTION';el.append(cost);el.setAttribute('aria-label','South exit A1 to F1. Extract each fighter here for one Action.');$('labels').append(el);labels.set('@exit',el);const line=document.createElementNS('http://www.w3.org/2000/svg','line');line.setAttribute('stroke','#b6e1d9');line.setAttribute('stroke-width','1.5');svg.append(line);leaders.set('@exit',line);}
+  if(isCrew){const el=document.createElement('div');el.id='exit-marker';el.className='exit-marker';el.setAttribute('role','img');el.textContent=isOuting?'EXIT':`EXIT · A1–${lastExit(session.battle)}1`;const cost=document.createElement('small');cost.textContent=isOuting?'EXTRACT':'EXTRACT · 1 ACTION';el.append(cost);el.setAttribute('aria-label','South exit, the nearest row. Extract each fighter here for one Action.');$('labels').append(el);labels.set('@exit',el);const line=document.createElementNS('http://www.w3.org/2000/svg','line');line.setAttribute('stroke','#b6e1d9');line.setAttribute('stroke-width','1.5');svg.append(line);leaders.set('@exit',line);if(session.battle.place?.rails){const tram=document.createElement('div');tram.className='exit-marker tram-marker';tram.hidden=true;$('labels').append(tram);labels.set('@tram',tram);const none=line.cloneNode();none.style.display='none';svg.append(none);leaders.set('@tram',none);}}
   actorList=[...actors.values()];}
 function reset(mode=$('loadout').value){if(isCrew)return;if(isBear&&story){restartChapter();return;}if(graphicsLost||graphicsPreparing||!ready)return;sequence++;cancelFocus();fit();auto=false;clearRecovery();session=createSession(content,mode,scenario);rebuildActors();busy=false;action='';labUI?.cancel();$('result').hidden=true;hint(isLab?'Move + Act in either order. Inspect a destination or attack before confirming.':'Choose a fighter, then an action. One action each round.');refresh();}
 
@@ -248,6 +253,18 @@ function tile(cell,color,opacity=.22,thin=false,barred=false){const p=position(c
     return;}const h=CELL*.45,outline=new T.LineLoop(new T.BufferGeometry().setFromPoints([new T.Vector3(-h,0,-h),new T.Vector3(h,0,-h),new T.Vector3(h,0,h),new T.Vector3(-h,0,h)]),new T.LineBasicMaterial({color,transparent:true,opacity:night?.8:.95,depthWrite:false,fog:false,toneMapped:false}));outline.position.copy(m.position).y+=.008;highlight.add(outline);
     // A square that costs something is crossed out as well as red: not everybody sees the red.
     if(barred){const k=h*.42,cross=new T.LineSegments(new T.BufferGeometry().setFromPoints([new T.Vector3(-k,0,-k),new T.Vector3(k,0,k),new T.Vector3(k,0,-k),new T.Vector3(-k,0,k)]),outline.material.clone());cross.position.copy(outline.position);highlight.add(cross);}}
+}
+// The rails, for as long as the tram has a say in the fight: a band across the
+// board the way it will go, pale while it waits and lit in the round it leaves.
+let bandShape=null;
+function railsMark(b){
+  const label=labels.get('@tram');if(label)label.hidden=true;if(!b.place?.rails||busy||b.status!=='active'||crew&&!crew.inBattle())return;
+  const now=tramNow(b),held=!!lying(b),hot=now&&!held,[a,z]=[position('0,'+b.place.rails[0]),position('5,'+b.place.rails.at(-1))],zc=(a.z+z.z)/2,color=hot?0xffb23e:0xd8c89a,add=(g,opacity,y)=>{const m=new T.Mesh(g,new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:T.DoubleSide,fog:false,toneMapped:false}));m.rotation.x=Math.PI/2;m.position.set(0,y,zc);m.raycast=()=>{};highlight.add(m);};
+  add(new T.PlaneGeometry(LANES*CELL,CELL*2),hot?.15:.045,.036);
+  if(!bandShape){bandShape=[];const s=.20,t=.10;for(let i=0;i<6;i++){const x=(i-2.5)*CELL;bandShape.push(new T.Shape([[x+s,-.34],[x-s*.6,0],[x+s,.34],[x+s-t*1.6,.34],[x-s*.6-t*1.6,0],[x+s-t*1.6,-.34]].map(q=>new T.Vector2(...q))));}}
+  add(new T.ShapeGeometry(bandShape),hot?.62:.20,.040);
+  for(const s of [-1,1]){const edge=new T.PlaneGeometry(LANES*CELL,.045);edge.translate(0,s*CELL,0);add(edge,hot?.75:.28,.041);}
+  if(label){label.hidden=false;label.classList.toggle('hot',hot);label.textContent=held?'TRAM · WAITING':now?'TRAM · END OF ROUND':b.place.leaves===b.round+1?'TRAM · NEXT ROUND':`TRAM · ROUND ${b.place.leaves}`;tagsDirty=true;}
 }
 function intentLine(from,to,color=0xc87563){
   const a=position(from).setY(.10),b=position(to).setY(.10);if(a.distanceTo(b)<.1)return;
@@ -269,7 +286,7 @@ function refresh(){showLoose();
   $('choices').replaceChildren();$('choices').hidden=!canAct||!['move','attack'].includes(action);clearHighlights();
   if(!isLab&&canAct&&action==='move')for(const cell of validMoveCells(b,u)){tile(cell,0x8ecbaf);const p=parseSlotKey(cell);$('choices').append(button(`${String.fromCharCode(65+p.lane)}${p.depth+1}`,()=>run('move',cell),{'data-cell':cell,'aria-label':`Move to ${String.fromCharCode(65+p.lane)}${p.depth+1}`}));}
   if(!isLab&&canAct&&action==='attack'){const targets=attackTargets(b,u);for(const target of b.enemies.filter(v=>v.alive)){const valid=targets.some(v=>v.id===target.id),el=button(`${unitTag(target)} · ${target.name} · HP ${target.hp}/${target.maxHp} · G ${target.guard} · ${valid?(target.guard?'break guard':'hit condition'):'out of reach / blocked'}`,()=>run('attack',target.id),{'data-target':target.id});el.disabled=!valid;$('choices').append(el);if(valid)tile(target.cell,0xe9a38b,.30);}}
-  if(isLab)labUI.render(action,busy);
+  if(isLab)labUI.render(action,busy);railsMark(b);
   sayComing(b,u);
   const threatViews=isOuting&&b.plans?threats(b).views.filter(v=>v.valid&&v.type==='attack'):[];
   for(const p of all()){
@@ -307,6 +324,8 @@ function nightMarks(el,p,view){
   if(p.alive){const marks=document.createElement('span');marks.className='marks';marks.setAttribute('aria-hidden','true');for(const [name,value,most]of [['hp',p.hp,p.maxHp],['guard',p.guard,p.guard]]){if(!most)continue;const bar=document.createElement('i');bar.className=name;bar.style.setProperty('--n',most);bar.style.setProperty('--v',value);marks.append(bar);}el.append(marks);}
   const b=session.battle,u=selected();if(busy||action!=='attack'||p.side!=='enemy'||!p.alive||!u?.alive)return;
   const f=forecast(b,u,p),odds=document.createElement('em');odds.className='odds'+(f.valid?'':' no');const step=f.valid?null:labUI.stepUp(u,p);const flies=!f.valid&&!step&&labUI.throws(u,p);if(step||flies)odds.className='odds step';odds.textContent=f.valid?`${f.chance}% · −${f.hpDamage||f.guardDamage}${f.hpDamage?'':' guard'}`:step?`${step.f.chance}% · step up`:flies?'−1 · throw':'too far';el.append(odds);
+  // What the place would do to him, if he were shoved.
+  const lands=labUI.lands(u,p);if(lands){const into=document.createElement('em');into.className='odds step';into.textContent=lands;odds.after(into);if(!f.valid&&!step&&!flies)odds.remove();}
 }
 function refreshPolice(){
   const panel=$('police-panel');if(!panel)return;const b=session.battle,pending=policeAwaitingPosture(b);panel.hidden=!pending;if(!pending)return;
@@ -418,7 +437,7 @@ async function impactEffect(at,kind,target,e){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,colors={body:0xe8b291,guard:0x99d9df,cover:0xc6b392,miss:0x8ea2ab,shove:0xd8c9a4},color=colors[kind];
   const geometry=new T.BoxGeometry(.045,.045,.045),material=new T.MeshBasicMaterial({color,transparent:true,depthWrite:false}),chips=new T.InstancedMesh(geometry,material,reduced?0:10),dummy=new T.Object3D();chips.frustumCulled=false;world.add(chips);
   const ring=target.real?null:new T.Mesh(new T.RingGeometry(.09,.12,24),new T.MeshBasicMaterial({color,transparent:true,depthWrite:false,side:T.DoubleSide}));if(ring){ring.position.copy(at);ring.quaternion.copy(camera.quaternion);world.add(ring);}
-  const label=document.createElement('div');label.className='combat-callout '+kind;label.textContent=kind==='body'?`−${e.forecast.hpDamage} HP${e.forecast.guardDamage?` / −${e.forecast.guardDamage} G`:''}`:kind==='guard'?`GUARD −${e.forecast.guardDamage}`:kind==='cover'?'COVER':kind==='shove'?'BACK':'MISS';label.style.opacity='0';area.append(label);
+  const label=document.createElement('div');label.className='combat-callout '+kind;label.textContent=kind==='body'?`−${e.forecast.hpDamage} HP${e.forecast.guardDamage?` / −${e.forecast.guardDamage} G`:''}`:kind==='guard'?`GUARD −${e.forecast.guardDamage}`:kind==='cover'?'COVER':kind==='shove'?e.says??'BACK':'MISS';label.style.opacity='0';area.append(label);
   try{await tween(reduced?.45:.6,t=>{
     const opacity=1-t*t;material.opacity=opacity;if(ring){ring.material.opacity=opacity;ring.scale.setScalar(reduced?1:1+t*(kind==='body'?3:2));}
     for(let i=0;i<chips.count;i++){const angle=i*2.399;dummy.position.copy(at).add(new T.Vector3(Math.cos(angle)*t*.48,Math.sin(angle)*t*.32+t*.22-t*t*.3,Math.sin(angle*1.7)*t*.32));dummy.rotation.set(t*i,t*3,0);dummy.scale.setScalar(1-t*.7);dummy.updateMatrix();chips.setMatrixAt(i,dummy.matrix);}chips.instanceMatrix.needsUpdate=true;
@@ -460,13 +479,16 @@ async function throwVisual(e){
 async function shoveVisual(e){
   if(people)return people.staging.shove(e);
   const v=e.view,o=v.other,target=actors.get(e.target),took={...e,quiet:true,forecast:{hpDamage:v.hpDamage,guardDamage:0}};await gesture(e.id,'strike',.5);
-  if(!v.hits)await moveVisual(e.target,position(v.to));
+  if(v.into){await moveVisual(e.target,position(v.into));if(v.hits==='water')target.group.visible=false;else if(!e.down)await moveVisual(e.target,position(v.to));}
+  else if(!v.hits)await moveVisual(e.target,position(v.to));
   else await Promise.all([gesture(e.target,e.down?'down':'hit',.6),impactEffect(target.group.position.clone().setY(1.1),'body',target,took),...(o?[gesture(o,e.otherDown?'down':'hit',.6),impactEffect(actors.get(o).group.position.clone().setY(1.1),'body',actors.get(o),{...took,target:o,down:e.otherDown})]:[])]);
 }
 async function presentTactical(record){
+  // The tram goes before anybody else does anything.
+  for(const e of record.events)if(e.type==='tram'){if(people)await people.staging.tram(e);else for(const j of e.jumps)await moveVisual(j.id,position(j.to));}
   // At night a side that breaks runs for it together, once the blow is over.
   const gone=night?record.events.filter(e=>e.type==='extract').map(e=>e.id):[];
-  for(const e of record.events){if(e.type==='extract'&&gone.includes(e.id))continue;if(e.type==='help'){await gesture(e.id,'item',.5);await gesture(e.target,'rise',.7);}else if(e.type==='extract'){if(actors.get(e.id).down)await gesture(e.id,'rise',.7);await moveVisual(e.id,actors.get(e.id).group.position.clone().add(new T.Vector3(0,0,1.7)));actors.get(e.id).group.visible=false;}else if(e.type==='arrive'){const a=actors.get(e.id);a.group.visible=true;if(seen?.has(e.id))seen.get(e.id).out=false;a.group.position.copy(position(a.unit.cell)).add(new T.Vector3(0,0,-1.5));await moveVisual(e.id,position(a.unit.cell));}else if(e.type==='offer'){if(!night)await gesture(e.id,'talk',.9);}else if(e.type==='move')await routeVisual(e.id,e.path);else if(e.type==='attack')await tacticalAttack(e);else if(e.type==='shove')await shoveVisual(e);else if(e.type==='throw')await throwVisual(e);else if(e.type==='hold'){hint(`${called(actors.get(e.id).unit)}: ${night?e.reason.replace(/^Route blocked; /,''):e.reason}.`);await tween(.25,()=>{});}else await gesture(e.id,e.type,.65);}
+  for(const e of record.events){if(e.type==='tram'||e.type==='extract'&&gone.includes(e.id))continue;if(e.type==='help'){await gesture(e.id,'item',.5);await gesture(e.target,'rise',.7);}else if(e.type==='extract'){if(actors.get(e.id).down)await gesture(e.id,'rise',.7);await moveVisual(e.id,actors.get(e.id).group.position.clone().add(new T.Vector3(0,0,1.7)));actors.get(e.id).group.visible=false;}else if(e.type==='arrive'){const a=actors.get(e.id);a.group.visible=true;if(seen?.has(e.id))seen.get(e.id).out=false;a.group.position.copy(position(a.unit.cell)).add(new T.Vector3(0,0,-1.5));await moveVisual(e.id,position(a.unit.cell));}else if(e.type==='offer'){if(!night)await gesture(e.id,'talk',.9);}else if(e.type==='move')await routeVisual(e.id,e.path);else if(e.type==='attack')await tacticalAttack(e);else if(e.type==='shove')await shoveVisual(e);else if(e.type==='throw')await throwVisual(e);else if(e.type==='hold'){hint(`${called(actors.get(e.id).unit)}: ${night?e.reason.replace(/^Route blocked; /,''):e.reason}.`);await tween(.25,()=>{});}else await gesture(e.id,e.type,.65);}
   if(night&&record.type==='police')gone.push(...session.battle.enemies.filter(u=>u.alive&&!u.evacuated&&!u.waiting).map(u=>u.id));
   const spoke=record.events.find(e=>e.type==='offer');
   if(gone.length){if(spoke){/* Whoever's turn it was, Aatami says it if he can stand. */const lead=content.protagonist?.id,says=actors.get(lead)?.down===false?lead:spoke.id;await facesSay('yes');await people.scenes.offer(says,gone);}else await people.scenes.leave(gone);for(const id of gone)if(seen?.has(id))seen.get(id).out=true;}
@@ -646,18 +668,18 @@ function tick(now){
 // played by the stand-ins: a missing picture never costs anybody a turn.
 async function loadPeople(){
   try{
-    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight,blendNight},{createGrade},{createScenes,blendShots},place]=await Promise.all([import('./body.js?v=15'),import('./blow.js?v=14'),import('./person-look.js?v=7'),import('../night3d/lens.js?v=4'),import('../night3d/grade.js?v=7'),import('../night3d/scenes.js?v=8'),import('../night3d/night.js?v=5')]);
+    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight,blendNight},{createGrade},{createScenes,blendShots},place]=await Promise.all([import('./body.js?v=16'),import('./blow.js?v=15'),import('./person-look.js?v=7'),import('../night3d/lens.js?v=4'),import('../night3d/grade.js?v=7'),import('../night3d/scenes.js?v=8'),import('../night3d/night.js?v=6')]);
     const cast=()=>{const roster=crew.state().crew||[],known=new Set(roster.map(p=>p.id));const parts=castFight({crew:[...roster,...session.battle.players.filter(p=>!known.has(p.id))],rivals:session.battle.enemies,lead:content.protagonist?.id});
       // In a fight from the story a stranger is called by what you see of them. The rules never read a label.
       if(isCrew)nameRivals(session.battle.enemies,parts);
       return parts;};
     let roles=cast(),late=false;const bodies=await loadBodies(roles.values()),template=id=>bodies.get(roles.get(id))||bodies.values().next().value;
     const lent={world:()=>world,actor:id=>actors.get(id),units:all,tween,callout:impactEffect,tracer:shotEffect,stance:coverStance,place:position,air:airOf,hear,later,
-      calm:()=>matchMedia('(prefers-reduced-motion: reduce)').matches,open:p=>{for(const cell of session.battle.cover.keys()){const c=position(cell);if(Math.abs(p.x-c.x)<CELL*.5+.12&&Math.abs(p.z-c.z)<CELL*.5+.12)return false;}return Math.abs(p.x)<LANES*CELL/2+.3;},
-      loose,coverPoint:([x,y])=>new T.Vector3((x-(LANES-1)/2)*CELL,0,(3.5-y)*CELL),
+      calm:()=>matchMedia('(prefers-reduced-motion: reduce)').matches,open:p=>{for(const cell of [...session.battle.cover.keys(),...Object.keys(session.battle.place?.pits??{})]){const c=position(cell);if(Math.abs(p.x-c.x)<CELL*.5+.12&&Math.abs(p.z-c.z)<CELL*.5+.12)return false;}return Math.abs(p.x)<LANES*CELL/2+.3;},
+      loose,stage:()=>stage,gone:id=>{if(seen?.has(id))seen.get(id).out=true;labels.get(id).hidden=true;leaders.get(id).style.display='none';tagsDirty=true;},coverPoint:([x,y])=>new T.Vector3((x-(LANES-1)/2)*CELL,0,(3.5-y)*CELL),
       focus:{open(f){if(!focusEnabled){cancelFocus();return focusSerial;}const held=actionFocus?.kind===f.kind&&actionFocus.id===f.id&&actionFocus.target===f.target?actionFocus.strength:0;actionFocus={...f,strength:f.strength??held,...clearView(f)};fit();return ++focusSerial;},
         to:(v,token,seconds)=>actionFocus?animateFocus(v,token,seconds):tween(seconds,()=>{}),close(token){if(token===focusSerial){cancelFocus();fit();}},quaternion:()=>camera.quaternion,shot(shot,token){if(token===focusSerial&&actionFocus?.kind==='scene'){actionFocus.shot=shot;fit();}}}},staging=createStaging(lent);
-    const scenes=createScenes({...lent,position,blocked:cell=>!!session.battle.cover.get(cell)?.hardBlock,size:()=>[LANES,totalRows()],view:()=>({camera,width:Math.max(1,area.clientWidth),height:Math.max(1,area.clientHeight)}),free:()=>{const card=document.querySelector('#crew-content h2')?.closest('article,section,#crew-content')?.getBoundingClientRect(),r=area.getBoundingClientRect();if(!card?.height)return {};return r.width>r.height?{right:Math.min(.6,Math.max(0,(r.right-card.left)/r.width))}:{bottom:Math.min(.6,Math.max(0,(r.bottom-card.top)/r.height))};},outing:()=>crew.state().outing,arch:()=>stage?.arch??null,out:()=>stage?.out??null,sight:()=>stage?.landmarks?.bear??stage?.sight??null,behind:()=>stage?.landmarks?.bear??null,standing:()=>stage?.standing??[],say:sayLine,
+    const scenes=createScenes({...lent,position,blocked:cell=>shut(session.battle,cell),size:()=>[LANES,totalRows()],view:()=>({camera,width:Math.max(1,area.clientWidth),height:Math.max(1,area.clientHeight)}),free:()=>{const card=document.querySelector('#crew-content h2')?.closest('article,section,#crew-content')?.getBoundingClientRect(),r=area.getBoundingClientRect();if(!card?.height)return {};return r.width>r.height?{right:Math.min(.6,Math.max(0,(r.right-card.left)/r.width))}:{bottom:Math.min(.6,Math.max(0,(r.bottom-card.top)/r.height))};},outing:()=>crew.state().outing,arch:()=>stage?.arch??null,out:()=>stage?.out??null,sight:()=>stage?.landmarks?.bear??stage?.sight??null,behind:()=>stage?.landmarks?.bear??null,standing:()=>stage?.standing??[],say:sayLine,
       focus:{...lent.focus,open(f){cancelFocus();actionFocus=f;const token=++focusSerial;fit();return token;}}});
     people={night:{createLens,fitNight,blendNight,createGrade,place},staging,scenes,between:blendShots,body:(u,scene)=>makeBody(template(u.id),u,scene),figure:(u,scene)=>roles.has(u.id)?makeBody(template(u.id),{...u,side:'player'},scene):null,light:personLight,
       // Somebody new may need a body that is still on its way: they wear
