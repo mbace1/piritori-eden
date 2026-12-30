@@ -1,8 +1,8 @@
 import * as T from 'three';
 import {GLTFLoader} from '../vendor/jsm/loaders/GLTFLoader.js?v=1';
 import {fetchPacked} from './packed.js?v=1';
-import {sample,mix} from './body-poses.js?v=6';
-import {loadMoves,recorded} from './moves.js?v=5';
+import {sample,mix} from './body-poses.js?v=7';
+import {loadMoves,recorded} from './moves.js?v=6';
 import {wayName} from './ways.js?v=1';
 import {personMaterial,inkMaterial,hiddenMaterial} from './person-look.js?v=7';
 import {heightOf,heldKind} from './people.js?v=8';
@@ -120,7 +120,7 @@ export function makeBody(template,unit,world){
       limb(side+'UpLeg',side+'Leg',side+'Foot',leg,V(f[0]*legK,ankle+f[1]*legK,f[2]*legK),knee,V(0,0,1));const q=footQ?Q().fromArray(footQ):euler(f[3],f[4],0);set(side+'Foot',q);set(side+'ToeBase',q);
     }
   }
-  a.play=(mode,duration=.8)=>{if(mode===a.mode&&(mode==='idle'||mode==='walk'))return;from=current;blend=0;a.mode=mode;a.elapsed=0;a.duration=duration;a.down=mode==='down';if(['strike','down'].includes(mode))a.take=a.take+1;prop.visible=!a.bare&&!['throw','item','talk','rise','stand','give'].includes(mode);
+  a.play=(mode,duration=.8)=>{if(mode===a.mode&&(mode==='idle'||mode==='walk'))return;from=current;blend=0;a.mode=mode;a.elapsed=0;a.duration=duration;a.down=mode==='down';if(['strike','down'].includes(mode))a.take=a.take+1;prop.visible=!a.bare&&!['throw','item','talk','tell','yield','rise','stand','give'].includes(mode);
     // Whatever they were holding leaves their hand when they go down.
     dropped=mode==='down'?{at:prop.position.clone(),turn:prop.quaternion.clone(),t:0,side:a.take%2?1:-1}:null;};
   a.setWalkSpeed=v=>{a.walkSpeed=v;};

@@ -71,7 +71,7 @@ func _ready() -> void:
 	for name: String in book:
 		var stem := name.get_slice("-", 0) + "-"
 		# The rules know the shove and the throw; this screen has no button for them yet.
-		if name in ["shove", "smash", "splash", "tumble", "tram-bell", "tram-roll"]:
+		if name in ["shove", "grab", "smash", "splash", "tumble", "tram-bell", "tram-roll"]:
 			continue
 		if not asked.has(name) and not (stem in ["hit-", "swing-"] and asked.has(stem)):
 			spare.append(name)

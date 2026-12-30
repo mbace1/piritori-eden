@@ -1,3 +1,21 @@
+## v4.151 — 2026-12-30
+
+**Hold him, tell him to go.** The seventh of ten versions about the fights. On trial.
+
+- **Hold.** Stand next to him and take a fistful of coat. No dice and no harm: he cannot step this round, neither can you, and **the next blow on him goes past his guard**. If he was on his way to somebody, he does not get there, and the card says whose danger that takes away. He can still hit whoever is in reach.
+- **Tell him to go.** A rival at half his health or less with none of his beside him will listen, from up to three squares away. He puts his hands up, backs off and walks out. No dice and no noise, and it counts as one of theirs gone. He keeps what he has on him, so there is nothing to pick up. A tough one does not scare. Over his head it says "would go".
+- **The card is buttons now, not paragraphs.** Everything you can do to him is one button with its name and what will happen: Hit, Shove, Hold, Throw, Tell him to go. Only what you can do right now is there.
+- **One yellow button at a time.** End round steps back while the card is open.
+- **You see it:** he is held at arm's length, on the board too, until the round is over or somebody breaks it.
+- **The auto fighter uses both,** holds about 3 times in 100 and sends somebody home 2 in 100, and wins as often as before: 71 on "Win it", 58 on "Nobody gets hurt".
+- **The heather on the refrigerator** was purple and orange spikes close up. It is September heather now.
+
+**Still weak:** the ones holding and held stand very still for the rest of the round. The other side never holds anybody. Nobody says anything aloud when he is told to go. The plain figures only gesture.
+
+### Port
+
+New: `holdView`, `goView`, `loosen`, `GO` in `tactics.js`, the commands `hold` and `go`, `u.held` (who has him) and `u.sent` (left when told to; counts toward the rout, is never loot). An older save has neither command in it and replays as it was. Godot has the same rules in `night_rules.gd` and `night_fight.gd`, and `port/vectors/night.json` rev 11 adds 12 fights: every board the same. Its screen has no button for them yet. Pictures: `ACT.grab`, `ACT.held`, `ACT.yield`, `ACT.tell`, `grab()`, `tell()` and `holds()` in `blow.js`, `grab` in the sound book.
+
 ## v4.150 — 2026-12-30
 
 **The places.** The sixth of ten versions about the fights. On trial.

@@ -1,8 +1,8 @@
 import {coverEdges,coverDescription} from './cover-edges.js?v=3';
 import {called} from './people.js?v=8';
-import {routes,forecast,shoveView,throwView,looseBy,threats,coordinate,coverName,weapon} from './tactics.js?v=17';
-import {onRails,tramNow} from './ground.js?v=1';
-import {ORDERS,ordersFor,stepUp} from './brain.js?v=4';
+import {routes,forecast,shoveView,throwView,looseBy,holdView,goView,threats,coordinate,coverName,weapon} from './tactics.js?v=18';
+import {onRails,tramNow} from './ground.js?v=2';
+import {ORDERS,ordersFor,stepUp} from './brain.js?v=5';
 
 export function tacticalUI({getSession,button,tile,edgeMark,intentLine,run,hint,refresh,aim,isAiming,cancelAim,brief=()=>false,offer=()=>null,auto=()=>{},looseName=()=>'crate'}){
   let preview=null;
@@ -11,24 +11,30 @@ export function tacticalUI({getSession,button,tile,edgeMark,intentLine,run,hint,
   // What a shove would do, in the words on the card. It is the plan in the
   // picture that matters, so it says whose attack is off.
   const shoveOf=(b,u,t)=>getSession().shove?shoveView(b,u,t):{valid:false};
-  const reaches=(u,t)=>{const b=getSession().battle;return forecast(b,u,t).valid||shoveOf(b,u,t).valid;};
+  const reaches=(u,t)=>{const b=getSession().battle;return forecast(b,u,t).valid||shoveOf(b,u,t).valid||getSession().hold&&holdView(b,u,t).valid;};
+  /** Hurt, and none of his near: he would go if he was told to. */
+  const goes=(u,t)=>!!getSession().hold&&goView(getSession().battle,u,t).valid;
   const FALLS={steps:'down the cellar steps',pit:'into the pit',trough:'into the trough'},onto=(b,s)=>!s.hits&&tramNow(b)&&onRails(b,s.to);
   /** Where a shove would put him, in a word over his head: only when the place has something to say about it. */
   const lands=(u,t)=>{const b=getSession().battle,s=shoveOf(b,u,t);return !s.valid?null:s.into?`shove · ${s.hits}`:onto(b,s)?'shove · rails':null;};
-  function shoveWords(b,t,s){
-    if(s.hits==='water')return `Shove ${called(t)} into the water: he is out of the fight.`;
-    if(s.into)return `Shove ${called(t)} ${FALLS[s.hits]}: −${s.hpDamage} HP, past any guard${t.hp>s.hpDamage?', and it costs him his next turn':''}.`;
-    if(onto(b,s))return `Shove ${called(t)} onto the rails. The tram goes when the round ends: he has to jump, and it costs him his next turn.`;
-    const name=id=>{const p=b.players.find(v=>v.id===id);return p?p.name.split(' ')[0]:called(b.enemies.find(v=>v.id===id));},plan=cell=>threats(b,cell&&{id:t.id,cell}).views.find(v=>v.id===t.id),now=plan(),then=plan(s.to);
-    const off=now?.valid&&now.type==='attack'&&!(then.valid&&then.type==='attack')&&t.hp>s.hpDamage;
-    return `Shove ${called(t)} ${s.hits==='wall'?`against something hard: −${s.hpDamage} HP`:s.hits==='person'?`into ${name(s.other)}: −${s.hpDamage} HP each`:'back a step'}${off?`${s.hits?'. T':', and t'}he attack on ${name(now.target)} is off`:''}.`;
-  }
   const throwOf=(b,u,t)=>b.loose?throwView(b,u,t):{valid:false};
   const throws=(u,t)=>throwOf(getSession().battle,u,t).valid;
-  function throwWords(b,t,w){
-    const now=threats(b).views.find(v=>v.id===t.id),then=threats(b,{id:t.id,halted:true}).views.find(v=>v.id===t.id),off=now?.valid&&now.type==='attack'&&!(then.valid&&then.type==='attack')&&t.hp>w.hpDamage,at=b.players.find(v=>v.id===now?.target),m=b.mission,loud=m?.police?(m.police.afterRound===null?' It is loud: police +1.':''):m&&!m.arrival?' It is loud: pressure +1.':'';
-    return `Throw the ${looseName(w.thing)} at ${called(t)}: ${w.hpDamage?`−${w.hpDamage} HP`:`−${w.guardDamage} guard`}${t.hp>w.hpDamage?`, and it stops him where he is${off?`. The attack on ${at?.name.split(' ')[0]} is off`:''}`:''}.${loud}`;
+  // Five things you can do to a rival, each a button that says what it does
+  // (v4.151). Short, because they are read side by side.
+  const first=(b,id)=>{const p=b.players.find(v=>v.id===id);return p?p.name.split(' ')[0]:called(b.enemies.find(v=>v.id===id));};
+  const callsOff=(b,t,changed)=>{const plan=c=>threats(b,c&&{id:t.id,...c}).views.find(v=>v.id===t.id),now=plan(),then=plan(changed);return now?.valid&&now.type==='attack'&&!(then.valid&&then.type==='attack')?`His attack on ${first(b,now.target)} is off.`:'';};
+  const lost=f=>[f.hpDamage&&`−${f.hpDamage} health`,f.guardDamage&&`−${f.guardDamage} guard`].filter(Boolean).join(', ');
+  function verbs(b,u,t,f){
+    const S=getSession(),s=shoveOf(b,u,t),w=throwOf(b,u,t),gun=u.equipment.includes('handgun'),rows=[];
+    if(f.valid)rows.push({act:'attack',name:gun?'Shoot':'Hit',says:`${f.chance}%: ${lost(f)}.${f.cover==='partial'?' His cover costs you 25%.':f.flanked?' You are past his cover.':''}`});
+    if(s.valid){const off=t.hp>s.hpDamage?callsOff(b,t,{cell:s.to}):'';rows.push({act:'shove',name:'Shove',says:s.hits==='water'?'Into the water. He is out of the fight.':s.into?`${FALLS[s.hits].replace(/^./,c=>c.toUpperCase())}: −${s.hpDamage} health, past his guard${t.hp>s.hpDamage?', and he loses a turn':''}.`:onto(b,s)?'Onto the rails. The tram is coming: he has to jump, and loses a turn.':`${s.hits==='wall'?`Against something hard: −${s.hpDamage} health.`:s.hits==='person'?`Into ${first(b,s.other)}: −${s.hpDamage} health each.`:'Back a step.'}${off?` ${off}`:''}`});}
+    if(S.hold&&holdView(b,u,t).valid){const off=callsOff(b,t,{held:u.id});rows.push({act:'hold',name:'Hold',says:`He stays put this round.${off?` ${off}`:''}${t.guard?' Blows go past his guard.':''}`});}
+    if(w.valid){const off=t.hp>w.hpDamage?callsOff(b,t,{halted:true}):'',m=b.mission;rows.push({act:'throw',name:`Throw the ${looseName(w.thing)}`,says:`${w.hpDamage?`−${w.hpDamage} health`:`−${w.guardDamage} guard`}${t.hp>w.hpDamage?', and he stays put':''}.${off?` ${off}`:''}${m?.police?m.police.afterRound===null?' Loud: police +1.':'':m&&!m.arrival?' Loud: pressure +1.':''}`});}
+    if(S.hold&&goView(b,u,t).valid)rows.push({act:'go',name:'Tell him to go',says:'He is hurt and alone. He leaves, and keeps his things.'});
+    // Out of reach, the quiet thing comes first: the yellow one is what you would mostly want.
+    return f.valid?rows:rows.sort((a,b)=>(b.act==='go')-(a.act==='go'));
   }
+  const f0=(b,u,t)=>forecast(b,u,t).valid;
   function cancel(retainAim=false){preview=null;if(!retainAim)cancelAim?.();}
   function render(action,busy){
     const b=getSession().battle,u=b.players.find(v=>v.id===b.selectedId),enabled=!busy&&b.status==='active'&&u?.alive;
@@ -41,10 +47,10 @@ export function tacticalUI({getSession,button,tile,edgeMark,intentLine,run,hint,
     if(enabled&&action==='move'&&moveReady)for(const [cell,path] of routes(b,u)){if(!path.length)continue;
       // In the night fight a square says what standing on it costs (v4.132): nobody reaches you there, or they do.
       if(brief()){const t=threats(b,{id:u.id,cell}).totals[u.id];tile(cell,t?.hp?0xff6f55:t?.guard?0xf0b14f:0x52dcc8,t?.hp?.42:.5,false,!!t?.hp);}else tile(cell,0x77b9ba,.15);choices.append(button(coordinate(cell),()=>pick('move',cell),{'data-cell':cell,'aria-label':`Preview move to ${coordinate(cell)} · ${coverName(b,cell)}`}));}
-    if(enabled&&action==='attack'&&actReady)for(const t of b.enemies.filter(v=>v.alive)){const f=forecast(b,u,t),near=shoveOf(b,u,t).valid,far=throwOf(b,u,t).valid,el=button(`${called(t)} · ${!f.valid&&(near||far)?near?'shove':'throw':f.valid?`${f.chance}% · ${f.hpDamage} HP + ${f.guardDamage} guard`:f.reason}`,()=>pick('attack',t.id),{'data-target':t.id});el.disabled=!f.valid&&!near&&!far;choices.append(el);}
+    if(enabled&&action==='attack'&&actReady)for(const t of b.enemies.filter(v=>v.alive)){const f=forecast(b,u,t),near=shoveOf(b,u,t).valid,far=throwOf(b,u,t).valid||goes(u,t),el=button(`${called(t)} · ${!f.valid&&(near||far)?near?'shove':throwOf(b,u,t).valid?'throw':'tell him to go':f.valid?`${f.chance}% · ${f.hpDamage} HP + ${f.guardDamage} guard`:f.reason}`,()=>pick('attack',t.id),{'data-target':t.id});el.disabled=!f.valid&&!near&&!far;choices.append(el);}
     const card=$('tactical-preview');card.replaceChildren();card.hidden=!preview||!enabled;
     let destination=null;
-    if(preview&&enabled){let text,valid=false,yes=true,push=null,toss=null;
+    if(preview&&enabled){let text,valid=false,yes=true,rows=[];
       if(preview.type==='move'){
         const path=routes(b,u).get(preview.value);valid=moveReady&&!!path?.length;
         if(valid){destination={id:u.id,cell:preview.value};for(const [i,c] of path.entries()){tile(c,0x81c8d0,.25);intentLine?.(i?path[i-1]:u.cell,c,0x79cdd5);}
@@ -56,12 +62,18 @@ export function tacticalUI({getSession,button,tile,edgeMark,intentLine,run,hint,
         // He is out of reach, but not out of reach of somebody who takes a few steps.
         const t=b.enemies.find(v=>v.id===preview.value),f=forecast(b,u,t,preview.cell),path=routes(b,u).get(preview.cell);valid=moveReady&&actReady&&f.valid&&!!path?.length;
         if(valid){destination={id:u.id,cell:preview.cell};for(const [i,c] of path.entries()){tile(c,0x81c8d0,.25);intentLine?.(i?path[i-1]:u.cell,c,0x79cdd5);}tile(t.cell,0xf9b870,.6);const risk=threats(b,destination).totals[u.id];
-          text=`${f.chance}% to hit ${called(t)}: ${[f.hpDamage&&`−${f.hpDamage} health`,f.guardDamage&&`−${f.guardDamage} guard`].filter(Boolean).join(', ')}. ${risk?.hp?`They can take up to ${risk.hp} back.`:'Nobody can hit you there.'}`;const w=throwOf(b,u,t);if(w.valid)toss=throwWords(b,t,w);}
+          text=`${f.chance}% to hit ${called(t)}: ${[f.hpDamage&&`−${f.hpDamage} health`,f.guardDamage&&`−${f.guardDamage} guard`].filter(Boolean).join(', ')}. ${risk?.hp?`They can take up to ${risk.hp} back.`:'Nobody can hit you there.'}`;rows=verbs(b,u,t,f).filter(r=>['throw','go'].includes(r.act));if(rows.length){rows.unshift({act:'charge',name:u.equipment.includes('handgun')?'Step up and shoot':'Step up and hit',says:`${f.chance}%: ${lost(f)}. ${risk?.hp?`They can take up to ${risk.hp} back.`:'Nobody can hit you there.'}`});}}
       }else if(preview.type==='auto'){valid=true;yes=false;const orders=ordersFor(b);text='Auto. They fight by themselves until you stop them, or until something needs you.';for(const [i,id] of orders.entries()){const el=button(ORDERS[id].name,()=>{cancel();auto(id);},{class:'order',id:i?`order-${id}`:'commit-preview'}),says=document.createElement('small');says.textContent=ORDERS[id].says;el.append(says);card.append(el);}
       }else if(preview.type==='offer'){const o=offer();valid=actReady&&!!o;text=o?.text;yes=!!o?.takes;
-      }else{const t=b.enemies.find(v=>v.id===preview.value),f=forecast(b,u,t),s=shoveOf(b,u,t),w=throwOf(b,u,t);if(actReady&&w.valid){toss=throwWords(b,t,w);tile(t.cell,0xf9b870,.6);if(!f.valid){valid=true;yes=false;}}if(actReady&&s.valid){push=shoveWords(b,t,s);if(!s.hits||s.into){tile(s.into??s.to,0xd8b25a,.34);intentLine?.(t.cell,s.into??s.to,0xd8b25a);}if(!f.valid){valid=true;yes=false;tile(t.cell,0xf9b870,.6);}}if(actReady&&f.valid){valid=true;tile(t.cell,0xf9b870,.6);text=`${u.label} → ${called(t)}: ${f.chance}% to hit; ${f.hpDamage} HP + ${f.guardDamage} guard if hit. ${f.cover==='partial'?`${f.coverEdge.toUpperCase()} cover: −25 points. `:f.flanked?'FLANKED: cover gives no protection. ':''}${moveReady?'Movement remains available.':'Movement used.'}`;
+      }else{const t=b.enemies.find(v=>v.id===preview.value),f=forecast(b,u,t),s=shoveOf(b,u,t);if(actReady&&s.valid&&(!s.hits||s.into)){tile(s.into??s.to,0xd8b25a,.34);intentLine?.(t.cell,s.into??s.to,0xd8b25a);}if(actReady&&brief()){const all=verbs(b,u,t,f);if(all.length>1||all.length&&!f.valid){rows=all;valid=true;tile(t.cell,0xf9b870,.6);}}if(actReady&&f.valid){valid=true;tile(t.cell,0xf9b870,.6);text=`${u.label} → ${called(t)}: ${f.chance}% to hit; ${f.hpDamage} HP + ${f.guardDamage} guard if hit. ${f.cover==='partial'?`${f.coverEdge.toUpperCase()} cover: −25 points. `:f.flanked?'FLANKED: cover gives no protection. ':''}${moveReady?'Movement remains available.':'Movement used.'}`;
         if(valid&&brief())text=`${f.chance}% to hit ${called(t)}: ${[f.hpDamage&&`−${f.hpDamage} health`,f.guardDamage&&`−${f.guardDamage} guard`].filter(Boolean).join(', ')}.${f.cover==='partial'?' Their cover costs you 25%.':f.flanked?' You are past their cover.':''}`;}}
-      if(valid){const target=preview.value,shoving=()=>{cancel();run('shove',target);};for(const line of [toss,push,text])if(line){const p=document.createElement('p');p.textContent=line;card.prepend(p);}if(preview.type==='attack'&&u.equipment.includes('handgun')&&aim)card.append(button(isAiming()?'Overview':'Aim view',()=>aim(preview.value),{id:'aim-preview','aria-pressed':String(isAiming()),'aria-label':'Toggle gun aiming view'}));if(yes)card.append(button({move:brief()?'Go there':'Confirm move',offer:'Offer it',charge:u.equipment.includes('handgun')?'Step up and shoot':'Step up and hit'}[preview.type]??(push||toss?u.equipment.includes('handgun')?'Shoot':'Hit':'Confirm attack'),()=>{const p=preview;if(!p)return;/* the second tap of a double one */cancel(p.type==='attack');if(p.type==='charge')Promise.resolve(run('move',p.cell)).then(()=>run('attack',p.value));else run(p.type,p.value);},{id:'commit-preview'}));if(push)card.append(button('Shove',shoving,{id:yes?'shove-preview':'commit-preview'}));if(toss)card.append(button('Throw',()=>{cancel();run('throw',target);},{id:yes||push?'throw-preview':'commit-preview'}));card.append(button(yes||push||toss||preview.type==='auto'?'Cancel':'Back',()=>{cancel();refresh();}));}
+      if(valid&&rows.length){
+        const p=document.createElement('p'),t=b.enemies.find(v=>v.id===preview.value),pick=preview;p.textContent=`${called(t).replace(/^./,c=>c.toUpperCase())}: ${t.hp} health${t.guard?`, ${t.guard} guard`:''}`;card.append(p);
+        const foot=document.createElement('div');foot.className='foot';
+        for(const [i,r] of rows.entries()){const el=button(r.name,()=>{if(!preview)return;/* the second tap of a double one */cancel(r.act==='attack');if(r.act==='charge')Promise.resolve(run('move',pick.cell)).then(()=>run('attack',t.id));else run(r.act,t.id);},{class:'verb','data-verb':r.act,id:i?`${r.act}-preview`:'commit-preview'}),says=document.createElement('small');says.textContent=r.says;el.append(says);card.append(el);}
+        if(preview.type==='attack'&&f0(b,u,t)&&u.equipment.includes('handgun')&&aim)foot.append(button(isAiming()?'Overview':'Aim view',()=>aim(t.id),{id:'aim-preview','aria-pressed':String(isAiming()),'aria-label':'Toggle gun aiming view'}));
+        foot.append(button('Cancel',()=>{cancel();refresh();}));card.append(foot);
+      }else if(valid){if(text){const p=document.createElement('p');p.textContent=text;card.prepend(p);}if(preview.type==='attack'&&u.equipment.includes('handgun')&&aim)card.append(button(isAiming()?'Overview':'Aim view',()=>aim(preview.value),{id:'aim-preview','aria-pressed':String(isAiming()),'aria-label':'Toggle gun aiming view'}));if(yes)card.append(button({move:brief()?'Go there':'Confirm move',offer:'Offer it',charge:u.equipment.includes('handgun')?'Step up and shoot':'Step up and hit'}[preview.type]??(brief()?u.equipment.includes('handgun')?'Shoot':'Hit':'Confirm attack'),()=>{const p=preview;if(!p)return;/* the second tap of a double one */cancel(p.type==='attack');if(p.type==='charge')Promise.resolve(run('move',p.cell)).then(()=>run('attack',p.value));else run(p.type,p.value);},{id:'commit-preview'}));card.append(button(yes||preview.type==='auto'?'Cancel':'Back',()=>{cancel();refresh();}));}
       else {cancel();card.hidden=true;}
     }
     const danger=threats(b,destination),panel=$('enemy-plans');panel.replaceChildren();
@@ -77,5 +89,5 @@ export function tacticalUI({getSession,button,tile,edgeMark,intentLine,run,hint,
     for(const [c,cover] of b.cover){if(cover.hardBlock)tile(c,0x8dacc6,.18);else edgeMark(c,cover.edge,0xe4ce92,.65);}
     $('tactical-legend').textContent='Blue: full cover / blocks route & sight · Gold edge: low cover / −25 points across it; sides exposed; walk around · Red: planned danger';
   }
-  return {pick,cancel,render,reaches,throws,lands,previewed:()=>preview,targetId:()=>['attack','charge'].includes(preview?.type)?preview.value:null,stepUp:(u,t)=>brief()?stepUp(getSession().battle,u,t):null,confirm:()=>{if(preview)$('commit-preview')?.click();}};
+  return {pick,cancel,render,reaches,throws,goes,lands,previewed:()=>preview,targetId:()=>['attack','charge'].includes(preview?.type)?preview.value:null,stepUp:(u,t)=>brief()?stepUp(getSession().battle,u,t):null,confirm:()=>{if(preview)$('commit-preview')?.click();}};
 }

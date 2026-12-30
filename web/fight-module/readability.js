@@ -1,5 +1,5 @@
 // Presentation only. These views never edit a battle or its committed history.
-import {lastExit} from './ground.js?v=1';
+import {lastExit} from './ground.js?v=2';
 export function fighterLabel(battle, unit, {targetId = null, full = false} = {}) {
   const selected = battle.selectedId === unit.id;
   const targeted = targetId === unit.id;

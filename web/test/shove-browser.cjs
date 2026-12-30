@@ -7,17 +7,19 @@ const base=process.env.CREW_RUN_URL||'http://127.0.0.1:8783/web/crew-run/',out=p
 const args=['--enable-unsafe-swiftshader',...(process.env.PIRITORI_SOFTWARE_RENDERER==='1'?['--use-angle=swiftshader']:[])],dpr=Number(process.env.ARENA_LAB_DPR||.5);
 const early=[['select','crew-0'],['move','1,3'],['end'],['end'],['select','crew-0']];
 const RUNS={
-  back:{size:[390,844,true],route:[['end'],['select','crew-0'],['move','2,3']],on:'rival-1',words:/^Shove Leather back a step/,to:'4,3',hurt:{}},
-  wall:{size:[1280,800],route:[...early,['move','1,5']],on:'rival-0',words:/^Shove Brown coat against something hard: −1 HP/,hurt:{'rival-0':1}},
-  person:{size:[844,390,true],route:[...early,['move','3,3']],on:'rival-1',words:/^Shove Leather into .+: −1 HP each/,hurt:{'rival-1':1},other:1},
-  throw:{size:[390,844,true],route:[['end'],['select','crew-0'],['move','1,3']],on:'rival-0',act:'Throw',words:/^Throw the beer crate at Brown coat: −1 guard, and it stops him where he is/,guard:1,hurt:{}},
+  back:{size:[390,844,true],route:[['end'],['select','crew-0'],['move','2,3']],on:'rival-1',words:/^Shove\nBack a step\./,to:'4,3',hurt:{}},
+  wall:{size:[1280,800],route:[...early,['move','1,5']],on:'rival-0',words:/^Shove\nAgainst something hard: −1 health/,hurt:{'rival-0':1}},
+  person:{size:[844,390,true],route:[...early,['move','3,3']],on:'rival-1',words:/^Shove\nInto .+: −1 health each/,hurt:{'rival-1':1},other:1},
+  throw:{size:[390,844,true],route:[['end'],['select','crew-0'],['move','1,3']],on:'rival-0',act:'Throw',words:/^Throw the beer crate\n−1 guard, and he stays put/,guard:1,hurt:{}},
+  // Hold him, and tell him to go (v4.151).
+  hold:{size:[390,844,true],route:[['end'],['select','crew-0'],['move','2,3']],on:'rival-1',act:'Hold',words:/^Hold\nHe stays put this round\./,held:true,hurt:{}},
   // What the place has to fall into (v4.149).
-  pit:{size:[390,844,true],arena:'yard',route:[['select','crew-1'],['move','3,2'],['end'],['select','crew-1'],['move','1,2'],['end'],['select','crew-0'],['move','2,3']],on:'rival-0',words:/^Shove Brown coat into the pit: −\d HP, past any guard/,by:2,hurt:{'rival-0':1}},
-  water:{size:[844,390,true],arena:'quay',route:[['select','crew-0'],['move','1,2'],['end'],['select','crew-0'],['move','1,4'],['end'],['select','crew-0'],['move','1,6'],['end'],['select','crew-0'],['move','3,7']],on:'rival-3',words:/into the water: he is out of the fight/,gone:true,hurt:{'rival-3':1}},
-  plain:{size:[390,844,true],query:'&people=old',route:[...early,['move','1,5']],on:'rival-0',words:/against something hard/,hurt:{'rival-0':1}},
+  pit:{size:[390,844,true],arena:'yard',route:[['select','crew-1'],['move','3,2'],['end'],['select','crew-1'],['move','1,2'],['end'],['select','crew-0'],['move','2,3']],on:'rival-0',words:/^Shove\nInto the pit: −\d health, past his guard/,by:2,hurt:{'rival-0':1}},
+  water:{size:[844,390,true],arena:'quay',route:[['select','crew-0'],['move','1,2'],['end'],['select','crew-0'],['move','1,4'],['end'],['select','crew-0'],['move','1,6'],['end'],['select','crew-0'],['move','3,7']],on:'rival-3',words:/^Shove\nInto the water\. He is out of the fight/,gone:true,hurt:{'rival-3':1}},
+  plain:{size:[390,844,true],query:'&people=old',route:[...early,['move','1,5']],on:'rival-0',words:/Against something hard/,hurt:{'rival-0':1}},
 };
 async function one(browser,name){
-  const {size:[width,height,touch],query='',route,on,words,to,hurt,other,act='Shove',guard,arena='courtyard',by=1,gone}=RUNS[name],ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:dpr,hasTouch:!!touch,isMobile:!!touch}),p=await ctx.newPage(),errors=[];ctx.setDefaultTimeout(90000);
+  const {size:[width,height,touch],query='',route,on,words,to,hurt,other,act='Shove',guard,arena='courtyard',by=1,gone,held}=RUNS[name],ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:dpr,hasTouch:!!touch,isMobile:!!touch}),p=await ctx.newPage(),errors=[];ctx.setDefaultTimeout(90000);
   p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/404/.test(m.text()))errors.push(m.text());});
   const idle=()=>p.waitForFunction(()=>window.fightModule&&!fightModule.metrics().busy&&!fightModule.metrics().layoutPaused,null,{timeout:90000}),tap=async sel=>{const el=typeof sel==='string'?p.locator(sel):sel;await el.scrollIntoViewIfNeeded();await el[touch?'tap':'click']();},snap=()=>p.evaluate(()=>fightModule.snapshot());
   await p.goto(`${base}?arena=${arena}${query}`);await idle();await tap('#crew-deploy');await idle();
@@ -36,16 +38,18 @@ async function one(browser,name){
   }await p.setViewportSize({width,height});await idle();}
   const before=await snap(),hp=Object.fromEntries(before.units.map(u=>[u.id,u.hp])),cell=before.units.find(u=>u.id===on).cell;
   if(await p.locator('[data-action="attack"]').getAttribute('aria-pressed')!=='true')await tap('[data-action="attack"]');await touchPerson(p,on);
-  const card=p.locator('#tactical-preview'),said=await card.locator('p').allInnerTexts();assert.ok(said.some(t=>words.test(t)),`${name}: the card says what it does: ${said}`);if(act==='Shove')assert.match(said[0],/to hit/,`${name}: and what the blow does`);
-  const names=(await card.getByRole('button').allInnerTexts()).map(t=>t.trim());if(act==='Shove')assert.deepEqual(names.filter(n=>n!=='Throw').slice(-3),['Hit','Shove','Cancel'],name);else assert.ok(names.includes(act),names.join());
+  const card=p.locator('#tactical-preview'),said=(await card.locator('.verb').allInnerTexts()).map(t=>t.trim().replace(/\n+/g,'\n')),whose=(await card.locator('p').first().innerText()).split(':')[0];assert.ok(said.some(t=>words.test(t)),`${name}: the card says what it does: ${said}`);if(act==='Shove')assert.match(said[0],/^Hit\n\d+%: −/,`${name}: and what the blow does`);
+  assert.equal(await p.evaluate(()=>getComputedStyle(document.getElementById('end')).backgroundImage),'none',`${name}: one yellow button at a time`);
+  const names=(await card.getByRole('button').allInnerTexts()).map(t=>t.trim().split('\n')[0]);if(act==='Shove')assert.deepEqual(names.filter(n=>!/^Throw|^Tell/.test(n)),['Hit','Shove','Hold','Cancel'],name);else assert.ok(names.some(n=>n.startsWith(act)),names.join());
   for(const b of await card.getByRole('button').all()){const r=await b.boundingBox();assert.ok(r.height>=44&&r.width>=44&&r.x>=0&&r.x+r.width<=width&&r.y+r.height<=height,`${name}: a finger fits on every choice`);}
   assert.deepEqual(await snap(),before,`${name}: reading it costs nothing`);if(out)await p.screenshot({path:`${out}/shove-${name}-card.png`});
-  await tap(card.getByRole('button',{name:act,exact:true}));await idle();
+  await tap(card.locator(`[data-verb=${act.toLowerCase()}]`));await idle();
   const after=await snap(),of=id=>after.units.find(u=>u.id===id);
   assert.equal(of(on).cell,to||cell,`${name}: where he ends up`);assert.ok(after.acted.includes('crew-0'),name);if(guard){const was=before.units.find(u=>u.id===on);assert.deepEqual([was.guard-of(on).guard,before.loose.length-after.loose.length],[guard,1],`${name}: the guard, and one thing fewer`);}
-  const lost=after.units.filter(u=>u.hp<hp[u.id]);assert.equal(lost.length,Object.keys(hurt).length+(other||0),`${name}: who is hurt`);for(const u of lost)assert.equal(hp[u.id]-u.hp,gone?hp[u.id]:Math.min(by,hp[u.id]),`${name}: ${u.id} loses ${gone?'all':by}`);if(gone){assert.ok(of(on).wet&&!of(on).alive,`${name}: out of the fight`);assert.ok(!(await p.locator('#labels .actor-label:visible').allInnerTexts()).some(t=>t.includes(said.join(' ').match(/Shove (.+?) into the water/)[1])),`${name}: and his name is not left on the water`);}for(const id of Object.keys(hurt))assert.ok(lost.some(u=>u.id===id),`${name}: ${id}`);
+  const lost=after.units.filter(u=>u.hp<hp[u.id]);assert.equal(lost.length,Object.keys(hurt).length+(other||0),`${name}: who is hurt`);for(const u of lost)assert.equal(hp[u.id]-u.hp,gone?hp[u.id]:Math.min(by,hp[u.id]),`${name}: ${u.id} loses ${gone?'all':by}`);if(gone){assert.ok(of(on).wet&&!of(on).alive,`${name}: out of the fight`);assert.ok(!(await p.locator('#labels .actor-label:visible').allInnerTexts()).some(t=>t.includes(whose)),`${name}: and his name is not left on the water`);}for(const id of Object.keys(hurt))assert.ok(lost.some(u=>u.id===id),`${name}: ${id}`);
+  if(held){assert.equal(of(on).held,'crew-0',`${name}: held`);assert.ok(after.moved.includes('crew-0'),`${name}: and whoever holds him stays there`);const apart=await p.evaluate(()=>{const v=fightModule.view().points,a=v.find(q=>q.id==='crew-0'),b=v.find(q=>q.id==='rival-1'),c=fightModule.view().cells,x=c.find(q=>q.cell==='2,3'),y=c.find(q=>q.cell==='3,3');return Math.hypot(a.feet.x-b.feet.x,a.feet.y-b.feet.y)/Math.hypot(x.x-y.x,x.y-y.y);});assert.ok(apart<1,`${name}: an arm's length apart, not a square (${apart})`);}
   // Everybody is drawn where the rules say they are.
-  const off=await p.evaluate(()=>{const v=fightModule.view(),s=fightModule.snapshot();return v.points.filter(q=>{const u=s.units.find(u=>u.id===q.id),c=u&&u.alive&&v.cells.find(c=>c.cell===u.cell);return c&&Math.hypot(c.x-q.feet.x,c.y-q.feet.y)>14;}).map(q=>q.id);});assert.deepEqual(off,[],`${name}: nobody stands beside their square`);
+  const off=await p.evaluate(()=>{const v=fightModule.view(),s=fightModule.snapshot();return v.points.filter(q=>{const u=s.units.find(u=>u.id===q.id),c=u&&u.alive&&v.cells.find(c=>c.cell===u.cell);return c&&!s.units.some(v=>v.held===u.id)&&Math.hypot(c.x-q.feet.x,c.y-q.feet.y)>14;}).map(q=>q.id);});assert.deepEqual(off,[],`${name}: nobody stands beside their square`);
   if(out)await p.screenshot({path:`${out}/shove-${name}-after.png`});
   await p.reload();await idle();assert.deepEqual(await snap(),after,`${name}: and it is still so after a reload`);assert.deepEqual(errors,[],name);await ctx.close();
 }

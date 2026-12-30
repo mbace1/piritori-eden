@@ -41,7 +41,7 @@ const SPARE := {"fight": ["1,5", "4,5", "3,4"], "getaway": ["1,2", "4,2", "2,3"]
 const CREW_LANES := {2: [2, 3], 3: [1, 2, 3]}
 
 ## One action a round each, beside one move.
-const ACTIONS := ["attack", "shove", "throw", "brace", "item", "reload", "help", "extract", "sprint", "aid", "offer"]
+const ACTIONS := ["attack", "shove", "throw", "hold", "go", "brace", "item", "reload", "help", "extract", "sprint", "aid", "offer"]
 
 var b: Dictionary = {}
 ## Every command that was accepted, for a save: replayed on the same outing
@@ -247,6 +247,10 @@ func command(type: String, value: String = "") -> Dictionary:
 			ok = _shove(u, NightRules.find(b["enemies"], value), events)
 		"throw":
 			ok = _throw(u, NightRules.find(b["enemies"], value), events)
+		"hold":
+			ok = _hold(u, NightRules.find(b["enemies"], value), events)
+		"go":
+			ok = _tell_to_go(u, NightRules.find(b["enemies"], value), events)
 		"brace":
 			ok = true
 			u["guard"] = mini(4, u["guard"] + 2)
@@ -283,6 +287,7 @@ func command(type: String, value: String = "") -> Dictionary:
 func _done(type: String, value: String, u: Dictionary, events: Array) -> Dictionary:
 	_after(type, events)
 	_finish()
+	NightRules.loosen(b)
 	history.append({"type": type, "value": value, "actor": u.get("id", "")})
 	return {"ok": true, "events": events}
 
@@ -344,6 +349,7 @@ func _shove(u: Dictionary, target: Dictionary, events: Array) -> bool:
 		return false
 	var other := NightRules.find(NightRules.units(b), v["other"])
 	target["cell"] = v["to"]
+	target.erase("held")
 	for hurt in [target, other]:
 		if v["hp"] > 0 and not hurt.is_empty():
 			hurt["hp"] -= v["hp"]
@@ -360,6 +366,27 @@ func _shove(u: Dictionary, target: Dictionary, events: Array) -> bool:
 		" against something hard: 1 HP" if v["hits"] == "wall" else
 		(" into %s: 1 HP each" % other["label"] if v["hits"] == "person"
 			else " back to %s" % NightRules.coordinate(v["to"]))])
+	_finish()
+	return true
+
+
+func _hold(u: Dictionary, target: Dictionary, events: Array) -> bool:
+	if not NightRules.hold_view(b, u, target)["valid"]:
+		return false
+	target["held"] = u["id"]
+	if not b["moved"].has(u["id"]):
+		b["moved"].append(u["id"])
+	events.append({"type": "grab", "id": u["id"], "target": target["id"]})
+	_log("%s holds %s: he cannot step, and his guard is no use." % [u["label"], target["label"]])
+	return true
+
+
+func _tell_to_go(u: Dictionary, target: Dictionary, events: Array) -> bool:
+	if not NightRules.go_view(b, u, target)["valid"]:
+		return false
+	target.merge({"alive": false, "fled": true, "evacuated": true, "sent": true}, true)
+	events.append({"type": "go", "id": u["id"], "target": target["id"]})
+	_log("%s tells %s to go, and he goes." % [u["label"], target["label"]])
 	_finish()
 	return true
 
@@ -392,6 +419,7 @@ func _enemy_turn(events: Array) -> void:
 		else:
 			var who: Array = t["jumps"].map(func(j): return called.call(j["id"]))
 			_log("The tram goes through.%s" % ("" if who.is_empty() else " %s jump%s clear." % [", ".join(who), "s" if who.size() == 1 else ""]))
+		NightRules.loosen(b)
 	for plan in b["plans"]:
 		if not active():
 			break
@@ -403,6 +431,7 @@ func _enemy_turn(events: Array) -> void:
 				events.append({"type": "hold", "id": u["id"], "reason": v["reason"]})
 			continue
 		_move(u, v["path"], events)
+		NightRules.loosen(b)
 		if v["type"] == "attack":
 			_attack(u, NightRules.find(b["players"], plan["target"]), events)
 		if plan["type"] == "reload":
@@ -416,6 +445,7 @@ func _enemy_turn(events: Array) -> void:
 	for u in NightRules.units(b):
 		u.erase("halted")
 		u.erase("lost")
+		u.erase("held")
 	if active():
 		b["round"] += 1
 		b["acted"] = late.duplicate()
@@ -571,7 +601,7 @@ func _after(type: String, events: Array) -> void:
 		var down := 0
 		for e in b["enemies"]:
 			total += _weight(e)
-			if not e["alive"] and not e["fled"]:
+			if not e["alive"] and (not e["fled"] or e.get("sent", false)):
 				down += _weight(e)
 		var up: Array = b["enemies"].filter(func(e): return e["alive"])
 		if not up.is_empty() and down >= total * ROUT:

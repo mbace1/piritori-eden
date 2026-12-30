@@ -35,13 +35,13 @@ const roadEvents = read('../../content/road-events-v1.json');
 const { createState, SAVE_KEY, fighters } = await import('../js/v3/state.js?v=28');
 const { stageFight, doorFightStage, roadFightStage, placeAt } = await import('../js/v3/places.js?v=2');
 const { templateOf } = await import('../js/v3/doors.js?v=22');
-const O = await import('../js/v3/outing.js?v=17');
-const R = await import('../crew-run/run.js?v=44');
-const { threats, routes, forecast } = await import('../fight-module/tactics.js?v=17');
-const { next, ORDERS } = await import('../fight-module/brain.js?v=4');
+const O = await import('../js/v3/outing.js?v=18');
+const R = await import('../crew-run/run.js?v=45');
+const { threats, routes, forecast } = await import('../fight-module/tactics.js?v=18');
+const { next, ORDERS } = await import('../fight-module/brain.js?v=5');
 if (process.env.RULES) Object.assign(R.RULES, JSON.parse(process.env.RULES));
 // LAYS='{"park":{"hard":[["0,3"]],"low":[]}}': try another arrangement of a place's cover (fight-module/ground.js LAY).
-if (process.env.LAYS) Object.assign((await import('../fight-module/ground.js?v=1')).LAY, JSON.parse(process.env.LAYS));
+if (process.env.LAYS) Object.assign((await import('../fight-module/ground.js?v=2')).LAY, JSON.parse(process.env.LAYS));
 const { nameFrom } = await import('../../people/roster.mjs?v=1');
 const crewData = { content, crew: new Map(content.crew.map(c => [c.id, { ...c, name: c.name ?? nameFrom(c.id) }])) };
 const rowOf = cell => Number(cell.split(',')[1]);
@@ -174,7 +174,7 @@ const TALLY = process.env.TALLY ? {} : null, FEAR = Number(process.env.FEAR ?? 1
 if (process.env.ORDER) for (const [k, v] of Object.entries(JSON.parse(process.env.ORDER))) Object.assign(ORDERS[k], v);   // try an order's numbers
 const thinking = (canShove, order = null) => fight => {
   const b = fight.battle; let plan;
-  for (let n = 0; n < 24 && (plan = next(b, { canShove, ...(order ? { order } : { fear: FEAR, close: .25, hurry: 0 }) })); n += 1) {
+  for (let n = 0; n < 24 && (plan = next(b, { canShove, canHold: canShove && fight.hold !== false, ...(order ? { order } : { fear: FEAR, close: .25, hurry: 0 }) })); n += 1) {
     fight.command('select', plan.id); const ok = fight.command(plan.type, plan.value).ok;
     if (TALLY && plan.type !== 'move') { const k = `${canShove ? 'with' : 'without'}:${ok ? plan.type : 'refused'}`; TALLY[k] = (TALLY[k] ?? 0) + 1; const h = ok && plan.type === 'shove' && fight.history.at(-1).events[0].view.hits; if (h) TALLY[`shove: ${h}`] = (TALLY[`shove: ${h}`] ?? 0) + 1; } if (!ok) break;
   }

@@ -13,7 +13,7 @@ extends Node
 
 const VECTORS := "../port/vectors/night.json"
 const FLAGS := [["alive", "a"], ["evacuated", "e"], ["extracted", "x"], ["home", "h"], ["was_down", "d"],
-	["taken", "t"], ["fled", "f"], ["helped", "u"], ["medical_used", "m"], ["carrying", "c"], ["lost", "l"], ["wet", "w"]]
+	["taken", "t"], ["fled", "f"], ["helped", "u"], ["medical_used", "m"], ["carrying", "c"], ["lost", "l"], ["wet", "w"], ["held", "g"], ["sent", "s"]]
 
 var _fail := 0
 
@@ -130,6 +130,9 @@ func _shown(fight: NightFight) -> Array:
 		for t in (b["enemies"] if a["side"] == "player" else b["players"]):
 			var s := NightRules.shove_view(b, a, t)
 			out.append("%s|%s %s" % [a["id"], t["id"], ",".join(["1" if s["valid"] else "0", s["reason"], _or(s["to"]), _or(s["hits"]), _or(s["other"]), str(s["hp"]), _or(s["into"]), "1" if s["lost"] else "0"])])
+			var h := NightRules.hold_view(b, a, t)
+			var g := NightRules.go_view(b, a, t)
+			out.append("%s^%s %s / %s" % [a["id"], t["id"], h["reason"], g["reason"]])
 	if b["loose"].size() > 0:
 		out.append("loose " + "+".join(b["loose"]))
 		for a in NightRules.alive(b):

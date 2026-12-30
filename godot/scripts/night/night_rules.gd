@@ -233,7 +233,7 @@ static func forecast(b: Dictionary, u: Dictionary, target: Dictionary, from: Str
 	var wall := cover_protection(b, from, target["cell"]) if gun else {}
 	var partial := not wall.is_empty()
 	var damage: int = w["damage"] + maxi(0, int(u.get("harm_bonus", 0)))
-	var on_guard := mini(target["guard"], maxi(0, damage - int(w["pierce"])))
+	var on_guard := 0 if target.has("held") else mini(target["guard"], maxi(0, damage - int(w["pierce"])))
 	return {"valid": true, "reason": "Clear", "from": from, "to": target["cell"], "blocked": "",
 		"base": base, "chance": base - (25 if partial else 0), "damage": damage, "guard": on_guard,
 		"hp": mini(target["hp"], damage - on_guard), "cover": "partial" if partial else "exposed",
@@ -425,6 +425,57 @@ static func throw_view(b: Dictionary, u: Dictionary, target: Dictionary, from: S
 	return v
 
 
+## Hold him (BATTLE_OPTIONS.md 4, web v4.151). Whoever stands next to him takes
+## hold of him. No dice. Neither of them steps this round, and while it lasts a
+## blow on him goes past his guard. He can still hit whoever he can reach.
+static func hold_view(b: Dictionary, u: Dictionary, target: Dictionary) -> Dictionary:
+	var v := {"valid": false, "reason": ""}
+	if u.is_empty() or not u["alive"] or target.is_empty() or not target["alive"] or u["side"] == target["side"]:
+		v["reason"] = "No opposing target"
+	elif distance(u["cell"], target["cell"]) != 1:
+		v["reason"] = "Out of reach"
+	elif crosses_cover_edge(b, u["cell"], target["cell"]):
+		v["reason"] = "A wall between you"
+	elif target.has("held"):
+		v["reason"] = "Somebody has him already"
+	else:
+		v = {"valid": true, "reason": "Clear"}
+	return v
+
+
+## Whoever is held by somebody no longer standing next to them is free.
+static func loosen(b: Dictionary) -> void:
+	for u in units(b):
+		if u.has("held"):
+			var by := find(units(b), u["held"])
+			if not u["alive"] or by.is_empty() or not by["alive"] or distance(u["cell"], by["cell"]) != 1:
+				u.erase("held")
+
+
+## Tell him to go (BATTLE_OPTIONS.md 5, web v4.151). At half his health or less
+## and none of his friends beside him, he listens, and leaves with what he has on
+## him. No dice and no noise. A tough one does not listen.
+const GO_HURT := 0.5
+const GO_ALONE := 1
+const GO_REACH := 3
+
+static func go_view(b: Dictionary, u: Dictionary, target: Dictionary) -> Dictionary:
+	var v := {"valid": false, "reason": ""}
+	if u.is_empty() or not u["alive"] or target.is_empty() or not target["alive"] or u["side"] == target["side"]:
+		v["reason"] = "No opposing target"
+	elif distance(u["cell"], target["cell"]) > GO_REACH:
+		v["reason"] = "Out of reach"
+	elif target.get("tough", false):
+		v["reason"] = "He does not scare"
+	elif target["hp"] > target["max_hp"] * GO_HURT:
+		v["reason"] = "Not hurt enough"
+	elif alive(b).any(func(o): return o["id"] != target["id"] and o["side"] == target["side"] and distance(o["cell"], target["cell"]) <= GO_ALONE):
+		v["reason"] = "His friends are near"
+	else:
+		v = {"valid": true, "reason": "Clear"}
+	return v
+
+
 ## What an announced plan comes to on the board as it stands now. The route and
 ## the target never change: a blocked rival goes as far as it can and stops.
 ## The preview and the enemy turn both read this.
@@ -442,7 +493,7 @@ static func plan_view(b: Dictionary, plan: Dictionary) -> Dictionary:
 	if plan["type"] == "attack" and (target.is_empty() or not target["alive"]):
 		v.merge({"valid": false, "reason": "No opposing target"}, true)
 		return v
-	var path: Array = [] if u.get("halted", false) else plan["path"]
+	var path: Array = [] if u.get("halted", false) or u.has("held") else plan["path"]
 	if not legal_path(b, u, path):
 		path = []
 		for cell in plan["path"]:
@@ -483,6 +534,7 @@ static func threats(b: Dictionary, preview: Dictionary = {}) -> Dictionary:
 			moved["cell"] = preview["cell"]
 	if NightGround.tram_now(sim):
 		NightGround.sweep(sim)
+	loosen(sim)
 	for plan in b["plans"]:
 		var v := plan_view(sim, plan)
 		views.append(v)

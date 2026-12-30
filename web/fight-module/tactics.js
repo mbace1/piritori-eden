@@ -1,5 +1,5 @@
 import {coverEdges,coverProtection,crossesCoverEdge} from './cover-edges.js?v=3';
-import {FALL,pitAt,byPit,shut,onRails,tramNow,sweep} from './ground.js?v=1';
+import {FALL,pitAt,byPit,shut,onRails,tramNow,sweep} from './ground.js?v=2';
 // C laboratory rules. The C.17 campaign adapter supplies build fields, while
 // this resolver remains deterministic and separate from the authored resolver.
 // What each thing in a hand DOES (COMBAT.md 5.2: an item changes what you can
@@ -57,7 +57,7 @@ export function forecast(b,u,target,from=u?.cell){
   // A battle may carry its own accuracy table (v4.90: Act I outings, where a
   // blow can miss); the lab keeps the weapon's own number.
   const base=b.accuracy?.[u.equipment]??w.accuracy;
-  const wall=w.magazine?coverProtection(b,from,target.cell):null,partial=!!wall,damage=w.damage+Math.max(0,Number(u.harmBonus)||0),guardDamage=Math.min(target.guard,Math.max(0,damage-(w.pierce||0)));
+  const wall=w.magazine?coverProtection(b,from,target.cell):null,partial=!!wall,damage=w.damage+Math.max(0,Number(u.harmBonus)||0),guardDamage=target.held?0:Math.min(target.guard,Math.max(0,damage-(w.pierce||0)));
   return {valid:true,reason:'Clear',from,to:target.cell,base,chance:base-(partial?25:0),damage,guardDamage,hpDamage:Math.min(target.hp,damage-guardDamage),cover:partial?'partial':'exposed',coverEdge:wall?.edge??null,coverPoint:wall?.point??null,flanked:!!w.magazine&&!partial&&coverEdges(b,target.cell).length>0};
 }
 /** SHOVE (COMBAT.md §9.11; design/BATTLE_OPTIONS.md 1). Whoever stands next to
@@ -93,6 +93,33 @@ export function throwView(b,u,target,from=u?.cell){
   const people=new Set(alive(b).filter(v=>v.id!==u.id&&v.id!==target.id).map(v=>v.cell)),blocked=sightCells(from,target.cell).find(c=>b.cover.get(c)?.hardBlock||people.has(c));
   if(blocked)return {...fail('Line blocked'),blocked};
   const guardDamage=Math.min(1,target.guard);return {valid:true,reason:'Clear',from,to:target.cell,thing,guardDamage,hpDamage:1-guardDamage};
+}
+/** HOLD (design/BATTLE_OPTIONS.md 4). Whoever stands next to him takes hold of him.
+ *  No dice. Neither of them steps this round, and while it lasts a blow on him goes
+ *  past his guard. He can still hit whoever is in reach of where he stands. It ends
+ *  with the round, or when either of them goes down or is moved. */
+export function holdView(b,u,target,from=u?.cell){
+  const fail=reason=>({valid:false,reason,from,at:target?.cell});
+  if(!u?.alive||!target?.alive||u.side===target.side)return fail('No opposing target');
+  if(distance(from,target.cell)!==1)return fail('Out of reach');
+  if(crossesCoverEdge(b,from,target.cell))return fail('A wall between you');
+  if(target.held)return fail('Somebody has him already');
+  return {valid:true,reason:'Clear',from,at:target.cell};
+}
+/** Whoever is held by somebody no longer standing next to them is free. */
+export function loosen(b){for(const u of units(b))if(u.held){const by=units(b).find(v=>v.id===u.held);if(!u.alive||!by?.alive||distance(u.cell,by.cell)!==1)delete u.held;}}
+/** TELL HIM TO GO (BATTLE_OPTIONS.md 5). Hurt, and none of his friends near: he
+ *  listens, and leaves with whatever he has on him. No dice and no noise. A tough
+ *  one does not listen. */
+export const GO={hurt:.5,alone:1,reach:3};
+export function goView(b,u,target,from=u?.cell){
+  const fail=reason=>({valid:false,reason,from,at:target?.cell});
+  if(!u?.alive||!target?.alive||u.side===target.side)return fail('No opposing target');
+  if(distance(from,target.cell)>GO.reach)return fail('Out of reach');
+  if(target.tough)return fail('He does not scare');
+  if(target.hp>target.maxHp*GO.hurt)return fail('Not hurt enough');
+  if(alive(b).some(v=>v.id!==target.id&&v.side===target.side&&distance(v.cell,target.cell)<=GO.alone))return fail('His friends are near');
+  return {valid:true,reason:'Clear',from,at:target.cell};
 }
 export const targets=(b,u,from=u.cell)=>b.enemies.filter(v=>forecast(b,u,v,from).valid);
 function copyBattle(b){return {...structuredClone({...b,cover:undefined}),cover:b.cover};}
@@ -134,7 +161,7 @@ export function planView(b,plan){
   if(plan.type==='attack'&&!target?.alive)return {...plan,valid:false,reason:'No opposing target'};
   // Keep the committed target and route, but stop at the first blocked step.
   // The preview uses this same truncated route as the eventual enemy turn.
-  let path=u.halted?[]:plan.path;
+  let path=u.halted||u.held?[]:plan.path;
   if(!legalPath(b,u,path)){
     path=[];
     for(const cell of plan.path){const next=[...path,cell];if(!legalPath(b,u,next))break;path=next;}
@@ -149,8 +176,8 @@ export function planView(b,plan){
 }
 export function threats(b,preview=null){
   const sim=copyBattle(b),totals={},views=[];
-  if(preview){const u=units(sim).find(v=>v.id===preview.id);if(u){if(preview.halted)u.halted=true;if(preview.lost)u.lost=preview.lost;if(preview.cell)u.cell=preview.cell;}}
-  if(tramNow(sim))sweep(sim);
+  if(preview){const u=units(sim).find(v=>v.id===preview.id);if(u){if(preview.halted)u.halted=true;if(preview.lost)u.lost=preview.lost;if(preview.held)u.held=preview.held;if(preview.cell)u.cell=preview.cell;}}
+  if(tramNow(sim))sweep(sim);loosen(sim);
   for(const plan of b.plans){const v=planView(sim,plan);views.push(v);if(!v.valid)continue;
     const u=units(sim).find(n=>n.id===v.id);u.cell=v.to;
     if(v.type==='attack'){const target=units(sim).find(n=>n.id===v.target),total=totals[target.id]??={hp:0,guard:0,attacks:0};
@@ -177,9 +204,17 @@ export function createTacticalSession(battle,mode,scenario,data,options={}){
   function shove(u,target,events){const f=shoveView(battle,u,target);if(!f.valid)return false;
     const other=units(battle).find(v=>v.id===f.other);target.cell=f.to;
     for(const v of [target,other])if(v&&f.hpDamage){v.hp-=f.hpDamage;v.alive=v.hp>0;}
-    if(f.hits==='water')target.wet=true;if(f.lost&&target.alive)target.lost=f.hits;
+    delete target.held;if(f.hits==='water')target.wet=true;if(f.lost&&target.alive)target.lost=f.hits;
     events.push({type:'shove',id:u.id,target:target.id,view:f,down:!target.alive,otherDown:!!other&&!other.alive});
     log(`${u.label} shoves ${target.label}${f.hits==='water'?' into the water':f.into?` into the ${f.hits==='steps'?'cellar steps':f.hits}: ${f.hpDamage} HP`:f.hits==='wall'?' against something hard: 1 HP':f.hits==='person'?` into ${other.label}: 1 HP each`:` back to ${coordinate(f.to)}`}.`);finish();return true;
+  }
+  function hold(u,target,events){const f=holdView(battle,u,target);if(!f.valid)return false;
+    target.held=u.id;if(!battle.moved.includes(u.id))battle.moved.push(u.id);
+    events.push({type:'grab',id:u.id,target:target.id});log(`${u.label} holds ${target.label}: he cannot step, and his guard is no use.`);return true;
+  }
+  function tellToGo(u,target,events){const f=goView(battle,u,target);if(!f.valid)return false;
+    Object.assign(target,{alive:false,fled:true,evacuated:true,sent:true});
+    events.push({type:'go',id:u.id,target:target.id});log(`${u.label} tells ${target.label} to go, and he goes.`);finish();return true;
   }
   function throwing(u,target,events){const f=throwView(battle,u,target);if(!f.valid)return false;
     battle.loose=battle.loose.filter(c=>c!==f.thing);target.guard-=f.guardDamage;target.hp-=f.hpDamage;target.alive=target.hp>0;if(target.alive)target.halted=true;
@@ -189,15 +224,15 @@ export function createTacticalSession(battle,mode,scenario,data,options={}){
   function move(u,path,events){if(!path.length||!legalPath(battle,u,path))return false;u.cell=path.at(-1);events.push({type:'move',id:u.id,to:u.cell,path:[...path]});return true;}
   function enemyTurn(events){
     if(tramNow(battle)){const t=sweep(battle),called=id=>units(battle).find(v=>v.id===id).label;events.push({type:'tram',...t});
-      log(t.waits?`The tram rings and waits: ${called(t.waits)} is on the rails.`:`The tram goes through.${t.jumps.length?` ${t.jumps.map(j=>called(j.id)).join(', ')} jump${t.jumps.length===1?'s':''} clear.`:''}`);}
+      log(t.waits?`The tram rings and waits: ${called(t.waits)} is on the rails.`:`The tram goes through.${t.jumps.length?` ${t.jumps.map(j=>called(j.id)).join(', ')} jump${t.jumps.length===1?'s':''} clear.`:''}`);loosen(battle);}
     for(const plan of battle.plans){if(battle.status!=='active')break;const u=battle.enemies.find(v=>v.id===plan.id),v=planView(battle,plan);
       if(!v.valid){if(u?.alive){log(`${u.label}: ${v.reason}; plan cancelled.`);events.push({type:'hold',id:u.id,reason:v.reason});}continue;}
-      move(u,v.path,events);
+      move(u,v.path,events);loosen(battle);
       if(v.type==='attack')attack(u,battle.players.find(t=>t.id===plan.target),events);
       if(plan.type==='reload'){u.ammo=u.maxAmmo;events.push({type:'reload',id:u.id});log(`${u.label} reloads.`);}
       if(plan.type==='hold'){events.push({type:'hold',id:u.id,reason:'Holds position'});log(`${u.label} holds position.`);}
     }
-    const late=battle.players.filter(u=>u.alive&&u.lost).map(u=>u.id);for(const u of units(battle)){delete u.halted;delete u.lost;}
+    const late=battle.players.filter(u=>u.alive&&u.lost).map(u=>u.id);for(const u of units(battle)){delete u.halted;delete u.lost;delete u.held;}
     if(battle.status==='active'){battle.round++;battle.acted=[...late];battle.moved=[...late];planRound(battle);log(`Round ${battle.round}: new enemy plans revealed.`);}
   }
   function command(type,value){
@@ -208,13 +243,15 @@ export function createTacticalSession(battle,mode,scenario,data,options={}){
     // A mission's free command belongs to the crew, not to one person's
     // action budget (Act I v4.74: the answer to the police).
     if(options.free?.includes(type)){if(!options.action(battle,u,type,value,events))return {ok:false};options.after?.(battle,type,events);finish();const record={type,value,actor:u?.id,before,after:snapshot(),events};history.push(record);return {ok:true,record};}
-    const isAction=['attack','brace','item','reload',...(options.shove?['shove']:[]),...(battle.loose?['throw']:[]),...(options.actions||[])].includes(type);
+    const isAction=['attack','brace','item','reload',...(options.shove?['shove']:[]),...(battle.loose?['throw']:[]),...(options.hold?['hold','go']:[]),...(options.actions||[])].includes(type);
     if(isAction&&(!u?.alive||actionUsed))return {ok:false,message:'Action already used. Movement is separate.'};
     if(options.actions?.includes(type))ok=options.action(battle,u,type,value,events);
     else if(type==='move'&&u?.alive&&!battle.moved.includes(u.id)){const path=routes(battle,u).get(value);ok=!!path&&move(u,path,events);if(ok){battle.moved.push(u.id);log(`${u.label} moved to ${coordinate(value)}. ${actionUsed?'Action used.':'Action ready.'}`);}}
     else if(type==='attack')ok=attack(u,battle.enemies.find(v=>v.id===value),events);
     else if(type==='shove'&&options.shove)ok=shove(u,battle.enemies.find(v=>v.id===value),events);
     else if(type==='throw'&&battle.loose)ok=throwing(u,battle.enemies.find(v=>v.id===value),events);
+    else if(type==='hold'&&options.hold)ok=hold(u,battle.enemies.find(v=>v.id===value),events);
+    else if(type==='go'&&options.hold)ok=tellToGo(u,battle.enemies.find(v=>v.id===value),events);
     else if(type==='brace'){ok=true;u.guard=Math.min(4,u.guard+2);events.push({type:'brace',id:u.id});log(`${u.label} braces: guard ${u.guard}.`);}
     else if(type==='reload'&&u.maxAmmo&&u.ammo<u.maxAmmo){u.ammo=u.maxAmmo;ok=true;events.push({type:'reload',id:u.id});log(`${u.label} reloads. Movement stays available.`);}
     else if(type==='item'&&u.itemIds.includes('training-bandage')&&u.hp<u.maxHp){u.hp=Math.min(u.maxHp,u.hp+2);u.itemIds=[];ok=true;events.push({type:'item',id:u.id});log(`${u.label} bandages +2 HP.`);}
@@ -226,10 +263,10 @@ export function createTacticalSession(battle,mode,scenario,data,options={}){
     }else if(type==='withdraw'||type==='talk'&&battle.round>=2){battle.status='complete';battle.result=type==='withdraw'?'withdraw':'partial';ok=true;log(type==='withdraw'?(options.withdrawText||'Crew withdrew. No campaign cost.'):'Training truce.');}
     if(!ok)return {ok:false,message:'Unavailable: check route, range, ammo and action budget.'};
     if(isAction)battle.acted.push(u.id);
-    options.after?.(battle,type,events);finish();
+    options.after?.(battle,type,events);finish();loosen(battle);
     if(options.replan?.(battle,type,events)&&battle.status==='active')planRound(battle);
     const record={type,value,actor:u?.id,before,after:snapshot(),events};history.push(record);return {ok:true,record};
   }
   planRound(battle);log('Move + Act in either order. Rust follows its announced route until blocked and never changes targets.');
-  return {battle,data,mode,scenario,history,command,snapshot,shove:!!options.shove,result:()=>({schema_version:1,encounter:scenario,result:battle.result,training:true,campaign_effects:[],actions:history.map(({type,value})=>({type,value}))})};
+  return {battle,data,mode,scenario,history,command,snapshot,shove:!!options.shove,hold:!!options.hold,result:()=>({schema_version:1,encounter:scenario,result:battle.result,training:true,campaign_effects:[],actions:history.map(({type,value})=>({type,value}))})};
 }

@@ -4,11 +4,11 @@ import {EDGES} from '../fight-module/cover-edges.js?v=3';
 import {developmentLook} from '../bear-path/development-look.js?v=7';
 import {limitTextures} from '../fight-module/render-profile.js?v=5';
 import {weatheredMaterial} from './weathered-material.js?v=2';
-import {LAYOUTS,PITS,dress,lay,facing,footprint} from './layouts.js?v=11';
-import {createThings} from './things.js?v=3';
+import {LAYOUTS,PITS,dress,lay,facing,footprint} from './layouts.js?v=12';
+import {createThings} from './things.js?v=4';
 import {workshop,harbour,plate} from './painted.js?v=1';
 import {fetchPacked} from '../fight-module/packed.js?v=1';
-import {nightLight,nightMaterials,dayMaterials,nightAir,wetFloor,MIRROR,lookOf} from '../night3d/night.js?v=6';
+import {nightLight,nightMaterials,dayMaterials,nightAir,wetFloor,MIRROR,lookOf} from '../night3d/night.js?v=7';
 
 export const LOCATIONS={courtyard:'Porttikongi · rain courtyard',yard:'Linjat · service yard',street:'Kallio · tram street',quay:'Sörnäinen · quay',park:'Karhupuisto · park'};
 // A fight that is under way stays where it is, whatever the address says: the place has rules now.

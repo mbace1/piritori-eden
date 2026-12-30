@@ -2,8 +2,8 @@
 // thrown once. The rules say which are left (`battle.loose`); this draws them,
 // lights the ones that can be used now, and shows one fly and come apart.
 import * as T from 'three';
-import {createThings} from '../crew-run/things.js?v=3';
-import {dress,looseThings} from '../crew-run/layouts.js?v=11';
+import {createThings} from '../crew-run/things.js?v=4';
+import {dress,looseThings} from '../crew-run/layouts.js?v=12';
 
 // Where the top of each piece of full cover is: x, y, z and a turn.
 export const TOPS={bin:[0,1.42,.02,.15],fridge:[-.20,1.42,-.03,.08],cabinet:[0,1.365,-.14,-.06],sandbag:[0,1.085,0,.5],kegs:[0,1.112,-.07,.2],crates:[-.06,1.31,.03,.42],spool:[0,1.03,0,.1],podium:[.02,1.115,-.02,.3],trough:[0,1.32,0,0]};

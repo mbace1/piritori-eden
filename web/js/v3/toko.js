@@ -19,7 +19,7 @@
 // gate); so do the fence and the rest of the gear.
 //
 // Pure: no DOM, no clock. The browser and bare node share this file.
-import { usable } from './arms.js?v=8';
+import { usable } from './arms.js?v=9';
 import { addEquipment, buyOf, isPurchasable, offerPrice, CONDITION } from './state.js?v=28';
 
 export const BOWL_EUR = 6;

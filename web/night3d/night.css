@@ -180,3 +180,13 @@ body.night{--body:Barlow,"Segoe UI",sans-serif;--sheet:#131c2b;--sheet-2:#1c2839
 /* On a wide screen the goal is a small box in the corner: the shade under it stops above their heads. */
 @media(orientation:landscape){.night::before{height:84px}}
 .night .tram-marker{color:#d8c89a;opacity:.72}.night .tram-marker.hot{color:#ffc45c;opacity:1}
+/* What you can do to him: one button each, and each says what it does (v4.151). */
+.night #tactical-preview:has(.verb){display:grid;grid-template-columns:1fr 1fr;gap:8px}.night #tactical-preview:has(.verb)>:is(p,.foot){grid-column:1/-1}.night #tactical-preview:has(.verb) p{margin:0}
+.night #tactical-preview .verb{display:grid;gap:2px;align-content:start;min-width:0;padding:9px 12px;text-align:left;font-size:calc(17px*var(--u,1))}.night #tactical-preview .verb small{font:500 calc(14px*var(--u,1))/1.28 var(--body);color:inherit;opacity:.9}
+.night #tactical-preview .foot{display:flex;gap:8px}.night #tactical-preview .foot button{flex:1;min-height:44px;background:none;box-shadow:none}
+@media(orientation:portrait){.night #tactical-preview:has(.verb)>.verb:nth-last-child(2):nth-child(even){grid-column:1/-1}}
+/* A card is open: it asks for the yes, and ending the round can wait. */
+.night .command-console:has(#tactical-preview:not([hidden])) #end{color:var(--cream)!important;background:var(--slate)!important;box-shadow:none;animation:none}
+.night .command-console:has(.verb) #utility-actions{display:none}
+@media(orientation:landscape){.night #tactical-preview:has(.verb){display:flex;flex-wrap:wrap}.night #tactical-preview:has(.verb) p{flex:1 1 100%}.night #tactical-preview:has(.verb) .verb{flex:1 1 100px}.night #tactical-preview:has(.verb) .foot{flex:0 0 auto;align-items:stretch}.night #tactical-preview:has(.verb) .foot button{min-height:100%;min-width:76px}}
+.night .combat-callout{white-space:nowrap}

@@ -36,6 +36,9 @@ export const SOUNDS={
   // Two flat hands and a coat.
   shove:{takes:2,drive:1.2,level:.56,layers:[
     {noise:[320,1700],for:.060,level:1.10},{noise:[320,1700],at:.022,for:.060,level:.70},{tone:[150,70],glide:.07,for:.13,level:.60},{noise:[300,2400],at:.03,rise:.05,for:.22,level:.42}]},
+  // A fistful of coat: cloth caught short, and a scuff as he is pulled up.
+  grab:{takes:2,drive:1.1,level:.46,layers:[
+    {noise:[500,3200],rise:.012,for:.07,level:1.0},{noise:[900,5200],at:.05,rise:.02,for:.10,level:.42},{tone:[120,64],glide:.05,at:.02,for:.09,level:.42},{noise:[300,1500],at:.16,rise:.05,for:.13,level:.30}]},
   // A crate of bottles, a pot, a bucket: one knock, and then the pieces.
   smash:{takes:2,drive:1.5,level:.88,layers:[
     {noise:[700,3800],for:.030,level:.95},{tone:[260,110],glide:.06,for:.12,level:.62},{noise:[240,1400],for:.11,level:1.0},

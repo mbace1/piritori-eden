@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {wetFloor,MIRROR} from './floor.js?v=6';
+import {wetFloor,MIRROR} from './floor.js?v=7';
 import {lookOf} from './looks.js?v=1';
 // A place at night: which lamps are on, what they do to the walls, the ground
 // and the air. locations.js builds the walls and what stands in the yard; this

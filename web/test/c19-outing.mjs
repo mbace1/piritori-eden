@@ -17,10 +17,10 @@ const doors = read('../../content/doors-v1.json');
 const { createState, SAVE_KEY, fighters, recordFight, fightsToday } = await import('../js/v3/state.js?v=28');
 const { stageFight, doorFightStage, roadFightStage } = await import('../js/v3/places.js?v=2');
 const { doorFightEffects, templateOf } = await import('../js/v3/doors.js?v=22');
-const O = await import('../js/v3/outing.js?v=17');
-const R = await import('../crew-run/run.js?v=44');
-const { missionCue } = await import('../fight-module/readability.js?v=7');
-const { coordinate, routes, forecast, shoveView, throwView, threats, WEAPONS } = await import('../fight-module/tactics.js?v=17');
+const O = await import('../js/v3/outing.js?v=18');
+const R = await import('../crew-run/run.js?v=45');
+const { missionCue } = await import('../fight-module/readability.js?v=8');
+const { coordinate, routes, forecast, shoveView, throwView, holdView, goView, planView, threats, WEAPONS } = await import('../fight-module/tactics.js?v=18');
 const { nameFrom } = await import('../../people/roster.mjs?v=1');
 
 // As content.js loads it: an authored slot is named by the generator.
@@ -271,6 +271,48 @@ const down = (b, id) => { const u = [...b.players, ...b.enemies].find(x => x.id 
       if (b.status === 'active') s.command('end');
     }
     assert.ok(shoved > 0); assert.deepEqual(R.restoreMission(content, run.active.config, JSON.parse(JSON.stringify(R.missionCheckpoint(s)))).snapshot(), s.snapshot());
+  }
+}
+
+// Hold him (v4.151): neither of you steps, and his guard is no use to him.
+// Tell him to go: hurt, and none of his beside him, he leaves.
+{
+  const { outing } = actOne('hit-courtyard-ledger', 'torkkelinmaki', { nonce: 'hold' }), fresh = () => nightShift(outing).fight;
+  const set = (s, players, enemies) => { const b = s.battle; b.enemies.forEach((e, i) => { e.cell = enemies[i] ?? `${i + 3},7`; }); b.players.forEach((p, i) => { p.cell = players[i] ?? `${i + 3},0`; }); b.selectedId = b.players[0].id; b.plans = []; return [b, b.players[0], b.enemies[0], b.players[1]]; };
+  { // He was going to walk up to somebody else: he cannot, and the picture says so before you agree to it.
+    const s = fresh(), [b, u, t, mate] = set(s, ['2,3', '2,6'], ['2,4']), dice = b.rng, hp = t.hp; t.guard = 3; t.equipment = 'folding-knife'; mate.cell = '4,4';
+    b.plans = [{ id: t.id, type: 'attack', target: mate.id, path: ['3,4'], to: '3,4' }];
+    assert.equal(threats(b).totals[mate.id]?.attacks, 1); assert.equal(threats(b, { id: t.id, held: u.id }).totals[mate.id], undefined, 'held, he does not get there');
+    assert.ok(forecast(b, u, t).guardDamage > 0, 'a bat meets his guard');
+    const heat = b.mission.heat, e = s.command('hold', t.id).record.events[0];
+    assert.deepEqual([e.type, t.held, t.hp, t.guard, b.rng, b.mission.heat], ['grab', u.id, hp, 3, dice, heat], 'no dice, no harm, no noise');
+    assert.ok(b.moved.includes(u.id) && b.acted.includes(u.id), 'it takes both of yours: whoever holds him stands there');
+    assert.deepEqual([forecast(b, mate, t, '3,4').guardDamage, forecast(b, mate, t, '3,4').hpDamage], [0, Math.min(t.hp, forecast(b, mate, { ...t, guard: 0 }, '3,4').hpDamage)], 'and the next one goes past his guard');
+    assert.equal(holdView(b, mate, t, '3,4').reason, 'Somebody has him already'); const at = t.cell; s.command('end'); assert.deepEqual([t.cell, t.held], [at, undefined], 'he stood still, and it lasts one round');
+  }
+  { // He can still hit whoever has him.
+    const s = fresh(), [b, u, t] = set(s, ['2,3'], ['2,4']); b.plans = [{ id: t.id, type: 'attack', target: u.id, path: [], to: '2,4' }]; t.held = u.id; assert.equal(threats(b).totals[u.id].attacks, 1);
+    // It ends when he is moved, or whoever has him goes down.
+    b.players[1].cell = '1,4'; s.command('select', b.players[1].id); assert.ok(s.command('shove', t.id).ok); assert.equal(t.held, undefined, 'shoved out of it');
+  }
+  { const s = fresh(), [b, u, t] = set(s, ['2,3'], ['2,5']); assert.equal(holdView(b, u, t).reason, 'Out of reach'); assert.equal(s.command('hold', t.id).ok, false); assert.equal(b.acted.length, 0, 'a refused one costs nothing'); }
+  { // Tell him to go.
+    const s = fresh(), [b, u, t, mate] = set(s, ['2,2'], ['2,5']); t.tough = false; const say = () => goView(b, u, t).reason, heat = b.mission.heat;
+    t.hp = t.maxHp; assert.equal(say(), 'Not hurt enough'); t.hp = Math.floor(t.maxHp / 2); assert.equal(say(), 'Clear');
+    b.enemies[1].cell = '3,5'; assert.equal(say(), 'His friends are near'); b.enemies[1].cell = '4,5'; assert.equal(say(), 'Clear'); t.tough = true; assert.equal(say(), 'He does not scare'); t.tough = false;
+    t.cell = '2,6'; assert.equal(say(), 'Out of reach'); t.cell = '2,5';
+    const e = s.command('go', t.id).record.events[0]; assert.deepEqual([e.type, t.alive, t.fled, t.evacuated, b.mission.heat], ['go', false, true, true, heat], 'he leaves, and nobody hears it');
+    assert.equal(mate.alive, true);
+  }
+  { // One who left counts as one of theirs gone: the rest break when enough of them are; and he took his things with him.
+    const s = fresh(), [b, , t] = set(s, ['2,2'], ['2,5', '5,6', '5,7']); for (const x of b.enemies) { x.tough = false; x.hp = 1; } for (const x of b.enemies.slice(1, b.enemies.length - 1)) { x.alive = false; x.hp = 0; }
+    s.command('go', t.id); assert.ok(b.mission.routed || b.status === 'complete', 'the last of them does not stay for it alone');
+  }
+  { // Saved with both in it, it comes back exactly.
+    const { run, fight: s } = nightShift(outing), b = s.battle; const n = { hold: 0, go: 0 };
+    for (let k = 0; k < 14 && b.status === 'active' && !b.mission.police.arrived; k++) { for (const p of b.players.filter(p => p.alive)) { if (b.status !== 'active') break; s.command('select', p.id); const near = c => Math.min(...b.enemies.filter(e => e.alive).map(e => { const [x, y] = e.cell.split(',').map(Number), [u, v] = c.split(',').map(Number); return Math.abs(x - u) + Math.abs(y - v); })), to = [...routes(b, p).keys()].sort((x, y) => near(x) - near(y))[0];
+      if (to && to !== p.cell) s.command('move', to); const g = b.enemies.find(e => goView(b, p, e).valid), h = b.enemies.find(e => holdView(b, p, e).valid), f = b.enemies.find(e => forecast(b, p, e).valid && (e.held || n.hold > 1)); if (g && s.command('go', g.id).ok) n.go++; else if (f) s.command('attack', f.id); else if (h && s.command('hold', h.id).ok) n.hold++; } if (b.status === 'active') s.command('end'); }
+    assert.ok(n.hold > 0, JSON.stringify(n)); assert.deepEqual(R.restoreMission(content, run.active.config, JSON.parse(JSON.stringify(R.missionCheckpoint(s)))).snapshot(), s.snapshot());
   }
 }
 

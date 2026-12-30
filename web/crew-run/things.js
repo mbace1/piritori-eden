@@ -93,10 +93,10 @@ export function createThings(T){
           for(const x of [-.185,-.062,.062,.185])box('gloss','yellow',x,h/2,s*(d/2-.005),.022,h,.014,{b:.003});for(const z of [-.12,.12])box('gloss','yellow',s*(w/2-.005),h/2,z,.014,h,.05,{b:.003});}
         for(let i=0;i<6;i++)for(let j=0;j<4;j++)if(rnd()>.12)bottle('glass',rnd()<.8?'green':'woodDark',-.155+i*.062,.025,-.097+j*.0645,.262+rnd()*.004);},
       pot(){
-        // A heather somebody put out in September.
+        // A heather somebody put out in September; by now it is mostly brown.
         add('dull','rust',turned([[0,0],[.115,0],[.125,.01],[.155,.19],[.172,.195],[.176,.205],[.176,.240],[.168,.248],[.152,.246],[.148,.215],[0,.212]],28));add('dull',0x2a221b,turned([[.148,.214],[.09,.226],[0,.230]],16));
-        const list=[];for(let k=0;k<150;k++){const u=rnd()*Math.PI*2,r=.13*Math.sqrt(rnd()),l=.13+rnd()*.12;list.push([[Math.cos(u)*r,.215,Math.sin(u)*r],[Math.cos(u)*(r+.075*rnd()),.215+l,Math.sin(u)*(r+.075*rnd())],.010+rnd()*.006]);}
-        add('dull','leafDark',spikes(list.slice(0,60),[0,.2,0]));add('dull',0x8a4a6a,spikes(list.slice(60),[0,.2,0]));},
+        const list=[];for(let k=0;k<150;k++){const u=rnd()*Math.PI*2,r=.13*Math.sqrt(rnd()),l=.085+rnd()*.055;list.push([[Math.cos(u)*r,.215,Math.sin(u)*r],[Math.cos(u)*(r+.075*rnd()),.215+l,Math.sin(u)*(r+.075*rnd())],.010+rnd()*.006]);}
+        add('dull','leafDark',spikes(list.slice(0,60),[0,.2,0]));add('dull',0x5c4447,spikes(list.slice(60),[0,.2,0]));},
       bucket(){
         add('gloss','white',turned([[0,0],[.128,0],[.134,.006],[.158,.285],[.166,.290],[.167,.302],[.160,.308],[.151,.300],[.146,.262],[0,.262]],30));for(const y of [.235,.262])add('gloss','white',ring(.158,.006,{seg:30}),[0,y,0]);
         add('gloss','blue',turned([[.1405,.075],[.1505,.190],[.149,.190],[.139,.075]],30));for(let i=0;i<7;i++){const a=rnd()*6.28,l=.03+rnd()*.07;add('gloss','cream',soft(.016+rnd()*.012,l,.010,.005),[Math.cos(a)*.157,.285-l/2,Math.sin(a)*.157],[0,-a+Math.PI/2,0]);}

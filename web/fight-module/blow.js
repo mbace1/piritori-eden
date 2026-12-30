@@ -138,6 +138,53 @@ export function createStaging(at){
     a.play('idle');at.stance(a,v.from);if(!e.down){b.play('idle');at.stance(b,v.to);}if(o&&!e.otherDown){o.play('idle');at.stance(o,o.unit.cell);}
   }
 
+  // Who has hold of whom, as long as it lasts (v4.151). The one holding stands
+  // an arm's length off instead of a square away; both keep the pose the taking
+  // hold ended in. `hold` is told by the rules and only draws the difference.
+  const ARM=.90,grips=new Map();
+  const spotBy=(a,b)=>{const there=at.place(b.unit.cell),d=flat(at.place(a.unit.cell).sub(there)).normalize();return there.addScaledVector(d,ARM);};
+  function gripping(a,b){const d=flat(b.group.position.clone().sub(a.group.position)).normalize();a.covered=b.covered=false;a.group.rotation.y=facing(d);b.group.rotation.y=facing(d.negate());
+    for(const [x,mode] of [[a,'grab'],[b,'held']])if(x.mode!==mode){x.play(mode,.7);x.elapsed=.7;}}
+  function holds(pairs){
+    grips.clear();for(const [id,by] of pairs){const a=at.actor(by),b=at.actor(id);if(!a?.real||!b?.real)continue;grips.set(id,by);b.group.position.copy(at.place(b.unit.cell));a.group.position.copy(spotBy(a,b));gripping(a,b);}
+  }
+  const standing=(id,by)=>{const a=at.actor(by),b=at.actor(id);return a?.real&&b?.real&&!a.down&&!b.down?[a,b]:null;};
+  /** Somebody has just swung out of a hold: it is still a hold. */
+  function regrip(){for(const [id,by] of grips){const two=standing(id,by);if(two)gripping(...two);}}
+  /** Let go, and a step back to where each of them belongs. */
+  async function release(pairs){
+    const back=[];for(const [id,by] of [...grips])if(pairs.get(id)!==by){grips.delete(id);for(const x of [at.actor(id),at.actor(by)])if(x&&!x.down&&x.group.visible){x.play('idle');back.push([x,x.group.position.clone(),at.place(x.unit.cell)]);}}
+    if(back.length)await at.tween(.26,t=>{for(const [x,from,to] of back)x.group.position.lerpVectors(from,to,swing(t));});
+  }
+  async function grab(e){
+    const a=at.actor(e.id),b=at.actor(e.target),home=a.group.position.clone(),there=b.group.position.clone(),d=flat(there.clone().sub(home)).normalize(),to=spotBy(a,b),calm=at.calm(),HOLD=.95;
+    fighting=[a.id,b.id];a.covered=b.covered=false;a.play('idle');
+    const token=at.focus.open({kind:'blow',id:e.id,target:e.target,from:to.clone(),to:there.clone(),fall:null});
+    try{
+      await Promise.all([at.focus.to(1,token,.34),faceOff(a,b,d)]);
+      a.play('grab',HOLD);b.play('held',HOLD);let stepped=false;
+      await at.tween(HOLD*.52,t=>{if(t>.6&&!stepped){stepped=true;at.hear('step',a.group.position);}a.group.position.lerpVectors(home,to,swing(Math.min(1,t/.92)));});
+      a.at('grab',.52);b.at('held',.52);at.hear('grab',there);if(!calm){a.stop(.06);b.stop(.06);}
+      // Pulled up on his toes, half a hand's width, and set down again.
+      const words=Promise.resolve(at.callout(there.clone().setY(b.height*.8),'shove',b,{...e,down:false,soft:true,says:'HELD',forecast:{hpDamage:0,guardDamage:0}}));words.catch(()=>{});
+      await Promise.all([words,at.tween(HOLD*.48,t=>b.group.position.copy(there).addScaledVector(d,-.07*Math.sin(Math.PI*Math.min(1,t*1.3))))]);
+      await at.focus.to(0,token,.34);
+    }finally{fighting=null;a.group.position.copy(to);b.group.position.copy(there);grips.set(b.id,a.id);at.focus.close(token);}
+  }
+  // Two words and an arm toward the street. Leaving is scenes.js's.
+  async function tell(e){
+    const a=at.actor(e.id),b=at.actor(e.target),home=a.group.position.clone(),there=b.group.position.clone(),d=flat(there.clone().sub(home)).normalize();
+    fighting=[a.id,b.id];a.covered=b.covered=false;a.play('idle');const token=at.focus.open({kind:'blow',id:e.id,target:e.target,from:home.clone(),to:there.clone(),fall:null});
+    try{
+      await Promise.all([at.focus.to(1,token,.34),faceOff(a,b,d)]);
+      a.play('tell',1.5);await at.tween(1.5*.50,()=>{});
+      const words=Promise.resolve(at.callout(there.clone().setY(b.height*.8),'shove',b,{...e,down:false,soft:true,says:'HE GOES',forecast:{hpDamage:0,guardDamage:0}}));words.catch(()=>{});
+      b.play('yield',1.5);at.later(.30,()=>at.hear('step',there));await Promise.all([words,at.tween(.95,t=>b.group.position.copy(there).addScaledVector(d,.30*swing(Math.min(1,t*1.8))))]);
+      await at.focus.to(0,token,.30);
+    }finally{fighting=null;at.focus.close(token);}
+    a.play('idle');at.stance(a,a.unit.cell);
+  }
+
   // Something thrown: off whatever it stood on, up over the head, across, and to bits.
   async function toss(e){
     const v=e.view,a=at.actor(e.id),b=at.actor(e.target),home=a.group.position.clone(),there=b.group.position.clone(),d=flat(there.clone().sub(home)),calm=at.calm(),kind=v.hpDamage?'body':'guard',down=e.down?fallWay(b,d.clone().normalize()):null;d.normalize();
@@ -190,7 +237,7 @@ export function createStaging(at){
     /** Somebody who was down before the picture was drawn. */
     lying(a){const way=fallWay(a,new T.Vector3(0,0,a.unit.side==='enemy'?-1:1));a.group.rotation.y=facing(way.negate());},
     attack:e=>at.actor(e.id).kind==='gun'?shot(e):blow(e),
-    shove,toss,tram:acts.tram,passing:acts.passing,
+    shove,toss,grab,tell,holds,regrip,release,tram:acts.tram,passing:acts.passing,
     /** Every frame: who looks at whom, who is dimmed, what is still in the air. */
     tick(dt,focus){
       const pair=['gun','blow','solo'].includes(focus?.kind)&&focus.strength>.3?[focus.id,focus.target,...(focus.other?[focus.other]:[])]:null,units=at.units(),seen=units.filter(u=>u.alive&&!u.waiting&&!u.evacuated);

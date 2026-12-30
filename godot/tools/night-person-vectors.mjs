@@ -57,7 +57,7 @@ writeFileSync(join(dir, 'loader.mjs'), LOADER);
 // do that too. The recorded moves are not read either (node cannot fetch a file),
 // which leaves the written poses this port has. Both lines go when Godot gets the
 // new fight (TODO.md 3b).
-const PUT_AWAY = [["prop.visible=!a.bare&&!['throw','item','talk','rise','stand','give']", "prop.visible=!a.bare&&!['item','talk','down','rise','stand','give']"], ["dropped=mode==='down'?", 'dropped=false?']];
+const PUT_AWAY = [["prop.visible=!a.bare&&!['throw','item','talk','tell','yield','rise','stand','give']", "prop.visible=!a.bare&&!['item','talk','down','rise','stand','give']"], ["dropped=mode==='down'?", 'dropped=false?']];
 // The packed files are the browser's; the same models lie beside them, plain.
 writeFileSync(join(dir, 'web/fight-module/packed.mjs'), `import { readFileSync } from 'node:fs';\nexport const fetchPacked = async url => readFileSync(new URL(url.pathname, 'file://'));\n`);
 for (const name of ['body', 'body-poses', 'moves', 'ways', 'person-look', 'people']) {

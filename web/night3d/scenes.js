@@ -241,7 +241,7 @@ export function createScenes(at){
     const runs=ids.map((id,i)=>{const a=at.actor(id),ours=at.units().find(v=>v.id===id).side==='player',points=route(id,i);
       const lengths=points.slice(1).map((p,k)=>p.distanceTo(points[k]));return {a,ours,points,lengths,total:lengths.reduce((n,v)=>n+v,0),wait:i*.22};});
     // Both sides gone: a breath on what is left behind.
-    const seen=runs.filter(r=>r.ours===runs[0].ours),longest=Math.max(...seen.map(r=>r.wait+r.total/pace))+(seen.length<runs.length?1.2:0);for(const r of runs){r.a.covered=false;r.a.play(r.ours||pace===WALK?'idle':'hit',.5);}
+    const seen=runs.filter(r=>r.ours===runs[0].ours),longest=Math.max(...seen.map(r=>r.wait+r.total/pace))+(seen.length<runs.length?1.2:0);for(const r of runs){r.a.covered=false;r.a.play(r.ours||pace!==RUN?'idle':'hit',.5);}
     // Seen from behind the ones who stayed, as wide as it takes to see them go.
     // If both sides go, it is the first of them that is watched, and whoever they leave.
     const {camera,width,height}=at.view(),stay=at.units().filter(u=>u.alive&&!u.evacuated&&!ids.includes(u.id)).map(u=>at.actor(u.id)),ends=seen.map(r=>r.points.at(-1)),centre=[...seen.map(r=>r.points[0]),...ends].reduce((m,p)=>m.add(p),new T.Vector3()).multiplyScalar(.5/seen.length),toward=runs[0].ours?1:-1;
