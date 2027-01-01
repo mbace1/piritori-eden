@@ -4,6 +4,7 @@
 //   POLICY=trader TRACE=1 node web/tools/chapter-bot.mjs
 //   SEEDS=200 node web/tools/chapter-bot.mjs   # the shipment's outcome over 200 seeds
 //   CHECK=1 SEEDS=60 node …                    # the same, and fail if the money goal is broken (CI)
+//   WEEK=pay-day SEEDS=60 node …            # only one kind of week, or WEEK=none for the city without one (v4.158)
 //   PATIENCE=60 node web/tools/chapter-bot.mjs # how long he goes on in one half-day (8)
 //
 // A measuring tool, like fight-balance.mjs, not a gate. It walks every block
@@ -33,12 +34,12 @@ import { readFile } from 'node:fs/promises';
 const root = new URL('../../', import.meta.url);
 const json = async p => JSON.parse(await readFile(new URL(p, root), 'utf8'));
 const S = await import('../js/v3/state.js?v=30');
-const J = await import('../js/v3/journey.js?v=25');
-const B = await import('../js/v3/board.js?v=16');
-const T = await import('../js/v3/trade.js?v=12');
+const J = await import('../js/v3/journey.js?v=26');
+const B = await import('../js/v3/board.js?v=17');
+const T = await import('../js/v3/trade.js?v=13');
 const { nodeProfile } = await import('../../market/model.mjs?v=2');
 const D = await import('../js/v3/doors.js?v=24');
-const R = await import('../js/v3/road.js?v=26');
+const R = await import('../js/v3/road.js?v=27');
 const { shortestPath } = await import('../js/v3/content.js?v=12');
 const { settleCut } = await import('../js/v3/story.js?v=24');
 const { settleStanding } = await import('../js/v3/standing.js?v=2');
@@ -50,6 +51,7 @@ const story = await json('content/act1-story-v1.json');
 const doors = await json('content/doors-v1.json');
 const families = await json('content/families-v1.json');
 const marketNews = await json('content/market-news-v1.json');
+if (process.env.WEEK) marketNews.weeks = marketNews.weeks.filter(w => w.id === process.env.WEEK);
 const street = process.env.STREET === 'off' ? null : await json('content/street-events-v1.json');
 const data = {
   content, map, families, marketNews, street,

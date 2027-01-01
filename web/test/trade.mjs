@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createState, restoreState, advanceSchedule, applyEffects, requirementStatus, chapterProgress, commitRoute, costOf, saveState, loadState } from '../js/v3/state.js?v=30';
-import * as T from '../js/v3/trade.js?v=12';
-import { known, board, bestTrade, markSeen, INFO } from '../js/v3/board.js?v=16';
+import * as T from '../js/v3/trade.js?v=13';
+import { known, board, bestTrade, markSeen, INFO } from '../js/v3/board.js?v=17';
 import { GOODS } from '../../market/model.mjs?v=2';
 
 const read = async p => JSON.parse(await readFile(new URL(p, import.meta.url), 'utf8'));
@@ -116,11 +116,28 @@ const city = (dice = 7, extra = {}) => Object.assign(createState(content), { dic
     eq(all.length, marketNews.starts.length, 'one for every day that opens one'); eq(new Set(all.map(e => e.id)).size, all.length, 'never the same twice');
     ok(all.every(e => e.from >= 1 && e.from <= days));
     for (const e of all) {
-      const at = content.schedule.findIndex(b => b.day === e.from), s = city(dice, { scheduleIndex: at }), quiet = { ...data, marketNews: null }, id = e.place ?? 'harju';
+      const at = content.schedule.findIndex(b => b.day === e.from), s = city(dice, { scheduleIndex: at }), quiet = { ...data, marketNews: { ...marketNews, events: [] } }, id = e.place ?? 'harju';
       ok(T.newsNow(s, data).some(x => x.id === e.id), 'it is said on the day it happens');
       const a = T.priceAt(s, quiet, id, e.good).pays, b = T.priceAt(s, data, id, e.good).pays;
       ok(e.factor > 1 ? b > a : b < a, `${e.id}: €${a} becomes €${b}`);
     }
+  }
+}
+
+// ── the week: one rule for the whole run ───────────────────────────────────
+{
+  const drawn = new Set();
+  for (let dice = 1; dice <= 60; dice += 1) {
+    const s = city(dice), w = T.weekOf(s, data); drawn.add(w.id);
+    eq(T.weekOf({ ...s, scheduleIndex: 15 }, data).id, w.id, 'the same week to the last day');
+    ok(T.weekOf({ ...s, weekBefore: w.id }, data).id !== w.id, 'and another one when the ten days are played again');
+  }
+  eq(drawn.size, marketNews.weeks.length, 'every kind of week comes up');
+  eq(T.weekOf(city(0), data), null, 'a campaign without dice has an ordinary week');
+  for (const w of marketNews.weeks) {
+    ok(w.name && w.line && w.short.length <= 44 && w.means && w.why && w.road && w.police && w.prices.length, `${w.id} is felt in the trade, on the way and in a fight`);
+    ok(w.prices.every(([places]) => !places || places.every(p => open.includes(p))), `${w.id}: places he can go to`);
+    ok((w.police < 0) === /police come sooner/.test(w.means) && (w.police > 0) === /police come later/.test(w.means) && (w.road < 0) === /More happens on the way/.test(w.means), `${w.id} says what it does`);
   }
 }
 

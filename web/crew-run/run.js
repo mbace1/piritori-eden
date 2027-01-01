@@ -2,8 +2,8 @@ import {hireling,nameFrom} from '../../people/roster.mjs?v=1';
 import {createSession} from '../fight-module/session.js?v=43';
 import {createTacticalSession,weapon,knows,PERK_MOST,WEAPONS} from '../fight-module/tactics.js?v=19';
 import {groundOf,groundCover,eastOf,shut} from '../fight-module/ground.js?v=2';
-import {readCampaignSave,campaignRun,campaignOuting,outingRun,applyCampaignReceipt,CAMPAIGN_SAVE_KEY} from './campaign-adapter.js?v=35';
-import {outingPhase,pulloutCost} from '../js/v3/outing.js?v=19';
+import {readCampaignSave,campaignRun,campaignOuting,outingRun,applyCampaignReceipt,CAMPAIGN_SAVE_KEY} from './campaign-adapter.js?v=36';
+import {outingPhase,pulloutCost} from '../js/v3/outing.js?v=20';
 
 // Connected C pilot. C.17 can opt into the authored campaign through the
 // narrow receipt adapter; the ordinary Night Shift save remains independent.
@@ -141,7 +141,7 @@ function makeOuting(content,config){
  // The dice are the outing's own: seeded from its id, so a reload replays the
  // same rolls and two outings do not roll the same fight.
  prepare(b){b.rng=seedOf(config.id)||104729;setGround(b,config);if(config.know)b.know=true;if(config.loose)b.loose=looseCells(b);if(RULES.accuracy)b.accuracy={...RULES.accuracy};b.mission={id:config.id,objective:config.objective,goal,protagonist:content.protagonist?.id||null,targetId:null,targetCell:null,recovered:false,carrierId:null,
-  heat:startHeat(outing.heat),police:{at:RULES.policeAt+(b.players.some(p=>knows(b,p,'bad-feeling'))?1:0),afterRound:null,y:null,cells:[],arrived:false,resolved:false,posture:null,taken:[],saved:[]},routed:false,end:null,
+  heat:startHeat(outing.heat),police:{at:RULES.policeAt+(outing.police||0)+(b.players.some(p=>knows(b,p,'bad-feeling'))?1:0),afterRound:null,y:null,cells:[],arrived:false,resolved:false,posture:null,taken:[],saved:[]},routed:false,end:null,
   place:outing.place||null,wayOut:outing.wayOut||null,side:outing.side||null};},
  finish(b){if(b.status!=='active')return;const m=b.mission;
   if(m.goal==='fight'&&!b.enemies.some(e=>e.rival&&e.alive)){b.status='complete';b.result='win';m.end='win';for(const p of b.players)if(!p.evacuated){p.home=true;p.wasDown=!p.alive;}b.log.unshift(m.routed?'They are gone. The place is yours.':'None of them is standing. The place is yours.');return;}

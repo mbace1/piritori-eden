@@ -4,9 +4,9 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createState, restoreState, offerPrice } from '../js/v3/state.js?v=30';
-import { priceAt, sellPack, contactAt } from '../js/v3/trade.js?v=12';
-import { known as knownPrice, INFO } from '../js/v3/board.js?v=16';
-import { markSeen } from '../js/v3/board.js?v=16';
+import { priceAt, sellPack, contactAt } from '../js/v3/trade.js?v=13';
+import { known as knownPrice, INFO } from '../js/v3/board.js?v=17';
+import { markSeen } from '../js/v3/board.js?v=17';
 import { buyBowl, bowlBlocker, tokoTip, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid } from '../js/v3/toko.js?v=27';
 
 const content = JSON.parse(await readFile(new URL('../../content/era1-slice-v1.json', import.meta.url)));

@@ -5,8 +5,8 @@ import {
   advanceSchedule, requirementStatus,
   canShopHere, buyOf, buyEquipment, isPurchasable, countOf,
 } from '../js/v3/state.js?v=30';
-import { previewJourney, commitJourney, JOURNEY_EXTRA_BLOCKS } from '../js/v3/journey.js?v=25';
-import { buyPack, sellPack, sendPack, priceAt } from '../js/v3/trade.js?v=12';
+import { previewJourney, commitJourney, JOURNEY_EXTRA_BLOCKS } from '../js/v3/journey.js?v=26';
+import { buyPack, sellPack, sendPack, priceAt } from '../js/v3/trade.js?v=13';
 
 const content = JSON.parse(await readFile(new URL('../../content/era1-slice-v1.json', import.meta.url)));
 const map = JSON.parse(await readFile(new URL('../../map/kallio-era1-2003-v1.json', import.meta.url)));

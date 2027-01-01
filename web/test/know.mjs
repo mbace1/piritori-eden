@@ -8,7 +8,7 @@ const store = new Map();
 globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
 globalThis.location = { search: '' };
 const content = JSON.parse(fs.readFileSync(new URL('../../content/era1-slice-v1.json', import.meta.url)));
-const R = await import('../crew-run/run.js?v=46');
+const R = await import('../crew-run/run.js?v=47');
 const T = await import('../fight-module/tactics.js?v=19');
 const G = await import('../js/v3/state.js?v=30');
 

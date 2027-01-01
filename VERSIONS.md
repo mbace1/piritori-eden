@@ -1,3 +1,25 @@
+## v4.158 — 2027-01-02
+
+**Every run is another kind of week.** Owner: *"Does the battle and the dope wars and the travel part have the Roguelike influences we want?"* They did not share any. Now one rule holds for the whole ten days and is felt in all three.
+
+| Week | Prices | On the way | In a fight |
+|---|---|---|---|
+| Police week | everything is dearer | more happens | police one sooner |
+| Hard frost | cheap outdoors, dear indoors | quiet | police one sooner |
+| Tram repairs | the far side pays more | more happens | police one later |
+| Pay week | Hakaniemi, Vaasankatu and the bear park pay more | quiet | police one later |
+
+- It stands on the map under the goal, in a few words; the Money page says all of it.
+- Ten days played again are never the same week twice running.
+- Measured, 120 runs each: a player who follows the map has the goal in 78 to 88% of them, 83% without a week. None is the easy one; they lead to different places.
+- **Auto says what it is:** the two orders are called *Aggressive* and *Defensive*. They play as they did.
+
+A campaign already under way gets its week at the next start.
+
+### Port
+
+`weeks` in `content/market-news-v1.json`; `weekOf` in `web/js/v3/trade.js`, read by `road.js` and `outing.js` (`police` in the outing moves the line in `crew-run/run.js`). Nothing in it happens without dice, so the vectors stand. **Not in Godot yet.**
+
 ## v4.157 — 2027-01-01
 
 **Leather and the one with the spikes have faces.** Two more of GPT's drawings from PR 141, cut for talking: three mouths, two eyelids, brows that move. On trial.

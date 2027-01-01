@@ -1,11 +1,11 @@
 import {missionCue} from '../fight-module/readability.js?v=8';
 import {shut} from '../fight-module/ground.js?v=2';
 import {LOCATIONS,locationId} from './locations.js?v=22';
-import {wayOut,saveKey,OUTING_SAVE_KEY,policeOutcome,POLICE_AT,RULES,startHeat,carrierOf,newRun,available,rescueTarget,configure,toggleCrew,launch,launchConfig,waitNight,callReserve,makeMission,restoreMission,missionCheckpoint,settle,continueRun,loadRun} from './run.js?v=46';
+import {wayOut,saveKey,OUTING_SAVE_KEY,policeOutcome,POLICE_AT,RULES,startHeat,carrierOf,newRun,available,rescueTarget,configure,toggleCrew,launch,launchConfig,waitNight,callReserve,makeMission,restoreMission,missionCheckpoint,settle,continueRun,loadRun} from './run.js?v=47';
 import {called} from '../fight-module/people.js?v=8';import {icon} from './icons.js?v=5';
 import {coordinate,weapon} from '../fight-module/tactics.js?v=19';
-import {ORDERS,ordersFor} from '../fight-module/brain.js?v=7';
-import {pulloutCost} from '../js/v3/outing.js?v=19';
+import {ORDERS,ordersFor} from '../fight-module/brain.js?v=8';
+import {pulloutCost} from '../js/v3/outing.js?v=20';
 const $=id=>document.getElementById(id),text=(tag,value,className)=>{const e=document.createElement(tag);e.textContent=value;if(className)e.className=className;return e;};
 const dist=(a,b)=>{const[x,y]=a.split(',').map(Number),[u,v]=b.split(',').map(Number);return Math.abs(x-u)+Math.abs(y-v);};
 export function mountCrew({content,button,replaceSession,getSession,refresh,run,tile,pick,getAuto=()=>null,onHold=()=>null,setAuto=()=>{}}){
@@ -99,7 +99,7 @@ export function mountCrew({content,button,replaceSession,getSession,refresh,run,
     const carrier=fight?null:state.crew.find(p=>p.id===carrierOf(available(state).filter(p=>state.selected.includes(p.id)).map(p=>p.id),content.protagonist?.id));
     for(const [k,v] of [['Sides',`${state.crew.length} vs ${o.rivals.length}`],...(carrier?[['Carrying',`${carrier.name} carries it: ${RULES.carryReach} tiles a move, the others 4. Keep them off ${carrier.name}.`]]:[]),['Exit',fight?`South edge. Pull out any time.${pulloutCost(o.kind)}`:'South edge. Everyone out wins it.'],['Police','They come when all are lit.']])facts.append(text('dt',k),text('dd',v));
     // The same lamps that go on during the fight, as many as are lit when it starts.
-    const lamps=document.createElement('span');lamps.className='pressure-lamps';lamps.setAttribute('role','img');lamps.setAttribute('aria-label',`${startHeat(o.heat)} of ${POLICE_AT} lit`);lamps.innerHTML=Array.from({length:POLICE_AT},(_,i)=>`<i class="${i<startHeat(o.heat)?'lit':''}"></i>`).join('');facts.lastElementChild.prepend(lamps);
+    const lamps=document.createElement('span');lamps.className='pressure-lamps';lamps.setAttribute('role','img');lamps.setAttribute('aria-label',`${startHeat(o.heat)} of ${POLICE_AT+(o.police||0)} lit`);lamps.innerHTML=Array.from({length:POLICE_AT+(o.police||0)},(_,i)=>`<i class="${i<startHeat(o.heat)?'lit':''}"></i>`).join('');facts.lastElementChild.prepend(lamps);
     left.append(facts);
     ledger.append(pictButton('Fight','end',deploy,{class:'primary',id:'crew-deploy'}));
    }else{

@@ -95,7 +95,7 @@ export function openingLine(choice) {
  *  its place (places.js `stageFight`); `fighterIds` are who takes the board.
  *  `nonce` makes the id unique across campaigns (the caller passes the clock),
  *  because Night Shift keeps the last outing it played under that id. */
-export function doorOuting(state, encounter, staged, fighterIds, { opening = '', nonce = '0', when = null, goal = 'fight', turned = null } = {}) {
+export function doorOuting(state, encounter, staged, fighterIds, { opening = '', nonce = '0', when = null, goal = 'fight', turned = null, week = null } = {}) {
   const place = staged.place ?? {};
   const anchor = place.anchor ?? staged.location_anchor_id ?? null;
   return {
@@ -112,6 +112,8 @@ export function doorOuting(state, encounter, staged, fighterIds, { opening = '',
     anchor,
     goal: goal === 'getaway' ? 'getaway' : 'fight',
     heat: Math.max(0, Math.min(3, Number(state.pressure?.[anchor] ?? 0) || 0)),
+    // The week (trade.js): how much more, or less, noise it takes before the police come.
+    ...(week?.police ? { police: week.police } : {}),
     kit: cPlace(place.kit),
     marks: placeMarks(state, cPlace(place.kit)),
     place: place.name ?? null,

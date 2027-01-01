@@ -1,5 +1,5 @@
 import { availableVisits, openVisit, activeVisit, chooseVisit, leaveVisit } from './visits.js?v=25';
-import { settleScreen, enterScreen } from './screens.js?v=13';
+import { settleScreen, enterScreen } from './screens.js?v=14';
 import { mountNewsreader, disposeNewsreader } from './newsreader.js?v=2';
 import { renderChapterPeople } from './chapter-narrative.js?v=4';
 import { loadGameData, loadMarketNews, loadStreet, loadTalks, loadFaces, loadStage, STAGES, shortestPath, assetUrl } from './content.js?v=12';
@@ -37,9 +37,9 @@ import { rumbleOn, setRumble } from '../pad.js?v=1';
 import { warmFight } from './warm.js?v=4';
 import { createStage } from './stage.js?v=14';
 import { whyLocked } from './locks.js?v=3';
-import { board, bestTrade, known, markSeen, INFO } from './board.js?v=16';
-import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=12';
-import { previewJourney, commitJourney } from './journey.js?v=25';
+import { board, bestTrade, known, markSeen, INFO } from './board.js?v=17';
+import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, weekOf, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=13';
+import { previewJourney, commitJourney } from './journey.js?v=26';
 import { buyBowl, bowlBlocker, BOWL_EUR, TOKO_ANCHOR, tokoWeapons, buyFromToko, tokoSaid, tokoTip } from './toko.js?v=27';
 import { loadCutin, CUTINS, W as CUTIN_W, H as CUTIN_H } from './cutin-stage.js?v=5';
 import { loadStory, caseBoard, keyCluesFound, caseBlocker, caseKnown, resolveCase, briefing, settleCut } from './story.js?v=24';
@@ -49,8 +49,8 @@ import { loadFamilies, standings, settleStanding } from './standing.js?v=2';
 import { loadPlaces, stageFight, doorFightStage, roadFightStage, placeAt } from './places.js?v=2';
 import { PERK_MOST } from '../../fight-module/tactics.js?v=19';
 import { whoCarries, giveTo, usable, weaponName, weaponDoes, whoHasIt, pieceHolders, firstName, BARE } from './arms.js?v=10';
-import { doorOuting, roadOuting, missionOuting, missionStakes, outingUrl, openingLine, openOuting, settledOuting, outingLines, outingSpoils, settledFlag, moveOuting } from './outing.js?v=19';
-import { loadRoadEvents, rollRoad, resolveRoad, pendingRoad, choiceOpen, forceRoad, settleRoad } from './road.js?v=26';
+import { doorOuting, roadOuting, missionOuting, missionStakes, outingUrl, openingLine, openOuting, settledOuting, outingLines, outingSpoils, settledFlag, moveOuting } from './outing.js?v=20';
+import { loadRoadEvents, rollRoad, resolveRoad, pendingRoad, choiceOpen, forceRoad, settleRoad } from './road.js?v=27';
 import {
   createBattleState, attachGrowth, selectedUnit, selectUnit, selectAction, playerAttack, brace, useItem,
   validMoveCells, moveUnit, endPlayerPhase, autoCommand, withdrawBattle,
@@ -141,7 +141,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.157';
+const APP_VERSION = 'v4.158';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Waist-up cut-ins (cutin-stage.js; owner, 2026-10-23: NPCs "zoomed from waist up layered over with a text bubble and
@@ -723,7 +723,7 @@ function goalNow() {
 /** The goal in a sentence. The number itself is always at the top of the screen, beside his money. */
 function aim() {
   const g = goalNow(); if (!g) return '';
-  return `<p class="aim">${icon('star')}<span>${g.met ? `You have the money for the boat. Keep ${money(g.of)} until day ${g.day}, at night.` : `The boat, day ${g.day} at night. <b>${money(g.short)}</b> to go.`}${state.debt > 0 ? ` <i class="owe">You owe <b>${money(state.debt)}</b>.</i>` : ''}</span></p>`;
+  return `<p class="aim">${icon('star')}<span>${g.met ? `You have the money for the boat. Keep ${money(g.of)} until day ${g.day}, at night.` : `The boat, day ${g.day} at night. <b>${money(g.short)}</b> to go.`}${state.debt > 0 ? ` <i class="owe">You owe <b>${money(state.debt)}</b>.</i>` : ''}</span></p>${weekOf(state, data) ? `<p class="aim week">${icon('eye')}<span>${esc(weekOf(state, data).name)}. <i>${esc(weekOf(state, data).short)}.</i></span></p>` : ''}`;
 }
 /** The night's bill, for as long as the next block lasts: money that goes while he sleeps is said, not only taken. */
 function nightLine() {
@@ -762,7 +762,8 @@ function withYou() {
     <span>${held.map(([id, h]) => `<b>${esc(firstName(state, data, id))}</b> ${esc((h.weapon === BARE ? 'bare hands' : weaponName(h.weapon).toLowerCase()))}`).join('<u>,</u> ')}</span></button>`;
 }
 /** What people say is happening, one line each. */
-const cityTalk = () => newsNow(state, data).map(e => { const inner = `${icon('talk')}<span>${esc(e.line)}</span>`;
+const thisWeek = () => { const w = weekOf(state, data); return w ? `<p class="talk week">${icon('eye')}<span>${esc(w.line)} ${esc(w.means)}</span></p>` : ''; };
+const cityTalk = () => thisWeek() + newsNow(state, data).map(e => { const inner = `${icon('talk')}<span>${esc(e.line)}</span>`;
   return state.mode === 'route' ? `<button class="talk" type="button" data-action="show-news" data-news="${esc(e.id)}">${inner}</button>` : `<p class="talk">${inner}</p>`; }).join('');
 /** What he was told himself, on his way round the city (street.js). The newest first. */
 const tips = () => heardNow(state).map((tip, i) => ({ tip, i })).reverse().map(({ tip, i }) => { const inner = `${icon('talk')}<span>${esc(tipSays(state, data, tip, place))}</span>`;
@@ -1565,7 +1566,7 @@ function renderBoard() {
         <td class="quote">${row.shown.level === INFO.NONE ? '' : cell(row.shown)}</td>
       </tr>`).join('')}</tbody>
     </table>
-    ${news.length || heardNow(state).length ? `<h2 class="section-title">What they say</h2>${tips()}${cityTalk()}` : ''}
+    ${news.length || heardNow(state).length || weekOf(state, data) ? `<h2 class="section-title">What they say</h2>${tips()}${cityTalk()}` : ''}
   </section>`;
 }
 
@@ -2439,7 +2440,7 @@ function startOuting(encounter, battleId, opening = '', turned = null) {
   const staged = stageFight(authored, doorStage(encounter), places, crew.map(member => member.name));
   const ids = crew.slice(0, authored.player_deployed).map(member => member.id);
   const goal = templateOf(doors, encounter.door, data.content)?.fight?.goal;
-  if (!moveOuting(state, 'open', { outing: doorOuting(state, encounter, staged, ids, { opening: [beat, opening].filter(Boolean).join(' '), nonce: Date.now().toString(36), when: formatBlock(state, data.content), goal, turned }) }).ok) return false;
+  if (!moveOuting(state, 'open', { outing: doorOuting(state, encounter, staged, ids, { opening: [beat, opening].filter(Boolean).join(' '), nonce: Date.now().toString(36), when: formatBlock(state, data.content), week: weekOf(state, data), goal, turned }) }).ok) return false;
   recordFight(state, data.content);
   return true;
 }
@@ -2453,7 +2454,7 @@ function startRoadOuting(event, battleId) {
   if (crew.length < authored.player_deployed) { logToast(`${battleId} requires ${authored.player_deployed} who can fight`); return false; }
   const staged = stageFight(authored, roadStage(event), places, crew.map(member => member.name));
   const ids = crew.slice(0, authored.player_deployed).map(member => member.id);
-  if (!moveOuting(state, 'open', { outing: roadOuting(state, event, staged, ids, { opening: beat, nonce: Date.now().toString(36), when: formatBlock(state, data.content) }) }).ok) return false;
+  if (!moveOuting(state, 'open', { outing: roadOuting(state, event, staged, ids, { opening: beat, nonce: Date.now().toString(36), when: formatBlock(state, data.content), week: weekOf(state, data) }) }).ok) return false;
   recordFight(state, data.content);
   return true;
 }
@@ -2469,7 +2470,7 @@ function startMissionOuting(encounter, battleId) {
   if (crew.length < authored.player_deployed) { logToast(`${battleId} requires ${authored.player_deployed} who can fight`); return false; }
   const staged = { ...authored, place: { anchor: authored.location_anchor_id, name: place.name, way_out: place.way_out, kit: place.kit, by: null, side: 'them' } };
   const ids = crew.slice(0, authored.player_deployed).map(member => member.id);
-  if (!moveOuting(state, 'open', { outing: missionOuting(state, encounter, encounter.mission_id, staged, ids, { opening: beat, nonce: Date.now().toString(36), when: formatBlock(state, data.content) }) }).ok) return false;
+  if (!moveOuting(state, 'open', { outing: missionOuting(state, encounter, encounter.mission_id, staged, ids, { opening: beat, nonce: Date.now().toString(36), when: formatBlock(state, data.content), week: weekOf(state, data) }) }).ok) return false;
   recordFight(state, data.content);
   return true;
 }
@@ -2940,6 +2941,7 @@ function replayTenDays() {
   const before = state;
   if (chapterResult(state, data.content)?.win) { if (!newCampaign()) return; } else { state = createState(data.content); castDice(); }
   state = replayChapter(before, data.content, state);
+  state.weekBefore = weekOf(before, data)?.id ?? null;   // another kind of week this time
   freshPage();
 }
 

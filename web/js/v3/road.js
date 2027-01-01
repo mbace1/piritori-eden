@@ -25,6 +25,7 @@
 //
 // Pure: no DOM, no clock. The browser and bare node share this file.
 import { applyEffects, requirementStatus, deterministicRoll } from './state.js?v=30';
+import { weekOf } from './trade.js?v=13';
 
 const ROAD_URL = '../../../content/road-events-v1.json';
 
@@ -70,12 +71,12 @@ function candidates(state, data, roadEvents, phase) {
 export function rollRoad(state, data, roadEvents, journey) {
   const r = road(state);
   if (r.pending) return null; // one at a time; nothing stacks
-  const rules = roadEvents.rules;
+  const rules = roadEvents.rules, more = weekOf(state, data)?.road ?? 0;   // the week makes the streets quiet or not
   r.journeys += 1;
   if (state.scheduleIndex < rules.first_story_block || r.firedAt === state.scheduleIndex) return null;
   r.since += 1;
-  if (r.since < rules.earliest_journey_gap) return null;
-  const fires = r.since >= rules.guaranteed_by_gap
+  if (r.since < rules.earliest_journey_gap + more) return null;
+  const fires = r.since >= rules.guaranteed_by_gap + more
     || deterministicRoll(state, `road:${r.journeys}:fire`) < rules.chance_at_earliest;
   if (!fires) return null;
   const first = deterministicRoll(state, `road:${r.journeys}:phase`) < 0.5 ? 'transit' : 'arrival';

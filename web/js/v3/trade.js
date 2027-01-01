@@ -88,6 +88,12 @@ export function newsOfChapter(state, data) {
     return { ...event, from: day, to: day + event.days - 1 };
   }).filter(Boolean);
 }
+/** What kind of ten days this is (v4.158): one rule for the whole run, felt in the prices, on the way and in a
+ *  fight. null for a campaign whose dice were never thrown. A chapter played again is another kind of week. */
+export function weekOf(state, data) {
+  const pool = (data.marketNews?.weeks ?? []).filter(w => w.id !== state.weekBefore);
+  return state.dice && pool.length ? pool[Math.floor(rand01(`${cityOf(state)}|${state.chapter ?? 1}|week`, 0) * pool.length)] : null;
+}
 /** What moves a price today. */
 export function newsNow(state, data) {
   const { day } = clockOf(state, data.content);
@@ -104,7 +110,7 @@ export function priceAt(state, data, anchorId, good, { usual = false } = {}) {
   const { day, block } = clockOf(state, data.content), street = usual ? null : streetAt(state, data, anchorId), moved = street?.good === good && ['flood', 'dry'].includes(street.kind) ? street : null;
   const o = offer(anchor, good, { day: weekday(day), block }, {
     seed: cityOf(state), rapport: standingAt(state, data, anchorId),
-    shocks: newsNow(state, data).map(e => ({ id: e.id, good: e.good, node: e.place, factor: e.factor, from: weekday(e.from), to: weekday(e.to), text: e.why })).concat(moved ? { id: `street-${moved.kind}`, good, node: anchorId, factor: moved.factor, from: weekday(day), to: weekday(day), text: moved.kind === 'flood' ? 'somebody is flooding this place' : 'nobody else has any' } : []),
+    shocks: newsNow(state, data).map(e => ({ id: e.id, good: e.good, node: e.place, factor: e.factor, from: weekday(e.from), to: weekday(e.to), text: e.why })).concat((weekOf(state, data)?.prices ?? []).filter(([places]) => !places || places.includes(anchorId)).map(([, factor]) => ({ id: 'week', factor, from: -99, to: 999, text: weekOf(state, data).why })), moved ? { id: `street-${moved.kind}`, good, node: anchorId, factor: moved.factor, from: weekday(day), to: weekday(day), text: moved.kind === 'flood' ? 'somebody is flooding this place' : 'nobody else has any' } : []),
     saturation: { units: footprint(state, anchorId, good) },
   });
   const pays = Math.max(1, Math.round(o.sell));
