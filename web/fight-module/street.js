@@ -117,6 +117,8 @@ export function createStreet({area, button, run, box, cellAt, ui, state, danger}
       for (const [cls, dd] of [['ink', path], ['ink head', head], ['red', path], ['red head', head]]) { const el = document.createElementNS(NS, 'path'); el.setAttribute('class', cls); el.setAttribute('d', dd); out.push(el); } }
     arrows.replaceChildren(...out);
   }
+  // A card is where it belongs the moment it is there, not with the next picture: on a slow phone that is a while.
+  new MutationObserver(() => { if (!$('tactical-preview').hidden) place(); }).observe($('tactical-preview'), {childList: true, attributes: true, attributeFilter: ['hidden']});
   return {render, place, back() { if (!open) return false; open = false; render(); place(); return true; }, special() { if (more.hidden) return false; more.click(); return true; }, isOpen: () => open};
 }
 const SIGN = {shove: 'shove', hold: 'hold', throw: 'throw', go: 'go', charge: 'attack'};

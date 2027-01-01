@@ -41,7 +41,7 @@ async function one(browser,name){
   const card=p.locator('#tactical-preview'),said=await card.locator('.verb').evaluateAll(es=>es.map(e=>(e.getAttribute('aria-label')?.replace('. ','\n')??e.innerText).trim().replace(/\n+/g,'\n'))),whose=(await card.locator('p').first().innerText()).split(':')[0];assert.ok(said.some(t=>words.test(t)),`${name}: the card says what it does: ${said}`);if(act==='Shove')assert.match(said[0],/^Hit\n\d+%: −/,`${name}: and what the blow does`);
   assert.equal(await p.evaluate(()=>getComputedStyle(document.getElementById('end')).backgroundImage),'none',`${name}: one yellow button at a time`);
   const names=(await card.getByRole('button').allInnerTexts()).map(t=>t.trim().split('\n')[0]);if(act==='Shove')assert.deepEqual(names.filter(n=>!/^Throw|^Tell/.test(n)),['Hit','Shove','Hold','Cancel'],name);else assert.ok(names.some(n=>n.startsWith(act)),names.join());
-  for(const b of await card.getByRole('button').all()){const r=await b.boundingBox();assert.ok(r.height>=44&&r.width>=44&&r.x>=0&&r.x+r.width<=width&&r.y+r.height<=height,`${name}: a finger fits on every choice`);}
+  for(const b of await card.getByRole('button').all()){const r=await b.boundingBox();assert.ok(r.height>=44&&r.width>=44&&r.x>=0&&r.x+r.width<=width&&r.y+r.height<=height,`${name}: a finger fits on every choice (${await b.innerText()} ${JSON.stringify(r)})`);}
   assert.deepEqual(await snap(),before,`${name}: reading it costs nothing`);if(out)await p.screenshot({path:`${out}/shove-${name}-card.png`});
   await tap(card.locator(`[data-verb=${act.toLowerCase()}]`));await idle();
   const after=await snap(),of=id=>after.units.find(u=>u.id===id);
