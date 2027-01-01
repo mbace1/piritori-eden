@@ -16,6 +16,8 @@ const places=async(p,cell,id)=>(await still(p),p.evaluate(([cell,id])=>{
 async function touch(p,at){if(await p.evaluate(()=>navigator.maxTouchPoints>0))await p.touchscreen.tap(at.x,at.y);else await p.mouse.click(at.x,at.y);await pictures(p);await p.waitForTimeout(120);}
 /** Touch a square. With Move chosen, that shows the way there and what it costs. */
 exports.touchCell=async(p,cell)=>{const [at]=await places(p,cell);assert.equal(at.over,'scene',`square ${cell} is in the open, not under a control (${JSON.stringify(at)})`);await touch(p,at);};
+/** Whether a square can be touched now, once the board and the signs have come to rest. */
+exports.isOpen=async(p,cell)=>(await places(p,cell))[0].over==='scene';
 /** Touch somebody. A rival with Attack chosen shows the odds; one of yours is selected. */
 exports.touchPerson=async(p,id)=>{
   // Somebody else's card may be up, and it may lie over the one you want: put it away first.
