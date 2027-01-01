@@ -2662,8 +2662,8 @@
       "bone_count": 24,
       "baked_text": false,
       "baked_ui": false,
-      "sha256": "90ded5ce983e0be34360464988ead77be2408c46b4cf183d597dbe1f5c9409e0",
-      "bytes": 441020,
+      "sha256": "3871598b7b29d140665e43a4637189859f12745ec89488dfbe3a019e3fad2265",
+      "bytes": 441044,
       "note": "Built from its master by web/tools/build-fight-people.mjs for Night Shift. On trial on the web since 2026-12-24; not approved final art."
     },
     {
@@ -2682,8 +2682,8 @@
       "bone_count": 24,
       "baked_text": false,
       "baked_ui": false,
-      "sha256": "a95c9811599a4b013ca3e43e5aa4a10d36a92ce843cfffacc7aafbd19bb1471b",
-      "bytes": 494288,
+      "sha256": "00eddc46f790fa22c1abe0962374cdba1f2a9bd9226f079e2f150953d19b5b07",
+      "bytes": 497760,
       "note": "Built from its master by web/tools/build-fight-people.mjs for Night Shift. On trial on the web since 2026-12-24; not approved final art."
     },
     {
@@ -2703,8 +2703,8 @@
       "bone_count": 24,
       "baked_text": false,
       "baked_ui": false,
-      "sha256": "0f97aa0caf3c64bc6f26389a8bf5e913b963bf3d2bab1889ba0c4edd25385d3f",
-      "bytes": 458676,
+      "sha256": "3e55ced763ba409711991cb52dad4a7893d54025f4bd335fb7f49a132c9b9807",
+      "bytes": 458700,
       "note": "Built from its master by web/tools/build-fight-people.mjs for Night Shift. On trial on the web since 2026-12-24; not approved final art."
     },
     {
@@ -2724,8 +2724,8 @@
       "bone_count": 24,
       "baked_text": false,
       "baked_ui": false,
-      "sha256": "f4647f065089da9ab90e1e47c72b153389469a9bf873bcf5dd036524d1c9c54d",
-      "bytes": 432860,
+      "sha256": "70a4271b799606b6744747d2bf367ad7d2dc9f744482fd451061e72937d93d1d",
+      "bytes": 432880,
       "note": "Built from its master by web/tools/build-fight-people.mjs for Night Shift. On trial on the web since 2026-12-24; not approved final art."
     },
     {
@@ -2745,8 +2745,8 @@
       "bone_count": 24,
       "baked_text": false,
       "baked_ui": false,
-      "sha256": "3f37db86776bc3e37cec0e0c459f7311a47207904143681a9405160f3b07d6d6",
-      "bytes": 438224,
+      "sha256": "b70d2eb6df3e5a6118306638891c06e7f1051fbc2d7e8169e3a3b2f701a05833",
+      "bytes": 438244,
       "note": "Built from its master by web/tools/build-fight-people.mjs for Night Shift. On trial on the web since 2026-12-24; not approved final art."
     },
     {
@@ -2766,8 +2766,8 @@
       "bone_count": 24,
       "baked_text": false,
       "baked_ui": false,
-      "sha256": "4d7dea00fe89a348f31e1b3d31917e4bca3fa6ed70f797148f4fe8603bedb69f",
-      "bytes": 429340,
+      "sha256": "c1b56f906accd419309e777e5e2ff6bb933146360faae3d7ed3672ce7ce02514",
+      "bytes": 429364,
       "note": "Built from its master by web/tools/build-fight-people.mjs for Night Shift. On trial on the web since 2026-12-24; not approved final art."
     },
     {
@@ -2787,8 +2787,8 @@
       "bone_count": 24,
       "baked_text": false,
       "baked_ui": false,
-      "sha256": "76e0897995dac1fd79146afa030451a05627a5bf4402737bd967760ebe53b092",
-      "bytes": 432044,
+      "sha256": "04bf71a4030d6bc3f1ce47de677f51bfb01af4e4ab7f1608f56a21ace56d3b52",
+      "bytes": 432064,
       "note": "Built from its master by web/tools/build-fight-people.mjs for Night Shift. On trial on the web since 2026-12-24; not approved final art."
     },
     {
@@ -2808,8 +2808,8 @@
       "bone_count": 24,
       "baked_text": false,
       "baked_ui": false,
-      "sha256": "d40cdc48a92c6e410db5d2ddf8ae2d5ddf4620a0d590f8c4714c0ad8a247c453",
-      "bytes": 451828,
+      "sha256": "d0434b687d6f90ffd0c57dc74b105f95037bd0e70092202cef8218d56ad3bc1b",
+      "bytes": 451852,
       "note": "Built from its master by web/tools/build-fight-people.mjs for Night Shift. On trial on the web since 2026-12-24; not approved final art."
     },
     {
@@ -2828,8 +2828,8 @@
       "bone_count": 24,
       "baked_text": false,
       "baked_ui": false,
-      "sha256": "7188fc6829c6b36a54f089b22170f5b312be7adc586cfadfd530b97fed46cce8",
-      "bytes": 1092724,
+      "sha256": "69d04da7e0baa1505941f8179c1172d8c7d6c77bbfbaa15a41cac005f73868e0",
+      "bytes": 1094896,
       "note": "Built from its master by web/tools/build-fight-people.mjs for Night Shift. On trial on the web since 2026-12-24; not approved final art."
     },
     {
@@ -2848,8 +2848,8 @@
       "bone_count": 24,
       "baked_text": false,
       "baked_ui": false,
-      "sha256": "b53310ba3279884068730eaa909343a2238aef1015431564811ffb624fe264c8",
-      "bytes": 947836,
+      "sha256": "f27af51d93796a41ebf7212ba8bc3253ba4ef48b5d373135d43d89a6b519b158",
+      "bytes": 953460,
       "note": "Built from its master by web/tools/build-fight-people.mjs for Night Shift. On trial on the web since 2026-12-24; not approved final art."
     },
     {
@@ -3100,8 +3100,8 @@
       "bone_count": 24,
       "baked_text": false,
       "baked_ui": false,
-      "sha256": "f3855e72f0e73b709c8efee568efcb8c33e3af42482c39820f9c652be4f5f1d0",
-      "bytes": 495284,
+      "sha256": "2c6e16d4769bf04ba89aa18796222e393cb4bb4689bf6e891157e306af6af245",
+      "bytes": 495312,
       "note": "Built from its master by web/tools/build-fight-people.mjs for Night Shift. On trial on the web since 2026-12-24; not approved final art."
     },
     {
@@ -3121,8 +3121,8 @@
       "bone_count": 24,
       "baked_text": false,
       "baked_ui": false,
-      "sha256": "bdc4f80321c7867906248cc51ba4e3a195b619b56b36890ced1caa9714e1c20c",
-      "bytes": 414568,
+      "sha256": "8e084e7fa90044ecf4ad13eb397ca26c1a1d04b29e8bcaea15877069f2850d29",
+      "bytes": 414596,
       "note": "Built from its master by web/tools/build-fight-people.mjs for Night Shift. On trial on the web since 2026-12-24; not approved final art."
     },
     {
@@ -3142,8 +3142,8 @@
       "bone_count": 24,
       "baked_text": false,
       "baked_ui": false,
-      "sha256": "55bdfb529d7dcdf7e17a2e24ce60b5be6d90977e0f1ea093dce3298262b87fb8",
-      "bytes": 473912,
+      "sha256": "af0079b046b21ebd4a9f84c81cc46a56d0949b52ea10ec8159203ac78d66ba41",
+      "bytes": 473932,
       "note": "Built from its master by web/tools/build-fight-people.mjs for Night Shift. On trial on the web since 2026-12-24; not approved final art."
     },
     {
@@ -3163,8 +3163,8 @@
       "bone_count": 24,
       "baked_text": false,
       "baked_ui": false,
-      "sha256": "da5fa404ea57b7f15bf0c5d77d43e2ad781680bc93ca10b9b4082dd702065937",
-      "bytes": 398416,
+      "sha256": "dd43bd0140cdf9c76785de59a19f54e212063f7c8d8d06dcbe9b4ebb669b35a5",
+      "bytes": 398432,
       "note": "Built from its master by web/tools/build-fight-people.mjs for Night Shift. On trial on the web since 2026-12-24; not approved final art."
     },
     {
@@ -3184,8 +3184,8 @@
       "bone_count": 24,
       "baked_text": false,
       "baked_ui": false,
-      "sha256": "4c2cfedcd636b863b72c98f391fc5521996f07b38999bd365e641e8740cc344e",
-      "bytes": 406072,
+      "sha256": "263e79f91fef7cf09c63942a861d9c93f6fb3e06143c749c156e7ecea7328b74",
+      "bytes": 406088,
       "note": "Built from its master by web/tools/build-fight-people.mjs for Night Shift. On trial on the web since 2026-12-24; not approved final art."
     }
   ]

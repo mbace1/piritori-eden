@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {FXAAShader} from '../vendor/jsm/shaders/FXAAShader.js?v=1';
 // The lens and the film of a night fight: smooth edges, light that spills over
 // the edge of a bright thing, a soft foreground and distance, and one grade.
 // All of it is drawn into its own picture first; `draw` puts the result on the
@@ -73,15 +74,17 @@ function sheet(){
 export function createGrade(renderer,{light=false,day=false,look={shade:[.86,1,1.22],shine:[1.07,1,.92]}}={}){
   const gl=renderer.getContext(),half=gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'),make=(w,h,extra={})=>new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false,...extra});
   if(!half)return {ok:false};
-  const main=make(4,4,{depthBuffer:true,samples:light?2:4});main.depthTexture=new T.DepthTexture(4,4,T.UnsignedIntType);
+  const main=make(4,4,{depthBuffer:true,samples:4});main.depthTexture=new T.DepthTexture(4,4,T.UnsignedIntType);
   const N=light?4:5,down=Array.from({length:N},()=>make(2,2)),up=Array.from({length:N-1},()=>make(2,2));
   const cam=new T.OrthographicCamera(-1,1,1,-1,0,1),scene=new T.Scene(),mesh=new T.Mesh(new T.PlaneGeometry(2,2));mesh.frustumCulled=false;scene.add(mesh);
   const pass=(fragmentShader,uniforms)=>new T.ShaderMaterial({vertexShader:quad,fragmentShader,uniforms,depthTest:false,depthWrite:false,toneMapped:false});
   const mDown=pass(DOWN,{map:{value:null},texel:{value:new T.Vector2()},first:{value:0}}),mUp=pass(UP,{map:{value:null},add:{value:null},texel:{value:new T.Vector2()},mixing:{value:1}});
   const drawn=new T.WebGLRenderTarget(4,4,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false}),mInk=pass(INK,{depth:{value:main.depthTexture},range:{value:new T.Vector2()},size:{value:new T.Vector2()},pixel:{value:.001},width:{value:1}});
   const paper=sheet(),film=new T.WebGLRenderTarget(4,4,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false}),mPaint=pass(`#define TAPS ${light?8:12}\n`+PAINT,{paper:{value:paper},film:{value:film.texture},drawn:{value:drawn.texture},size:{value:new T.Vector2()},ink:{value:.94},brush:{value:1}}),mLast=pass(LAST,{scene:{value:main.texture},soft:{value:null},softer:{value:null},glow:{value:null},depth:{value:main.depthTexture},range:{value:new T.Vector2()},size:{value:new T.Vector2()},focus:{value:new T.Vector4(6,4,20,14)},flash:{value:0},day:{value:day?1:0},shade:{value:new T.Vector3(...look.shade)},shine:{value:new T.Vector3(...look.shine)},tint:{value:new T.Color(1,.8,.55)}});
+  // The pen and the flat colours are laid on after the edges were smoothed, and cut them into steps again: so one more look over the finished picture.
+  const done=new T.WebGLRenderTarget(4,4,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false}),mSmooth=new T.ShaderMaterial({uniforms:{tDiffuse:{value:done.texture},resolution:{value:new T.Vector2()}},vertexShader:FXAAShader.vertexShader,fragmentShader:FXAAShader.fragmentShader,depthTest:false,depthWrite:false,toneMapped:false});
   const blit=(m,to)=>{mesh.material=m;renderer.setRenderTarget(to);renderer.render(scene,cam);};let W=0,H=0;
-  function fit(w,h){if(w===W&&h===H)return;W=w;H=h;main.setSize(w,h);drawn.setSize(w,h);film.setSize(w,h);down.forEach((t,i)=>t.setSize(Math.max(2,w>>i+1),Math.max(2,h>>i+1)));up.forEach((t,i)=>t.setSize(Math.max(2,w>>i+1),Math.max(2,h>>i+1)));}
+  function fit(w,h){if(w===W&&h===H)return;W=w;H=h;main.setSize(w,h);drawn.setSize(w,h);film.setSize(w,h);done.setSize(w,h);mSmooth.uniforms.resolution.value.set(1/w,1/h);down.forEach((t,i)=>t.setSize(Math.max(2,w>>i+1),Math.max(2,h>>i+1)));up.forEach((t,i)=>t.setSize(Math.max(2,w>>i+1),Math.max(2,h>>i+1)));}
   const api={ok:true,ink:mPaint.uniforms.ink,brush:mPaint.uniforms.brush,focus:mLast.uniforms.focus.value,flash:mLast.uniforms.flash,
     draw(world,camera,w,h){
       fit(w,h);const tone=renderer.toneMapping,auto=renderer.autoClear;renderer.toneMapping=T.NoToneMapping;
@@ -92,9 +95,9 @@ export function createGrade(renderer,{light=false,day=false,look={shade:[.86,1,1
         for(let i=N-2;i>=0;i--){const src=i===N-2?down[N-1]:up[i+1];mUp.uniforms.map.value=src.texture;mUp.uniforms.add.value=down[i].texture;mUp.uniforms.texel.value.set(1/src.width,1/src.height);mUp.uniforms.mixing.value=.85;blit(mUp,up[i]);}
         const u=mLast.uniforms;u.soft.value=down[0].texture;u.softer.value=down[1].texture;u.glow.value=up[0].texture;u.range.value.set(camera.near,camera.far);u.size.value.set(w,h);
         const i=mInk.uniforms;i.range.value.copy(u.range.value);i.size.value.copy(u.size.value);i.pixel.value=2*Math.tan(camera.fov*Math.PI/360)/h;i.width.value=Math.max(1,h/760);blit(mInk,drawn);
-        blit(mLast,film);const q=mPaint.uniforms;q.size.value.set(w,h);q.brush.value=Math.max(.8,h/800);blit(mPaint,null);renderer.shadowMap.autoUpdate=shadow;
+        blit(mLast,film);const q=mPaint.uniforms;q.size.value.set(w,h);q.brush.value=Math.max(.8,h/800);blit(mPaint,done);blit(mSmooth,null);renderer.shadowMap.autoUpdate=shadow;
       }finally{renderer.setRenderTarget(null);renderer.toneMapping=tone;renderer.autoClear=auto;}
     },
-    dispose(){main.dispose();drawn.dispose();film.dispose();paper.dispose();mInk.dispose();[...down,...up].forEach(t=>t.dispose());for(const m of [mDown,mUp,mLast,mPaint])m.dispose();mesh.geometry.dispose();}};
+    dispose(){main.dispose();drawn.dispose();film.dispose();done.dispose();mSmooth.dispose();paper.dispose();mInk.dispose();[...down,...up].forEach(t=>t.dispose());for(const m of [mDown,mUp,mLast,mPaint])m.dispose();mesh.geometry.dispose();}};
   return api;
 }

@@ -42,9 +42,9 @@ const rivals=[{id:'rival-0',role:'runner'},{id:'rival-1',role:'muscle'},{id:'riv
 
 // ── Sharpness ──
 {
-  const phone=createQuality({touch:true,storage:store()});assert.equal(phone.pixels,900000,'a phone starts low');
-  assert.equal(phone.sample(30,30),null);assert.equal(phone.sample(30,30),null);assert.equal(phone.sample(30,30),1200000,'three steady readings: one step up');
-  assert.equal(phone.sample(15,30),null,'one slow reading is not a slow phone');assert.equal(phone.sample(15,30),900000);
+  const phone=createQuality({touch:true,storage:store()});assert.equal(phone.pixels,STEPS[3],'a phone starts sharp enough that an edge is not a staircase');
+  assert.equal(phone.sample(30,30),null);assert.equal(phone.sample(30,30),null);assert.equal(phone.sample(30,30),STEPS[4],'three steady readings: one step up');
+  assert.equal(phone.sample(15,30),null,'one slow reading is not a slow phone');assert.equal(phone.sample(15,30),STEPS[3]);
   for(let i=0;i<12;i++)assert.equal(phone.sample(30,30),null,'a step that failed is not tried again tonight');
   for(let i=0;i<40;i++)phone.sample(2,30);assert.equal(phone.pixels,STEPS[0],'never below the smallest');assert.equal(phone.lost(),STEPS[0]);
   const kept=store(),desk=createQuality({storage:kept});for(let i=0;i<60;i++)desk.sample(60,60);assert.equal(desk.pixels,STEPS.at(-1));assert.equal(createQuality({storage:kept}).pixels,STEPS.at(-1),'the next fight starts where this one ended');

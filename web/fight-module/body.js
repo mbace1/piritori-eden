@@ -22,7 +22,7 @@ export async function loadBodies(names){
   const loader=new GLTFLoader();
   // Recorded motion for all of them. Without it they fight in written poses.
   const motion=loadMoves(new URL('moves.json?v=1',ROOT).href).catch(e=>console.warn('No recorded moves; written poses play instead.',e));
-  await Promise.all([...new Set(names)].filter(n=>!loaded.has(n)).map(async name=>{const gltf=await loader.parseAsync(await fetchPacked(new URL(`${name}.glb?v=5`,ROOT)),ROOT.href);loaded.set(name,prepare(gltf,name));}));
+  await Promise.all([...new Set(names)].filter(n=>!loaded.has(n)).map(async name=>{const gltf=await loader.parseAsync(await fetchPacked(new URL(`${name}.glb?v=6`,ROOT)),ROOT.href);loaded.set(name,prepare(gltf,name));}));
   await motion;return loaded;
 }
 function prepare(gltf,name){

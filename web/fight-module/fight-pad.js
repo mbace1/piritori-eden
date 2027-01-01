@@ -2,7 +2,8 @@
 // square at a time, the way the camera looks; the arrows walk the buttons.
 //
 //   left stick  the marker             cross     choose, and again to do it
-//   arrows      the buttons            circle    back
+//   touchpad    end the turn
+//   arrows      the buttons            circle    something special; back
 //   L1 R1       who acts               square    attack, and the next rival
 //   L2 R2       further off, nearer    triangle  brace
 //   right stick turn the camera        Options   the menu
@@ -19,7 +20,7 @@ export function fightPad(f) {
   const top = () => document.querySelector('dialog[open]') ?? document.querySelector('.face-off:not(.leaving)')
     ?? (document.querySelector('#crew-picker[aria-expanded="true"]')?.getClientRects().length ? document.getElementById('roster') : null);
   // The buttons that go with the fight; the ones along the top have their own.
-  const list = modal => usable(modal ?? document, 'button, select, summary, a[href]').filter(el => modal || !f.fighting() || el.closest('#panel, #result, #mission-actions') || el.id === 'crew-picker');
+  const list = modal => usable(modal ?? document, 'button, select, summary, a[href]').filter(el => modal || !f.fighting() || el.closest('#panel, #street, #result, #mission-actions') || el.id === 'crew-picker');
   // Never the way out of a job first: in a menu the button that closes it.
   const main = buttons => buttons.find(el => el.closest('form[method="dialog"]')) ?? buttons.find(el => el.matches('.primary, #crew-deploy, #crew-home, .face-words, #commit-preview')) ?? buttons.find(el => el.dataset.action === 'attack') ?? buttons[0];
   const mark = () => f.mark(ground && !top() && f.fighting() && !f.busy() ? cell : null);
@@ -55,7 +56,7 @@ export function fightPad(f) {
       const yes = document.getElementById('commit-preview');
       if (walks && ground) { if (yes && f.settled(cell)) yes.click(); else f.at(cell); mark(); }
       else if (buttons.includes(on)) on.click();
-      else if (walks) walk(0, 0);
+      else if (walks) { const step = document.querySelector('#street.ring [data-action="move"]'); if (step && !step.disabled) step.click(); walk(0, 0); }
       return;
     }
     if (s.hit('circle')) { if (modal) { if (modal.close) modal.close(); else (modal.querySelector('.face-skip') ?? document.getElementById('crew-picker'))?.click(); } else f.cancel(); mark(); return; }
@@ -63,6 +64,7 @@ export function fightPad(f) {
       if (s.hit('l1') || s.hit('r1')) { f.next(s.hit('r1') ? 1 : -1); cell = f.home(); ground = true; document.activeElement?.blur?.(); mark(); }
       else if (s.hit('square')) rivals();
       else if (s.hit('triangle')) document.querySelector('#actions [data-action="brace"]:not([disabled])')?.click();
+      else if (s.hit('create') || s.hit('touch')) f.end();
       if (Math.abs(s.rx) > .15) f.turn(-s.rx * 1.9 * dt);
       const near = s.r2 - s.l2 - (Math.abs(s.ry) > .5 ? s.ry * .6 : 0); if (Math.abs(near) > .1) f.zoom(near * .9 * dt);
     } else if (s.ry) { const box = on?.closest?.('.crew-page, dialog') ?? modal; if (box) box.scrollTop += s.ry * 900 * dt; }

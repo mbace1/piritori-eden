@@ -38,28 +38,28 @@ const masters = join(repo, 'art/v3/cast3d'), out = join(repo, 'art/v3/fight3d'),
 
 // Who can be in a fight, how tall they stand, and what gets painted out.
 export const PEOPLE = {
-  'hired-b': { from: 'hired-b-v01', height: 1.80 },
-  hired: { from: 'hired-v01', height: 1.78, plainTrousers: true, redraw: [{ ink: 'hired-head', wide: .4 }] },
+  'hired-b': { from: 'hired-b-v01', height: 1.80, head: 1.1 },
+  hired: { from: 'hired-v01', height: 1.78, head: 1.13, plainTrousers: true, redraw: [{ ink: 'hired-head', wide: .4 }] },
   // Dressed from the ink drawings that talk in the meetings (art-src/people3d):
   // who you meet is who you fight. "drawn": one picture, not hundreds of scraps.
-  aatami: { from: 'drawn-aatami-v01', height: 1.78, drawn: true },
-  driver: { from: 'drawn-driver-v01', height: 1.80, drawn: true },
-  runner: { from: 'drawn-runner-v01', height: 1.72, drawn: true },
-  fixer: { from: 'drawn-fixer-v01', height: 1.70, drawn: true },
-  watcher: { from: 'drawn-watcher-v01', height: 1.74, drawn: true },
-  muscle: { from: 'drawn-muscle-v01', height: 1.90, drawn: true },
-  enforcer: { from: 'drawn-enforcer-v01', height: 1.92, drawn: true },
-  heavy: { from: 'drawn-heavy-v01', height: 1.90, drawn: true, beard: [.12, .125, .25, .215],
+  aatami: { from: 'drawn-aatami-v01', height: 1.78, head: 1.17, drawn: true },
+  driver: { from: 'drawn-driver-v01', height: 1.80, head: 1.12, drawn: true },
+  runner: { from: 'drawn-runner-v01', height: 1.72, head: 1.06, drawn: true },
+  fixer: { from: 'drawn-fixer-v01', height: 1.70, head: 1, drawn: true },
+  watcher: { from: 'drawn-watcher-v01', height: 1.74, head: 1.25, drawn: true },
+  muscle: { from: 'drawn-muscle-v01', height: 1.90, head: 1.14, drawn: true },
+  enforcer: { from: 'drawn-enforcer-v01', height: 1.92, head: 0.87, drawn: true },
+  heavy: { from: 'drawn-heavy-v01', height: 1.90, head: 0.8, drawn: true, beard: [.12, .125, .25, .215],
     drop: { y: [1.545, 1.645], at: [-.02, 0], r: .108 }, tuck: [{ y: [.6, .668], at: [-.015, 0], r: [.27, .165] }],
     mend: { like: [.13, .42], at: [[0, .215, .098, .36], [.76, 0, .79, .28], [.342, .185, .391, .36], [.391, .215, .424, .32], [.18, .652, .202, .69], [.572, .652, .592, .69]] } },
-  lad: { from: 'drawn-lad-v01', height: 1.72, drawn: true },
-  lookout: { from: 'drawn-lookout-v01', height: 1.80, drawn: true },
-  buyer: { from: 'drawn-buyer-v01', height: 1.78, drawn: true },
-  bruiser: { from: 'f01-heavy-bruiser-v02', height: 1.88, redraw: [{ ink: 'bruiser-head', wide: .4 }] },
-  raver: { from: 'street-raver-v01', height: 1.82, redraw: [{ ink: 'raver-head', wide: .4 }] },
+  lad: { from: 'drawn-lad-v01', height: 1.72, head: 0.9, drawn: true },
+  lookout: { from: 'drawn-lookout-v01', height: 1.80, head: 0.79, drawn: true },
+  buyer: { from: 'drawn-buyer-v01', height: 1.78, head: 0.9, drawn: true },
+  bruiser: { from: 'f01-heavy-bruiser-v02', height: 1.88, head: 1.12, redraw: [{ ink: 'bruiser-head', wide: .4 }] },
+  raver: { from: 'street-raver-v01', height: 1.82, head: 1.08, redraw: [{ ink: 'raver-head', wide: .4 }] },
 };
 const sha = file => createHash('sha256').update(readFileSync(file)).digest('hex');
-const RECIPE = 4;
+const RECIPE = 5;
 
 if (process.argv.includes('--check')) {
   const built = existsSync(index) ? JSON.parse(readFileSync(index, 'utf8')) : null, wrong = [];
@@ -69,6 +69,7 @@ if (process.argv.includes('--check')) {
     if (!row) { wrong.push(`${id} was never built`); continue; }
     if (sha(join(masters, `${p.from}.glb`)) !== row.master_sha256) wrong.push(`${id}: its master changed since it was built`);
     if (!existsSync(join(out, row.file)) || sha(join(out, row.file)) !== row.sha256) wrong.push(`${id}: ${row.file} is not the file that was built`);
+    if ((row.head ?? 1) !== (p.head ?? 1)) wrong.push(`${id}: its head was built at ${row.head}, asked for ${p.head}`);
     if (row.height !== p.height) wrong.push(`${id}: stands ${row.height}, asked for ${p.height}`);
   }
   if (wrong.length) { console.error(`FAIL fight people\n  ${wrong.join('\n  ')}\n  rebuild: node web/tools/build-fight-people.mjs`); process.exit(1); }
@@ -98,7 +99,7 @@ function register(people) {
 }
 
 // Everything below runs in the page: it needs a real image decoder.
-async function prepare({ id, from, height, plainTrousers, drawn, beard, tuck = [], drop, mend, redraw = [] }) {
+async function prepare({ id, from, height, head = 1, plainTrousers, drawn, beard, tuck = [], drop, mend, redraw = [] }) {
   const T = await import('three'), { GLTFLoader } = await import('/web/vendor/jsm/loaders/GLTFLoader.js');
   const gltf = await new GLTFLoader().loadAsync(`/art/v3/cast3d/${from}.glb`);
   let mesh; gltf.scene.traverse(n => { if (n.isSkinnedMesh) mesh = n; });
@@ -132,11 +133,25 @@ async function prepare({ id, from, height, plainTrousers, drawn, beard, tuck = [
   for (const k of tuck) for (let i = 0; i < pos.count; i++) { const y = pos.getY(i), z = pos.getZ(i), dx = pos.getX(i) - k.at[0], dz = z - k.at[1], far = Math.hypot(dx / k.r[0], dz / k.r[1]); if (y < k.y[0] || y > k.y[1] || far <= 1 || z > (k.z ?? 9) || Math.abs(dx) > .4) continue; pos.setX(i, k.at[0] + dx / far); pos.setZ(i, k.at[1] + dz / far); }
   // What the cut left hanging round the back of a neck: whatever stands out past it. The neck under it is whole.
   if (drop) for (let t = 0; t < idx.count; t += 3) { const a = [0, 1, 2].map(k => idx.getX(t + k)), hang = i => pos.getY(i) > drop.y[0] && pos.getY(i) < drop.y[1] && pos.getZ(i) < -.01 && Math.hypot(pos.getX(i) - drop.at[0], pos.getZ(i) - drop.at[1]) < .3; if (a.every(hang) && a.some(i => Math.hypot(pos.getX(i) - drop.at[0], pos.getZ(i) - drop.at[1]) > drop.r)) for (let k = 1; k < 3; k++) idx.setX(t + k, a[0]); }
-  g.computeVertexNormals();
-  // Points split along a texture seam must still share one normal, or the
-  // light breaks along the cut.
-  const shared = new Map(); for (let i = 0; i < pos.count; i++) { const k = [pos.getX(i), pos.getY(i), pos.getZ(i)].map(n => Math.round(n * 4000)).join(); (shared.get(k) || shared.set(k, []).get(k)).push(i); }
-  for (const list of shared.values()) { if (list.length < 2) continue; const n = V(); for (const i of list) n.add(V(nor.getX(i), nor.getY(i), nor.getZ(i))); n.normalize(); for (const i of list) nor.setXYZ(i, n.x, n.y, n.z); }
+  // The bodies were carved from rough solids: every lump bent the ink line and broke the
+  // edge of a shadow into steps (owner: "most 3d models overall look jagged"). The skin is
+  // eased over its neighbours, in and out again so nobody gets thinner. Faces and hands
+  // less than cloth, and a cut rim stays where it is. Light and ink then follow a calmer
+  // surface still. Points split along a texture seam move and turn as one.
+  const weld = new Map(), same = new Int32Array(pos.count), points = [];
+  for (let i = 0; i < pos.count; i++) { const k = [pos.getX(i), pos.getY(i), pos.getZ(i)].map(n => Math.round(n * 4000)).join(); let w = weld.get(k); if (w === undefined) { w = points.length; weld.set(k, w); points.push(V().fromBufferAttribute(pos, i)); } same[i] = w; }
+  const round = points.map(() => new Set()), sides = new Map(), fine = new Float32Array(points.length), careful = new Set(['Head', 'head_end', 'headfront', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'].map(n => names.indexOf(n)));
+  for (let t = 0; t < idx.count; t += 3) { const a = [0, 1, 2].map(k => same[idx.getX(t + k)]); for (let k = 0; k < 3; k++) { const b = a[k], c = a[(k + 1) % 3]; if (b === c) continue; round[b].add(c); round[c].add(b); const key = b < c ? b + '_' + c : c + '_' + b; sides.set(key, (sides.get(key) || 0) + 1); } }
+  for (let i = 0; i < pos.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (careful.has(si.getComponent(i, k))) w += sw.getComponent(i, k); fine[same[i]] = 1 - .72 * Math.min(1, w); }
+  for (const [key, n] of sides) if (n === 1) for (const i of key.split('_')) fine[i] = 0;
+  const ease = (list, by) => list.map((p, i) => { if (!round[i].size || !fine[i]) return p; const m = V(); for (const j of round[i]) m.add(list[j]); return p.clone().lerp(m.multiplyScalar(1 / round[i].size), by * fine[i]); });
+  const facing = (list, calm) => { let out = list.map(() => V()); for (let t = 0; t < idx.count; t += 3) { const [a, b, c] = [0, 1, 2].map(k => same[idx.getX(t + k)]), n = list[b].clone().sub(list[a]).cross(list[c].clone().sub(list[a])); for (const k of [a, b, c]) out[k].add(n); } out = out.map(n => n.normalize()); for (let k = 0; k < calm; k++) out = ease(out, .6).map(n => n.lengthSq() ? n.clone().normalize() : n); return out; };
+  let eased = points; for (let n = 0; n < 12; n++) { eased = ease(eased, .55); eased = ease(eased, -.58); }
+  // Only in and out, never along the skin: the drawing is pinned to it, and a stripe would go wavy.
+  const out = facing(points, 6); eased = points.map((p, i) => p.clone().addScaledVector(out[i], eased[i].clone().sub(p).dot(out[i])));
+  for (let i = 0; i < pos.count; i++) { const p = eased[same[i]]; pos.setXYZ(i, p.x, p.y, p.z); }
+  const turned = facing(eased, 7);
+  for (let i = 0; i < pos.count; i++) { const n = turned[same[i]]; nor.setXYZ(i, n.x, n.y, n.z); }
 
   // ── the texture ──
   const image = mesh.material.map.image, size = Math.min(1024, image.width > 1024 ? 1024 : image.width), canvas = document.createElement('canvas'); canvas.width = canvas.height = size;
@@ -227,6 +242,16 @@ async function prepare({ id, from, height, plainTrousers, drawn, beard, tuck = [
     canvas.width = size; canvas.height = tall; x.drawImage(sheet, 0, 0); px = x.getImageData(0, 0, size, tall).data;
   }
 
+  // Heads came from fifteen drawings and as many sizes: from a fifth of a metre, chin to
+  // crown, to nearly two. One cast, so one size (about 28 cm, a little large, as the
+  // drawings are), turned about the joint the head sits on. They stand as tall as before.
+  if (head !== 1) {
+    const sits = at('Head').clone(), bones = new Set(['Head', 'head_end', 'headfront'].map(n => names.indexOf(n))); let top = -1e9;
+    for (let i = 0; i < pos.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (bones.has(si.getComponent(i, k))) w += sw.getComponent(i, k); const f = 1 + (head - 1) * Math.min(1, w), v = V().fromBufferAttribute(pos, i); if (w) v.sub(sits).multiplyScalar(f).add(sits); pos.setXYZ(i, v.x, v.y, v.z); top = Math.max(top, v.y); }
+    for (const n of ['head_end', 'headfront']) at(n)?.sub(sits).multiplyScalar(head).add(sits);
+    const tall = height / top; for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i) * tall, pos.getY(i) * tall, pos.getZ(i) * tall); for (const j of joints) j.p.multiplyScalar(tall);
+  }
+
   // Each point's own colour, sampled a little inside its scrap.
   const sum = new Float32Array(pos.count * 3); for (let t = 0; t < tris; t++) { const a = [0, 1, 2].map(k => idx.getX(t * 3 + k)), u = a.reduce((m, i) => m + uv.getX(i), 0) / 3, v = a.reduce((m, i) => m + uv.getY(i), 0) / 3; for (const i of a) { sum[i * 3] += u; sum[i * 3 + 1] += v; sum[i * 3 + 2]++; } }
   const count = pos.count, paint = new Uint8Array(count * 4), P = new Float32Array(count * 3), N = new Int8Array(count * 4), U = new Uint16Array(count * 2), J = new Uint8Array(count * 4), W = new Uint8Array(count * 4), I = new Uint16Array(idx.count);
@@ -280,7 +305,7 @@ const browser = await chromium.launch(), rows = {};
 await Promise.all(Object.entries(PEOPLE).map(async ([id, p]) => {
   const page = await browser.newPage(); await page.goto(`http://127.0.0.1:${server.address().port}/`);
   const d = await page.evaluate(`(${prepare})(${JSON.stringify({ id, ...p })})`), glb = write(id, d), file = `${id}.glb`; writeFileSync(join(out, file), glb); await page.close();
-  rows[id] = { file, height: p.height, triangles: d.triangles, points: d.count, texture: d.size, bytes: glb.length, sha256: sha(join(out, file)), master: `cast3d/${p.from}.glb`, master_sha256: sha(join(masters, `${p.from}.glb`)) };
+  rows[id] = { file, height: p.height, head: p.head, triangles: d.triangles, points: d.count, texture: d.size, bytes: glb.length, sha256: sha(join(out, file)), master: `cast3d/${p.from}.glb`, master_sha256: sha(join(masters, `${p.from}.glb`)) };
   console.log(`${id.padEnd(9)} ${(statSync(join(masters, `${p.from}.glb`)).size / 1024 | 0)} KB -> ${glb.length / 1024 | 0} KB, ${d.triangles} triangles, texture ${d.size}${d.plain ? `, ${d.plain.pale} pale leg texels painted ${d.plain.median}` : ''}`);
 }));
 await browser.close(); server.close();
