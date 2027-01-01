@@ -49,3 +49,7 @@ squares. A sign may step aside for a person but keeps its side of the ring.
 (`web/test/street.mjs`); `web/night3d/street.css` draws it. It decides no rules:
 the buttons are the page's own. The plain figures page (`?people=old`) keeps the
 old panel.
+
+## Lying down (v4.156)
+
+The owner, 1 January 2027: *"Faces in landscape could be up and down left side, so we can zoom in a bit closer to the battle."* Width is to spare there and height is not, so the faces stand in a column and the lens treats that column as an edge.

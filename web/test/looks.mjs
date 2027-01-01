@@ -9,7 +9,7 @@ const root = new URL('../../', import.meta.url);
 
 for (const look of Object.keys(LOOKS)) {
   assert.ok(Object.hasOwn(BODIES, look), `${look} is a body`);
-  assert.ok(existsSync(new URL(`art/v3/characters/busts/${look}.webp`, root)), `${look} has a picture in the book`);
+  for (const s of ['', '-hurt']) assert.ok(existsSync(new URL(`art/v3/characters/busts/${look}${s}.webp`, root)), `${look}${s} has a picture in the book`);
 }
 const fits = (name, look) => womansName(name) === (LOOKS[look].who === 'woman') && LOOKS[look].from.some(o => GIVEN[o].includes(name.split(' ')[0]));
 const content = JSON.parse(readFileSync(new URL('content/era1-slice-v1.json', root)));

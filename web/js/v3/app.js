@@ -141,7 +141,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.155';
+const APP_VERSION = 'v4.156';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Waist-up cut-ins (cutin-stage.js; owner, 2026-10-23: NPCs "zoomed from waist up layered over with a text bubble and
@@ -1765,7 +1765,9 @@ function payOf(member) {
 /** A face in a ring: the same person who turns up in the fight, drawn from the
  *  same body (web/tools/build-busts.cjs, people/looks.mjs). */
 const lookOf = member => member.id === 'aatami' ? 'aatami' : looksOf(state, data).get(member.id) ?? slotLook(member.id) ?? member.look ?? 'hired';
-const face = member => `<div class="crew-portrait" aria-hidden="true"><img class="head" src="${esc(new URL(`../../../art/v3/characters/busts/${lookOf(member)}.webp?v=5`, import.meta.url).href)}" width="200" height="200" alt=""></div>`;
+// Hurt is half of what they have, or less, here as in the fight.
+const worn = member => { const s = state.crewStatus[member.id]; return s?.maxCondition && s.condition <= s.maxCondition / 2 ? '-hurt' : ''; };
+const face = member => `<div class="crew-portrait" aria-hidden="true"><img class="head" src="${esc(new URL(`../../../art/v3/characters/busts/${lookOf(member)}${worn(member)}.webp?v=6`, import.meta.url).href)}" width="200" height="200" alt=""></div>`;
 
 /** Somebody who is or was with you, or whom a scene can bring: the content
  *  holds three more people nobody can hire yet, and they are not listed. */

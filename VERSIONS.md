@@ -1,3 +1,20 @@
+## v4.156 — 2027-01-01
+
+**Lying down, the faces stand down the left side.** The owner: *"Faces in landscape could be up and down left side, so we can zoom in a bit closer to the battle."* On trial.
+
+- **The camera is about a fifth closer** on a phone held sideways, an iPad on its side and a big screen: the bottom edge is the fight's now.
+- **On a phone held sideways the goal is in the corner** and the way back stands with the other buttons, so the top is free as well.
+- **Back stands beside End round,** not over a square you could step to.
+
+- **The crew have their own drawn faces.** GPT's pictures from PR 141: the driver, the fixer and the two hired ones are drawn by the same hand as everybody in the talks, in place of pictures of the 3D bodies.
+- **You can see who is hurt.** At half their health or less all eight have a bruised face, in the fight and in the crew book. Every picture is a candidate until the owner says otherwise.
+
+Upright the camera and the corners have not moved.
+
+### Port
+
+`web/fight-module/main.js` `insets()` gives the lens a left edge; `web/night3d/lens.js` `fitNight` comes closer when it has one (`room` .34, `least` 1.6 less). The rest is the last two blocks of `web/night3d/street.css`. Godot keeps its own layout. Faces: `art/v3/characters/busts/<look>.webp` and `<look>-hurt.webp`, cut by `web/tools/busts-from-drawings.py`.
+
 ## v4.155 — 2027-01-01
 
 **What you can do stands in the street.** The owner picked it from three mock-ups: *"B on the street, and it translates better to controller and landscape. Only certain things need to be shown."* The panel under the fight is gone. Reasons and sources: `design/BATTLE_UI.md`. On trial.
