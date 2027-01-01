@@ -3,7 +3,7 @@ import {gunView,blendGunView} from './aim-camera.js?v=2';
 import {createLoose} from './loose.js?v=4';
 import {looseThings,LOOSE_NAME} from '../crew-run/layouts.js?v=12';
 import {loadLocationAssets,buildLocation,locationId} from '../crew-run/locations.js?v=22';
-import {mountCrew} from '../crew-run/ui.js?v=61';
+import {mountCrew} from '../crew-run/ui.js?v=62';
 import {portraitStudio} from '../crew-run/portraits.js?v=3';
 import {createStreet} from './street.js?v=1';
 import {EDGES,coverEdges} from './cover-edges.js?v=3';
@@ -20,15 +20,15 @@ import {loadParkAssets} from '../bear-path/assets.js?v=6';
 import {createEncounter} from '../bear-path/encounter.js?v=2';
 import {mountBearPath} from '../bear-path/presentation.js?v=9';
 import {fitBattleCamera,fitPeople,placeLabels} from './framing.js?v=7';
-import {tacticalUI} from './tactical-ui.js?v=27';
+import {tacticalUI} from './tactical-ui.js?v=28';
 import {routes,threats,forecast,looseBy,WEAPONS} from './tactics.js?v=19';
 import {lookOf} from '../night3d/looks.js?v=1';
 import {shut,lastExit,tramNow,lying,pitAt} from './ground.js?v=2';
 import {createFrameClock,createPresentationClock} from './frame-clock.js?v=2';
-import {next as nextTurn,coming as comingIn,ORDERS,ordersFor} from './brain.js?v=6';
-import {fightPad,feel} from './fight-pad.js?v=3';
+import {next as nextTurn,coming as comingIn,ORDERS,ordersFor} from './brain.js?v=7';
+import {fightPad,feel} from './fight-pad.js?v=4';
 import {newPeople,castFight,nameRivals,called,calledIn,heldKind} from './people.js?v=8';
-import {createQuality} from './quality.js?v=2';
+import {createQuality} from './quality.js?v=3';
 import {createFightSound} from './fight-sound.js?v=9';
 import {SOUNDS} from './fight-sounds.js?v=4';
 import {wayOf,takeOf} from './ways.js?v=2';
@@ -108,7 +108,7 @@ function buildStage(){
   camera=new T.OrthographicCamera(-5,5,5,-5,.1,60);ray=new T.Raycaster();ground=new T.Plane(new T.Vector3(0,1,0),0);highlight=new T.Group();world.add(highlight);
   if(atNight()){const {createLens,fitNight,blendNight,createGrade}=people.night;night={lens:createLens(),fit:fitNight,blend:blendNight,grade:createGrade(renderer,{light:touch,day:byDay(),look:lookNow()})};Object.assign(people.light.keyAmount,{value:.74});people.light.lift.value=.2;people.light.rimAmount.value=.7;people.light.brush.value=0;if(byDay()){people.light.keyAmount.value=.34;people.light.lift.value=.05;people.light.rimAmount.value=.22;}people.light.keyColor.value.setRGB(...lookNow().key);}document.body.classList.toggle('night',!!night);
   stage=isCrew&&arenaId!=='park'?buildLocation(world,renderer,session.battle.cover,position,locationAssets,arenaId,{marks:crew?.state?.().outing?.marks,pits:session.battle.place?.pits,people:!!people,night:!!night,day:byDay(),light:touch}):isPark?buildKarhupuisto(world,renderer,session.battle.cover,position,parkAssets,artStyle,isLab,isCrew,night?{...people.night.place,light:touch,day:byDay()}:null,session.battle.place?.pits):buildNightCourtyard(world,renderer,session.battle.cover,position);
-  if(isCrew){const studio=portraitStudio(renderer,people),DRAWN=new Set(['aatami','driver','fixer','hired','hired-b','muscle','runner','watcher']);crew.setPortraitSource(u=>{const look=people?.looks()[u.id];return DRAWN.has(look)?new URL(`../../art/v3/characters/busts/${look}.webp?v=4`,import.meta.url).href:studio(u);});}
+  if(isCrew){const studio=portraitStudio(renderer,people),DRAWN=new Set(['aatami','driver','fixer','hired','hired-b','muscle','runner','watcher']);crew.setPortraitSource(u=>{const look=people?.looks()[u.id];return DRAWN.has(look)?new URL(`../../art/v3/characters/busts/${look}.webp?v=5`,import.meta.url).href:studio(u);});}
   if(isBear)showArtStyle();
   bindGraphicsRecovery();fit();new ResizeObserver(fit).observe(area);if(night)setTimeout(measure,1200);
 }
@@ -636,7 +636,7 @@ const crewPad=isCrew?fightPad({
   strike(id){strikeTap(session.battle.enemies.find(v=>v.id===id));},
   rivals(){const u=selected(),far=v=>{const [a,b]=v.cell.split(','),[c,d]=u.cell.split(',');return Math.abs(a-c)+Math.abs(b-d);};return u?session.battle.enemies.filter(here).sort((a,b)=>labUI.reaches(u,b)-labUI.reaches(u,a)||far(a)-far(b)):[];},
   next(way){const team=session.battle.players.filter(here),i=team.findIndex(p=>p.id===selected()?.id);if(team.length)select(team[(i+way+team.length)%team.length].id);},
-  cancel(){if(street?.back())return;const open=action||labUI?.previewed();action='';labUI?.cancel();hint('');refresh();if(!open)street?.special();},
+  cancel(){if(street?.back())return;const open=action||labUI?.previewed();action='';labUI?.cancel();hint('');refresh();if(!open&&street&&!street.special()&&inFight()&&!busy)hint('Nothing special from here. Get next to somebody first.');},
   end(){const el=$('end');if(el.disabled||!el.getClientRects().length)return;if(el.classList.contains('ready')||document.activeElement===el)el.click();else{el.focus({preventScroll:true});hint('Somebody can still do something. Again ends the turn.');}},
   turn(by){cancelFocus();angle+=by;fit();},zoom(by){cancelFocus();zoom=T.MathUtils.clamp(zoom*Math.exp(by),.7,1.7);fit();},
 }):null;
@@ -715,7 +715,7 @@ function tick(now){
 // played by the stand-ins: a missing picture never costs anybody a turn.
 async function loadPeople(){
   try{
-    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight,blendNight},{createGrade},{createScenes,blendShots},place]=await Promise.all([import('./body.js?v=19'),import('./blow.js?v=18'),import('./person-look.js?v=8'),import('../night3d/lens.js?v=4'),import('../night3d/grade.js?v=8'),import('../night3d/scenes.js?v=11'),import('../night3d/night.js?v=7')]);
+    const [{loadBodies,makeBody},{createStaging},{personLight},{createLens,fitNight,blendNight},{createGrade},{createScenes,blendShots},place]=await Promise.all([import('./body.js?v=20'),import('./blow.js?v=18'),import('./person-look.js?v=8'),import('../night3d/lens.js?v=4'),import('../night3d/grade.js?v=9'),import('../night3d/scenes.js?v=11'),import('../night3d/night.js?v=7')]);
     const cast=()=>{const roster=crew.state().crew||[],known=new Set(roster.map(p=>p.id));const parts=castFight({crew:[...roster,...session.battle.players.filter(p=>!known.has(p.id))],rivals:session.battle.enemies,lead:content.protagonist?.id});
       // In a fight from the story a stranger is called by what you see of them. The rules never read a label.
       if(isCrew)nameRivals(session.battle.enemies,parts);

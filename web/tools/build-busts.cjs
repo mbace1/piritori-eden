@@ -12,7 +12,7 @@ const WHO = process.argv[3]?.split(',') ?? ['aatami', 'runner', 'watcher', 'musc
   await page.goto(`${URLROOT}busts.html`);
   for (const who of WHO) {
     const url = await page.evaluate(async ({ who, SIZE, OVER }) => {
-      const T = await import('three'), { loadBodies, makeBody } = await import('./fight-module/body.js?v=19'), { personLight } = await import('./fight-module/person-look.js?v=8');
+      const T = await import('three'), { loadBodies, makeBody } = await import('./fight-module/body.js?v=20'), { personLight } = await import('./fight-module/person-look.js?v=8');
       const px = SIZE * OVER, renderer = window.R ??= new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
       renderer.setSize(px, px, false); renderer.outputColorSpace = T.SRGBColorSpace; renderer.setClearColor(0, 0);
       const bodies = await loadBodies([who]), scene = new T.Scene();
@@ -20,7 +20,7 @@ const WHO = process.argv[3]?.split(',') ?? ['aatami', 'runner', 'watcher', 'musc
       const a = makeBody(bodies.get(who), { id: who, side: 'player', equipment: '' }, scene); a.calm = true; a.update(0); a.ring.visible = a.shadow.visible = a.prop.visible = false; a.group.rotation.y = -.42;
       const camera = new T.OrthographicCamera(-.4, .4, .4, -.4, .1, 10); scene.updateMatrixWorld(true);
       const head = new T.Vector3(); a.bones.get('Head').getWorldPosition(head); camera.position.set(head.x, head.y, 4);
-      personLight.view.value.set(px, px); personLight.line.value = 4.4; if (personLight.lift) personLight.lift.value = .1;
+      personLight.view.value.set(px, px); personLight.line.value = 4.4; personLight.brush.value = 0; if (personLight.lift) personLight.lift.value = .1;
       const read = () => { renderer.render(scene, camera); const c = Object.assign(document.createElement('canvas'), { width: px, height: px }).getContext('2d'); c.drawImage(renderer.domElement, 0, 0); return c.getImageData(0, 0, px, px).data; };
       // Every head sits in its frame alike: found in the picture, not in the bones.
       const HALF = .19, d = read(), on = (x, y) => d[(y * px + x) * 4 + 3] > 128, m = .8 / px; let top = 0; while (!Array.from({ length: px }, (_, x) => on(x, top)).some(Boolean)) top++;

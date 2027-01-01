@@ -38,7 +38,7 @@ const { templateOf } = await import('../js/v3/doors.js?v=24');
 const O = await import('../js/v3/outing.js?v=19');
 const R = await import('../crew-run/run.js?v=46');
 const { threats, routes, forecast } = await import('../fight-module/tactics.js?v=19');
-const { next, ORDERS } = await import('../fight-module/brain.js?v=6');
+const { next, ORDERS } = await import('../fight-module/brain.js?v=7');
 if (process.env.RULES) Object.assign(R.RULES, JSON.parse(process.env.RULES));
 // LAYS='{"park":{"hard":[["0,3"]],"low":[]}}': try another arrangement of a place's cover (fight-module/ground.js LAY).
 if (process.env.LAYS) Object.assign((await import('../fight-module/ground.js?v=2')).LAY, JSON.parse(process.env.LAYS));

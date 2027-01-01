@@ -13,8 +13,8 @@ import { routes, forecast, knows, shoveView, throwView, holdView, goView, threat
 // the police are there first more often, so it wins 49%. `loud` is what that noise is worth to each (v4.148).
 // On the way out there is one plan that beats the others at both, so there is nothing to choose (83%, half a health).
 export const ORDERS = {
-  win: { name: 'Win it', says: 'They back off sooner. Somebody will get hurt.', fear: .5, close: .25, hurry: .5, loud: 1.6 },
-  safe: { name: 'Nobody gets hurt', says: 'Behind things, guard up. The police may get here first.', fear: 2.2, close: .1, loud: .1 },
+  win: { name: 'Win it', says: 'Quicker. Somebody gets hurt.', fear: .5, close: .25, hurry: .5, loud: 1.6 },
+  safe: { name: 'Nobody gets hurt', says: 'Slower. The police may come.', fear: 2.2, close: .1, loud: .1 },
   out: { name: 'Everybody out', says: 'Whoever carries it goes first.', fear: 2 },
 };
 /** The orders that make sense for the job. */

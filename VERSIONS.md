@@ -1,3 +1,23 @@
+## v4.155 — 2027-01-01
+
+**What you can do stands in the street.** The owner picked it from three mock-ups: *"B on the street, and it translates better to controller and landscape. Only certain things need to be shown."* The panel under the fight is gone. Reasons and sources: `design/BATTLE_UI.md`. On trial.
+
+- **Four round signs stand round whoever's go it is,** where the four buttons lie on a controller: Hit left, Guard above, Special right, Step under. A sign that leads nowhere is not there.
+- **Special** opens what this one can do right now: shove, hold, throw, tell them to go, bandage, reload, and the way out once they would take it.
+- **Your people are in the corner:** face, name, health. Tap one to change, or L1 and R1. The touchpad ends the round.
+- **The blow that is coming is a red arrow,** from him to you, with its odds.
+- **The answers stand beside the person they are about.** A square you choose gets a pin and a line to it.
+- **The same on a phone upright or sideways, an iPad and a big screen.**
+- **Heads are one size.** From 22 to 38 centimetres before, 25 to 30 now.
+- **Edges are smooth.** The bodies were lumpy, the ink line followed every lump, and a phone started at half the sharpness it could manage.
+- **The four hired faces** in the corner and on the crew page are pictures of the fighters themselves, until they are drawn.
+
+**Still weak:** two rivals one behind the other still share one patch of names on a phone held sideways. The signs can stand in front of somebody when four are in a knot. No real phone, iPad or controller has been tried. Win rates are the same: no rule has changed.
+
+### Port
+
+New: `web/fight-module/street.js` (`findRoom`, `beside`) and `web/night3d/street.css`. Godot has the new bodies and poses (the pose vectors) and its own buttons still. Bodies: `RECIPE` 5 in `build-fight-people.mjs`, with `head` for each person.
+
 ## v4.154 — 2026-12-30
 
 **The last pass.** The tenth of ten versions about the fights. Whole fights, frame by frame, in all five places on phone, sideways and iPad, looked at by somebody who had not seen them. On trial.

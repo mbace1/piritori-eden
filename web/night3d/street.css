@@ -109,3 +109,14 @@ html[data-pad] .street #street #tactical-preview button:not(.verb):not(.order):n
 .street #mission-goal{grid-row:1}
 .street #street :is(#tactical-preview,#specials):not([hidden]){right:auto;bottom:auto}
 .street #mission-bar>:not(#mission-goal){grid-row:2;position:static;margin:0}
+.street #street #tactical-preview button:not(.verb):not(.order):not(#commit-preview){height:46px!important;min-height:46px!important;max-height:46px;flex:none}
+.street .coming-at .go{fill:none;stroke:#fff6e2;stroke-width:4;stroke-dasharray:3 9;stroke-linecap:round}.street .coming-at .pin{fill:#ffcf5c;stroke:#14110d;stroke-width:2}.street .coming-at .ink.pin{fill:#14110d;stroke-width:6}
+.street #specials{position:absolute}.street #street #specials .shut{position:absolute;left:calc(100% + 5px);top:0;width:46px;height:46px;min-width:46px;min-height:46px;padding:0;font-size:0;border:0;border-radius:50%;background:#0e1420e6;color:var(--cream)}
+.street #street #specials .shut::before{content:"";position:absolute;inset:14px;background:linear-gradient(45deg,#0000 44%,currentColor 44% 56%,#0000 56%),linear-gradient(-45deg,#0000 44%,currentColor 44% 56%,#0000 56%)}
+html[data-pad] .street #street #specials .shut::before{background:var(--circle) center/24px no-repeat;inset:8px}
+.street #round{display:none}.street #phase{font-size:calc(17px*var(--u,1))!important}
+.street #tactical-preview:has(.order) p{display:none}
+.street .coming-at .ink.way{stroke-width:7;stroke-dasharray:3 9}
+.street #street #tactical-preview:has(.order) button:not(.verb):not(.order):not(#commit-preview){grid-row:1}
+.street #street #tactical-preview:has(.order):not([hidden]){max-width:min(calc(310px*var(--u,1)),calc(100vw - 16px))}.street #street .order small{white-space:nowrap}
+@media(max-width:600px) and (orientation:portrait){.street #utility-actions{flex-direction:column-reverse!important;align-items:flex-end!important;gap:6px!important}html[data-pad] .street #end{padding-left:12px;padding-right:12px}}
