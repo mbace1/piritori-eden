@@ -1,0 +1,3 @@
+Seven isolated illustrations in one horizontal row, equal cell widths and large gaps, strict sequence left to right: baseball bat with taped grip; short baton; length of chain with cloth grip; iron pipe with bend; folding knife open; signal flare; bicycle lock. All objects same diagonal angle with handle lower-left, no hands. Worn, scratched, taped, muted flat color with subtle paper grain, heavy irregular dark outlines, sparse inner lines, single shadow tone, like Piritori cast. Transparent background, no writing, logos, dots or marks, no floor or shadow. Seven items exactly.
+
+Seven generated components packed in original order into 500×500 transparent cells, preserving source appearance.
