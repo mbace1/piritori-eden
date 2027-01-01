@@ -1,0 +1,5 @@
+The same picture, unchanged in every line, size and position. Change only what is named.
+The mouth is half open, as when saying “eh”.
+Use exactly this original full-body A image as an edit target. Keep face angles, head, mouth (except when requested), eye positions, alpha silhouette, proportions, colors and texture intact. No other change, true transparency.
+
+Image-generated edit; localized generated expression patch only, composited against the unchanged approved A. Existing alpha and all non-expression pixels retained.
