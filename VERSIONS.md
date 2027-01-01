@@ -1,3 +1,14 @@
+## v4.157 — 2027-01-01
+
+**Leather and the one with the spikes have faces.** Two more of GPT's drawings from PR 141, cut for talking: three mouths, two eyelids, brows that move. On trial.
+
+- Before a fight the tough one speaks for them. When that is Leather, it is Leather you see: until now somebody else who had been drawn spoke instead.
+- Everybody in a fight has now been drawn, except Green coat, who wears Esa's body and is not to be Esa.
+
+### Port
+
+`bruiser` and `raver` in `art/v3/stages/people/` and `art/v3/talk/talk.json`; the cuts are in `web/tools/stage/cast.py`.
+
 ## v4.156 — 2027-01-01
 
 **Lying down, the faces stand down the left side.** The owner: *"Faces in landscape could be up and down left side, so we can zoom in a bit closer to the battle."* On trial.

@@ -7,7 +7,7 @@
 // Where there is none, or less motion is asked for, the same picture stands still.
 //
 // createStage() has the same doors as createFaces() (talk.js), so a meeting does not know which of the two it is on.
-import { typeLine } from './talk.js?v=6';
+import { typeLine } from './talk.js?v=7';
 import { dialsOf, MOVES } from './moods.js?v=1';
 
 // How sharp a place could be drawn here the last time, so the next one does not begin by stuttering its way down to it.

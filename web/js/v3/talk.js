@@ -6,7 +6,7 @@
 // meeting is chosen, paid and remembered by state.js exactly as before.
 const PIECES = ['body', 'head', 'mouth1', 'mouth2', 'mouth3', 'lid0', 'lid1', 'cig'];
 // Which way a drawing looks. The other person stands on the left and looks right; Aatami the other way about.
-export const LOOKS = { sean: 'left', toko: 'right', jaska: 'right', leena: 'right', dogowner: 'right', runner: 'right', watcher: 'right', aatami: 'right', heavy: 'right', lad: 'right', lookout: 'right', esa: 'right', kello: 'right', muscle: 'left', buyer: 'left', anne: 'right', clerk: 'right', meilan: 'right' };
+export const LOOKS = { sean: 'left', toko: 'right', jaska: 'right', leena: 'right', dogowner: 'right', runner: 'right', watcher: 'right', aatami: 'right', heavy: 'right', lad: 'right', lookout: 'right', esa: 'right', kello: 'right', muscle: 'left', bruiser: 'left', raver: 'left', buyer: 'left', anne: 'right', clerk: 'right', meilan: 'right' };
 const OPEN = { a: 2, o: 3, u: 3, e: 1, i: 1, y: 1, l: 1, r: 1, t: 1, s: 1, n: 1, h: 1, k: 1, g: 1, d: 1 };   // everything else is a shut mouth
 const PER_LETTER = 26, STOP = 240, BREATH = 120;   // ms
 

@@ -29,13 +29,13 @@ import { TESTS } from './testlist.js?v=5';
 import { playScene, scene } from './cinema.js?v=3';
 import * as arrivalSound from './arrival-sound.js?v=5';
 import { wake as wakeSound, till, steps, sting, murmur, bell, spit, thud, tram as tramSound, soundOn, setSound, soundState } from './sound.js?v=8';
-import { createFaces, beatsOf, onPicture } from './talk.js?v=6';
+import { createFaces, beatsOf, onPicture } from './talk.js?v=7';
 import { marked } from './moods.js?v=1';
 import { slotLook } from '../../../people/looks.mjs?v=1';
 import { storyPad } from './pad-story.js?v=3';
 import { rumbleOn, setRumble } from '../pad.js?v=1';
 import { warmFight } from './warm.js?v=4';
-import { createStage } from './stage.js?v=13';
+import { createStage } from './stage.js?v=14';
 import { whyLocked } from './locks.js?v=3';
 import { board, bestTrade, known, markSeen, INFO } from './board.js?v=16';
 import { goodsOf, nameOfGood, held, carried, room, priceAt, isMarket, contactAt, newsNow, buyPack, sellPack, buyBlocker, sellBlocker, sendPack, nextCarry, buyCarry, streetAt, streetSays, hear, heardNow, tipSays, askAround, ASK_EUR, takeFind, bulkOffer, sellBulk, badOf, knowsBad, throwAway, talkedAbout } from './trade.js?v=12';
@@ -141,7 +141,7 @@ let state;
 // until they press SEND in the pause menu's PLAYTEST NOTES.
 let playlog = null, playlogEnded = false;
 // The build's label, said in the pause menu and on every playtest note.
-const APP_VERSION = 'v4.156';
+const APP_VERSION = 'v4.157';
 // The road (road.js): events in transit and on arrival. Empty until loaded,
 // and a failed load leaves the city exactly as it was, with no events.
 // Waist-up cut-ins (cutin-stage.js; owner, 2026-10-23: NPCs "zoomed from waist up layered over with a text bubble and

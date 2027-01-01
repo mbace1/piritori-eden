@@ -6,15 +6,15 @@
 // talks for them is one of the people standing there: the drawing his 3D body is dressed from, with a mark over his
 // head on the ground. It decides nothing and holds nobody up: a tap goes on, Escape or Skip ends it, and it goes on by
 // itself. If a picture cannot be had, the fight simply starts.
-import { createFaces } from '../js/v3/talk.js?v=6';
+import { createFaces } from '../js/v3/talk.js?v=7';
 import { loadStage } from '../js/v3/content.js?v=12';
-import { createStage } from '../js/v3/stage.js?v=13';
+import { createStage } from '../js/v3/stage.js?v=14';
 import { marked } from '../js/v3/moods.js';
 import { castFight } from '../fight-module/people.js?v=8';
 
 // A stranger is called what you can see of them. The crews' names are made up by the game and nobody has said one yet.
-export const CALLED = { heavy: 'The one with the beard', lad: 'The lad', lookout: 'The one with the camera', buyer: 'The man in the scarf', muscle: 'The big one' };
-const VOICE = { heavy: 82, lad: 156, lookout: 116, buyer: 98, muscle: 78, aatami: 118 };
+export const CALLED = { heavy: 'The one with the beard', lad: 'The lad', lookout: 'The one with the camera', buyer: 'The man in the scarf', muscle: 'The big one', bruiser: 'The one in leather', raver: 'The one with the spikes' };
+const VOICE = { heavy: 82, lad: 156, lookout: 116, buyer: 98, muscle: 78, bruiser: 86, raver: 132, aatami: 118 };
 
 /** What is said in this fight: a door's words, a road's or a meeting's (content/talks-v1.json `fights`). */
 export function wordsFor(talks, outing) {
