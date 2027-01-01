@@ -5,6 +5,13 @@ Status: **order, 1 January 2027. Nothing here is approved art.**
 The owner, about four crew portraits that had been drawn by code (`faults.jpg`):
 
 > *"What the hell are these.. they look very off"*
+A second set, made by a picture maker, was turned down too:
+
+> *"Those aren't good either"*
+> *"They are too different of a style"*
+
+So **the style comes before everything else in this order.**
+
 > *"Or make an art request PR to chatgpt. Might as well put more things there as well if you need some"*
 
 Five parts, most important first. Each part can be delivered by itself.
@@ -33,7 +40,10 @@ all of this. Every person must look drawn by the same hand.
 
 **Not like `faults.jpg`:** no face built from ovals and straight strokes, no
 line of one even thickness, no mask looking straight ahead, no eyebrows drawn
-as bars, no hair drawn as one flat helmet.
+as bars, no hair drawn as one flat helmet. And not the second row either: no
+handsome comic-book realism, no fine hatching in hair and beard, no small
+realistic eyes with irises, no shine, no smooth modelled cheeks. Put your picture
+next to Esa, Kello and the buyer: if it could come from another book, do it again.
 
 ## How to work
 
@@ -55,11 +65,9 @@ person fills nine tenths of the height and the head is about one fifth of it.
 Mouth closed, eyes open. Every visible hand has four fingers and one thumb; on a
 hanging arm the thumb is on the side nearest the body.
 
-Take **the face** from the face in the reference and **clothes and build** from
-the 3D fighter beside it. The face pictures there are stand-ins in a slightly
-too realistic style: keep who it is, draw it like the others.
-The 3D fighters are pictured stiff and straight; ignore that, and whatever shows
-behind their feet.
+The references are pictures of the 3D fighter, whole and close up. Take from them
+**who it is**: face, hair, build, clothes, colours. Take nothing of how they are
+drawn, and ignore the stiff pose.
 
 | File | Reference | Who |
 |---|---|---|
