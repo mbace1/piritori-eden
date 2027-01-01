@@ -18,6 +18,8 @@ async function touch(p,at){if(await p.evaluate(()=>navigator.maxTouchPoints>0))a
 exports.touchCell=async(p,cell)=>{const [at]=await places(p,cell);assert.equal(at.over,'scene',`square ${cell} is in the open, not under a control (${JSON.stringify(at)})`);await touch(p,at);};
 /** Touch somebody. A rival with Attack chosen shows the odds; one of yours is selected. */
 exports.touchPerson=async(p,id)=>{
+  // Somebody else's card may be up, and it may lie over the one you want: put it away first.
+  const up=await p.evaluate(id=>{const t=document.querySelector('.actor-label.targeted')?.dataset.unit;return t?t===id?'his':'other':'';},id);if(up==='his'&&await p.locator('#tactical-preview').isVisible())return;if(up==='other')await p.locator('#tactical-preview').getByRole('button',{name:'Cancel',exact:true}).click();
   const chosen=()=>p.evaluate(id=>!!document.querySelector(`.actor-label.targeted[data-unit="${id}"],.actor-label.active[data-unit="${id}"]`),id);
   for(const at of await places(p,null,id)){
     if(at.over!=='scene')continue;await touch(p,at);if(await chosen())return;
@@ -33,3 +35,5 @@ exports.pickCrew=async(p,press,id)=>{
   if(!await roster.isVisible())await press(picker);await press(p.locator(`[data-unitid="${id}"]`));
   if(await picker.isVisible()&&await roster.isVisible())await press(picker);
 };
+/** What is behind Special (bandage, reload, the way out) is opened the way a player opens it. */
+exports.openFor=async(p,press,sel)=>{const el=p.locator(sel);if(!await el.isVisible()&&await p.locator('#special').isVisible())await press(p.locator('#special'));return el;};

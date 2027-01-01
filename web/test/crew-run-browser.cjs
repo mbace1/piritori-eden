@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
 const base=process.env.CREW_RUN_URL||'http://127.0.0.1:8796/work/piritori-fight-module/web/crew-run/',out=process.env.CREW_RUN_OUTPUT||'.private/c12-qa';fs.mkdirSync(out,{recursive:true});
-const {touchCell,pickCrew:selectCrew}=require('./on-the-board.cjs');
+const {touchCell,openFor,pickCrew:selectCrew}=require('./on-the-board.cjs');
 const route=[['select','crew-1'],['move','2,5'],['help','crew-5'],['select','crew-5'],['move','3,2'],['select','crew-0'],['move','1,0'],['extract'],['select','crew-2'],['move','3,0'],['extract'],['end'],['select','crew-5'],['move','3,0'],['extract'],['select','crew-1'],['move','2,1'],['brace'],['end'],['move','2,0'],['extract']];
 (async()=>{const browser=await chromium.launch({channel:process.platform==='win32'?'msedge':'chromium',headless:true,args:['--enable-unsafe-swiftshader',...(process.env.PIRITORI_SOFTWARE_RENDERER==='1'?['--use-angle=swiftshader']:[])]});try{
  for(const spec of [{name:'desktop',width:1440,height:1000},{name:'phone',width:412,height:915,touch:true},{name:'phone-landscape',width:915,height:412,touch:true},{name:'tablet',width:1194,height:834,touch:true}].filter(s=>!process.argv[2]||s.name===process.argv[2])){
@@ -57,7 +57,7 @@ const route=[['select','crew-1'],['move','2,5'],['help','crew-5'],['select','cre
    await tap(p.getByRole('button',{name:'Equip Sanna Heikkilä',exact:true}));await tap(p.getByRole('button',{name:'Sanna Heikkilä Light pack',exact:true}));await tap(p.getByRole('button',{name:'Done',exact:true}));await tap(p.locator('#crew-deploy'));await idle();
    await tap(p.locator('#end'));await idle();await selectCrew(p,tap,'crew-1');
    const hurt=await p.evaluate(()=>fightModule.snapshot().units.find(u=>u.id==='crew-1'));assert.ok(hurt.hp<hurt.maxHp,'enemy turn wounded the handgun user');
-   assert.ok(await p.locator('[data-action="reload"]').isVisible());assert.ok(await p.locator('[data-action="item"]').isVisible(),'light-pack bandage coexists with reload');
+   await openFor(p,tap,'[data-action="item"]');assert.ok(await p.locator('[data-action="item"]').isVisible(),'the bandage is behind Special');assert.equal(await p.locator('[data-action="reload"]').isVisible(),await p.locator('[data-action="reload"]').isEnabled(),'and reload too, once there is something to reload');
    await p.screenshot({path:`${out}/${spec.name}-handgun-bandage.png`});await tap(p.locator('[data-action="item"]'));await idle();
    const healed=await p.evaluate(()=>fightModule.snapshot().units.find(u=>u.id==='crew-1'));assert.equal(healed.hp,Math.min(hurt.maxHp,hurt.hp+2));assert.equal(healed.itemIds.length,0,'bandage consumed through the interface');
   }

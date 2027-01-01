@@ -34,9 +34,10 @@ const url=process.env.CREW_RUN_URL||'http://127.0.0.1:8788/web/crew-run/';
  assert.equal(await p.evaluate(()=>crewRun.snapshot().crew.find(c=>c.id==='crew-1').equipment),'folding-knife');
  await press(1);assert.equal(await p.locator('#loadout-dialog').isVisible(),false);
  await navigate('#crew-deploy');await press(0);await p.waitForFunction(()=>crewRun.snapshot().phase==='battle'&&!fightModule.metrics().busy);
- await navigate('#crew-picker');await press(0);assert.ok(await p.locator('#roster').isVisible());
- await navigate('[data-unitid="crew-1"]');await press(0);
- assert.equal(await p.evaluate(()=>fightModule.snapshot().selectedId),'crew-1');
- assert.equal(await p.locator('#roster').isVisible(),false,'controller selection closes the drawer');assert.equal(await p.locator('#crew-picker').getAttribute('aria-expanded'),'false');
+ // v4.155: everybody is always on the screen, so there is no drawer to open first.
+ assert.ok(await p.locator('#roster').isVisible());assert.equal(await p.locator('#crew-picker').isVisible(),false);
+ const who=()=>p.evaluate(()=>fightModule.snapshot().selectedId);for(let i=0;i<4&&await who()!=='crew-1';i++)await press(5);
+ assert.equal(await who(),'crew-1','R1 goes round your own people');
+ await press(5);assert.notEqual(await p.evaluate(()=>fightModule.snapshot().selectedId),'crew-1','R1 goes to the next of yours');
  assert.deepEqual(errors,[]);console.log(JSON.stringify({controller:true,staticPlanning:true,equipment:true,modalCancel:true,deployment:true,roster:true,errors}));
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

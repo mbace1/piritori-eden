@@ -120,3 +120,11 @@ html[data-pad] .street #street #specials .shut::before{background:var(--circle) 
 .street #street #tactical-preview:has(.order) button:not(.verb):not(.order):not(#commit-preview){grid-row:1}
 .street #street #tactical-preview:has(.order):not([hidden]){max-width:min(calc(310px*var(--u,1)),calc(100vw - 16px))}.street #street .order small{white-space:nowrap}
 @media(max-width:600px) and (orientation:portrait){.street #utility-actions{flex-direction:column-reverse!important;align-items:flex-end!important;gap:6px!important}html[data-pad] .street #end{padding-left:12px;padding-right:12px}}
+.street #street :is([data-action],#special,[data-mission-action]):not(.choice) :is(strong,small){pointer-events:none}
+@media(max-width:600px) and (orientation:portrait){.street:has(#roster button:nth-child(3)) .command-utility{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 104px)}.street:has(#roster button:nth-child(3)) #utility-actions{flex-direction:row!important;align-items:flex-end!important}}
+.street #utility-actions #end:not(.ready),.street:has(#tactical-preview:not([hidden])) #utility-actions #end{color:var(--gold-2,#ffd98a)!important;background:#1d2a44!important;animation:none!important}
+.street #street .back .disc{--c:#0e1420;width:46px!important;height:46px!important;outline:0}.street #street .back .disc svg{display:none}
+.street #street .back .disc::before{content:"";grid-area:1/1;width:20px;height:20px;background:linear-gradient(45deg,#0000 44%,#fff6e2 44% 56%,#0000 56%),linear-gradient(-45deg,#0000 44%,#fff6e2 44% 56%,#0000 56%)}.street #street .back .says{display:none}
+html[data-pad] .street #street .back::after{display:none!important}html[data-pad] .street #street .back .disc::before{width:26px;height:26px;background:var(--circle) center/24px no-repeat}
+.street #street :is([data-action],#special,[data-mission-action]):not(.choice){padding-bottom:4px}
+@media(max-width:600px) and (orientation:portrait){.street:has(#roster button:nth-child(3)) #hint:not(.seen){max-width:min(250px,calc(100vw - 150px));margin-left:12px;margin-right:auto;text-align:left;white-space:normal!important}}

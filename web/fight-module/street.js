@@ -45,6 +45,8 @@ export function createStreet({area, button, run, box, cellAt, ui, state, danger}
   const shut = button('Cancel', () => { open = false; render(); place(); }, {class: 'shut'});
   document.body.classList.add('street'); document.body.append(root); $('labels').before(arrows); root.append($('actions'), more, $('mission-actions'), list, $('tactical-preview'));
   let open = false, whose = '', shown = [];
+  // People breathe and the view sways a little: a sign stays where it was put until its person has really moved.
+  const was = new Map(), settled = (key, sig, c) => { const o = was.get(key); return o && o.sig === sig && Math.hypot(o.x - c.x, o.y - c.y) < 9; }, settle = (key, sig, c) => was.set(key, {sig, x: c.x, y: c.y});
   /** One sign: a round stamp, its name, and the one thing worth knowing about it. */
   function sign(el, kind, name, says) {
     let disc = el.querySelector('.disc');
@@ -58,6 +60,7 @@ export function createStreet({area, button, run, box, cellAt, ui, state, danger}
     root.classList.toggle('off', !free && !document.body.classList.contains('police-asking'));
     const [hit, step, guard, item, reload] = ['attack', 'move', 'brace', 'item', 'reload'].map(a => root.querySelector(`[data-action=${a}]`)), best = acts ? ui.bestHit(u) : null;
     sign(hit, 'attack', u?.equipment?.includes('handgun') ? 'Shoot' : 'Hit', best?.says); sign(step, 'move', 'Step', ''); sign(guard, 'brace', 'Guard', ''); sign(item, 'item', 'Bandage', ''); sign(reload, 'reload', 'Reload', u?.maxAmmo ? `${u.ammo} of ${u.maxAmmo}` : '');
+    for (const el of $('mission-actions').querySelectorAll('[data-mission-action]')) { const type = el.dataset.missionAction, said = el.getAttribute('aria-label') ?? ''; sign(el, type, {extract: 'Get out', sprint: 'Sprint', recover: 'Pick it up', help: 'Help up', aid: 'Treat'}[type] ?? said, ['help', 'aid'].includes(type) ? said.split(' ')[1] : ''); }
     const way = $('way-out'); if (way) sign(way, 'offer', 'Way out', way.classList.contains('ready') ? 'they would take it' : 'not yet');
     // What is behind "Special": whatever this one can do right now that is not a plain blow.
     const extra = acts ? ui.specials(u) : [], able = [item, reload, way].filter(el => el && !el.hidden && !el.disabled), early = way && !way.classList.contains('ready');
@@ -71,6 +74,9 @@ export function createStreet({area, button, run, box, cellAt, ui, state, danger}
     sign(more, 'special', 'Special', way?.classList.contains('ready') ? 'way out' : extra.find(r => r.good)?.short ?? '');
     list.hidden = !open || !ring; root.classList.toggle('listing', open && ring); root.classList.toggle('ring', ring && !open);
     hit.classList.toggle('none', !best); hit.style.display = ring && !open && !hit.disabled && best ? '' : 'none'; for (const el of [step, guard]) el.style.display = ring && !open && !el.disabled ? '' : 'none'; if (!ring || open) more.style.display = 'none'; else more.style.display = '';
+    // Choosing a square or a rival: the sign that began it is the way back out.
+    const back = on && !preview && {move: step, attack: hit}[action]; for (const el of [step, hit]) el.classList.toggle('back', el === back);
+    if (back) { back.style.display = ''; sign(back, '', 'Back', ''); }
     shown = s.threats ?? [];
   }
   function place() {
@@ -82,17 +88,20 @@ export function createStreet({area, button, run, box, cellAt, ui, state, danger}
     if (!me) return; const badges = [...document.querySelectorAll('#labels .threat-badge')].map(at).filter(Boolean), taken = [], put = (el, q) => { el.style.left = `${Math.round(q.x)}px`; el.style.top = `${Math.round(q.y)}px`; };
     if (!root.classList.contains('off') && !document.body.classList.contains('police-asking')) {
       const centre = {x: me.x + me.w / 2, y: me.y + me.h / 2}, bodies = all.map(p => p.id === u.id ? {...p, x: p.x + p.w * .1, w: p.w * .8} : p), labels = [...document.querySelectorAll('#labels .actor-label:not([hidden]), #labels .exit-marker:not([hidden])')].map(at).filter(Boolean), rings = [...$('actions').querySelectorAll('[data-action]'), more, ...$('mission-actions').children].filter(el => el.getClientRects().length);
-      for (const el of rings) {
+      const back = root.querySelector('.back'); if (back) { const low = Math.min(...['roster', 'utility-actions'].map($).map(at).filter(Boolean).map(q => q.y)); put(back, {x: r.x + (r.width - back.offsetWidth) / 2, y: (wide ? view.y + view.h : low - 6) - back.offsetHeight}); was.delete('ring'); rings.length = 0; }
+      const sig = [u.id, r.width, r.height, badges.length, ...rings.map(el => `${el.dataset.action ?? el.id}${el.offsetWidth}x${el.offsetHeight}`)].join();
+      if (rings.length && (!settled('ring', sig, centre) || rings.some(el => !el.style.left))) { settle('ring', sig, centre); for (const el of rings) {
         const size = {w: el.offsetWidth, h: el.offsetHeight}, slot = SLOTS[el.dataset.action ?? (el === more ? 'special' : '')] ?? [.8, .75], up = slot[1] && !slot[0];
         const want = up ? {x: centre.x, y: centre.y + slot[1] * (me.h / 2 + size.h / 2 + 2)} : {x: centre.x + slot[0] * (me.w / 2 + size.w / 2 + 4), y: centre.y + slot[1] * me.h * .6};
         const q = findRoom(size, centre, want, {view, bodies: bodies.concat(labels, labels, labels), taken: taken.concat(badges), keep}); taken.push(q); put(el, q);
-      }
-      if (!list.hidden) put(list, beside({w: list.offsetWidth + 51, h: list.offsetHeight}, me, {view, bodies: all.filter(p => p !== me).concat([...document.querySelectorAll('#labels .actor-label:not([hidden])')].map(at).filter(Boolean)), keep}));
+      } }
+      if (!list.hidden && !settled('list', `${u.id}${list.offsetWidth}x${list.offsetHeight}${r.width}`, centre)) { settle('list', `${u.id}${list.offsetWidth}x${list.offsetHeight}${r.width}`, centre); put(list, beside({w: list.offsetWidth + 51, h: list.offsetHeight}, me, {view, bodies: all.filter(p => p !== me).concat([...document.querySelectorAll('#labels .actor-label:not([hidden])')].map(at).filter(Boolean)), keep})); }
     }
     const card = $('tactical-preview'); if (card.hidden || !card.offsetWidth) return;
     // A question about everybody, not about one of them: low in the middle, between the corners.
     if (['auto', 'offer'].includes(preview?.type) || preview?.type === 'move') { const low = Math.min(...['roster', 'utility-actions'].map($).map(at).filter(Boolean).map(q => q.y)); put(card, {x: r.x + (r.width - card.offsetWidth) / 2, y: (wide && r.width - card.offsetWidth > 480 ? view.y + view.h : low - 12) - card.offsetHeight}); return; }
     const foe = ['attack', 'charge'].includes(preview?.type) && all.find(p => p.id === preview.value), size = {w: card.offsetWidth, h: card.offsetHeight};
+    const sig = `${preview?.type}${preview?.value}${size.w}x${size.h}${r.width}`, c = foe || me; if (settled('card', sig, c)) return; settle('card', sig, c);
     put(card, beside(size, foe || me, {view, bodies: all.filter(p => p !== foe), keep}));
   }
   /** Who is coming at whom: drawn in the street, from one to the other. */

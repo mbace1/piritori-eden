@@ -15,7 +15,7 @@
 // board). Taking the door, the walk, the choice, the fight and the way home
 // are taps.
 const { chromium } = require('playwright');
-const { touchCell, touchPerson, pickCrew } = require('./on-the-board.cjs');
+const { touchCell, touchPerson, pickCrew, openFor } = require('./on-the-board.cjs');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -178,16 +178,12 @@ server.listen(0, '127.0.0.1', async () => {
       if (kind === 'win') {
         await play(over);
       } else if (kind === 'walk') {
-        // v4.109, the way out. Asked too early it says why, and costs nothing.
-        const was = await page.evaluate(() => JSON.stringify(fightModule.snapshot()));
-        await tap(page.locator('#way-out'));
-        ok(`${name}: too early, it says what is missing`, /None of theirs is down/.test(await page.locator('#tactical-preview p').innerText()) && !(await page.locator('#commit-preview').count())
-          && !(await page.locator('#way-out').evaluate(el => el.classList.contains('ready'))));
-        await tap(page.locator('#tactical-preview button'));
-        ok(`${name}: and asking cost nothing`, was === await page.evaluate(() => JSON.stringify(fightModule.snapshot())));
+        // v4.109, the way out; since v4.155 it is not offered before they would take it.
+        ok(`${name}: too early, nobody offers it`, !(await page.locator('#way-out').isVisible()) && !(await lit()));
         // The tough one is down and they are fewer: the button says so by itself.
         await play(async () => await lit() || await over());
-        const button = page.locator('#way-out');
+        ok(`${name}: Special says so by itself`, /way out/.test(await page.locator('#special').innerText()));
+        const button = await openFor(page, tap, '#way-out');
         ok(`${name}: the button lights when they have had enough`, await button.evaluate(el => el.classList.contains('ready')) && /they would take it/.test(await button.getAttribute('aria-label')));
         const box = await button.boundingBox();
         ok(`${name}: and it is big enough to press, inside the screen`, box.height >= 44 && box.width >= 44 && box.x >= 0 && box.x + box.width <= vp.width && box.y + box.height <= vp.height, JSON.stringify(box));
