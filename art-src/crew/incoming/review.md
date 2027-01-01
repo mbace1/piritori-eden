@@ -26,3 +26,10 @@ QA:
 - walls-1.png: 4×3, 12 paper/paint decals, no lettering. walls-2.png: 2×3, all six signs spelled as specified: KAHVI, GRILLI, KORJAAMO, PARTURI, KIRPPIS, SAUNA. Reviewed transparent masters over gray.
 - Prompt texts beside each asset record generation prompts and assembly notes when applicable. Test comparison assembled from the two exact candidates and original Esa.
 - No game code, assets outside the requested incoming directory, runtime art mapping, deployment or merge performed.
+
+## Owner review — 1 Jan 2027, 23:29 Helsinki
+
+Owner feedback on final review: “Great, no to the one with a child.”
+
+- **REJECTED: `tram-4.png` (mother and child).** Retain as review history only; must not be added to runtime, included in passenger rotation, or treated as an approved asset. Do not generate a replacement unless requested.
+- The remaining 52 delivered PNGs are the accepted art batch, with runtime integration and model conversion still separate.
