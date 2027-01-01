@@ -2,9 +2,10 @@
 
 Status: **order, 1 January 2027. Nothing here is approved art.**
 
-The owner, about four crew portraits that had been drawn by code (`faults.jpg`):
+The owner, about four crew portraits that had been drawn by code:
 
 > *"What the hell are these.. they look very off"*
+
 A second set, made by a picture maker, was turned down too:
 
 > *"Those aren't good either"*
@@ -14,15 +15,20 @@ So **the style comes before everything else in this order.**
 
 > *"Or make an art request PR to chatgpt. Might as well put more things there as well if you need some"*
 
-Five parts, most important first. Each part can be delivered by itself.
+Eight parts, most important first. Each part can be delivered by itself. Parts 6 to 8
+and the raver in part 1 were added later the same day, when the owner asked for
+the order to be expanded.
 
 | Part | What | Pictures |
 |---|---|---|
-| 1 | Five people who have no proper drawing | 5, then 15 more once approved |
+| 1 | Six people who have no proper drawing | 6, then 18 more once approved |
 | 2 | The crew, hurt | 8 |
-| 3 | Signs for the fight | 14 on one sheet |
+| 3 | Signs for the fight | 16 on one sheet |
 | 4 | Two new women for the fights, front and back | 4 |
 | 5 | People on the tram | 6 |
+| 6 | The police, who are talked about and never seen | 6 |
+| 7 | What people carry | 14 on two sheets |
+| 8 | Paper, paint and signs for the walls | 18 on two sheets |
 
 ## The style
 
@@ -38,9 +44,9 @@ all of this. Every person must look drawn by the same hand.
 | Eyes | White with a small black pupil and a heavy upper lid. No coloured iris, no shine |
 | Nose, ears, hands | Drawn with character, a little large, never pretty |
 
-**Not like `faults.jpg`:** no face built from ovals and straight strokes, no
+**Not like the first rejected set:** no face built from ovals and straight strokes, no
 line of one even thickness, no mask looking straight ahead, no eyebrows drawn
-as bars, no hair drawn as one flat helmet. And not the second row either: no
+as bars, no hair drawn as one flat helmet. And not like the second either: no
 handsome comic-book realism, no fine hatching in hair and beard, no small
 realistic eyes with irises, no shine, no smooth modelled cheeks. Put your picture
 next to Esa, Kello and the buyer: if it could come from another book, do it again.
@@ -57,7 +63,7 @@ next to Esa, Kello and the buyer: if it could come from another book, do it agai
 
 > Draw one person in the style of `ref-style`, as if the same hand had drawn all of them: a heavy dark ink outline that swells and thins, a few thin lines inside, flat muted colour with a little paper grain, one soft shadow tone, light from the upper left, white eyes with a small black pupil and heavy lids. A real adult with a particular face, tired, a little funny, never pretty and never a caricature. No fine shading, no gradients, no shine, nothing painterly, nothing like anime. Late autumn 2003, a working-class district in a northern European city. No writing anywhere, no logos, no brand marks, no stripes on shoes, sleeves or trouser legs, no weapons, no cigarettes.
 
-## Part 1: five people, whole
+## Part 1: six people, whole
 
 Whole figure, hair to shoe soles, both feet on the ground, head turned a little
 towards the left of the picture, nothing cut off. 1024 × 1536 or larger; the
@@ -76,6 +82,7 @@ drawn, and ignore the stiff pose.
 | `hired` | `ref-hired.jpg` | Takes any job going. In his thirties, thin, badly slept. Brown hair in his eyes, a short beard. Pale hooded sweater, dark padded waistcoat, worn red trousers torn at one knee, plain pale shoes. Both hands in the hoodie's pouch, elbows bent |
 | `hired-b` | `ref-hired-b.jpg` | Takes any job going, and laughs about it. Late twenties. Long brown dreadlocks, a knitted band in green, yellow and red, a plaster over the nose, a goatee. Dark teal work jacket with rolled sleeves over a white shirt, sand-coloured loose trousers, brown boots. Arms crossed |
 | `leather` | `ref-leather.jpg` | One of theirs, not ours. About fifty, big and heavy, short greying hair, a broken nose, a moustache a few days old. Black leather jacket mended at one elbow, mustard jumper, black jeans, boots. Fists closed at his sides, no weapon |
+| `raver` | `ref-raver.jpg` | One of theirs. About twenty-five, wired, never quite still. Black mohawk in spikes, shaved sides, a studded collar. Black hooded jacket open over a black shirt with a dripping acid-green smiling face, very wide black trousers, heavy shoes. No lettering on the trousers, whatever the reference shows. One shoulder higher than the other, a grin with closed lips |
 
 Files are `<name>-a.png`. **Once a person is approved**, three more that let
 them talk: *"the same picture, unchanged in every line, size and position; change
@@ -104,11 +111,11 @@ once their part 1 is approved.
 ## Part 3: signs for the fight
 
 The choices in a fight stand round the person in the street
-(`ref-battle.jpg`, a sketch; its simple signs are what this replaces). Each
+(`ref-battle.jpg`: this is the game now; its simple signs are what this replaces). Each
 choice is a round button about 9 mm wide, so **the silhouette has to do the
 work**: read it at 30 × 30 pixels.
 
-> Fourteen hand-inked pictograms on one sheet, seven across and two down, evenly spaced with wide gaps, each about 400 × 400 pixels. Every one is a solid cream shape (#FFF6E2) with a rough black ink edge (#14110D) that swells and thins, like a stamp cut by hand, with at most three inner lines. Same size, same line, same hand for all. Transparent background. No letters, no numbers, no frames, no circles round them.
+> Sixteen hand-inked pictograms on one sheet, eight across and two down, evenly spaced with wide gaps, each about 400 × 400 pixels. Every one is a solid cream shape (#FFF6E2) with a rough black ink edge (#14110D) that swells and thins, like a stamp cut by hand, with at most three inner lines. Same size, same line, same hand for all. Transparent background. No letters, no numbers, no frames, no circles round them.
 
 In this order:
 
@@ -126,12 +133,14 @@ In this order:
 12. **Run**: two legs running
 13. **Pick it up**: a hand over a paper bag
 14. **End turn**: an hourglass lying on its side
+15. **Special**: a hand with two fingers crossed
+16. **Reload**: three cartridges side by side
 
 File: `signs.png`, with the order kept.
 
 ## Part 4: two new women for the fights
 
-Eleven of the twelve fighters are men (`ref-fighters.jpg`). These drawings are turned
+Fourteen of the fifteen fighters are men (`ref-fighters.jpg`). These drawings are turned
 into 3D bodies, so the pose matters more than anything.
 
 > The whole person from the front, standing straight, arms straight out to the sides at shoulder height, palms down, fingers together, legs a little apart, feet pointing at the viewer, face straight ahead, mouth closed. Nothing held, no bag, hair close to the head and neck. Landscape picture, 1536 × 1024 or larger, nothing cut off.
@@ -156,6 +165,59 @@ nurse going home, coat over the uniform, eyes closed. `tram-3` a teenager in a
 big hood with wired headphones. `tram-4` a woman with a small boy asleep
 against her. `tram-5` a builder with dusty trousers and a lunch box. `tram-6` a
 woman in a good coat, holding a letter with no writing to be seen.
+
+## Part 6: the police
+
+In a fight the police are on their way from the first minute and can arrive, and
+until now nobody has ever seen them. They are never fought. They arrive, and everybody
+who can walk leaves. So they should look **calm, heavy and tired**, never like
+soldiers and never like villains.
+
+The uniform is invented, and plain: dark blue overalls tucked into boots, a dark blue
+jacket with one pale reflective band round the chest and each arm, a soft peaked
+cap. **No writing, no badge, no emblem, no real country's uniform.** A radio on the
+shoulder and a torch on the belt. No gun to be seen, no helmet, no shield.
+
+| File | Who |
+|---|---|
+| `officer-a-front`, `officer-a-back` | A man of about fifty-five, big, grey moustache, close to his pension |
+| `officer-b-front`, `officer-b-back` | A woman of about thirty, strong, fair hair in a short plait, misses nothing |
+| `officer-a`, `officer-b` | The same two as part 1 draws people: whole, turned a little to the left, thumbs in the belt (a) and torch held low (b) |
+
+The `-front` and `-back` pictures follow the pose text in part 4 exactly.
+
+## Part 7: what people carry
+
+These are seen in the bag, in the shop and before a fight, each about 12 mm wide
+on a phone. `ref-things.jpg` is what the game has now, and it is the weakest drawing
+in it: lines of different weights, a pale rim on some, and a blue dot where the hand goes.
+Same outline and shadow as the people, so a person could pick each one up.
+
+> Seven objects on one sheet in a row, evenly spaced with wide gaps, each about 500 × 500 pixels, all lying at the same angle with the handle at the lower left. The style is that of `ref-style`: heavy dark ink outline that swells and thins, a few thin lines inside, flat muted colour with a little paper grain, one soft shadow tone. Used things, scratched and taped. Transparent background. No dots, no marks, no writing, no brand, no hands.
+
+| File | In this order |
+|---|---|
+| `things-1.png` | Baseball bat with taped grip · short baton · length of chain with a cloth grip · iron pipe with a bend · folding knife, open · signal flare · bicycle lock |
+| `things-2.png` | Plain old mobile phone with buttons · roll of bandage · brown paper packet tied with string · worn shoulder bag · bundle of worn banknotes with a rubber band, no readable print · pistol, plain and of no real make · sawn-off shotgun, plain and of no real make |
+
+## Part 8: paper, paint and signs for the walls
+
+The walls in the 3D places are clean, and a street in 2003 was not. Everything here is
+**flat, seen straight on, with no wall behind it and no shadow on the ground**,
+because it is laid on the 3D walls. Muted, rained on, torn at the corners.
+
+`walls-1.png`: twelve pieces, four across and three down, transparent background.
+Pictures only, **no letters at all**: a concert poster with a screaming accordion
+player · a circus poster with a tired bear · a lost cat with torn-off strips below ·
+a boxing night with two gloves · a flea market with a lamp and a chair · half a
+poster, torn to the white paper · three layers of old paper peeling off · a sticker of a
+fish with a crown · a sticker of an angry pigeon · a sprayed outline of a tram · a
+sprayed crown, dripping · a stencil of a pair of boots.
+
+`walls-2.png`: six shop signs, two across and three down, painted metal or old
+neon tubes, switched off. Each with exactly one word, spelled exactly like this:
+**KAHVI** · **GRILLI** · **KORJAAMO** · **PARTURI** · **KIRPPIS** · **SAUNA**. No other
+letters. If a word comes out wrong, deliver the sign empty.
 
 ---
 
