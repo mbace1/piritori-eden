@@ -3,7 +3,7 @@
 //   NODE_PATH=$(npm root -g) node web/tools/build-busts.cjs [http://localhost:8791/web/]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const URLROOT = process.argv[2] || 'http://localhost:8791/web/', OUT = path.resolve(__dirname, '../../art/v3/characters/busts');
-// The other four are drawn (web/tools/stage/crewheads.py).
+// The other four are pictures (art-src/characters/crew-portraits/README.md).
 const WHO = ['aatami', 'runner', 'watcher', 'muscle'], SIZE = 200, OVER = 3;
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
