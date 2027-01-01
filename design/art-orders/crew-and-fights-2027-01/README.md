@@ -58,6 +58,8 @@ hanging arm the thumb is on the side nearest the body.
 Take **the face** from the face in the reference and **clothes and build** from
 the 3D fighter beside it. The face pictures there are stand-ins in a slightly
 too realistic style: keep who it is, draw it like the others.
+The 3D fighters are pictured stiff and straight; ignore that, and whatever shows
+behind their feet.
 
 | File | Reference | Who |
 |---|---|---|
